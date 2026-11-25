@@ -15,6 +15,7 @@ import MetricsDialog from "./MetricsDialog";
 import ParticipantTile from "./ParticipantTile";
 import RecordingControl, { leerMiGrabacion, detenerAlSalir } from "./RecordingControl";
 import RoomAudioSink from "./RoomAudioSink";
+import ReactivarAudioLlamada from "./ReactivarAudioLlamada";
 import { useAutoPiP } from "./useAutoPiP";
 import AvisoCaidasSeguidas from "./AvisoCaidasSeguidas";
 import MiPantallaCompartida from "./MiPantallaCompartida";
@@ -131,9 +132,8 @@ interface LiveKitCallViewProps {
   sinLatidoDeLlamada?: boolean;
   // Silenciar TODO el audio entrante de esta llamada SOLO para mí (los demás
   // siguen hablando y escuchándose entre sí; mi micro tampoco se toca). Se hace
-  // con setVolume(0) de LiveKit sobre cada participante remoto: cubre tanto los
-  // <audio> de los tiles como los de la red de seguridad (RoomAudioSink), y la
-  // pista recuerda el volumen para elementos que se adjunten después.
+  // con setVolume(0) de LiveKit sobre cada participante remoto. La pista
+  // recuerda ese volumen para los elementos que adjunte RoomAudioSink.
   incomingAudioMuted?: boolean;
   // Aviso hacia el DUEÑO de la llamada cuando el silencio local se togglea
   // desde otro lado (el header de la ventanita flotante del provider), para
@@ -1335,6 +1335,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         <CallTopBar roomName={callDisplayName || roomName} participantCount={cantidadDePersonas} onOpenAdjustView={() => setAdjustViewOpen(true)} shareLink={shareLink} hideShareLink={hideShareLink} compact={effectiveCompact} tactil={tactil} extra={selectorDeSalas} acciones={accionesBarra} esLlamada={roomName.startsWith("call-")} estado={estadoDeLaBarra} />
       )}
       {encima}
+      <ReactivarAudioLlamada room={room} />
 
       {/* Los carteles de conexión van en su propia fila (shrink-0), nunca
           encima del video. En la ventanita son UNA línea fina, con el texto
@@ -1461,7 +1462,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
             </button>
           )}
           {videosEnMiniatura ? (
-            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} audioOutputId={audioOutputId} />
+            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} />
           ) : pantallasEnMosaico ? (
             <div className="flex h-full flex-col gap-2">
               <div className={cn("grid min-h-0 flex-1 gap-2 mx-auto w-full max-w-[1800px] auto-rows-fr", columnasDelMosaico(pantallasEnMosaico.length))}>
@@ -1477,7 +1478,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handlePinParticipant(p.sid); } }}
                     className="min-h-0 cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <ParticipantTile participant={p} room={room} className="h-full" preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                    <ParticipantTile participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                   </div>
                 ))}
               </div>
@@ -1485,7 +1486,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 <div className="flex h-24 shrink-0 justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {carasDelMosaico.map((p) => (
                     <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg">
-                      <ParticipantTile compact participant={p} room={room} className="h-full" preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                      <ParticipantTile compact participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                     </div>
                   ))}
                 </div>
@@ -1496,7 +1497,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
             // los cajones se volvian enormes y la cara quedaba perdida en el
             // medio. Centrado y con tope se ve como en Meet.
             <div className={cn("grid gap-3 h-full mx-auto w-full max-w-[1600px]", gridCols)}>
-              {visibleParticipants.map((p) => <ParticipantTile key={`${p.identity}-${p.sid}`} participant={p} room={room} preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />)}
+              {visibleParticipants.map((p) => <ParticipantTile key={`${p.identity}-${p.sid}`} participant={p} room={room} audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />)}
             </div>
           ) : (
             // En COMPACTO (ventana flotante) las caras van SUPERPUESTAS sobre la
@@ -1513,7 +1514,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 // `min-w-0` es lo que le permite al panel grande achicarse. Sin
                 // eso, un flex item se niega a bajar de su contenido y desborda.
                 <div className={effectiveCompact ? "min-h-0 flex-1" : "flex-1 min-w-0"}>
-                  <ParticipantTile compact={effectiveCompact} participant={spotlightParticipant} room={room} large className="h-full" preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                  <ParticipantTile compact={effectiveCompact} participant={spotlightParticipant} room={room} large className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                 </div>
               )}
               {otrosParticipantes.length > 0 && (
@@ -1524,7 +1525,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                   <div className="flex h-24 shrink-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {otrosParticipantes.map((p) => (
                       <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15">
-                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                       </div>
                     ))}
                   </div>
@@ -1535,7 +1536,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                   <div data-tira-caritas className="flex h-16 shrink-0 items-stretch gap-1.5">
                     {otrosParticipantes.slice(0, CARITAS_EN_TIRA).map((p) => (
                       <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15">
-                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                       </div>
                     ))}
                     {otrosParticipantes.length > CARITAS_EN_TIRA && (
@@ -1552,7 +1553,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 ) : (
                   <div className="flex flex-col gap-2 w-48 shrink-0 overflow-y-auto">
                     {otrosParticipantes.map((p) => (
-                      <div key={`${p.identity}-${p.sid}`} className="h-28 shrink-0"><ParticipantTile compact={effectiveCompact} participant={p} room={room} preferredAudioOutputDeviceId={audioOutputId} onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} /></div>
+                      <div key={`${p.identity}-${p.sid}`} className="h-28 shrink-0"><ParticipantTile compact={effectiveCompact} participant={p} room={room} audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} /></div>
                     ))}
                   </div>
                 )
@@ -1620,7 +1621,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         )}
       </div>
 
-      {/* Safety-net: ensures every remote mic is audible even if its tile isn't mounted */}
+      {/* El audio de sala es independiente de los recuadros y de la miniatura. */}
       <RoomAudioSink room={room} preferredAudioOutputDeviceId={audioOutputId} />
 
       {/* Confirmar antes de cambiar de sala con las flechas. Va por encima de la
