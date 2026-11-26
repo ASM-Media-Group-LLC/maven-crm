@@ -259,12 +259,14 @@ export function escribirTopes(encodings: TopeDeCodificacion[], topes: TopeDeCodi
 
 // ── MEET Y LLAMADAS DE MAVEN: HD (Alvaro, 17/11/2026) ─────────────────────────
 //
-// Fuera de Cowork (meet_… y las llamadas del chat) la cámara va a 1080p y el
-// perfil liviano NO la recorta a 360p: ahí la cara es lo importante y Alvaro
-// eligió calidad sobre estabilidad. Cowork queda como estaba.
+// Fuera de Cowork (meet_… y las llamadas del chat) la cámara parte en 1080p.
+// useLiveKit baja temporalmente ese perfil si la subida limita el video de
+// forma sostenida (lib/prioridadDeVoz.ts) o si la llamada usa un transporte
+// restringido, y al volver la red estable deja los topes como estaban.
 //
 // En el TELÉFONO, nunca (Alvaro, 28/11/2026): calidad media, 720p y sin la capa
 // de 1080p. Capturar y codificar 1080p calienta el teléfono y traba la llamada.
+// La prioridad de la voz solo baja desde ahí y al recuperarse vuelve a 720p.
 export function camaraEnHD(sala: string | null | undefined, telefono: boolean = esTelefono()): boolean {
   return !telefono && !!sala && !sala.startsWith("cowork_");
 }
