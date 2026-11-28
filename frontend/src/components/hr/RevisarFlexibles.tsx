@@ -17,6 +17,7 @@ import { type DiaRaro, useDecidirRevision, useRevisarFlexibles } from "@/hooks/u
 // horarios, 2.º horario el mismo día, muy tarde, mucho tiempo sin pantalla o un
 // cierre por olvido. Botones Bien · Tarde · Rechazar horas (motivo opcional); a
 // la persona le llega el aviso en Maven. Lo que no se decide no se paga.
+// Hasta 14 días hacia atrás (la base no lee más).
 
 const RARO: Record<TipoRaro, TranslationKey> = {
   max_semana: "hr.flex.raro.max_semana", max_dia: "hr.flex.raro.max_dia",
@@ -26,7 +27,7 @@ const RARO: Record<TipoRaro, TranslationKey> = {
 const DECIDIDO: Record<Exclude<EstadoRevision, "pendiente">, TranslationKey> = {
   bien: "hr.flex.decidido.bien", tarde: "hr.flex.decidido.tarde", rechazado: "hr.flex.decidido.rechazado",
 };
-type Rango = 7 | 31;
+type Rango = 7 | 14;
 
 function Fila({ x }: { x: DiaRaro }) {
   const { t, language } = useLanguage();
@@ -101,7 +102,7 @@ export function RevisarFlexibles() {
           <p className="text-xs text-muted-foreground">{t("hr.flex.bandeja.sub")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {([7, 31] as Rango[]).map((r) => (
+          {([7, 14] as Rango[]).map((r) => (
             <button key={r} type="button" aria-pressed={rango === r} onClick={() => setRango(r)}
               className={`h-8 rounded-lg px-2.5 text-xs font-medium ${rango === r ? "bg-primary/20 text-foreground ring-1 ring-primary/40" : "bg-foreground/[0.04] text-muted-foreground hover:text-foreground"}`}>
               {t(r === 7 ? "hr.flex.bandeja.semana" : "hr.flex.bandeja.mes")}

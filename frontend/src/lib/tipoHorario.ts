@@ -103,7 +103,8 @@ export function hhmmBogota(ms: number): string {
 
 /** Valida una lista de horarios: nombre, entrada y salida distintas, al menos un día. */
 export function opcionesValidas(opciones: OpcionHorario[]): boolean {
-  const hora = /^\d{2}:\d{2}$/;
+  // 00:00 a 23:59 (medianoche se escribe 00:00, como en la base).
+  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
   const largoBien = (n: number) => n >= 1 && 40 >= n;
   return 10 >= opciones.length && opciones.every((o) =>
     largoBien(o.nombre.trim().length) &&

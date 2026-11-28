@@ -128,6 +128,8 @@ returns boolean language sql stable security definer set search_path = public, p
  select coalesce(auth.uid() is not null and _target is not null and auth.uid() <> _target
    and exists (select 1 from public.profiles p where p.id = _target and p.deleted_at is null)
    and exists (select 1 from public.tenant_members m where m.user_id = _target and m.tenant_id = public.current_tenant_id())
+   -- Misma empresa: quien decide también es de la empresa en la que está (es_dueno no mira empresa).
+   and exists (select 1 from public.tenant_members m where m.user_id = auth.uid() and m.tenant_id = public.current_tenant_id())
    and not exists (select 1 from public.personas_borrador_marcas m where m.user_id = auth.uid() and m.deshabilitada)
    and case when public.es_admin_o_dueno(_target) then public.es_dueno(auth.uid())
      else public.es_dueno(auth.uid()) or public.posicion_persona_en_alcance(auth.uid(), _target, 'N:horarios.flexibles') end, false);
@@ -195,8 +197,9 @@ $$;
 
 -- ─── 3. Resolver: el tipo de horario de alguien ──────────────────────────────
 -- Siempre devuelve una fila. origen: 'persona' (tiene tipo propio), 'posicion'
--- (sale de una Posición) o 'ninguno' (Fijo por no tener nada).
-create or replace function public.tipo_horario_de(_uid uuid)
+-- (sale de una Posición) o 'ninguno' (Fijo por no tener nada). Esta es la
+-- configurada; la que se usa en todos lados es tipo_horario_de (la efectiva).
+create or replace function public.tipo_horario_crudo(_uid uuid)
 returns table (tipo text, horas_max_semana integer, horas_max_dia integer, origen text, posicion_id uuid, horas_muy_tarde integer)
 language sql stable security definer set search_path = public as $$
   with pos as (
@@ -219,8 +222,8 @@ language sql stable security definer set search_path = public as $$
     left join pos on true
     left join per on true;
 $$;
-revoke all on function public.tipo_horario_de(uuid) from public, anon, authenticated;
-grant execute on function public.tipo_horario_de(uuid) to service_role;
+revoke all on function public.tipo_horario_crudo(uuid) from public, anon, authenticated;
+grant execute on function public.tipo_horario_crudo(uuid) to service_role;
 
 -- Los horarios para elegir de alguien: los suyos; si no tiene, los de su Posición
 -- (la que manda; si esa no tiene lista, la primera de sus Posiciones que tenga).
@@ -234,7 +237,7 @@ language sql stable security definer set search_path = public as $$
       from public.horario_opciones o
       join public.posiciones_borrador_personas bp on bp.posicion_id = o.posicion_id and bp.user_id = _uid
       join public.posiciones_borrador pb on pb.id = o.posicion_id and pb.activa
-     order by (o.posicion_id = (select t.posicion_id from public.tipo_horario_de(_uid) t)) desc nulls last, pb.orden, pb.id
+     order by (o.posicion_id = (select t.posicion_id from public.tipo_horario_crudo(_uid) t)) desc nulls last, pb.orden, pb.id
      limit 1
   )
   select p.id, p.nombre, p.entrada, p.salida, p.dias, 'persona'::text from propias p
@@ -246,6 +249,18 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.horario_opciones_de(uuid) from public, anon, authenticated;
 grant execute on function public.horario_opciones_de(uuid) to service_role;
+
+-- EL TIPO EFECTIVO (el que usan el reloj, el vigía, el pago y la app): «elige entre
+-- varios» sin ningún horario cargado es Fijo, para que nadie quede a medias.
+create or replace function public.tipo_horario_de(_uid uuid)
+returns table (tipo text, horas_max_semana integer, horas_max_dia integer, origen text, posicion_id uuid, horas_muy_tarde integer)
+language sql stable security definer set search_path = public as $$
+  select case when c.tipo = 'opciones' and not exists (select 1 from public.horario_opciones_de(_uid)) then 'fijo' else c.tipo end,
+         c.horas_max_semana, c.horas_max_dia, c.origen, c.posicion_id, c.horas_muy_tarde
+    from public.tipo_horario_crudo(_uid) c;
+$$;
+revoke all on function public.tipo_horario_de(uuid) from public, anon, authenticated;
+grant execute on function public.tipo_horario_de(uuid) to service_role;
 
 -- Minutos antes para marcar entrada (empresa; 15 si no puso nada, como hoy).
 create or replace function public.minutos_antes_de(_uid uuid)
@@ -369,20 +384,27 @@ grant execute on function public.turno_del_dia_fijo(uuid, date) to service_role;
 -- Las marcas de un día de quien no es Fijo. «Elige entre varios»: la marca es del
 -- día del horario que cuenta para ella (horario_opcion_de_instante); sin horario,
 -- del día de (inicio + minutos antes). «Full flexible»: el día de su inicio.
+-- El día al que pertenece una marca que empezó a la hora _inicio (_tipo: el efectivo).
+create or replace function public.horario_dia_de_marca(_uid uuid, _inicio timestamptz, _tipo text)
+returns date language sql stable security definer set search_path = public as $$
+  select case when _tipo = 'opciones'
+              then coalesce((select o.dia from public.horario_opcion_de_instante(_uid, _inicio) o),
+                            ((_inicio + make_interval(mins => public.minutos_antes_de(_uid))) at time zone 'America/Bogota')::date)
+              else (_inicio at time zone 'America/Bogota')::date end;
+$$;
+revoke all on function public.horario_dia_de_marca(uuid, timestamptz, text) from public, anon, authenticated;
+grant execute on function public.horario_dia_de_marca(uuid, timestamptz, text) to service_role;
+
 create or replace function public.horario_marcas_del_dia(_uid uuid, _dia date)
 returns table (inicio timestamptz, fin timestamptz, abierta boolean, cierre text)
 language sql stable security definer set search_path = public as $$
-  with t as (select x.tipo from public.tipo_horario_de(_uid) x),
-       a as (select case when (select tipo from t) = 'opciones' then public.minutos_antes_de(_uid) else 0 end as antes)
+  with t as (select x.tipo from public.tipo_horario_de(_uid) x)
   select m.inicio, coalesce(m.fin, greatest(now(), m.inicio)), m.fin is null, m.cierre
-    from public.turno_marcas m, a
+    from public.turno_marcas m, t
    where m.user_id = _uid
      and m.inicio >= (_dia::timestamp at time zone 'America/Bogota') - interval '1 day'
      and m.inicio < (_dia::timestamp at time zone 'America/Bogota') + interval '2 days'
-     and case when (select tipo from t) = 'opciones'
-              then coalesce((select o.dia from public.horario_opcion_de_instante(_uid, m.inicio) o),
-                            ((m.inicio + make_interval(mins => a.antes)) at time zone 'America/Bogota')::date)
-              else (m.inicio at time zone 'America/Bogota')::date end = _dia
+     and public.horario_dia_de_marca(_uid, m.inicio, t.tipo) = _dia
    order by m.inicio;
 $$;
 revoke all on function public.horario_marcas_del_dia(uuid, date) from public, anon, authenticated;
@@ -407,9 +429,8 @@ declare
 begin
   if _uid is null or _dia is null then return; end if;
   select t.tipo, t.horas_max_dia into v_tipo, v_max_dia from public.tipo_horario_de(_uid) t;
-  -- Fijo (todos hoy), o «elige entre varios» sin ningún horario cargado: como siempre.
-  if coalesce(v_tipo, 'fijo') = 'fijo'
-     or (v_tipo = 'opciones' and not exists (select 1 from public.horario_opciones_de(_uid))) then
+  -- Fijo (todos hoy; también «elige entre varios» sin horarios, por tipo_horario_de): como siempre.
+  if coalesce(v_tipo, 'fijo') = 'fijo' then
     return query select x.inicio, x.fin from public.turno_del_dia_fijo(_uid, _dia) x;
     return;
   end if;
@@ -521,7 +542,7 @@ begin
   if v_uid is null then raise exception 'sin sesión' using errcode = '42501'; end if;
   v_tipo := coalesce((select t.tipo from public.tipo_horario_de(v_uid) t), 'fijo');
   v_antes := public.minutos_antes_de(v_uid);
-  if v_tipo = 'opciones' and exists (select 1 from public.horario_opciones_de(v_uid)) then
+  if v_tipo = 'opciones' then
     select x.inicio, x.fin into v_t from public.opcion_que_toca(v_uid, now()) x;
   else
     select x.inicio, x.fin into v_t from public.turno_que_toca(v_uid, now()) x;
@@ -649,7 +670,7 @@ begin
        and th.tipo <> 'fijo'
        and th.horas_max_dia is not null
        and (select coalesce(sum(extract(epoch from (x.fin - x.inicio))), 0)
-              from public.horario_marcas_del_dia(m.user_id, (m.inicio at time zone 'America/Bogota')::date) x)
+              from public.horario_marcas_del_dia(m.user_id, public.horario_dia_de_marca(m.user_id, m.inicio, th.tipo)) x)
            >= th.horas_max_dia * 3600
   loop
     update public.turno_marcas set fin = v_ahora, cierre = 'olvido' where id = r.id and fin is null;
@@ -694,7 +715,8 @@ revoke all on function public.comida_fuera_de_hora(uuid, date) from public, anon
 -- ─── 7. Los días raros ───────────────────────────────────────────────────────
 -- Minutos de marca de un día que entran al pago base (dentro de su turno del día).
 create or replace function public.horario_minutos_del_dia(_uid uuid, _dia date)
-returns table (total_min integer, dentro_min integer, fuera_min integer, segundo boolean, primera timestamptz, ultima timestamptz)
+returns table (total_min integer, dentro_min integer, fuera_min integer, segundo boolean, primera timestamptz, ultima timestamptz,
+               turno_inicio timestamptz, olvido boolean)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare
@@ -703,16 +725,22 @@ declare
   v_antes integer := public.minutos_antes_de(_uid);
   v_tot numeric := 0;
   v_den numeric := 0;
+  v_temp numeric := 0;
 begin
   select x.inicio, x.fin into v_ini, v_fin from public.turno_del_dia(_uid, _dia) x;
+  -- dentro = lo que paga el pago (desde el comienzo de su horario hasta su fin);
+  -- los minutos antes permitidos no se pagan pero tampoco son «fuera de horario».
   select coalesce(sum(extract(epoch from (m.fin - m.inicio))), 0),
-         coalesce(sum(greatest(0, extract(epoch from (least(m.fin, v_fin) - greatest(m.inicio, v_ini - make_interval(mins => v_antes)))))) filter (where v_ini is not null), 0),
+         coalesce(sum(greatest(0, extract(epoch from (least(m.fin, v_fin) - greatest(m.inicio, v_ini))))) filter (where v_ini is not null), 0),
+         coalesce(sum(greatest(0, extract(epoch from (least(m.fin, v_ini) - greatest(m.inicio, v_ini - make_interval(mins => v_antes)))))) filter (where v_ini is not null), 0),
          min(m.inicio), max(m.fin)
-    into v_tot, v_den, primera, ultima
+         , coalesce(bool_or(m.cierre = 'olvido'), false)
+    into v_tot, v_den, v_temp, primera, ultima, olvido
     from public.horario_marcas_del_dia(_uid, _dia) m;
+  turno_inicio := v_ini;
   total_min := round(v_tot / 60)::int;
   dentro_min := round(v_den / 60)::int;
-  fuera_min := greatest(0, total_min - dentro_min);
+  fuera_min := greatest(0, total_min - dentro_min - round(v_temp / 60)::int);
   -- ¿Lo de fuera cae en otro de sus horarios de ese día? Entonces es un 2.º horario.
   segundo := fuera_min > 0 and exists (
     select 1 from public.horario_opciones_ventanas(_uid, _dia) w
@@ -723,10 +751,11 @@ end $$;
 revoke all on function public.horario_minutos_del_dia(uuid, date) from public, anon, authenticated;
 grant execute on function public.horario_minutos_del_dia(uuid, date) to service_role;
 
--- Los días raros que mueven horas (sin el de pantalla, que llama al pago): para el
--- pago y para la bandeja. Solo quien no es Fijo. Semana = lunes a domingo.
-create or replace function public.horario_raros_horas(_uid uuid, _dia date)
-returns table (tipo text, minutos integer)
+-- Los días raros que mueven horas (sin el de pantalla, que llama al pago), de un
+-- RANGO de días: la semana (lunes a domingo) se calcula UNA vez por persona y no
+-- día por día. Solo quien no es Fijo. Para el pago y para la bandeja.
+create or replace function public.horario_raros_horas_rango(_uid uuid, _desde date, _hasta date)
+returns table (dia date, tipo text, minutos integer, primera timestamptz, ultima timestamptz, total_min integer, turno_inicio timestamptz)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare
@@ -734,103 +763,112 @@ declare
   v_sem integer;
   v_max_dia integer;
   v_muy integer;
-  v_hoy record;
-  v_ini timestamptz;
+  v_tol integer;
   v_pag integer;
   v_cum integer := 0;
   v_cum_antes integer := 0;
   d date;
   x record;
 begin
+  if _uid is null or _desde is null or _hasta is null or _hasta < _desde then return; end if;
   select t.tipo, t.horas_max_semana, t.horas_max_dia, t.horas_muy_tarde into v_tipo, v_sem, v_max_dia, v_muy from public.tipo_horario_de(_uid) t;
-  if coalesce(v_tipo, 'fijo') = 'fijo' or _uid is null or _dia is null then return; end if;
-  select * into v_hoy from public.horario_minutos_del_dia(_uid, _dia);
-  if coalesce(v_hoy.total_min, 0) = 0 then
-    -- Sin marcas ese día no hay nada raro (la falta la cuenta Shift).
-    return;
-  end if;
-  -- Horas fuera de sus horarios (solo «elige entre varios»; 5 min de cortesía).
-  if v_tipo = 'opciones' and v_hoy.fuera_min > 5 then
-    tipo := case when v_hoy.segundo then 'segundo_horario' else 'fuera_de_horario' end;
-    minutos := v_hoy.fuera_min;
-    return next;
-  end if;
-  -- MUY tarde contra el horario que contó (Alvaro, 28/11/2026): la tardanza común
-  -- la cuenta Shift con su tolerancia; a la bandeja solo va si pasó de las horas
-  -- «muy tarde» de su Posición o suyas (sin número: nunca va a la bandeja).
-  if v_tipo = 'opciones' and v_muy is not null then
-    select w.inicio into v_ini from public.turno_del_dia(_uid, _dia) w;
-    if v_ini is not null
-       and v_hoy.primera > v_ini + make_interval(mins => public.tolerancia_de(_uid))
-       and v_hoy.primera > v_ini + make_interval(hours => v_muy) then
-      tipo := 'tarde';
-      minutos := round(extract(epoch from (v_hoy.primera - v_ini)) / 60)::int;
-      return next;
+  if coalesce(v_tipo, 'fijo') = 'fijo' then return; end if;
+  v_tol := public.tolerancia_de(_uid);
+  -- Desde el lunes de la semana del primer día (para el máximo semanal).
+  d := case when v_sem is not null then _desde - ((extract(isodow from _desde)::int) - 1) else _desde end;
+  while d <= _hasta loop
+    if extract(isodow from d)::int = 1 then v_cum := 0; end if;
+    select * into x from public.horario_minutos_del_dia(_uid, d);
+    v_pag := case when v_tipo = 'libre' then coalesce(x.total_min, 0) else coalesce(x.dentro_min, 0) end;
+    v_cum_antes := v_cum;
+    v_cum := v_cum + least(v_pag, coalesce(v_max_dia * 60, 2147483647));
+    if d >= _desde and coalesce(x.total_min, 0) > 0 then
+      dia := d; primera := x.primera; ultima := x.ultima; total_min := x.total_min; turno_inicio := x.turno_inicio;
+      -- Horas fuera de sus horarios (solo «elige entre varios»; 5 min de cortesía).
+      if v_tipo = 'opciones' and x.fuera_min > 5 then
+        tipo := case when x.segundo then 'segundo_horario' else 'fuera_de_horario' end;
+        minutos := x.fuera_min;
+        return next;
+      end if;
+      -- MUY tarde contra el horario que contó (Alvaro, 28/11/2026): la tardanza común
+      -- la cuenta Shift con su tolerancia; a la bandeja solo va si pasó de las horas
+      -- «muy tarde» de su Posición o suyas (sin número: nunca va a la bandeja).
+      if v_tipo = 'opciones' and v_muy is not null and x.turno_inicio is not null
+         and x.primera > x.turno_inicio + make_interval(mins => v_tol)
+         and x.primera > x.turno_inicio + make_interval(hours => v_muy) then
+        tipo := 'tarde';
+        minutos := round(extract(epoch from (x.primera - x.turno_inicio)) / 60)::int;
+        return next;
+      end if;
+      -- Tope diario: lo que pasa de sus horas del día.
+      if v_max_dia is not null and v_pag > v_max_dia * 60 then
+        tipo := 'max_dia';
+        minutos := v_pag - v_max_dia * 60;
+        return next;
+      end if;
+      -- Máximo semanal: lo que este día suma por encima del máximo.
+      if v_sem is not null and v_cum > v_sem * 60 and v_cum - greatest(v_cum_antes, v_sem * 60) > 0 then
+        tipo := 'max_semana';
+        minutos := v_cum - greatest(v_cum_antes, v_sem * 60);
+        return next;
+      end if;
+      -- Cierre por olvido (o por su tope diario).
+      if x.olvido then
+        tipo := 'olvido';
+        minutos := 0;
+        return next;
+      end if;
     end if;
-  end if;
-  -- Tope diario: lo que pasa de sus horas del día.
-  v_pag := case when v_tipo = 'libre' then v_hoy.total_min else v_hoy.dentro_min end;
-  if v_max_dia is not null and v_pag > v_max_dia * 60 then
-    tipo := 'max_dia';
-    minutos := v_pag - v_max_dia * 60;
-    return next;
-  end if;
-  -- Máximo semanal: lo que este día suma por encima del máximo (lunes a domingo).
-  if v_sem is not null then
-    d := _dia - ((extract(isodow from _dia)::int) - 1);
-    while d <= _dia loop
-      select * into x from public.horario_minutos_del_dia(_uid, d);
-      v_cum_antes := v_cum;
-      v_cum := v_cum + least(case when v_tipo = 'libre' then coalesce(x.total_min, 0) else coalesce(x.dentro_min, 0) end,
-                             coalesce(v_max_dia * 60, 2147483647));
-      d := d + 1;
-    end loop;
-    if v_cum > v_sem * 60 then
-      tipo := 'max_semana';
-      minutos := v_cum - greatest(v_cum_antes, v_sem * 60);
-      if minutos > 0 then return next; end if;
-    end if;
-  end if;
-  -- Cierre por olvido (o por su tope diario).
-  if exists (select 1 from public.horario_marcas_del_dia(_uid, _dia) m where m.cierre = 'olvido') then
-    tipo := 'olvido';
-    minutos := 0;
-    return next;
-  end if;
+    d := d + 1;
+  end loop;
 end $$;
+revoke all on function public.horario_raros_horas_rango(uuid, date, date) from public, anon, authenticated;
+grant execute on function public.horario_raros_horas_rango(uuid, date, date) to service_role;
+
+create or replace function public.horario_raros_horas(_uid uuid, _dia date)
+returns table (tipo text, minutos integer)
+language sql stable security definer set search_path = public as $$
+  select h.tipo, h.minutos from public.horario_raros_horas_rango(_uid, _dia, _dia) h;
+$$;
 revoke all on function public.horario_raros_horas(uuid, date) from public, anon, authenticated;
 grant execute on function public.horario_raros_horas(uuid, date) to service_role;
 
--- Todos los días raros de un día, con la decisión que tengan. «pendiente» también
+-- Todos los días raros de un rango, con la decisión que tengan. «pendiente» también
 -- cuando el día creció más de 5 min después de decidir (se vuelve a mirar).
--- Sin pantalla: lo que pasó de su gracia, desde 15 min (sale de la cuenta del pago).
-create or replace function public.horario_raros(_uid uuid, _dia date)
-returns table (tipo text, minutos integer, estado text, minutos_decididos integer, motivo text, decidido_por uuid, decidido_at timestamptz)
+-- Sin pantalla: lo que pasó de su gracia, desde 15 min (sale de la cuenta del pago;
+-- quien llama pone maven.horario_sin_ajuste para no volver a calcular el ajuste).
+create or replace function public.horario_raros_rango(_uid uuid, _desde date, _hasta date)
+returns table (dia date, tipo text, minutos integer, estado text, minutos_decididos integer, motivo text, decidido_por uuid,
+               decidido_at timestamptz, primera timestamptz, ultima timestamptz, total_min integer, turno_inicio timestamptz)
 language sql stable security definer set search_path = public as $$
   with calc as (
-    select h.tipo, h.minutos from public.horario_raros_horas(_uid, _dia) h
+    select h.dia, h.tipo, h.minutos, h.primera, h.ultima, h.total_min, h.turno_inicio
+      from public.horario_raros_horas_rango(_uid, _desde, _hasta) h
     union all
-    select 'sin_pantalla', (g.sin_pantalla_seg + g.sin_camara_seg) / 60 - g.gracia_pantalla_min
-      from public.argos_gracia_calculo(_uid, _dia) g
+    select d.d::date, 'sin_pantalla', (g.sin_pantalla_seg + g.sin_camara_seg) / 60 - g.gracia_pantalla_min,
+           null::timestamptz, null::timestamptz, null::integer, g.inicio
+      from generate_series(_desde, _hasta, interval '1 day') as d(d)
+      cross join lateral public.argos_gracia_calculo(_uid, d.d::date) g
      where coalesce((select th.tipo from public.tipo_horario_de(_uid) th), 'fijo') <> 'fijo'
        and (g.sin_pantalla_seg + g.sin_camara_seg) / 60 - g.gracia_pantalla_min >= 15
   )
-  select c.tipo, c.minutos,
+  select c.dia, c.tipo, c.minutos,
          case when r.id is null or r.estado = 'pendiente' then 'pendiente'
               when c.minutos > r.minutos + 5 then 'pendiente'
               else r.estado end,
-         r.minutos, r.motivo, r.decidido_por, r.decidido_at
+         r.minutos, r.motivo, r.decidido_por, r.decidido_at, c.primera, c.ultima, c.total_min, c.turno_inicio
     from calc c
-    left join public.horario_revisiones r on r.user_id = _uid and r.dia = _dia and r.tipo = c.tipo;
+    left join public.horario_revisiones r on r.user_id = _uid and r.dia = c.dia and r.tipo = c.tipo;
 $$;
-revoke all on function public.horario_raros(uuid, date) from public, anon, authenticated;
-grant execute on function public.horario_raros(uuid, date) to service_role;
+revoke all on function public.horario_raros_rango(uuid, date, date) from public, anon, authenticated;
+grant execute on function public.horario_raros_rango(uuid, date, date) to service_role;
 
 -- Lo que el pago le ajusta a quien no es Fijo ese día, en segundos (0 a Fijo):
 --   · horas de más (máximos): se restan, salvo lo aprobado (Bien o Tarde);
 --   · horas fuera de su horario o 2.º horario: se suman solo lo aprobado.
 create or replace function public.horario_ajuste_pago_seg(_uid uuid, _dia date)
 returns integer language sql stable security definer set search_path = public as $$
+  -- La bandeja solo usa el pago para el tiempo sin pantalla: no recalcula esto.
   select coalesce(sum(
            case
              when h.tipo in ('max_dia', 'max_semana') then
@@ -840,7 +878,8 @@ returns integer language sql stable security definer set search_path = public as
              else 0
            end), 0)::int * 60
     from public.horario_raros_horas(_uid, _dia) h
-    left join public.horario_revisiones r on r.user_id = _uid and r.dia = _dia and r.tipo = h.tipo;
+    left join public.horario_revisiones r on r.user_id = _uid and r.dia = _dia and r.tipo = h.tipo
+   where coalesce(current_setting('maven.horario_sin_ajuste', true), '') <> 'on';
 $$;
 revoke all on function public.horario_ajuste_pago_seg(uuid, date) from public, anon, authenticated;
 grant execute on function public.horario_ajuste_pago_seg(uuid, date) to service_role;
@@ -879,8 +918,8 @@ returns boolean language sql immutable set search_path = public as $$
       select 1 from jsonb_array_elements(_opciones) o
        where jsonb_typeof(o) <> 'object'
           or length(btrim(coalesce(o->>'nombre', ''))) not between 1 and 40
-          or coalesce(o->>'entrada', '') !~ '^\d{2}:\d{2}(:\d{2})?$'
-          or coalesce(o->>'salida', '') !~ '^\d{2}:\d{2}(:\d{2})?$'
+          or coalesce(o->>'entrada', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$'
+          or coalesce(o->>'salida', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$'
           or o->>'entrada' = o->>'salida'
           or jsonb_typeof(o->'dias') is distinct from 'array'
           or jsonb_array_length(o->'dias') not between 1 and 7
@@ -902,7 +941,7 @@ create or replace function public.horario_opciones_reemplazar(_tenant uuid, _pos
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.horario_opciones_validas(_opciones) then
-    raise exception 'Horarios inválidos: cada uno con nombre, entrada, salida distinta y al menos un día' using errcode = '22023';
+    raise exception 'Revisa los horarios: cada uno necesita nombre, hora de entrada y de salida entre 00:00 y 23:59 (medianoche = 00:00), distintas, y al menos un día' using errcode = '22023';
   end if;
   delete from public.horario_opciones where (_posicion is not null and posicion_id = _posicion) or (_uid is not null and user_id = _uid);
   if _opciones is null then return; end if;
@@ -938,7 +977,10 @@ begin
     raise exception 'No puedes cambiar el horario de este puesto' using errcode = '42501';
   end if;
   select pb.tenant_id into v_tenant from public.posiciones_borrador pb where pb.id = _posicion;
-  if v_tenant is null then raise exception 'Puesto no encontrado' using errcode = 'P0002'; end if;
+  -- Solo puestos de la empresa en la que está quien guarda.
+  if v_tenant is null or v_tenant is distinct from public.current_tenant_id() then
+    raise exception 'Puesto no encontrado' using errcode = 'P0002';
+  end if;
   if _tipo is not null and _tipo not in ('fijo', 'opciones', 'libre') then
     raise exception 'Tipo de horario inválido' using errcode = '22023';
   end if;
@@ -962,7 +1004,8 @@ grant execute on function public.posicion_horario_guardar(uuid, text, integer, i
 create or replace function public.persona_horario_guardar(_uid uuid, _tipo text, _max_semana integer, _max_dia integer, _muy_tarde integer, _opciones jsonb)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not public.puede_editar_horario(_uid) then
+  if not public.puede_editar_horario(_uid)
+     or not exists (select 1 from public.tenant_members m where m.user_id = _uid and m.tenant_id = public.current_tenant_id()) then
     raise exception 'No puedes cambiar el horario de esta persona' using errcode = '42501';
   end if;
   if _tipo is not null and _tipo not in ('fijo', 'opciones', 'libre') then
@@ -1051,52 +1094,67 @@ revoke all on function public.horario_empresa_guardar(integer, integer) from pub
 grant execute on function public.horario_empresa_guardar(integer, integer) to authenticated;
 
 -- ─── 10. La bandeja «Revisar flexibles» y el chip de pendientes ──────────────
--- Días raros de varias personas en un rango (máx. 31 días). Solo de quien se
+-- Días raros de varias personas en un rango (máx. 14 días). Solo de quien se
 -- puede vigilar o revisar (o uno mismo). puede_decidir: si quien mira decide.
+-- (plpgsql volátil: pone maven.horario_sin_ajuste mientras lee, para que el
+-- tiempo sin pantalla no vuelva a calcular el ajuste del pago.)
 create or replace function public.horario_raros_de(_ids uuid[], _desde date, _hasta date)
 returns table (user_id uuid, dia date, tipo text, minutos integer, estado text, minutos_decididos integer,
                motivo text, decidido_por_nombre text, decidido_at timestamptz, puede_decidir boolean)
-language sql stable security definer set search_path = public as $$
-  select u.id, d.dia::date, r.tipo, r.minutos, r.estado, r.minutos_decididos, r.motivo,
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  perform set_config('maven.horario_sin_ajuste', 'on', true);
+  return query
+  select u.id, r.dia, r.tipo, r.minutos, r.estado, r.minutos_decididos, r.motivo,
          (select q.full_name from public.profiles q where q.id = r.decidido_por), r.decidido_at,
          public.puede_revisar_flexible(u.id)
     from unnest(_ids) as u(id)
-    cross join lateral public.tipo_horario_de(u.id) t
-    cross join generate_series(_desde, least(_hasta, _desde + 30), interval '1 day') as d(dia)
-    cross join lateral public.horario_raros(u.id, d.dia::date) r
-   where t.tipo <> 'fijo'
-     and (u.id = (select auth.uid()) or public.puede_vigilar(u.id) or public.puede_revisar_flexible(u.id))
-   order by d.dia desc, u.id;
-$$;
+    cross join lateral public.horario_raros_rango(u.id, _desde, least(_hasta, _desde + 13)) r
+   where u.id = (select auth.uid()) or public.puede_vigilar(u.id) or public.puede_revisar_flexible(u.id)
+   order by r.dia desc, u.id;
+  perform set_config('maven.horario_sin_ajuste', '', true);
+end $$;
 revoke all on function public.horario_raros_de(uuid[], date, date) from public, anon;
 grant execute on function public.horario_raros_de(uuid[], date, date) to authenticated;
 
 -- La bandeja: la gente que no es Fijo y que quien mira puede revisar, con el
--- resumen de sus marcas del día. _todos = false: solo lo pendiente.
+-- resumen de sus marcas del día. _todos = false: solo lo pendiente. Máx. 14 días.
 create or replace function public.horario_revisar_flexibles(_desde date, _hasta date, _todos boolean default false)
 returns table (user_id uuid, nombre text, avatar_url text, tipo_horario text, dia date, tipo text, minutos integer,
                estado text, minutos_decididos integer, motivo text, decidido_por_nombre text, decidido_at timestamptz,
                entro timestamptz, salio timestamptz, horas_min integer, opcion text)
-language sql stable security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  perform set_config('maven.horario_sin_ajuste', 'on', true);
+  return query
   with gente as (
     select p.id, p.full_name, p.avatar_url, t.tipo
       from public.profiles p
       join public.tenant_members m on m.user_id = p.id and m.tenant_id = public.current_tenant_id()
       cross join lateral public.tipo_horario_de(p.id) t
      where p.deleted_at is null and t.tipo <> 'fijo' and public.puede_revisar_flexible(p.id)
+  ), raros as (
+    select g.id, g.full_name, g.avatar_url, g.tipo as tipo_h, r.*
+      from gente g
+      cross join lateral public.horario_raros_rango(g.id, _desde, least(_hasta, _desde + 13)) r
+     where _todos or r.estado = 'pendiente'
+  ), dia as (
+    -- Entró, salió y horas del día (el tiempo sin pantalla no los trae: se completan).
+    select x.id as uid, x.dia as d, max(x.primera) as primera, max(x.ultima) as ultima, max(x.total_min) as total_min,
+           max(x.turno_inicio) as turno_inicio
+      from raros x group by x.id, x.dia
   )
-  select g.id, g.full_name, g.avatar_url, g.tipo, d.dia::date, r.tipo, r.minutos, r.estado, r.minutos_decididos, r.motivo,
+  select r.id, r.full_name, r.avatar_url, r.tipo_h, r.dia, r.tipo, r.minutos, r.estado, r.minutos_decididos, r.motivo,
          (select q.full_name from public.profiles q where q.id = r.decidido_por), r.decidido_at,
-         mm.primera, mm.ultima, mm.total_min,
-         (select w.nombre from public.horario_opciones_ventanas(g.id, d.dia::date) w
-            join public.turno_del_dia(g.id, d.dia::date) td on td.inicio = w.inicio limit 1)
-    from gente g
-    cross join generate_series(_desde, least(_hasta, _desde + 30), interval '1 day') as d(dia)
-    cross join lateral public.horario_raros(g.id, d.dia::date) r
-    cross join lateral public.horario_minutos_del_dia(g.id, d.dia::date) mm
-   where _todos or r.estado = 'pendiente'
-   order by d.dia desc, g.full_name, r.tipo;
-$$;
+         d.primera, d.ultima, d.total_min,
+         (select w.nombre from public.horario_opciones_ventanas(r.id, r.dia) w where w.inicio = d.turno_inicio limit 1)
+    from raros r
+    join dia d on d.uid = r.id and d.d = r.dia
+   order by r.dia desc, r.full_name, r.tipo;
+  perform set_config('maven.horario_sin_ajuste', '', true);
+end $$;
 revoke all on function public.horario_revisar_flexibles(date, date, boolean) from public, anon;
 grant execute on function public.horario_revisar_flexibles(date, date, boolean) to authenticated;
 
@@ -1109,7 +1167,8 @@ declare
   v_titulo text;
   v_que text;
 begin
-  if not public.puede_revisar_flexible(_uid) then
+  if not public.puede_revisar_flexible(_uid)
+     or not exists (select 1 from public.tenant_members m where m.user_id = _uid and m.tenant_id = public.current_tenant_id()) then
     raise exception 'No puedes decidir sobre el horario de esta persona' using errcode = '42501';
   end if;
   if _estado not in ('bien', 'tarde', 'rechazado') then
@@ -1118,8 +1177,10 @@ begin
   if _motivo is not null and length(_motivo) > 500 then
     raise exception 'El motivo es muy largo (máx. 500)' using errcode = '22023';
   end if;
-  select r.minutos into v_min from public.horario_raros(_uid, _dia) r where r.tipo = _tipo;
-  if not found then
+  perform set_config('maven.horario_sin_ajuste', 'on', true);
+  select r.minutos into v_min from public.horario_raros_rango(_uid, _dia, _dia) r where r.tipo = _tipo;
+  perform set_config('maven.horario_sin_ajuste', '', true);
+  if v_min is null then
     raise exception 'Ese día ya no tiene nada que revisar' using errcode = 'P0002';
   end if;
   insert into public.horario_revisiones (tenant_id, user_id, dia, tipo, minutos, estado, decidido_por, decidido_at, motivo)

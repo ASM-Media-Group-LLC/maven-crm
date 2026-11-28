@@ -64,6 +64,8 @@ describe("el horario que cuenta («el que ya empezó»)", () => {
     expect(opcionesValidas([{ nombre: "", entrada: "08:00", salida: "16:00", dias: [1] }])).toBe(false);
     expect(opcionesValidas([{ nombre: "X", entrada: "08:00", salida: "08:00", dias: [1] }])).toBe(false);
     expect(opcionesValidas([{ nombre: "X", entrada: "08:00", salida: "16:00", dias: [] }])).toBe(false);
+    expect(opcionesValidas([{ nombre: "X", entrada: "24:00", salida: "08:00", dias: [1] }])).toBe(false);
+    expect(opcionesValidas([{ nombre: "X", entrada: "16:00", salida: "00:00", dias: [1] }])).toBe(true);
     expect(horasValidas("", 1, 24)).toBeNull();
     expect(horasValidas("8", 1, 24)).toBe(8);
     expect(horasValidas("30", 1, 24)).toBe("mal");
@@ -150,6 +152,23 @@ describe("la migración", () => {
     expect(sql).toContain("N:horarios.flexibles");
     const claves = CATALOGO_POSICIONES.flatMap((s) => s.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((x) => x.clave))));
     expect(claves).toContain("N:horarios.flexibles");
+  });
+  it("«elige entre varios» sin horarios es Fijo en todos lados (un solo tipo efectivo)", () => {
+    expect(sql).toMatch(/create or replace function public\.tipo_horario_crudo/);
+    expect(sql).toMatch(/when c\.tipo = 'opciones' and not exists \(select 1 from public\.horario_opciones_de\(_uid\)\) then 'fijo'/);
+  });
+  it("solo dentro de la propia empresa", () => {
+    expect(sql).toMatch(/v_tenant is distinct from public\.current_tenant_id\(\)/);
+    expect((sql.match(/m\.user_id = _uid and m\.tenant_id = public\.current_tenant_id\(\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+  it("la bandeja lee hasta 14 días y la semana una vez por persona", () => {
+    expect(sql).toMatch(/least\(_hasta, _desde \+ 13\)/);
+    expect(sql).not.toMatch(/_desde \+ 30/);
+    expect(sql).toMatch(/create or replace function public\.horario_raros_horas_rango/);
+    expect(sql).toMatch(/maven\.horario_sin_ajuste/);
+  });
+  it("horas válidas de 00:00 a 23:59", () => {
+    expect(sql).toContain("^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$");
   });
   it("el correo de tardanzas salta a quien no es Fijo y usa la tolerancia de la empresa", () => {
     expect(edge).toContain('admin.rpc("horario_no_fijos")');
