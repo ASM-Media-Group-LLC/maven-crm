@@ -1628,7 +1628,12 @@ serve(async (req) => {
       const { data: asignacion } = await admin.from("cowork_room_assignments")
         .select("session_id, room_id").eq("user_id", userId).eq("is_active", true)
         .order("assigned_at", { ascending: false }).limit(1).maybeSingle();
-      if (!asignacion?.session_id) return err(req, "No estás en una sala");
+      // Sin sala también hay pausa (28/11/2026): los supervisores trabajan
+      // desde el Hub, no desde una sala de Cowork, y el botón no les guardaba
+      // nada; a los 20 min Argos les marcaba salida por «inactividad» mientras
+      // comían. La pausa queda sin sesión y cuenta igual (pago, cupo, Argos).
+      const sesionId: string | null = asignacion?.session_id ?? null;
+      const salaId: string | null = sesionId ? (asignacion?.room_id ?? null) : null;
 
       // Si ya habia una abierta, se cierra antes: el indice unico solo permite
       // una por persona, y quedarse trabado sin poder volver seria peor.
@@ -1638,7 +1643,7 @@ serve(async (req) => {
 
       const { data: pausa, error: insErr } = await admin.from("cowork_breaks")
         .insert({
-          session_id: asignacion.session_id, room_id: asignacion.room_id,
+          session_id: sesionId, room_id: salaId,
           user_id: userId, kind,
         })
         .select("id, kind, started_at").single();
@@ -1649,10 +1654,12 @@ serve(async (req) => {
       // mandan; sin reglas propias rige la tabla cowork_break_limits, como
       // hasta ahora (la de la agencia de la sesión). La etiqueta sale siempre de
       // la tabla.
-      const { data: sesion } = await admin.from("cowork_sessions")
-        .select("alert_rules").eq("id", asignacion.session_id).maybeSingle();
+      const { data: sesion } = sesionId
+        ? await admin.from("cowork_sessions").select("alert_rules").eq("id", sesionId).maybeSingle()
+        : { data: null };
       const topeSesion = minutosDePausaDeSesion(sesion?.alert_rules, kind);
-      const limite = await topeDeLaTabla(admin, kind, await agenciaDeSesion(admin, asignacion.session_id));
+      const limite = await topeDeLaTabla(admin, kind,
+        sesionId ? await agenciaDeSesion(admin, sesionId) : await agenciaDePersona(admin, userId));
       const dePersona = await topeDeLaPersona(admin, userId, kind);
       return json(req, { break: pausa, limiteMinutos: dePersona ?? topeSesion ?? limite?.minutos ?? null, label: limite?.label ?? kind });
     }
@@ -1681,10 +1688,12 @@ serve(async (req) => {
       // Mismo criterio que startBreak: el tope de la sesión manda si existe;
       // si no, la tabla. Al rehidratar hay que devolver el MISMO tope que se
       // le dio al arrancar, o el contador cambiaría de límite con un F5.
-      const { data: sesion } = await admin.from("cowork_sessions")
-        .select("alert_rules").eq("id", pausa.session_id).maybeSingle();
+      const { data: sesion } = pausa.session_id
+        ? await admin.from("cowork_sessions").select("alert_rules").eq("id", pausa.session_id).maybeSingle()
+        : { data: null };
       const topeSesion = minutosDePausaDeSesion(sesion?.alert_rules, pausa.kind);
-      const limite = await topeDeLaTabla(admin, pausa.kind, await agenciaDeSesion(admin, pausa.session_id));
+      const limite = await topeDeLaTabla(admin, pausa.kind,
+        pausa.session_id ? await agenciaDeSesion(admin, pausa.session_id) : await agenciaDePersona(admin, userId));
       // Al rehidratar: lo que le quedaba al ARRANCAR esta pausa (no se descuenta
       // la que está abierta: pausa_restante_min solo suma las cerradas).
       const dePersona = await topeDeLaPersona(admin, userId, pausa.kind);

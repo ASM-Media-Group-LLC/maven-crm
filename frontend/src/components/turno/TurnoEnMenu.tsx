@@ -8,6 +8,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { horaUI } from "@/lib/formatoHora";
 import { useAhoraCadaSegundo } from "@/lib/ahoraCompartido";
 import { pedirACowork, pedirACoworkAhora } from "@/lib/pedidoACowork";
+import { pedirApagarPorPausa, pedirReanudarTrasPausa } from "@/lib/ordenesDePausa";
+import { pausaEnElServidor } from "@/lib/pausaDirecta";
 import { useAccionesTurno, useMiTurno } from "@/hooks/useMiTurno";
 import { useAuth } from "@/hooks/useAuth";
 import { useJornadaAcciones, useJornadaConfig } from "@/hooks/useJornada";
@@ -104,8 +106,15 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
       else window.setTimeout(() => void q.refetch(), 1500);
       return;
     }
-    if (!pedirACowork({ tipo: "pausar", kind })) navigate("/cowork");
-    window.setTimeout(() => void q.refetch(), 2500);
+    // Con Cowork abierto, Cowork la abre (y apaga cámara y pantalla). Si no está
+    // abierto (supervisores en el Hub, o Cowork cerrado), va directo al servidor
+    // y se apaga lo que esté prendido; antes se esperaba a que se abriera Cowork
+    // y la pausa nunca llegaba (28/11/2026).
+    if (pedirACoworkAhora({ tipo: "pausar", kind })) { window.setTimeout(() => void q.refetch(), 1500); return; }
+    void pausaEnElServidor(kind)
+      .then(() => { pedirApagarPorPausa(); toast.success(t("cowork.turno.toast.pausa")); })
+      .catch((e: Error) => toast.error(t("cowork.participant.pauseError"), { description: e.message }))
+      .finally(() => void q.refetch());
   };
   const volver = () => {
     if (independiente) {
@@ -113,8 +122,11 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
       else window.setTimeout(() => void q.refetch(), 1500);
       return;
     }
-    if (!pedirACowork({ tipo: "volver" })) navigate("/cowork");
-    window.setTimeout(() => void q.refetch(), 2500);
+    if (pedirACoworkAhora({ tipo: "volver" })) { window.setTimeout(() => void q.refetch(), 1500); return; }
+    void pausaEnElServidor(null)
+      .then(() => pedirReanudarTrasPausa())
+      .catch((e: Error) => toast.error(t("cowork.participant.pauseError"), { description: e.message }))
+      .finally(() => void q.refetch());
   };
 
   // Menú lateral plegado: solo un botón redondo con el estado.
