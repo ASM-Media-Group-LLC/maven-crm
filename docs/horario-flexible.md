@@ -24,8 +24,21 @@ Todo por Posición / persona / empresa; nada fijo en el código (debe servir a o
 
 ## Empresa (Ajustes → Empresa)
 - «Minutos antes para marcar entrada» (hoy 15 fijo en turno_entrar, mi_turno y vigilar_marcas).
+- «Minutos de tolerancia para contar tarde» (hoy 5). Si un rol tiene la suya, manda la del rol.
 - Parte 2 (aparte, no en esta rama): zona horaria por empresa (hoy America/Bogota fijo).
 
 ## Quién lo usa al aplicar en Kash
 Posición Chatters, Brainer, Daniel y Vanessa → «Elige entre varios» con 2 horarios:
 **8 AM–4 PM** o **4 PM–12 AM**, los dos de **lunes a domingo** (Alvaro, 28/11/2026).
+
+## Cómo quedó hecho (28/11/2026, Claude)
+- «Elige entre varios»: cuenta **el horario que ya empezó** al marcar (el de comienzo más
+  tardío ≤ entrada + minutos antes; uno de ayer que no terminó también cuenta; antes de
+  todos, el primero). 13:00 → AM 5 h tarde; 15:45 → PM a tiempo; 16:10 → PM 10 min tarde.
+- Tarde con la tolerancia de siempre (rol → empresa → 5). A la bandeja solo va si pasó de
+  **«muy tarde»** (horas, en la Posición o la persona; vacío = nunca va a la bandeja).
+- Con varias Posiciones manda la más flexible (libre > opciones > fijo).
+- Los días raros se calculan al leer; la tabla `horario_revisiones` guarda la decisión.
+- Pago: a quien no es Fijo se le restan las horas de más (máximos) hasta aprobarlas y se
+  le suman las de fuera de su horario solo si se aprueban (Bien o Tarde).
+- Migración: `supabase/migrations/20261129000000_tipos_de_horario.sql` (pendiente de aplicar).

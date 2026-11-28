@@ -990,7 +990,7 @@ grant execute on function public.persona_horario_guardar(uuid, text, integer, in
 create or replace function public.tipos_de_horario_de(_ids uuid[])
 returns table (user_id uuid, tipo text, horas_max_semana integer, horas_max_dia integer, origen text,
                opciones jsonb, tipo_propio text, max_semana_propio integer, max_dia_propio integer, opciones_propias boolean,
-               horas_muy_tarde integer, muy_tarde_propio integer, tolerancia_min integer, minutos_antes integer)
+               horas_muy_tarde integer, muy_tarde_propio integer, tolerancia_min integer, minutos_antes integer, tipo_posicion text)
 language sql stable security definer set search_path = public as $$
   select u.id, t.tipo, t.horas_max_semana, t.horas_max_dia, t.origen,
          coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'nombre', o.nombre,
@@ -999,7 +999,8 @@ language sql stable security definer set search_path = public as $$
                      from public.horario_opciones_de(u.id) o), '[]'::jsonb),
          hp.tipo, hp.horas_max_semana, hp.horas_max_dia,
          exists (select 1 from public.horario_opciones o where o.user_id = u.id),
-         t.horas_muy_tarde, hp.horas_muy_tarde, public.tolerancia_de(u.id), public.minutos_antes_de(u.id)
+         t.horas_muy_tarde, hp.horas_muy_tarde, public.tolerancia_de(u.id), public.minutos_antes_de(u.id),
+         coalesce((select pb.tipo_horario from public.posiciones_borrador pb where pb.id = t.posicion_id), 'fijo')
     from unnest(_ids) as u(id)
     cross join lateral public.tipo_horario_de(u.id) t
     left join public.horario_tipo_persona hp on hp.user_id = u.id
