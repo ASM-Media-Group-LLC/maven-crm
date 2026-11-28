@@ -296,6 +296,9 @@ const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
   "20261128032503_argos_nudges_frases.sql":
     "Argos: lo que dijo cada aviso (argos_nudges.frases) y quién no tiene Cowork. Usa argos_nudges y el reloj de " +
     "Cowork, que este fixture no trae; no toca nada del Messenger.",
+  "20261128230000_tipos_de_horario.sql":
+    "Tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
+    "decide su día. Usa posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae; no toca nada del Messenger.",
 };
 // Si una migración posterior cambia a propósito algo que creó A (el PR 2 suma el
 // esqueleto del nombre visible a profiles_nombre_lo_cambia_un_admin), se anota
