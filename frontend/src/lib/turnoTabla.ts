@@ -13,6 +13,8 @@
 // hooks/useTurnoTabla.ts de tablas que ya existen: cowork_tiempo_segmentos,
 // cowork_breaks, argos_nudges, turno_marcas y el horario de cada persona.
 
+import { hhmmBogota, opcionQueCuenta, ultimaOpcionDelDia, type OpcionHorario, type TipoHorario } from "@/lib/tipoHorario";
+
 export type Nivel = "ok" | "ambar" | "rojo";
 export type NivelFila = Nivel;
 
@@ -76,6 +78,8 @@ export interface EntradaPersona {
   pausas: Pausa[];
   avisos: Aviso[];
   marcas: Marca[];
+  /** Tipo de horario (28/11/2026). Sin esto, o «fijo», todo es igual que antes. */
+  tipoHorario?: { tipo: TipoHorario; opciones: OpcionHorario[]; minutosAntes: number } | null;
 }
 
 /** Instante (ms) de «AAAA-MM-DD» + «HH:MM» en Bogotá (UTC−5 todo el año). */
@@ -202,6 +206,12 @@ export interface FilaTurno {
   avisosDet: Aviso[];
   /** No debe estar en Cowork y no tiene horario: entrada y salida = su primera y última conexión. */
   sinHorario?: boolean;
+  /** Tipo de horario (28/11/2026): «libre» nunca llega tarde ni falta; «opciones»
+   *  se mide contra el horario que contó (opcionNombre). */
+  tipoHorario?: TipoHorario;
+  opcionNombre?: string | null;
+  /** Días raros sin decidir en la bandeja «Revisar flexibles» (lo pone el hook). */
+  porAprobar?: number;
   /** El peor de todos. */
   nivel: NivelFila;
   /** Por qué (claves de motivo, de la más grave a la menos). */
@@ -228,7 +238,7 @@ export const peor = (...n: Nivel[]): Nivel => n.reduce((a, b) => (PESO[b] > PESO
 
 /** Arma la fila de una persona para un día. `ahora` permite probar sin reloj. */
 export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTurno {
-  const h = p.horario;
+  const { horario: h, opcionNombre } = horarioEfectivo(dia, p);
   const turno = ventanaTurno(dia, h);
   const { desde: v0, hasta: v1 } = ventanaDatos(dia, h);
   const dentro = (x: number) => x >= v0 && x < v1;
@@ -369,6 +379,7 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
   return {
     userId: p.userId,
     nombre: p.nombre,
+    ...(p.tipoHorario && p.tipoHorario.tipo !== "fijo" ? { tipoHorario: p.tipoHorario.tipo, opcionNombre } : {}),
     entrada: h.entrada ? h.entrada.slice(0, 5) : null,
     salida: h.salida ? h.salida.slice(0, 5) : null,
     turnoInicio: turno?.inicio ?? null,
@@ -416,6 +427,27 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
     nivel: empiezaLuego ? "ok" : peor(nivelLlegada, nivelComida, nivelBano, nivelAvisos, nivelConexion),
     motivos,
   };
+}
+
+/** EL HORARIO DEL DÍA SEGÚN SU TIPO (28/11/2026). Fijo: el de siempre, sin tocar.
+ *  Full flexible: sin horario (nunca tarde, nunca falta). Elige entre varios: el que
+ *  ya había empezado cuando marcó entrada (o, sin marca, cuando empezó a trabajar);
+ *  sin entrada todavía, el que termina más tarde, para que «no vino» solo se diga
+ *  al acabar todos. Sus horarios son la regla de su Posición: cuentan como confirmados. */
+export function horarioEfectivo(dia: string, p: EntradaPersona): { horario: Horario; opcionNombre: string | null } {
+  const th = p.tipoHorario;
+  if (!th || th.tipo === "fijo") return { horario: p.horario, opcionNombre: null };
+  if (th.tipo === "libre") return { horario: { ...p.horario, entrada: null, salida: null }, opcionNombre: null };
+  if (!th.opciones.length) return { horario: p.horario, opcionNombre: null };
+  const delDia = (x: number) => opcionQueCuenta(x, th.opciones, th.minutosAntes)?.dia === dia;
+  const marcas = p.marcas.map((m) => m.inicio).filter(delDia);
+  const trabajo = p.segmentos.filter((s) => !SIN_CONEXION.has(s.estado)).map((s) => s.inicio).filter(delDia);
+  const primeras = marcas.length ? marcas : trabajo;
+  const w = primeras.length
+    ? opcionQueCuenta(Math.min(...primeras), th.opciones, th.minutosAntes)
+    : ultimaOpcionDelDia(dia, th.opciones);
+  if (!w) return { horario: { ...p.horario, entrada: null, salida: null }, opcionNombre: null };
+  return { horario: { ...p.horario, entrada: hhmmBogota(w.inicio), salida: hhmmBogota(w.fin), confirmado: true }, opcionNombre: w.nombre };
 }
 
 /** ¿Sale en la tabla? Quien tenía turno ese día o quien trabajó aunque no le tocara. */

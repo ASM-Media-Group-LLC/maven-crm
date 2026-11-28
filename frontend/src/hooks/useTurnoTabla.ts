@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cargarHorarios } from "@/lib/horarioEmpleado";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
+import { cargarRarosDe, cargarTiposDeHorario } from "@/hooks/useTiposHorario";
 import {
   armarFila, apareceEnElDia, peor, situacionAhora, sumarDias,
   type Aviso, type EntradaPersona, type FilaTurno, type Marca, type Pausa, type Segmento,
@@ -65,7 +66,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       if (!ids.length) return { dia, filas: [], calculadoAt: Date.now() };
 
       // 2) Nombres, horario de ESE día y tope de comida y baño de cada uno.
-      const [perfiles, horarios, pausasPlan, sinCowork] = await Promise.all([
+      const [perfiles, horarios, pausasPlan, sinCowork, tipos] = await Promise.all([
         db.from("profiles").select("id, full_name, deleted_at").in("id", ids),
         cargarHorarios(ids, dia),
         db.rpc("pausas_del_equipo"),
@@ -73,6 +74,8 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         // Cowork no se le pide horario; su entrada y salida son su primera y última
         // conexión. Si la función no está, todos se ven como antes.
         db.rpc("argos_sin_cowork_de", { _ids: ids }),
+        // TIPOS DE HORARIO (28/11/2026): si no carga, todos se ven como Fijo (como antes).
+        cargarTiposDeHorario(ids).catch(() => null),
       ]);
       const sinHorario = new Set<string>(sinCowork.error ? [] : ((sinCowork.data ?? []) as Array<{ user_id: string }>).map((r) => r.user_id));
       if (perfiles.error) throw new Error(perfiles.error.message);
@@ -146,6 +149,10 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
           marcas: (marcasDe.get(id) ?? []).map((m): Marca => ({
             inicio: ms(m.inicio), fin: m.fin ? ms(m.fin) : null, cierre: m.cierre,
           })),
+          tipoHorario: (() => {
+            const th = tipos?.get(id);
+            return th && th.tipo !== "fijo" ? { tipo: th.tipo, opciones: th.opciones, minutosAntes: th.minutosAntes } : null;
+          })(),
         };
         // Lo de otro día no entra: armarFila mira a cada persona solo dentro de su ventana.
         const fila = armarFila(dia, entrada, ahora);
@@ -177,7 +184,8 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
             }
           }
         }
-        if (libreDeHorario) fila.sinHorario = true;
+        // Full flexible: como quien no tiene horario (primera y última conexión, sin juzgar).
+        if (libreDeHorario || fila.tipoHorario === "libre") fila.sinHorario = true;
         if (apareceEnElDia(fila)) filas.push(fila);
       }
       // Quien «no vino» y tampoco entró a Cowork en los 14 días anteriores va aparte
@@ -195,7 +203,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       ausentes.forEach((f, i) => { if (!activos[i]) f.inactivo = true; });
 
       const ids2 = filas.map((f) => f.userId);
-      const [libres, tardes, cierres, gracias, fueraHora] = await Promise.all([
+      const [libres, tardes, cierres, gracias, fueraHora, raros] = await Promise.all([
         // DÍA LIBRE (27/11/2026): lo marcado por RR. HH. o el supervisor. Si la tabla
         // todavía no existe o falla, nadie sale como libre (se ve igual que antes).
         db.from("argos_dia_libre").select("user_id, motivo").eq("dia", dia).in("user_id", ids2),
@@ -208,7 +216,11 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         // COMER FUERA DE SU HORA (27/11/2026): solo si la hora es obligatoria. Si la
         // función falla o no existe, no se marca a nadie (se ve como antes).
         db.rpc("argos_comida_fuera_de_hora", { _ids: ids2, _dia: dia }),
+        // DÍAS RAROS DE LOS FLEXIBLES (28/11/2026): solo de quien no es Fijo. Si falla, sin chip.
+        cargarRarosDe(filas.filter((f) => f.tipoHorario).map((f) => f.userId), dia, dia).catch(() => null),
       ]);
+      const porAprobarDe = new Map<string, number>();
+      for (const r of raros ?? []) if (r.estado === "pendiente") porAprobarDe.set(r.userId, (porAprobarDe.get(r.userId) ?? 0) + 1);
       const fueraHoraDe = new Map<string, number>();
       if (!fueraHora.error) for (const r of (fueraHora.data ?? []) as Array<{ user_id: string; minutos: number | null }>) {
         if (r.minutos != null) fueraHoraDe.set(r.user_id, r.minutos);
@@ -228,6 +240,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       }
       for (const f of filas) {
         f.graciaMin = graciaDe.get(f.userId) ?? 10;
+        if (porAprobarDe.has(f.userId)) f.porAprobar = porAprobarDe.get(f.userId);
         const fh = fueraHoraDe.get(f.userId);
         f.comidaFueraHoraMin = fh ?? null;
         // Aviso amarillo, sin descontar (Alvaro, 27/11/2026).

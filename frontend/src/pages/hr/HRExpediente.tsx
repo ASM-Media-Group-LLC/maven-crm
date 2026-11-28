@@ -28,6 +28,7 @@ import { ClipsDelDia } from "@/components/hr/ClipsDelDia";
 import { AvisosDeArgos } from "@/components/hr/AvisosDeArgos";
 import { TarjetaArgos } from "@/components/hr/TarjetaArgos";
 import { GraciaDelDia } from "@/components/hr/GraciaDelDia";
+import { PorAprobarDelDia } from "@/components/hr/PorAprobarDelDia";
 import { AppsDelDia } from "@/components/hr/AppsDelDia";
 import { EquipoDelDia } from "@/components/hr/EquipoDelDia";
 import { AhoraEnVivo } from "@/components/hr/AhoraEnVivo";
@@ -1394,6 +1395,8 @@ function ExpedientePermitido() {
       {/* Minutos de gracia del turno (Alvaro, 16/11): cuánto se pagó, cuánto se
           descontó, y RR. HH. puede devolver minutos. */}
       {userId && <GraciaDelDia userId={userId} fecha={dia.fecha} />}
+      {/* Horario flexible: lo de ese día que espera decisión (28/11/2026). */}
+      {userId && <PorAprobarDelDia userId={userId} fecha={dia.fecha} />}
 
       {/* Asistencia + el desglose técnico, ya COLAPSADO: el perfil abre limpio y
           el detalle (pantalla/cámara/atención) se abre solo si se quiere. */}

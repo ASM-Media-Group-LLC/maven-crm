@@ -9,6 +9,8 @@ import { a12 } from "@/lib/horaBogota";
 import { useGuardarHorario, useHorariosEquipo } from "@/hooks/useHorariosEquipo";
 import { type ComidaDePersona, type PausaDePersona, useComidasDelEquipo, useGuardarComidaPersona, usePausasDelEquipo } from "@/hooks/usePausas";
 import { type TurnoDePersona, type TurnoEmpresa, useGuardarTurnoPersona, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
+import { type TipoDePersona, useTiposDeHorario } from "@/hooks/useTiposHorario";
+import { HorarioDePersona } from "@/components/horarios/EditorTipoHorario";
 import {
   type DiaHorario, type FilaEquipoHorario, alternarDia, cambio, hhmm, mismaHoraTodos, ponerHoraATodos, semanaInicial,
   trabaja, validarSemana,
@@ -81,7 +83,7 @@ function ComidaDeLaFila({ uid, comida, t }: { uid: string; comida: ComidaDePerso
   );
 }
 
-function FilaHorario({ f, t, pausa, comida, turnos, suTurno }: { f: FilaEquipoHorario; t: Tr; pausa?: PausaDePersona; comida?: ComidaDePersona; turnos: TurnoEmpresa[]; suTurno?: TurnoDePersona }) {
+function FilaHorario({ f, t, pausa, comida, turnos, suTurno, tipo }: { f: FilaEquipoHorario; t: Tr; pausa?: PausaDePersona; comida?: ComidaDePersona; turnos: TurnoEmpresa[]; suTurno?: TurnoDePersona; tipo?: TipoDePersona }) {
   const { toast } = useToast();
   const guardar = useGuardarHorario();
   const guardarTurno = useGuardarTurnoPersona();
@@ -212,6 +214,8 @@ function FilaHorario({ f, t, pausa, comida, turnos, suTurno }: { f: FilaEquipoHo
 
         <PausaDeLaFila pausa={pausa} t={t} />
         <ComidaDeLaFila uid={f.user_id} comida={comida} t={t} />
+        {/* TIPO DE HORARIO (28/11/2026): como su Posición, o uno propio. */}
+        <HorarioDePersona uid={f.user_id} tipo={tipo} />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" className="h-9 rounded-lg" onClick={confirmar} disabled={!!error || guardar.isPending || (confirmado && !pendienteDeGuardar)}>
@@ -240,6 +244,7 @@ export function ListaHorarios({ obligatorio = false }: { obligatorio?: boolean }
   // como antes (sin botones de turno): nunca se inventa un turno.
   const turnosEmp = useTurnosEmpresa();
   const turnosGente = useTurnosDeLaGente(useMemo(() => filas.map((f) => f.user_id), [filas]));
+  const tiposGente = useTiposDeHorario(useMemo(() => filas.map((f) => f.user_id), [filas]));
   const pendientes = filas.filter((f) => !f.confirmado_at).length;
   const [filtro, setFiltro] = useState<Filtro>(obligatorio ? "pendientes" : "pendientes");
   const [buscar, setBuscar] = useState("");
@@ -300,7 +305,7 @@ export function ListaHorarios({ obligatorio = false }: { obligatorio?: boolean }
         <p className="p-6 text-sm text-muted-foreground">{filtro === "pendientes" && pendientes === 0 ? t("hr.horEq.todosListos") : t("hr.horEq.nadieFiltro")}</p>
       ) : (
         <ul className="divide-y divide-border/25">
-          {vistas.map((f) => <FilaHorario key={`${f.user_id}-${f.confirmado_at ?? "x"}-${turnosGente.data?.get(f.user_id)?.turno_id ?? ""}`} f={f} t={t} pausa={pausas.data?.get(f.user_id)} comida={comidas.data?.get(f.user_id)} turnos={turnosEmp.data?.turnos ?? []} suTurno={turnosGente.data?.get(f.user_id)} />)}
+          {vistas.map((f) => <FilaHorario key={`${f.user_id}-${f.confirmado_at ?? "x"}-${turnosGente.data?.get(f.user_id)?.turno_id ?? ""}`} f={f} t={t} pausa={pausas.data?.get(f.user_id)} comida={comidas.data?.get(f.user_id)} turnos={turnosEmp.data?.turnos ?? []} suTurno={turnosGente.data?.get(f.user_id)} tipo={tiposGente.data?.get(f.user_id)} />)}
         </ul>
       )}
     </div>
