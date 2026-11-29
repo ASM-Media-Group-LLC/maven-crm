@@ -1,5 +1,8 @@
-import { cn } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Bell } from "lucide-react";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
+import { CabeceraAjustes, ICONO_CABECERA } from "@/components/ajustes/PiezasAjustes";
+import { PestanasPersona } from "@/components/hr/PiezasPersona";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { TABS, TAB_POR_DEFECTO, tabDesdeUrl, type TabId } from "./notificaciones/tabs";
 import { Button } from "@/components/ui/button";
@@ -35,85 +38,35 @@ const NotificacionesSettings = () => {
   const ActiveComponent = TAB_CONTENT[activeTab];
 
   return (
-    <div className="flex-1 overflow-hidden flex flex-col">
-      <div className="flex-1 min-h-0 overflow-hidden">
-      <div className="h-full flex flex-col">
-        {/* Fixed Header */}
-        <div className="shrink-0 border-b border-border bg-background px-4 py-3 md:px-6 md:py-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={() => navigate("/notificaciones")}
-            >
+    // Como Cowork (29/11/2026): un solo bloque arriba con el título, «Volver» en
+    // píldora y, tras la línea fina, las pestañas en la píldora de Shift (en el
+    // teléfono se deslizan de lado). Debajo, la pestaña elegida con aire.
+    <Page>
+      <CabeceraAjustes className="mt-2" abajo={
+        <PestanasPersona
+          items={TABS.map(({ id, labelKey }) => [id, t(labelKey)] as [TabId, string])}
+          valor={activeTab}
+          onCambio={(k) => setActiveTab(k as TabId)}
+        />
+      }>
+        <PageHeader
+          icon={<Bell />}
+          iconClassName={ICONO_CABECERA}
+          title={t("settings.notif.title")}
+          subtitle={t("settings.notif.subtitle")}
+          actions={
+            <Button variant="outline" className="h-9 gap-1.5 rounded-full px-4" onClick={() => navigate("/notificaciones")}>
               <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("common.back")}</span>
+              <span className="sr-only sm:hidden">{t("common.back")}</span>
             </Button>
-            <div>
-              <h1 className="text-xl font-bold text-foreground">{t("settings.notif.title")}</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t("settings.notif.subtitle")}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Content: Sidebar + Tab Content. En teléfono la fila pasa a columna: las
-            pestañas horizontales arriba y el contenido debajo. Con `flex` (fila)
-            las pestañas y el contenido quedaban lado a lado y el contenido se iba
-            fuera de la pantalla — en el celular no se veía NADA de la pestaña. */}
-        <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
-          {/* Vertical Tabs - Desktop */}
-          <nav className="hidden md:flex shrink-0 w-48 border-r border-border bg-muted/30 flex-col py-2">
-            {TABS.map(({ id, labelKey, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={cn(
-                  "flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors text-left",
-                  activeTab === id
-                    ? "bg-background text-foreground font-medium border-r-2 border-primary shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {t(labelKey)}
-              </button>
-            ))}
-          </nav>
-
-          {/* Horizontal Tabs - Mobile */}
-          <div className="md:hidden shrink-0 border-b border-border bg-background overflow-x-auto">
-            <div className="flex px-2 py-1.5 gap-1 min-w-max">
-              {TABS.map(({ id, labelKey, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => setActiveTab(id)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs whitespace-nowrap transition-colors",
-                    activeTab === id
-                      ? "bg-primary text-primary-foreground font-medium"
-                      : "text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {t(labelKey)}
-
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Tab Content */}
-          <div className="flex-1 min-h-0 overflow-auto p-4 md:p-6">
-            <div className="max-w-3xl">
-              <ActiveComponent />
-            </div>
-          </div>
-        </div>
+          }
+        />
+      </CabeceraAjustes>
+      <div className="mt-6 max-w-3xl pb-16">
+        <ActiveComponent />
       </div>
-      </div>
-    </div>
+    </Page>
   );
 };
 

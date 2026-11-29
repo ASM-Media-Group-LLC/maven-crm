@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -26,18 +26,18 @@ const NoMolestarTab = () => {
   };
 
   return (
-    <Card className="border-border">
+    <section className="tarjeta-ficha">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{t("settings.notif.dnd.title")}</CardTitle>
-        <CardDescription className="text-xs">
+        <CardTitle className="font-display text-[15px] font-semibold">{t("settings.notif.dnd.title")}</CardTitle>
+        <CardDescription className="text-sm">
           {t("settings.notif.dnd.desc")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* DND Toggle */}
-        <div className="flex items-center justify-between rounded-md px-3 py-3 hover:bg-muted/50 transition-colors">
+        <div className="flex items-center justify-between rounded-panel px-3 py-3 hover:bg-foreground/[0.03] transition-colors">
           <div className="flex items-start gap-3">
-            <Moon className="h-4 w-4 mt-0.5 text-muted-foreground" />
+            <Moon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div>
               <Label className="text-sm font-medium">{t("settings.notif.dnd.enable")}</Label>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -54,8 +54,8 @@ const NoMolestarTab = () => {
         {settings.dnd_enabled && (
           <div className="space-y-4 pl-3">
             {/* Schedule */}
-            <div className="flex items-start gap-3 rounded-md px-3 py-3 border border-border">
-              <Clock className="h-4 w-4 mt-0.5 text-muted-foreground" />
+            <div className="flex items-start gap-3 rounded-panel border border-border px-3 py-3">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               <div className="space-y-3 flex-1">
                 <div>
                   <Label className="text-sm font-medium">{t("settings.notif.dnd.schedule")}</Label>
@@ -88,9 +88,9 @@ const NoMolestarTab = () => {
             </div>
 
             {/* Critical exceptions */}
-            <div className="flex items-center justify-between rounded-md px-3 py-3 hover:bg-muted/50 transition-colors">
+            <div className="flex items-center justify-between rounded-panel px-3 py-3 hover:bg-foreground/[0.03] transition-colors">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="h-4 w-4 mt-0.5 text-muted-foreground" />
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div>
                   <Label className="text-sm font-medium">{t("settings.notif.dnd.critical")}</Label>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -107,7 +107,7 @@ const NoMolestarTab = () => {
           </div>
         )}
       </CardContent>
-    </Card>
+    </section>
   );
 };
 

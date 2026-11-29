@@ -1,3 +1,5 @@
+import { FalloAjuste, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useEffect, useState } from "react";
 import { CalendarClock, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -204,33 +206,26 @@ export function HorarioDelPuesto({ posicion }: { posicion: string }) {
     if (d) setInicial({ tipo: d.tipo, maxSemana: d.horasMaxSemana, maxDia: d.horasMaxDia, muyTarde: d.horasMuyTarde, opciones: d.opciones });
   }, [d]);
   return (
-    <section className="rounded-panel border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-muted-foreground" />{t("hr.flex.titulo")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("hr.flex.subPuesto")}</p>
-        </div>
-        <Button size="sm" variant="outline" className="shrink-0 rounded-lg" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
+    <TarjetaAjuste icono={<CalendarClock />} titulo={t("hr.flex.titulo")} sub={t("hr.flex.subPuesto")}
+      derecha={
+        <Button size="sm" variant="outline" className="h-9 shrink-0 rounded-full px-4" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
           {t(abierto ? "hr.flex.cerrar" : "hr.flex.cambiar")}
         </Button>
-      </div>
-      {abierto && <div className="mt-3">
+      }>
+      {abierto && <div>
         {q.isLoading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           : q.isError || !inicial ? (
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              {t("hr.flex.error")}
-              <Button size="sm" variant="outline" className="rounded-lg" onClick={() => void q.refetch()}>{t("hr.casos.reintentar")}</Button>
-            </div>
+            <FalloAjuste texto={t("hr.flex.error")} boton={t("hr.casos.reintentar")} onReintentar={() => void q.refetch()} />
           ) : (
             <Formulario t={t} inicial={inicial} esPersona={false} deshabilitado={!d?.puede} guardando={guardar.isPending}
               onGuardar={(v) => guardar.mutate({ ...v, posicion }, {
                 onSuccess: () => toast({ title: t("hr.flex.guardado") }),
-                onError: (e) => toast({ title: t("hr.flex.noSeGuardo"), description: (e as Error).message, variant: "destructive" }),
+                onError: (e) => toast({ title: t("hr.flex.noSeGuardo"), description: mensajeAmigable(e), variant: "destructive" }),
               })} />
           )}
         {d && !d.puede && <p className="mt-2 text-xs text-muted-foreground">{t("hr.flex.sinPermiso")}</p>}
       </div>}
-    </section>
+    </TarjetaAjuste>
   );
 }
 
