@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
+    "antes-de-subir": "node scripts/ci/antes-de-subir.mjs",
     "traducir": "node scripts/i18n/traducir.mjs",
     "traducir:revisar": "node scripts/i18n/traducir.mjs --seco"
   },
