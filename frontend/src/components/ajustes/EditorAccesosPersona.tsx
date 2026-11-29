@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, MonitorUp } from "lucide-react";
 import { toast } from "sonner";
@@ -62,7 +63,7 @@ export function EditorAccesosPersona({ persona, posiciones, asignadas, revision,
       toast.success(t("posiciones.revision.aplicado"));
       onCerrar();
     },
-    onError: (e: { message?: string }) => setError(e.message || t("posiciones.errorGuardar")),
+    onError: (e: { message?: string }) => setError(mensajeAmigable(e, t("posiciones.errorGuardar"))),
   });
   // LO PRIMERO: ¿le pide cámara y pantalla? (Alvaro, 26/11/2026). Es lo que ve
   // Argos: si UNA de sus posiciones lo tiene apagado, queda apagado.

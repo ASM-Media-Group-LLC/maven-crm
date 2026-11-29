@@ -9,6 +9,7 @@ import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorP
 import { TurnosEmpresa } from "@/components/horarios/TurnosEmpresa";
 import { AreasEmpresa } from "@/components/horarios/AreasEmpresa";
 import { DriveEspacioPorPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
+import { HorarioEmpresaAjuste } from "@/components/horarios/HorarioEmpresaAjuste";
 
 // AJUSTES → EMPRESA (Alvaro, 19/11/2026): lo que es de toda la empresa y no de
 // un puesto vive aquí, para que cualquier empresa que use Maven se configure
@@ -35,6 +36,8 @@ export default function Empresa() {
           <div className="flex justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : puede.data ? (
           <>
+            {/* Marcar entrada y tolerancia para contar tarde (28/11/2026). */}
+            <HorarioEmpresaAjuste />
             <ModalidadesPausa />
             {/* El espacio del Drive de cada puesto (27/11/2026). */}
             <DriveEspacioPorPuesto />

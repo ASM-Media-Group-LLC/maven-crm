@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cargarHorarios } from "@/lib/horarioEmpleado";
 import { contarPuntualidad, type DiaPuntual } from "@/lib/llegadas";
 import { hoyEnBogota } from "@/hooks/useHoyDelEquipo";
+import { cargarHorarioEmpresa, cargarTiposDeHorario } from "@/hooks/useTiposHorario";
 
 // PUNTUALIDAD DE LA SEMANA (Alvaro, 18/11/2026: la gráfica de horas totales
 // «no tiene ningún sentido» → cuántos llegaron tarde cada día de los últimos 7,
@@ -36,13 +37,19 @@ export function usePuntualidadSemana(habilitado: boolean) {
       const ids = [...new Set(filas.map((f) => f.user_id))];
       if (ids.length === 0) return contarPuntualidad(dias, hoy, [], () => null);
       // El horario de cada día (puede cambiar de un día a otro).
-      const horarios = await Promise.all(dias.map((dia) => cargarHorarios(ids, dia)));
+      const [horarios, empresa, tipos] = await Promise.all([
+        Promise.all(dias.map((dia) => cargarHorarios(ids, dia))),
+        // Tolerancia de la empresa y quién no es Fijo (28/11/2026): si fallan, 5 y todos Fijo.
+        cargarHorarioEmpresa(),
+        cargarTiposDeHorario(ids).catch(() => null),
+      ]);
       const porDia = new Map(dias.map((dia, i) => [dia, horarios[i]]));
       // Solo cuenta la puntualidad de quien tiene el horario confirmado (19/11/2026).
       return contarPuntualidad(dias, hoy, filas, (dia, id) => {
         const h = porDia.get(dia)?.get(id);
+        if (tipos && (tipos.get(id)?.tipo ?? "fijo") !== "fijo") return null;
         return h?.confirmado ? h.entrada : null;
-      });
+      }, empresa.toleranciaMin);
     },
   });
   return { dias: q.data ?? [], cargando: q.isLoading, fallo: q.isError, reintentar: () => void q.refetch() };

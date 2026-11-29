@@ -229,13 +229,24 @@ serve(async (req) => {
   const nowMin = minBogota(ahora);
 
   // Carga base. OJO: profiles NO tiene tenant_id; el tenant sale de tenant_members.
-  const [{ data: perfiles }, { data: miembros }, { data: roles }, { data: cfgRoles }, { data: turnos }] = await Promise.all([
+  const [{ data: perfiles }, { data: miembros }, { data: roles }, { data: cfgRoles }, { data: turnos }, { data: noFijos }, { data: horEmpresa }] = await Promise.all([
     admin.from("profiles").select("id, full_name, hora_entrada, turno_id, nivel, is_owner, exonera_camara_pantalla, deleted_at").is("deleted_at", null),
     admin.from("tenant_members").select("user_id, tenant_id"),
     admin.from("user_roles").select("user_id, role"),
     admin.from("roles_config").select("name, hora_entrada, tolerancia_min, exonera_camara_pantalla").eq("is_active", true),
     admin.from("rol_turnos").select("id, nombre, hora_entrada"),
+    // TIPOS DE HORARIO (28/11/2026): a quien no es Fijo no se le manda el correo de
+    // tardanza (lo raro de su día lo revisa RR. HH. en «Revisar flexibles»). Y la
+    // tolerancia de cada empresa (Ajustes → Empresa). Si la migración no está, la
+    // lectura falla y todo sigue como antes (todos Fijo, 5 min).
+    admin.rpc("horario_no_fijos"),
+    admin.from("horario_empresa").select("tenant_id, tolerancia_min"),
   ]);
+  const noFijo = new Set(((noFijos ?? []) as Array<{ user_id: string }>).map((r) => r.user_id));
+  const tolEmpresa = new Map<string, number>();
+  for (const r of (horEmpresa ?? []) as Array<{ tenant_id: string; tolerancia_min: number | null }>) {
+    if (typeof r.tolerancia_min === "number") tolEmpresa.set(r.tenant_id, r.tolerancia_min);
+  }
 
   const tenantPor = new Map<string, string>();
   for (const m of (miembros ?? []) as Array<{ user_id: string; tenant_id: string }>) if (!tenantPor.has(m.user_id)) tenantPor.set(m.user_id, m.tenant_id);
@@ -266,11 +277,12 @@ serve(async (req) => {
   for (const p of perfilesArr) {
     const tenant = tenantPor.get(p.id);
     if (!tenant) continue;
+    if (noFijo.has(p.id)) continue;
     const rol = rolPor.get(p.id) ?? null;
     const turno = p.turno_id ? turnoPorId.get(p.turno_id) : null;
     const entrada = p.hora_entrada ?? turno?.hora_entrada ?? (rol ? cfgPor.get(rol)?.hora_entrada ?? null : null);
     if (!entrada) continue;
-    const tol = (rol ? cfgPor.get(rol)?.tolerancia_min : null) ?? 5;
+    const tol = (rol ? cfgPor.get(rol)?.tolerancia_min : null) ?? tolEmpresa.get(tenant) ?? 5;
     const exento = p.exonera_camara_pantalla === true || (rol ? cfgPor.get(rol)?.exonera_camara_pantalla === true : false);
     candidatos.push({
       user_id: p.id, tenant_id: tenant, entrada, entradaMin: minDeHHMM(entrada), tolerancia: tol,

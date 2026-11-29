@@ -49,7 +49,7 @@ export function AvisoNasCaido() {
       </div>
 
       {/* Pop-up fijo abajo a la derecha, con su X (26/11/2026). */}
-      {!cuadroCerrado && <div role="alertdialog" aria-live="assertive" className="vidrio vidrio-glow fixed bottom-4 right-4 z-[60] w-[min(92vw,22rem)] rounded-2xl border border-destructive/50 p-4 shadow-xl">
+      {!cuadroCerrado && <div role="alertdialog" aria-live="assertive" data-aviso-flotante className="vidrio vidrio-glow fixed bottom-4 right-4 z-[60] w-[min(92vw,22rem)] rounded-2xl border border-destructive/50 p-4 shadow-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
             <CloudOff className="h-5 w-5" />

@@ -155,6 +155,7 @@ export const posiciones = {
   "posiciones.c.revision_de_rrhh": { es: "Revisión de RR. HH.", en: "HR review" },
   "posiciones.c.horarios_y_pausas": { es: "Horarios y pausas", en: "Schedules and breaks" },
   "posiciones.c.gestionar_horario_y_pausa": { es: "Cambiar el horario y la pausa de su gente (nunca la propia, ni a admins ni al dueño)", en: "Change their people's schedule and break (never their own, nor admins or the owner)" },
+  "posiciones.c.decidir_horarios_flexibles": { es: "Decide sobre horarios flexibles (Argos → Revisar flexibles: aprobar, marcar tarde o rechazar las horas raras de su gente; nunca las propias)", en: "Decides on flexible schedules (Argos → Review flexible: approve, mark late or reject their people's unusual hours; never their own)" },
   "posiciones.c.configurar_la_empresa": { es: "Configurar la empresa (Ajustes → Empresa: modalidades de pausa y lo que es de toda la empresa)", en: "Configure the company (Settings → Company: break plans and company-wide settings)" },
   "posiciones.c.lo_que_argos_le_vigila": { es: "Lo que Argos le vigila", en: "What Argos watches" },
   "posiciones.c.decidir_camara_pantalla": { es: "Decidir qué puestos piden cámara y pantalla (Ajustes → Empresa; nunca el puesto Admin ni el suyo)", en: "Decide which positions require camera and screen (Settings → Company; never the Admin position or their own)" },

@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -1035,7 +1036,7 @@ export const useCloserLeads = () => {
       // 0 asignadas en cualquier rango. Ahora se setea igual que
       // confirmed_date/completed_date al cambiar de stage.
       if (stage === "Asignada") {
-        updates.passed_date = new Date().toISOString().slice(0, 10);
+        updates.passed_date = hoyBogota();
         // Reactivación: limpiar las marcas del stage cerrado (No interesada) para que el
         // lead vuelva "limpio" y no cuente como evento de cierre en reportes ni arrastre
         // el motivo viejo. (En Confirmada/Completada estos campos ya son null → no afecta.)
@@ -1129,7 +1130,7 @@ export const useCloserLeads = () => {
         // Setear passed_date al pasar de Nuevo → Asignada para que el
         // reporte de closers cuente correctamente las asignaciones en
         // el rango (mismo patrón que confirmed_date/completed_date).
-        updates.passed_date = new Date().toISOString().slice(0, 10);
+        updates.passed_date = hoyBogota();
       }
 
       // .select("id") NO es decorativo: es la única forma de saber si el UPDATE
@@ -1180,7 +1181,7 @@ export const useCloserLeads = () => {
         .update({
           assigned_to: user.id,
           stage: "Asignada",
-          passed_date: new Date().toISOString().slice(0, 10),
+          passed_date: hoyBogota(),
         })
         .eq("id", id)
         .is("assigned_to", null)

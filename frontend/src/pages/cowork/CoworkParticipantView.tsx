@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { escucharPedidos } from "@/lib/pedidoACowork";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -902,7 +903,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
         await cowork.joinSession(cowork.session.id, "participant", undefined, lastRoomId);
         cowork.refetch();
       } catch (e: any) {
-        toast.error(e.message || t("cowork.participant.resumeError"));
+        toast.error(mensajeAmigable(e, t("cowork.participant.resumeError")));
       } finally {
         setResuming(false);
       }
@@ -978,7 +979,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
       await cowork.requestHost(myAssignment.room_id, MENSAJE_PEDIR_AYUDA);
       toast.success(t("cowork.participant.requestSent"));
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(mensajeAmigable(e));
     }
   };
 
@@ -995,7 +996,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
         setConnectedLkRoom(null);
       }
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(mensajeAmigable(e));
     } finally {
       pendingOneOnOneRef.current = false;
     }

@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { CATALOGO_POSICIONES, type AlcanceDatos, type FilaCatalogo } from "@/lib/posiciones/catalogo";
 import { cambiosDePosicion } from "@/lib/posiciones/cambios";
 import { useModalidades } from "@/hooks/usePausas";
+import { HorarioDelPuesto } from "@/components/horarios/EditorTipoHorario";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -216,7 +218,7 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
       if (error) throw error;
     },
     onSuccess: () => { setEstadoPendiente(null); void qc.invalidateQueries({ queryKey: KEY }); },
-    onError: (e: { message?: string }) => toast.error(e.message || t("posiciones.errorGuardar")),
+    onError: (e: { message?: string }) => toast.error(mensajeAmigable(e, t("posiciones.errorGuardar"))),
   });
   const quitar = useMutation({
     mutationFn: async (p: Posicion) => {
@@ -224,7 +226,7 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
       if (error) throw error;
     },
     onSuccess: () => { setBorrar(null); void qc.invalidateQueries({ queryKey: KEY }); },
-    onError: (e: { message?: string }) => toast.error(e.message || t("posiciones.errorGuardar")),
+    onError: (e: { message?: string }) => toast.error(mensajeAmigable(e, t("posiciones.errorGuardar"))),
   });
 
   return (
@@ -362,7 +364,7 @@ function DialogoPosicion({ estado, posiciones, onCerrar, onCreada }: {
       return data as Posicion;
     },
     onSuccess: async creada => { await qc.invalidateQueries({ queryKey: KEY }); onCerrar(); if (!editando) onCreada(creada.id); },
-    onError: (e: { message?: string }) => toast.error(e.message || t("posiciones.errorGuardar")),
+    onError: (e: { message?: string }) => toast.error(mensajeAmigable(e, t("posiciones.errorGuardar"))),
   });
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !guardar.isPending) onCerrar(); }}>
@@ -444,7 +446,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
       void qc.invalidateQueries({ queryKey: ["mi-turno"] });
       toast.success(t("posiciones.revision.aplicado"));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error) => toast.error(mensajeAmigable(error)),
   });
   const volver = () => pendiente ? setSaliendo(true) : onVolver();
   const texto = (value: string | boolean | null) => typeof value === "boolean"
@@ -530,6 +532,10 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
           ))}
         </div>
       </section>
+
+      {/* TIPO DE HORARIO (28/11/2026): Fijo · Elige entre varios · Full flexible. Se
+          guarda al momento, aparte del «Aplicar» de los permisos. */}
+      <HorarioDelPuesto posicion={base.id} />
 
       {CATALOGO_POSICIONES.map((sec) => {
         const clavesSec = sec.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((x) => x.clave)));
@@ -696,7 +702,7 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
       if (error) throw error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: KEY }); setMarcaPendiente(null); toast.success(t("posiciones.revision.aplicado")); },
-    onError: (e: { message?: string }) => toast.error(e.message || t("posiciones.errorGuardar")),
+    onError: (e: { message?: string }) => toast.error(mensajeAmigable(e, t("posiciones.errorGuardar"))),
   });
 
   return (

@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +47,7 @@ export function useSidebarBadges() {
   const { data } = useQuery({
     queryKey: ["sidebar-badges", user?.id, permsLoading],
     queryFn: async () => {
-      const today = new Date().toISOString().split("T")[0];
+      const today = hoyBogota();
       const userId = user!.id;
 
       // --- Promolog ---

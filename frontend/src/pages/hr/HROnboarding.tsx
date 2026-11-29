@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { useNavigate } from "react-router-dom";
@@ -151,7 +152,7 @@ export default function HROnboarding() {
   const updateMutation = useMutation({
     mutationFn: async () => {
       const updateData: Record<string, any> = { status: editForm.status, notes: editForm.notes || null };
-      if (editForm.status === "completed") updateData.completion_date = new Date().toISOString().split("T")[0];
+      if (editForm.status === "completed") updateData.completion_date = hoyBogota();
       const { error } = await supabase.from("employee_onboarding").update(updateData).eq("id", editItem!.id);
       if (error) throw error;
     },

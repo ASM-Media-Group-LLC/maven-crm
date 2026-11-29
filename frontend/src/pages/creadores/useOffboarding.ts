@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -306,7 +307,7 @@ export async function createOffboardingRecord(creatorId: string, createdBy: stri
   const { data, error } = await supabase.from("creator_offboardings").insert({
     creator_id: creatorId,
     status: "en_proceso",
-    exit_date: new Date().toISOString().split("T")[0],
+    exit_date: hoyBogota(),
     created_by: createdBy,
   }).select("id").single();
   if (error) throw error;

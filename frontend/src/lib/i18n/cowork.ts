@@ -1010,6 +1010,7 @@ export const cowork = {
   "cowork.turno.toast.noEntrada": { es: "No se pudo marcar la entrada", en: "Couldn’t clock in" },
   "cowork.turno.toast.salida": { es: "Salida marcada. Ya no se mira nada.", en: "Clocked out. Nothing is watched now." },
   "cowork.turno.toast.noSalida": { es: "No se pudo marcar la salida", en: "Couldn’t clock out" },
+  "cowork.turno.toast.noSigo": { es: "No se pudo guardar que sigues", en: "Couldn’t save that you’re still working" },
   "cowork.turno.toast.pausa": { es: "Estás en pausa. Cámara y pantalla apagadas.", en: "You’re on a break. Camera and screen are off." },
   "cowork.turno.novedad.entendido": { es: "Entendido", en: "Got it" },
   "cowork.sesionVencida.titulo": { es: "Tu sesión de Maven venció", en: "Your Maven session expired" },

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -651,6 +651,14 @@ export function TurnoTabla() {
   const irA = (d: string) => setParams((prev) => { const n = new URLSearchParams(prev); n.set("t", "turno"); if (d === hoy) n.delete("dia"); else n.set("dia", d); return n; }, { replace: true });
 
   const q = useTurnoTabla(dia, esHoy);
+  // La tira de días: el día elegido queda a la vista (en el teléfono se desliza).
+  const tiraDias = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tira = tiraDias.current;
+    const boton = tira?.querySelector<HTMLElement>(`[data-dia="${dia}"]`);
+    if (!tira || !boton || tira.scrollWidth <= tira.clientWidth) return;
+    tira.scrollLeft = boton.offsetLeft - (tira.clientWidth - boton.offsetWidth) / 2;
+  }, [dia]);
   const qc = useQueryClient();
   const { toast } = useToast();
   const [guardandoLibre, setGuardandoLibre] = useState<string | null>(null);
@@ -876,7 +884,20 @@ export function TurnoTabla() {
               )}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{f.nombre}</p>
+              <p className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-semibold">{f.nombre}</span>
+                {/* TIPO DE HORARIO (28/11/2026): Full flexible o el horario que eligió. */}
+                {f.tipoHorario && (
+                  <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 py-px text-[10px] font-medium text-foreground/75">
+                    {f.tipoHorario === "libre" ? t("hr.flex.chip.libre") : f.opcionNombre ?? t("hr.flex.chip.opciones")}
+                  </span>
+                )}
+                {(f.porAprobar ?? 0) > 0 && (
+                  <span className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-foreground/90">
+                    {t("hr.flex.chip.porRevisar", { n: f.porAprobar ?? 0 })}
+                  </span>
+                )}
+              </p>
               <p className="truncate text-[11px] text-muted-foreground">{motivo ?? horario}</p>
             </div>
           </div>
@@ -938,7 +959,9 @@ export function TurnoTabla() {
         {/* PULIDO (Alvaro, 27/11/2026: «púlelo un poquito más»): arriba el título y el
             buscador en un renglón; debajo la semana, de lado a lado y pareja. */}
         <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between gap-3">
+        {/* En el teléfono (28/11/2026) el buscador va debajo del título, a lo ancho:
+            al lado, el título quedaba una palabra por renglón. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/75">
               <ClipboardList className="h-[18px] w-[18px]" />
@@ -952,7 +975,7 @@ export function TurnoTabla() {
           </div>
 
           {/* EL BUSCADOR, ARRIBA A LA DERECHA (Alvaro, 27/11/2026). */}
-          <div className="relative w-40 shrink-0 sm:w-56">
+          <div className="relative w-full sm:w-56 sm:shrink-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={buscar}
@@ -973,6 +996,10 @@ export function TurnoTabla() {
               className="flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground">
               <ChevronLeft className="h-4 w-4" />
             </button>
+            {/* Los 7 días: en el teléfono no caben y se encimaban («Mon23Tue24…»).
+                Cada día mide al menos 44 px y la tira se desliza de lado, con el
+                día elegido a la vista (28/11/2026). En el computador, igual que antes. */}
+            <div ref={tiraDias} className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
             {semana.map((d) => {
               const futuro = d > hoy;
               const activo = d === dia;
@@ -983,7 +1010,8 @@ export function TurnoTabla() {
                   disabled={futuro}
                   onClick={() => irA(d)}
                   aria-current={activo ? "date" : undefined}
-                  className={`relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-xl text-xs transition ${activo ? "bg-primary text-primary-foreground shadow-sm" : futuro ? "text-muted-foreground/35" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"}`}
+                  data-dia={d}
+                  className={`relative flex h-11 min-w-[44px] shrink-0 flex-1 flex-col items-center justify-center rounded-xl text-xs transition ${activo ? "bg-primary text-primary-foreground shadow-sm" : futuro ? "text-muted-foreground/35" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"}`}
                 >
                   <span className="capitalize leading-none">{fmtDia(d, { weekday: "short" }).replace(".", "")}</span>
                   <span className="mt-1 text-sm font-semibold tabular-nums leading-none">{fmtDia(d, { day: "numeric" })}</span>
@@ -991,6 +1019,7 @@ export function TurnoTabla() {
                 </button>
               );
             })}
+            </div>
             <button type="button" disabled={sumarDias(semana[0], 7) > hoy} onClick={() => irA(sumarDias(dia, 7) > hoy ? hoy : sumarDias(dia, 7))} aria-label={t("hr.turno.semanaSiguiente")}
               className="flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:enabled:bg-foreground/[0.06] hover:enabled:text-foreground disabled:opacity-30">
               <ChevronRight className="h-4 w-4" />

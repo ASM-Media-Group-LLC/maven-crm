@@ -211,9 +211,9 @@ const DashboardSidebar = () => {
           key: "tiempo",
           items: [
             { title: t("nav.hr.attendance"), url: "/hr/asistencia", submodule: "Asistencia" },
-            { title: t("nav.hr.schedules"), url: "/hr/horarios", submodule: "Horarios" },
-            { title: t("nav.hr.staffSchedule"), url: "/hr/horarios-personal", submodule: "Horarios" },
-            { title: t("nav.hr.chatterSchedules"), url: "/hr/horarios-chatters", submodule: "Horarios Chatters" },
+            // «Horarios» = los de Argos (horario_semanal). Los tres viejos
+            // (work_schedules) redirigen ahí (28/11/2026). Misma puerta que Argos.
+            { title: t("nav.hr.schedules"), url: "/hr/horarios-equipo", submodule: "Monitor IA" },
             { title: t("nav.hr.overtime"), url: "/hr/horarios/horas-extras", submodule: "Horas Extra" },
             { title: t("nav.hr.hoursBank"), url: "/hr/horarios/banco-horas", submodule: "Banco de Horas" },
           ],

@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -745,7 +746,7 @@ function AssignmentDetailView({ assignment, onBack }: { assignment: any; onBack:
       if (willBeCompleted && requiredModules.length > 0 && newStatus === "completed") {
         await supabase.from("employee_training_assignments").update({
           status: "completed",
-          completion_date: new Date().toISOString().split("T")[0],
+          completion_date: hoyBogota(),
         }).eq("id", assignment.id);
       } else if (newStatus === "pending" && assignment.status === "completed") {
         await supabase.from("employee_training_assignments").update({

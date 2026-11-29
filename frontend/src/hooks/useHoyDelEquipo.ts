@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useDondeEsta } from "@/hooks/useDondeEsta";
 import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
-import { armarHoyDelEquipo, llegadasDeHoy, type HoyDelEquipo } from "@/lib/llegadas";
+import { armarHoyDelEquipo, llegadasDeHoy, minutoBogota, type HoyDelEquipo } from "@/lib/llegadas";
+import { useHorarioEmpresa, useTiposDeHorario } from "@/hooks/useTiposHorario";
 
 // LOS CUATRO ATAJOS DEL INICIO (Alvaro, 18/11/2026): quién llegó tarde, quién
 // llegó, quién va abajo en puntos y quién no está trabajando. Junta tres
@@ -89,13 +90,23 @@ export function useHoyDelEquipo(habilitado: boolean) {
     },
   });
 
+  // Tolerancia de la empresa y quién no es Fijo (28/11/2026). Mientras cargan (o si
+  // fallan) se cuenta como antes: 5 min y todos Fijo.
+  const empresa = useHorarioEmpresa();
+  const tipos = useTiposDeHorario(useMemo(() => (donde.data ?? []).map((f) => f.user_id), [donde.data]));
+  const flexibles = useMemo(() => {
+    if (!tipos.data) return null;
+    return new Set([...tipos.data.entries()].filter(([, x]) => x.tipo !== "fijo").map(([id]) => id));
+  }, [tipos.data]);
+  const tolerancia = empresa.data?.toleranciaMin;
+
   const datos: HoyDelEquipo | null = useMemo(() => {
     if (!donde.data || !llegadasQ.data || !marcasQ.data || confQ.isLoading) return null;
     const notas = new Map(notasQ.personas.map((p) => [p.userId, p.nota.valor]));
     const entradaDe = new Map(donde.data.map((f) => [f.user_id, f.entrada]));
     const llegadas = llegadasDeHoy(hoy, marcasQ.data, llegadasQ.data, (uid) => entradaDe.get(uid) ?? null);
-    return armarHoyDelEquipo(donde.data, llegadas, notas, confQ.data ?? null);
-  }, [donde.data, llegadasQ.data, marcasQ.data, notasQ.personas, confQ.data, confQ.isLoading, hoy]);
+    return armarHoyDelEquipo(donde.data, llegadas, notas, confQ.data ?? null, minutoBogota(new Date().toISOString()) ?? 0, { tolerancia, flexibles });
+  }, [donde.data, llegadasQ.data, marcasQ.data, notasQ.personas, confQ.data, confQ.isLoading, hoy, tolerancia, flexibles]);
 
   const fotos = useFotosDe((donde.data ?? []).map((f) => f.user_id)).data ?? {};
 

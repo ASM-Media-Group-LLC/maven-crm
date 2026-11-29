@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
 import { useQueryClient } from "@tanstack/react-query";
@@ -231,7 +232,7 @@ const DashboardContent = () => {
     if (confettiFiredRef.current) return;
     if (birthdays.length === 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const key = `confetti-celebraciones-${new Date().toISOString().slice(0, 10)}`;
+    const key = `confetti-celebraciones-${hoyBogota()}`;
     if (sessionStorage.getItem(key)) return;
     confettiFiredRef.current = true;
     sessionStorage.setItem(key, "1");

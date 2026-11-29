@@ -1973,6 +1973,8 @@ html.liviano[data-liviano~="oculta"] *::after {
 }
 
 /* Con una ventana abierta (foto, detalle…) se esconden la pastilla «Abrir en la
-   app» y «Pendientes»: tapaban la X de cerrar (Alvaro, 28/11/2026). */
+   app» y «Pendientes»: tapaban la X de cerrar (Alvaro, 28/11/2026). Igual los
+   avisos flotantes (NAS caído, reloj desfasado): con la ventana abierta su X no
+   respondía y el toque cerraba la ventana; vuelven al cerrarla. */
 body[data-scroll-locked] [data-abrir-en-app],
-body[data-scroll-locked] [data-pendientes-gestion] { display: none !important; }
+body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { Check, Clock, History, Loader2, Pencil, ShieldAlert, Video } from "lucide-react";
@@ -58,7 +59,7 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
     if (!eleccion || !fraseValida(frase)) return;
     juzgar.mutate({ id: caso.id, veredicto: eleccion, frase }, {
       onSuccess: () => { setEditando(false); setEleccion(null); setFrase(""); toast({ title: t("hr.casos.guardado") }); },
-      onError: (e) => toast({ title: t("hr.casos.errorGuardar"), description: (e as Error).message, variant: "destructive" }),
+      onError: (e) => toast({ title: t("hr.casos.errorGuardar"), description: mensajeAmigable(e), variant: "destructive" }),
     });
   };
 

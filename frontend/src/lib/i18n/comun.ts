@@ -176,4 +176,14 @@ export const comun = {
     es: "No tienes permisos para realizar esta acción.",
     en: "You don't have permission to do this.",
   },
+
+  // Errores técnicos en palabras de persona (lib/mensajeAmigable.ts, 28/11/2026).
+  "common.errorAmigable.sesion": { es: "Tu sesión venció, vuelve a entrar", en: "Your session expired, sign in again" },
+  "common.errorAmigable.permiso": { es: "No tienes permiso para esto", en: "You don't have permission for this" },
+  "common.errorAmigable.conexion": { es: "Sin conexión, revisa tu internet", en: "No connection, check your internet" },
+  "common.errorAmigable.tardo": { es: "Tardó demasiado, intenta de nuevo", en: "It took too long, try again" },
+  "common.errorAmigable.duplicado": { es: "Eso ya existe", en: "That already exists" },
+  "common.errorAmigable.generico": { es: "Algo salió mal, intenta de nuevo", en: "Something went wrong, try again" },
+  // lib/copiarConAviso.ts: el portapapeles no dejó copiar; el texto va en el aviso.
+  "common.copiarAMano": { es: "No se pudo copiar. Cópialo a mano:", en: "Couldn't copy. Copy it by hand:" },
 } as const satisfies Record<string, { es: string; en: string }>;
