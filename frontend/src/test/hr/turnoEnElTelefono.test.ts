@@ -97,7 +97,11 @@ describe("la cabecera de Shift, compacta", () => {
     expect(piezas).toContain('neutro: "bg-foreground/[0.07] text-foreground/75"');
     expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");
     // El nombre siempre se ve: las marcas van como puntitos con explicación, no fichas que lo tapen.
-    expect(src).toContain('<span className="min-w-0 truncate text-sm font-semibold">{f.nombre}</span>');
+    // En el teléfono el nombre se parte en renglones (nunca «Vanessa Giral…»); desde sm, en una línea.
+    expect(src).toContain('<span className="min-w-0 text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate">{f.nombre}</span>');
+    // En el teléfono, tarjeta de 3 renglones: el subtítulo a lo ancho y la barra debajo.
+    expect(src).toContain('<div className="col-span-2 row-start-2 -mt-1 min-w-0 sm:hidden">{subtitulo}</div>');
+    expect(src).toContain("shift-barra col-span-2 row-start-3 sm:row-start-2");
     expect(src).toContain('title={t("hr.turno.sinMarcarChip")}');
     expect(src).toContain('md:grid-cols-[minmax(11rem,15rem)_1fr_auto]');
   });

@@ -865,6 +865,20 @@ export function TurnoTabla() {
     const horario = f.deAyer ? `${t("hr.turno.deAyer")} · ${horario0}` : horario0;
     const puedeLibre = q.data?.diaLibreListo && (f.noVino || f.diaLibre) && !f.inactivo;
     const ll = celdaLlegada(t, f);
+    // EN EL TELÉFONO (29/11/2026, «que en el teléfono quede todo bien»): tarjeta de 3
+    // renglones: foto + nombre completo + pastilla; el subtítulo a lo ancho; la barra.
+    const subtitulo = (
+      <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground max-sm:flex-wrap max-sm:gap-y-0.5">
+        {/* TIPO DE HORARIO (28/11/2026): Full flexible o el horario que eligió. */}
+        {f.tipoHorario && (
+          <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">
+            {f.tipoHorario === "libre" ? t("hr.flex.chip.libre") : f.opcionNombre ?? t("hr.flex.chip.opciones")}
+          </span>
+        )}
+        {conectadoSinMarcar(f) && <span className="min-w-0 shrink truncate text-warning max-sm:whitespace-normal">{t("hr.turno.sinMarcarChip")} ·</span>}
+        <span className="min-w-0 truncate max-sm:whitespace-normal">{motivo ?? (f.opcionNombre ? horario.replace(`${f.opcionNombre} · `, "") : horario)}</span>
+      </p>
+    );
     return (
       <div key={f.userId} className={`flex flex-col transition ${abierta ? "bg-foreground/[0.04]" : ""} ${cuentaEnShift(f) ? "" : "opacity-55"}`}>
         <button
@@ -873,7 +887,7 @@ export function TurnoTabla() {
           // hace un drop»); si no vino, se abre para marcar el día libre.
           onClick={() => (f.llegada != null ? abrir(f) : setAbiertoId(abierta ? null : f.userId))}
           aria-expanded={f.llegada != null ? undefined : abierta}
-          className="group grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto]"
+          className="group grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 text-left sm:gap-x-4 transition hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="relative shrink-0">
@@ -886,8 +900,8 @@ export function TurnoTabla() {
               {/* EL NOMBRE SIEMPRE SE VE (Alvaro, 29/11/2026: a Erick se le tapaba con las
                   fichas). Arriba el nombre y, si hace falta, puntitos ámbar con su
                   explicación; abajo la ficha del horario y la frase. Nada pisa la barra. */}
-              <p className="flex min-w-0 items-center gap-1.5">
-                <span className="min-w-0 truncate text-sm font-semibold">{f.nombre}</span>
+              <p className="flex min-w-0 items-center gap-1.5 max-sm:block max-sm:leading-snug max-sm:[&>span[role=img]]:ml-1.5 max-sm:[&>span[role=img]]:inline-block max-sm:[&>span[role=img]]:align-middle">
+                <span className="min-w-0 text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate">{f.nombre}</span>
                 {conectadoSinMarcar(f) && (
                   <span role="img" title={t("hr.turno.sinMarcarChip")} aria-label={t("hr.turno.sinMarcarChip")} className="h-2 w-2 shrink-0 rounded-full bg-warning" />
                 )}
@@ -896,20 +910,13 @@ export function TurnoTabla() {
                     className="h-2 w-2 shrink-0 rounded-full border-2 border-warning" />
                 )}
               </p>
-              <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground">
-                {/* TIPO DE HORARIO (28/11/2026): Full flexible o el horario que eligió. */}
-                {f.tipoHorario && (
-                  <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">
-                    {f.tipoHorario === "libre" ? t("hr.flex.chip.libre") : f.opcionNombre ?? t("hr.flex.chip.opciones")}
-                  </span>
-                )}
-                {conectadoSinMarcar(f) && <span className="min-w-0 shrink truncate text-warning">{t("hr.turno.sinMarcarChip")} ·</span>}
-                <span className="min-w-0 truncate">{motivo ?? (f.opcionNombre ? horario.replace(`${f.opcionNombre} · `, "") : horario)}</span>
-              </p>
+              {/* En el teléfono el subtítulo va en su propio renglón, a lo ancho (abajo). */}
+              <div className="max-sm:hidden">{subtitulo}</div>
             </div>
           </div>
           {/* La barra se llena de izquierda a derecha al entrar (index.css → .shift-barra). */}
-          <div className="shift-barra col-span-2 row-start-2 md:col-span-1 md:row-start-auto" style={{ "--retraso": `${Math.min(i * 30, 400)}ms` } as CSSProperties}>{f.llegada != null && <Franja f={f} t={t} ahora={q.data?.calculadoAt ?? Date.now()} />}</div>
+          <div className="col-span-2 row-start-2 -mt-1 min-w-0 sm:hidden">{subtitulo}</div>
+          <div className="shift-barra col-span-2 row-start-3 sm:row-start-2 md:col-span-1 md:row-start-auto" style={{ "--retraso": `${Math.min(i * 30, 400)}ms` } as CSSProperties}>{f.llegada != null && <Franja f={f} t={t} ahora={q.data?.calculadoAt ?? Date.now()} />}</div>
           {/* LO DE LA DERECHA, SIN CAJA (Alvaro, 29/11/2026: la pastilla «Worked 2 h 49 min
               / of 10 h» pesaba): un anillo con «28 %» y debajo «3 de 10 h», en horas
               redondas. En curso: «al día» o cuánto va atrás. Columna de ancho fijo. */}

@@ -64,15 +64,17 @@ export function CasillaNumero({ etq, valor, unidad, sub, punto, dosLineas }: { e
   dosLineas?: boolean }) {
   return (
     <>
-      <span className={`flex max-w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground ${dosLineas ? "max-sm:h-8 sm:truncate" : "truncate"}`}>
+      {/* En el teléfono la etiqueta se parte en dos renglones (mismo alto en todas) en vez
+          de cortarse a media palabra («Llama…», «Cortes d…», 29/11/2026). */}
+      <span className="flex max-w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground max-sm:h-8 sm:truncate">
         {punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${punto}`} aria-hidden />}
-        <span className={dosLineas ? "leading-4 max-sm:line-clamp-2 sm:truncate" : "truncate"}>{etq}</span>
+        <span className={`${dosLineas ? "leading-4" : "max-sm:leading-4"} max-sm:line-clamp-2 max-sm:break-words sm:truncate`}>{etq}</span>
       </span>
       <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
         <span className="text-lg font-semibold text-foreground xl:text-xl"><CuentaArriba valor={valor} /></span>
         {unidad && <span className="text-xs font-normal text-muted-foreground">{unidad}</span>}
       </span>
-      <span className={`${dosLineas ? "line-clamp-2 h-8 max-sm:line-clamp-3 max-sm:h-12" : "h-4 truncate whitespace-nowrap"} max-w-full text-[11px] leading-4 tabular-nums text-muted-foreground`} title={typeof sub === "string" ? sub : undefined}>{sub ?? ""}</span>
+      <span className={`${dosLineas ? "line-clamp-2 h-8 max-sm:line-clamp-3 max-sm:h-12" : "max-sm:line-clamp-2 max-sm:h-8 max-sm:break-words sm:h-4 sm:truncate sm:whitespace-nowrap"} max-w-full text-[11px] leading-4 tabular-nums text-muted-foreground`} title={typeof sub === "string" ? sub : undefined}>{sub ?? ""}</span>
     </>
   );
 }

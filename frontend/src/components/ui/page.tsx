@@ -39,6 +39,9 @@ export function Page({ scroll = true, padded = true, className, children }: Page
           "w-full",
           scroll ? "" : "flex-1 min-h-0 flex flex-col",
           padded && "px-4 py-4 sm:px-6 sm:py-6",
+          // En el teléfono, el hueco de la burbuja del Messenger (MessengerDock →
+          // --muelle-hueco): lo último de la página sube por encima y no queda tapado.
+          scroll && (padded ? "max-sm:pb-[calc(1rem+var(--muelle-hueco,0px))]" : "max-sm:pb-[var(--muelle-hueco,0px)]"),
         )}
       >
         {children}

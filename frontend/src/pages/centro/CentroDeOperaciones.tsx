@@ -122,13 +122,25 @@ export default function CentroDeOperaciones() {
           lista a la derecha). Sin botones de más (18/11/2026: «que quede más espacio»). */}
       <section className="w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
         <PageHeader
-          title={t("dashboard.board.centro.title")}
+          title={
+            <>
+              {t("dashboard.board.centro.title")}
+              {/* En el teléfono «En vivo» va pegado al título, no solo en su renglón (29/11/2026). */}
+              <span role="status" className={`ml-2 inline-flex h-6 translate-y-[-3px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 align-middle font-sans text-[11px] font-medium tracking-normal sm:hidden ${TONO_CHIP.verde}`}>
+                <span className="relative flex h-1.5 w-1.5" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
+                </span>
+                {t("dashboard.pulso.enVivo")}
+              </span>
+            </>
+          }
           subtitle={t("dashboard.centro.subtitulo")}
           icon={<Activity className="h-5 w-5" />}
           iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
           actions={
-            // «En vivo» como pastilla de estado (la misma de Argos).
-            <span role="status" className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${TONO_CHIP.verde}`}>
+            // «En vivo» como pastilla de estado (la misma de Argos). En el teléfono, junto al título.
+            <span role="status" className={`hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium sm:inline-flex ${TONO_CHIP.verde}`}>
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
@@ -136,6 +148,7 @@ export default function CentroDeOperaciones() {
               {t("dashboard.pulso.enVivo")}
             </span>
           }
+          className="max-sm:gap-y-0"
         />
         <div className="mt-5 border-t border-border/40 pt-5">
         {/* Los números de hoy: los atajos, el Pulso y Cowork/Messenger; cada casilla abre su pantalla. */}

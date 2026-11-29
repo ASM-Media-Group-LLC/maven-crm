@@ -1278,7 +1278,7 @@ export default function CorreoPage() {
     // (p-4 · md:p-6), arriba la cabecera de Cowork en su versión compacta y abajo el
     // correo de tres paneles dentro de UNA tarjeta de vidrio, separado con líneas finas.
     // Solo presentación: ninguna carpeta, acción ni dato cambia.
-    <div className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:p-6">
+    <div className="flex h-full min-h-0 flex-col gap-3 p-3 max-sm:flex-1 sm:gap-4 sm:p-4 md:p-6">
       {/* La cabecera: el ícono redondo, el título grande y el gris debajo; a la
           derecha los botones finos en píldora y Redactar como el botón principal. */}
       <header className="shrink-0 rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-3 py-2.5 sm:px-5 sm:py-3 md:px-6">
@@ -1743,7 +1743,10 @@ export default function CorreoPage() {
             );
           })()}
 
-          <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
+          {/* EN EL TELÉFONO (29/11/2026: «solo 2 correos y abajo un hueco vacío» con 1–50 de
+              885): la lista ya no depende de alturas en %; la ventana con scroll se pega a
+              los cuatro bordes de su espacio y lo llena siempre. */}
+          <ScrollArea className="flex-1 max-sm:min-h-0 [&_[data-radix-scroll-area-viewport]>div]:!block max-sm:[&>[data-radix-scroll-area-viewport]]:!absolute max-sm:[&>[data-radix-scroll-area-viewport]]:inset-0">
             {/* Filas planas separadas por una línea fina (no una tarjeta por correo): la
                 bandeja es una herramienta densa y así entran más de un vistazo. */}
             <div>
@@ -1801,6 +1804,8 @@ export default function CorreoPage() {
               ) : (
                 hilos.map(filaDeHilo)
               )}
+              {/* En el teléfono, el hueco de la burbuja del Messenger (--muelle-hueco). */}
+              <div aria-hidden className="h-[var(--muelle-hueco,0px)] sm:hidden" />
             </div>
           </ScrollArea>
         </div>

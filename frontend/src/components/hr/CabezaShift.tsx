@@ -31,6 +31,14 @@ export interface NumerosShift {
   conectado?: number;
 }
 
+// En el teléfono cada casilla dice su nombre corto (29/11/2026: «Active n…», «No-show…»).
+const CORTO: Partial<Record<TranslationKey, TranslationKey>> = {
+  "hr.turno.v.todos": "hr.turno.corto.todos", "hr.turno.v.activos": "hr.turno.corto.activos",
+  "hr.turno.num2.vinieron": "hr.turno.corto.vinieron", "hr.turno.num2.tarde": "hr.turno.corto.tarde",
+  "hr.turno.num2.noVino": "hr.turno.corto.noVino", "hr.turno.num2.ignoraron": "hr.turno.num2.ignoraronCorto",
+  "hr.turno.num2.horas": "hr.turno.corto.horas",
+};
+
 const PUNTO = { ambar: "bg-warning", rojo: "bg-destructive", verde: "bg-success" } as const;
 
 export function CabezaShift({
@@ -215,10 +223,10 @@ export function CabezaShift({
                   title={!k && numeros.conectado != null ? t("hr.turno.horasConectado", { h: Math.round(numeros.conectado / 60) }) : undefined}
                   className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
                 >
-                  <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
+                  <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 text-[11px] font-medium max-sm:min-h-[1.75rem] max-sm:justify-center max-sm:leading-tight sm:truncate ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
                     {nivel && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[nivel]}`} aria-hidden />}
-                    {/* En el teléfono «Ignoraron avisos» no cabe: «Avisos». */}
-                    {k === "ignoro" ? <><span className="sm:hidden">{t("hr.turno.num2.ignoraronCorto")}</span><span className="hidden sm:inline">{t(etq)}</span></> : t(etq)}
+                    {/* En el teléfono el nombre corto, y si no cabe, en dos renglones. */}
+                    <span className="max-sm:break-words sm:hidden">{t(CORTO[etq] ?? etq)}</span><span className="hidden sm:inline">{t(etq)}</span>
                   </span>
                   <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
                     <span className="text-lg font-semibold text-foreground">{valor}</span>
