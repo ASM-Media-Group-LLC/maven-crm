@@ -324,5 +324,19 @@
   background: radial-gradient(50% 50% at 50% 50%, rgba(var(--pr-acento-rgb), .22), transparent 70%); filter: blur(40px);
 }
 .pt.pr .pl-escenario .pl-ventana-caja { z-index: 1; }
-@media (min-width: 901px) { .pt.pr .pl-texto > ul { grid-row: 1 / span 3; align-self: end; } }
 .pt.pr .pl-maven .pl-maven-logo { font-size: 30px; margin-bottom: .5rem; }
+
+/* Más aire (Alvaro, 28/11/2026): el texto de cada módulo va centrado y
+   angosto, y los tres puntos como fichas en una fila. */
+.pt.pr .pl-pestanas { margin-bottom: 3.6rem; }
+.pt.pr .pl-modulo { gap: 3rem; }
+.pt.pr .pl-texto { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 720px; margin: 0 auto; gap: 0; }
+.pt.pr .pl-texto .pl-num { justify-content: center; margin-bottom: 1rem !important; }
+.pt.pr .pl-texto h3 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: .9rem; }
+.pt.pr .pl-texto > p:not(.pl-num) { max-width: 600px; font-size: 1.02rem; margin-bottom: 1.6rem; }
+.pt.pr .pl-texto > ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; grid-row: auto; align-self: auto; }
+.pt.pr .pl-texto > ul li {
+  align-items: center; padding: .55rem .95rem; border-radius: 999px; font-size: .88rem;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+}
+.pt.pr .pl-texto > ul li svg { margin-top: 0; }

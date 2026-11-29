@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/useLanguage";
-import { type TranslationKey } from "@/lib/i18n";
 import { IDIOMAS, NOMBRE_IDIOMA, esIdioma, type Idioma } from "@/lib/idiomas";
 import { BanderaIdioma } from "@/components/BanderaIdioma";
 import "./portada.css";
@@ -14,6 +13,7 @@ import "./reinventada.css";
 import PedirDemo from "./secciones/PedirDemo";
 import Plataforma from "./secciones/Plataforma";
 import Precios from "./secciones/Precios";
+import PorQue from "./secciones/PorQue";
 import { SUPABASE_URL_KASH } from "@/lib/conexionSupabase";
 
 // LA PORTADA DE MAVEN · rutas públicas /en, /es, /de, /fr, /it, /pt (y `/`,
@@ -64,18 +64,6 @@ const TOKENS = {
   "--sobre-azul": "#1c2108",
 } as CSSProperties;
 
-type K = TranslationKey;
-
-const PASOS: [K, K][] = [
-  ["portada.paso1", "portada.paso1Texto"],
-  ["portada.paso2", "portada.paso2Texto"],
-  ["portada.paso3", "portada.paso3Texto"],
-];
-
-const EQUIPOS: K[] = [
-  "portada.equipo.ventas", "portada.equipo.soporte", "portada.equipo.atencion", "portada.equipo.operaciones",
-  "portada.equipo.diseno", "portada.equipo.agencias", "portada.equipo.otro",
-];
 
 /** El logo de la portada (Alvaro, 16/11/2026): la M de cinta de la marca
  *  (components/MarcaM, la misma de la app y de los iconos) en el verde de los
@@ -357,8 +345,8 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
         <div className="pr-caja pr-nav-in">
           <Link to="/" aria-label="Maven" style={{ textDecoration: "none" }}><Marca /></Link>
           <nav className="pr-nav-links" aria-label={t("portada.nav.secciones")}>
-            <a href="#como-funciona">{t("portada.nav.como")}</a>
-            <a href="#empresas">{t("portada.nav.empresas")}</a>
+            <a href="#funciones">{t("portada.nav.como")}</a>
+            <a href="#por-que">{t("portada.nav.porQue")}</a>
             <a href="#precios">{t("portada.nav.precios")}</a>
             <a href="#descargas">{t("portada.nav.descargas")}</a>
           </nav>
@@ -382,44 +370,14 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
             <a className="pr-btn pr-btn-neon pr-btn-lg" href="#demo" onClick={abrirDemo}>
               {t("portada.cta.demo")} <ArrowRight aria-hidden="true" />
             </a>
-            <a className="pr-btn pr-btn-fantasma pr-btn-lg" href="#como-funciona">{t("portada.hero.verComo")}</a>
+            <a className="pr-btn pr-btn-fantasma pr-btn-lg" href="#funciones">{t("portada.hero.verComo")}</a>
           </div>
         </div>
       </section>
 
-      <section className="pr-sec" id="como-funciona">
-        <div className="pr-caja">
-          <div className="pr-cabeza pr-aparece">
-            <p className="pr-ceja">{t("portada.como.ceja")}</p>
-            <h2>{t("portada.como.titulo")}</h2>
-            <p>{t("portada.como.bajada")}</p>
-          </div>
-          <div className="pr-pasos">
-            {PASOS.map(([titulo, texto], i) => (
-              <article className="pr-tarjeta pr-paso pr-aparece" key={titulo}>
-                <div className="pr-paso-num">{String(i + 1).padStart(2, "0")}</div>
-                <h3>{t(titulo)}</h3>
-                <p>{t(texto)}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <PorQue />
 
       <Plataforma />
-
-      <section className="pr-sec pr-equipos" id="empresas">
-        <div className="pr-caja">
-          <div className="pr-cabeza pr-aparece">
-            <p className="pr-ceja">{t("portada.equipos.ceja")}</p>
-            <h2>{t("portada.equipos.titulo")}</h2>
-            <p>{t("portada.equipos.bajada")}</p>
-          </div>
-          <ul className="pr-chips pr-aparece">
-            {EQUIPOS.map((e) => <li className="pr-chip" key={e}>{t(e)}</li>)}
-          </ul>
-        </div>
-      </section>
 
       <Precios abrirDemo={abrirDemo} />
 

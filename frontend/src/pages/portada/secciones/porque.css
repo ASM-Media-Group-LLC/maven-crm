@@ -1,0 +1,32 @@
+/* «POR QUÉ MAVEN» (Alvaro, 28/11/2026): cuatro razones con aire. */
+.pt.pr .pq .pr-cabeza h2 em { font-style: normal; color: var(--pr-acento); }
+.pt.pr .pq-grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.pt.pr .pq-razon {
+  display: flex; flex-direction: column; gap: .7rem; padding: 2rem 1.8rem;
+  border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01));
+  border: 1px solid rgba(255,255,255,.07);
+}
+.pt.pr .pq-razon.grande {
+  grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: .6rem 2.2rem; align-items: start;
+  padding: 2.4rem 2.4rem; border-color: rgba(var(--pr-acento-rgb), .3);
+  background: radial-gradient(90% 140% at 0% 0%, rgba(var(--pr-acento-rgb), .12), transparent 60%), rgba(255,255,255,.02);
+}
+.pt.pr .pq-razon.grande .pq-icono { grid-row: 1 / span 2; }
+.pt.pr .pq-razon.grande ul { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; }
+.pt.pr .pq-razon.grande h3 { font-size: 1.7rem; }
+.pt.pr .pq-icono {
+  width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+  background: rgba(var(--pr-acento-rgb), .12); color: var(--pr-acento); margin-bottom: .3rem;
+}
+.pt.pr .pq-icono svg { width: 22px; height: 22px; }
+.pt.pr .pq-razon h3 { margin: 0; font: 600 1.3rem/1.25 "Instrument Sans", sans-serif; letter-spacing: -.01em; }
+.pt.pr .pq-razon p { margin: 0; color: var(--pr-gris); line-height: 1.6; font-size: .95rem; }
+.pt.pr .pq-razon ul { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .55rem; }
+.pt.pr .pq-razon li {
+  position: relative; padding-left: 1.1rem; color: #dfe4ec; font-size: .9rem; line-height: 1.45;
+}
+.pt.pr .pq-razon li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--pr-acento); }
+@media (max-width: 960px) {
+  .pt.pr .pq-grilla { grid-template-columns: 1fr; }
+  .pt.pr .pq-razon.grande { display: flex; padding: 2rem 1.6rem; }
+}
