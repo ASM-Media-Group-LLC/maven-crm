@@ -30,9 +30,10 @@ Maven es el CRM interno de la agencia: Messenger, Cowork y Meet, Correo (Zoho), 
 
 ## Verificación (proporcional al cambio)
 
+- **Antes de CUALQUIER push que vaya a un PR o a `main`: `npm run antes-de-subir`** (28/11/2026, Alvaro: «siempre falla… chequea algo para que no siga fallando»). Corre lo mismo que la guarda de GitHub (suite ENTERA de vitest, filtro de lecturas, tsc contra origin/main y build). Si dice «NO SUBAS», no se sube. Correr solo los tests del área NO basta: la guarda corre todo y una prueba vieja de otra carpeta que lee el mismo archivo falla recién allá. `-- --rapido` (sin build) solo para iterar.
 - **Texto, color o copy chico:** basta `npm run build` (que compile). No se corren tipos ni suite: la guarda de push a `main` es la red.
 - **UI o lógica de un área:** `npm run build` + los tests de esa área (`npx vitest run src/test/<área>`), más la guarda nueva si se agregó.
-- **Cambios grandes o transversales:** la suite completa `npx vitest run src/test` (lee las dos líneas «Test Files» y «Tests»; base conocida: `test/videocall` falla en local por el worklet de ruido; `expresiones`, `personalizados/filtros` y `CallControls` son flaky bajo carga) y `npx tsc --noEmit -p tsconfig.app.json` **desde la raíz** sin sumar errores a los ~219 preexistentes (el `tsc` del `package.json` no revisa nada).
+- **Cambios grandes o transversales:** la suite completa `npx vitest run src/test` (lee las dos líneas «Test Files» y «Tests»; `expresiones`, `personalizados/filtros` y `CallControls` son flaky bajo carga) y `npx tsc --noEmit -p tsconfig.app.json` **desde la raíz** sin sumar errores a los ~219 preexistentes (el `tsc` del `package.json` no revisa nada).
 - Las guardas leen fuentes con `import.meta.glob(ruta literal, { query: "?raw", import: "default", eager: true })`: ruta y opciones **literales**. No uses `node:fs` ni `process` en tests: el tsconfig no trae tipos de Node.
 - Cambios de interfaz: renderiza y mira antes de subir (Chrome headless sirve para mocks; en producción, mide el DOM). Prueba los colores derivados de la skin con un primario oscuro y en tema claro, no solo con el coral.
 
