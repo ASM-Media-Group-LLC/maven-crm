@@ -608,11 +608,8 @@ export default function CallControls({
                     {sinLeer > 99 ? "99+" : sinLeer}
                   </span>
                 )}
-                {cantidadDePersonas != null && cantidadDePersonas > 1 && (
-                  <span data-badge-personas className="absolute -bottom-1 -right-1 min-w-[20px] h-5 rounded-full bg-muted px-1 text-[11px] font-medium leading-5 text-foreground text-center ring-2 ring-background">
-                    {cantidadDePersonas}
-                  </span>
-                )}
+                {/* Solo el número del chat (28/11/2026, Alvaro: dos numeritos en «Más» se
+                    veían cargados). Cuántas personas hay se ve en la hoja. */}
               </button>
             </HojaPrimitive.Trigger>
             <HojaPrimitive.Portal>

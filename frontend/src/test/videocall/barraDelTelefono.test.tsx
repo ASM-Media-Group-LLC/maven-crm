@@ -62,10 +62,10 @@ describe("la barra del teléfono", () => {
     expect(mic.className).toContain("active:scale-95");
   });
 
-  it("los avisos van sobre «Más»: mensajes sin leer y cuántas personas hay", () => {
+  it("sobre «Más» va solo el número del chat (no el de personas)", () => {
     const { container } = render(<CallControls {...props()} telefono unreadChatCount={4} cantidadDePersonas={3} />);
     expect(container.querySelector("[data-badge-chat]")?.textContent).toBe("4");
-    expect(container.querySelector("[data-badge-personas]")?.textContent).toBe("3");
+    expect(container.querySelector("[data-badge-personas]")).toBeNull();
   });
 
   it("«Más» abre la hoja con lo demás y se cierra al elegir", async () => {
