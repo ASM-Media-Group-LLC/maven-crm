@@ -594,7 +594,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
               <div className={`shift-barra h-full rounded-full ${m ? colorAvance(m.falta) : COLOR_FRANJA.trabajo}`} style={{ width: `${pct * 100}%` }} />
             </div>
             <div className="flex justify-end">
-              <AvanceFila parte={pct} arriba={`${Math.round(pct * 100)}%`}
+              <AvanceFila tono={m ? (m.falta > 60 ? PASTILLA.aviso : m.falta > 5 ? PASTILLA.sinCamara : PASTILLA.trabajo) : colorDeParte(pct)} arriba={`${Math.round(pct * 100)}%`}
                 abajo={m ? (m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")) : t("hr.turno.num2.horasDe", { a: horasRedondas(lleva), b: horasRedondas(de) })} />
             </div>
           </div>
