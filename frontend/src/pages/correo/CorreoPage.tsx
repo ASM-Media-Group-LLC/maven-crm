@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -1256,6 +1256,22 @@ export default function CorreoPage() {
       })
     : false;
 
+  // Lo que dice la píldora «Recibidos ▾» (sin columna de carpetas) y las etiquetas de su
+  // lista: las mismas que muestra la columna («Ocultar» no sale; «Si hay sin leer», solo
+  // con alguno sin leer).
+  const sinLeerDeEtiqueta = (id: string) => noLeidosPorEtiqueta.data?.get(id) ?? 0;
+  const etiquetasDelSelector = nodosEtiqueta
+    .filter(({ etiqueta: e }) => e.enListaEtiquetas === "mostrar" || (e.enListaEtiquetas === "si_no_leidas" && sinLeerDeEtiqueta(e.id) > 0) || e.id === etiquetaVista)
+    .map((n) => ({ ...n, sinLeer: sinLeerDeEtiqueta(n.etiqueta.id) }));
+  const etiquetaAbierta = etiquetaVista ? nodosEtiqueta.find((n) => n.etiqueta.id === etiquetaVista) : undefined;
+  const vistaActual: { nombre: string; Icono: LucideIcon; sinLeer: number } = etiquetaAbierta
+    ? { nombre: etiquetaAbierta.ruta, Icono: Tag, sinLeer: sinLeerDeEtiqueta(etiquetaAbierta.etiqueta.id) }
+    : {
+        nombre: nombreCarpeta(carpeta),
+        Icono: iconoCarpeta(carpeta),
+        sinLeer: carpeta === CARPETA_PROGRAMADOS ? 0 : (listaCarpetas.find((c) => c.folder === carpeta)?.unread ?? 0),
+      };
+
   return (
     // EL MARCO DE LA PLATAFORMA (Alvaro, 29/11/2026: la página de salas de Cowork «es lo
     // que manda para la plataforma en general»): los mismos bordes que las otras áreas
@@ -1457,49 +1473,71 @@ export default function CorreoPage() {
               : cn("md:flex md:w-80 md:shrink-0 md:border-r lg:w-96 2xl:w-[28rem]", enLista ? "flex flex-1" : "hidden"),
           )}
         >
-          {/* Carpetas como píldoras cuando no está la columna lateral —
-              mismo patrón que los filtros de Messenger. */}
-          {/* SIN scrollbar-hide a propósito: con la barra oculta, quien usa
-              mouse no tiene forma de desplazarse entre las carpetas (el
-              gesto táctil no existe y la rueda scrollea vertical). La
-              barra finita es el asa. */}
-          {/* Las fichas en UNA píldora, como las de Cowork y Shift: la elegida, clara y
-              rellena; con su número de no leídos al lado. */}
-          <div className={cn("overflow-x-auto border-b px-3 py-2 lg:hidden", LINEA)}>
-            <div className="inline-flex h-9 items-center gap-0.5 rounded-full bg-foreground/[0.06] p-0.5 dark:bg-black/30">
+          {/* Buscador de la carpeta actual (IMAP SEARCH del lado del
+              servidor: busca en TODO el histórico, no solo en la caché). */}
+          <div className={cn("flex items-center gap-2 border-b px-3 py-2", LINEA)}>
+          {/* Sin la columna de carpetas (teléfono y pantallas medianas): UNA píldora
+              «Recibidos ▾» que abre la lista entera de carpetas y etiquetas. Antes iban
+              fichas en fila que se cortaban a media palabra («Borradore…») y las
+              etiquetas no se podían abrir desde el teléfono. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-testid="selector-carpeta"
+                className="inline-flex h-9 max-w-[65%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/60 bg-background/40 pl-3 pr-2.5 text-xs font-medium transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.06] lg:hidden"
+                title={vistaActual.nombre}
+                aria-label={`${t("mail.folders")}: ${vistaActual.nombre}`}
+              >
+                <vistaActual.Icono className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="truncate">{vistaActual.nombre}</span>
+                {vistaActual.sinLeer > 0 && (
+                  <span className="shrink-0 font-semibold tabular-nums text-primary">{vistaActual.sinLeer > 99 ? "99+" : vistaActual.sinLeer}</span>
+                )}
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[70vh] w-60 overflow-y-auto">
+              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t("mail.folders")}</DropdownMenuLabel>
               {(carpetas.data ? listaCarpetas : [{ folder: carpeta, unread: 0 }]).map(({ folder: f, unread }) => {
                 const Icono = iconoCarpeta(f);
                 const activa = !etiquetaVista && f === carpeta;
                 return (
-                  <button
-                    key={f}
-                    onClick={() => irACarpeta(f)}
-                    aria-current={activa ? "page" : undefined}
-                    className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
-                      activa
-                        ? "bg-foreground/90 text-background shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <Icono className="h-3.5 w-3.5" />
-                    {nombreCarpeta(f)}
+                  <DropdownMenuItem key={f} onSelect={() => irACarpeta(f)} className={cn("gap-2.5", activa && "bg-primary/10 font-medium")}>
+                    <Icono className={cn("h-4 w-4", activa ? "text-primary" : "text-muted-foreground")} />
+                    <span className="flex-1">{nombreCarpeta(f)}</span>
                     {unread > 0 && f !== CARPETA_PROGRAMADOS && (
-                      <span className={cn("tabular-nums", activa ? "opacity-70" : "font-semibold text-primary")}>
-                        {unread > 99 ? "99+" : unread}
-                      </span>
+                      <span className="text-xs font-semibold tabular-nums text-primary">{unread > 99 ? "99+" : unread}</span>
                     )}
-                  </button>
+                  </DropdownMenuItem>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Buscador de la carpeta actual (IMAP SEARCH del lado del
-              servidor: busca en TODO el histórico, no solo en la caché). */}
-          <div className={cn("border-b px-3 py-2", LINEA)}>
-          <label className="flex h-9 items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/30">
+              {etiquetasDelSelector.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t("mail.labels")}</DropdownMenuLabel>
+                  {etiquetasDelSelector.map(({ etiqueta: e, ruta, sinLeer }) => (
+                    <DropdownMenuItem key={e.id} onSelect={() => { setEtiquetaVista(e.id); setSel(null); }}
+                      className={cn("gap-2.5", etiquetaVista === e.id && "bg-primary/10 font-medium")}>
+                      <Tag className={cn("h-4 w-4", !e.color && "text-muted-foreground")}
+                        style={e.color ? { color: e.color.fondo, fill: e.color.fondo } : undefined} />
+                      <span className="flex-1 truncate">{ruta}</span>
+                      {sinLeer > 0 && <span className="text-xs font-semibold tabular-nums text-primary">{sinLeer > 99 ? "99+" : sinLeer}</span>}
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <label className="relative flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/30">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            {/* Sin columna, la carpeta ya se lee en la píldora de al lado: el buscador
+                dice solo «Buscar» y así ninguna palabra se corta a la mitad. */}
+            {!busqueda && (
+              <span aria-hidden className="pointer-events-none absolute left-9 truncate text-sm text-muted-foreground/60 lg:hidden">
+                {t("common.search")}
+              </span>
+            )}
             <input
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -1515,7 +1553,7 @@ export default function CorreoPage() {
               }}
               placeholder={t("mail.searchIn", { folder: nombreCarpeta(carpeta) })}
               autoComplete="off"
-              className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+              className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60 max-lg:placeholder:text-transparent"
             />
             {(busqueda || enBusqueda) && (
               <button
