@@ -36,6 +36,9 @@ async function invokeMeet(action: string, payload: Record<string, unknown> = {})
 export function useMeetRooms() {
   const [myRooms, setMyRooms] = useState<MeetRoom[]>([]);
   const [loading, setLoading] = useState(true);
+  // Un fallo no es «vacío» (29/11/2026): si la lista no llega, la portada lo dice
+  // y ofrece reintentar en vez de mostrar «no tienes reuniones».
+  const [error, setError] = useState(false);
 
   // La lista sale de MIS membresías (meet_room_members), no de lo que yo creé:
   // una reunión que me pasaron por código también me queda a mano, con el nombre
@@ -45,11 +48,14 @@ export function useMeetRooms() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setMyRooms([]); setLoading(false); return; }
 
-    const { data } = await supabase
+    const { data, error: fallo } = await supabase
       .from("meet_room_members")
       .select("pinned, sort_order, joined_at, meet_rooms!inner(id, code, name, livekit_room_name, created_at, created_by, status)")
       .eq("user_id", user.id)
       .eq("meet_rooms.status", "active");
+
+    if (fallo || data == null) { setError(true); setLoading(false); return; }
+    setError(false);
 
     const filas = (data as any[]) || [];
     filas.sort((a, b) => {
@@ -112,7 +118,7 @@ export function useMeetRooms() {
   }, [refresh]);
 
   return {
-    myRooms, setMyRooms, loading,
+    myRooms, setMyRooms, loading, error,
     createRoom, joinByCode, resolveByLivekitRoom, renameRoom, setPinned, reorder, endRoom, refresh,
   };
 }
