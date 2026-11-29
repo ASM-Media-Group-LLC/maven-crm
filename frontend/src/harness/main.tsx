@@ -25,6 +25,7 @@ import BancoArgos from "./bancoArgos";
 import BancoAjustes from "./bancoAjustes";
 import BancoCentro from "./bancoCentro";
 import BancoCorreo from "./bancoCorreo";
+import BancoMessenger from "./bancoMessenger";
 import BancoOficina from "./bancoOficina";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
@@ -173,6 +174,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "correo" ? (
     <StrictMode>
       <LanguageProvider><BancoCorreo /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=messenger[&c=g1|d1|ninguno][&tema=claro] → el Messenger con la estética de Cowork (29/11/2026).
+  ver === "messenger" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMessenger /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=oficina[&p=docs|hojas|presentaciones|calendario|drive|links|costos|nas][&tema=claro] → la Oficina (29/11/2026).

@@ -237,7 +237,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
               largo con 12 puntos se veía como un solo párrafo). Es un div y no
               un <p>: el texto con formato trae sus propios párrafos. */}
           {message.content && message.content !== message.file_name && (
-            <div className="text-[13px] mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
+            <div className="text-sm mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
               ? <RichText doc={message.content_rich} renderText={highlightText} />
               : highlightText(message.content)}</div>
           )}
@@ -291,7 +291,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
           })}
         </div>
         {message.content && message.content !== message.file_name && (
-          <div className="text-[13px] mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
+          <div className="text-sm mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
               ? <RichText doc={message.content_rich} renderText={highlightText} />
               : highlightText(message.content)}</div>
         )}
@@ -352,7 +352,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             </div>
           </div>
           {message.content && message.content !== message.file_name && (
-            <div className="text-[13px] mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
+            <div className="text-sm mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
               ? <RichText doc={message.content_rich} renderText={highlightText} />
               : highlightText(message.content)}</div>
           )}
@@ -376,11 +376,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
       return (
         <div>
           <a href={safeFileUrl(message.file_url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">
-            <div className={cn("h-8 w-8 rounded-2xl flex items-center justify-center shrink-0", isMe ? "bg-primary-foreground/15" : "bg-primary/8")}>
+            <div className={cn("h-8 w-8 rounded-2xl flex items-center justify-center shrink-0", isMe ? "bg-primary-foreground/15" : "bg-primary/[0.08]")}>
               <File className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] truncate block">{message.file_name || t("common.file")}</span>
+              <span className="text-sm truncate block" title={message.file_name || undefined}>{message.file_name || t("common.file")}</span>
               {ext && <span className="text-[10px] text-muted-foreground uppercase">{ext}</span>}
             </div>
           </a>
@@ -390,7 +390,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
               tarjeta: 219 documentos de 26 personas con el texto escondido en 60 días. Igual que
               el pie de una imagen. */}
           {message.content && message.content !== message.file_name && (
-            <div className="text-[13px] mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
+            <div className="text-sm mt-1.5 leading-relaxed whitespace-pre-wrap break-words">{message.content_rich
               ? <RichText doc={message.content_rich} renderText={highlightText} />
               : highlightText(message.content)}</div>
           )}
@@ -411,9 +411,9 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             }}
             rows={1}
             className={cn(
-              "w-full resize-none rounded-xl px-2.5 py-1.5 text-[13px] leading-relaxed outline-none focus:ring-2 max-h-40 overflow-y-auto",
+              "w-full resize-none rounded-xl px-2.5 py-1.5 text-sm leading-relaxed outline-none focus:ring-2 max-h-40 overflow-y-auto",
               isMe
-                ? "bg-primary-foreground/15 text-white placeholder-white/50 focus:ring-white/40"
+                ? "bg-primary-foreground/15 text-primary-foreground placeholder:text-primary-foreground/50 focus:ring-primary-foreground/40"
                 : "bg-background text-foreground focus:ring-primary/40"
             )}
           />
@@ -421,25 +421,25 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             <button
               type="button"
               onClick={cancelEdit}
-              className={cn("text-[11px] px-2 py-0.5 rounded-lg transition-colors", isMe ? "text-white/70 hover:text-white hover:bg-primary-foreground/10" : "text-muted-foreground hover:bg-muted")}
+              className={cn("text-[11px] px-2 py-0.5 rounded-lg transition-colors", isMe ? "text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10" : "text-muted-foreground hover:bg-muted")}
             >
               {t("common.cancel")}
             </button>
             <button
               type="button"
               onClick={saveEdit}
-              className={cn("text-[11px] font-medium px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors", isMe ? "bg-primary-foreground/20 text-white hover:bg-primary-foreground/30" : "bg-primary text-primary-foreground hover:opacity-90")}
+              className={cn("text-[11px] font-medium px-2 py-0.5 rounded-lg flex items-center gap-1 transition-colors", isMe ? "bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30" : "bg-primary text-primary-foreground hover:opacity-90")}
             >
               <Check className="h-3 w-3" /> {t("common.save")}
             </button>
           </div>
-          <p className={cn("text-[10px] mt-0.5", isMe ? "text-white/40" : "text-muted-foreground")}>{t("messenger.bubble.enterParaGuardar")}</p>
+          <p className={cn("text-[10px] mt-0.5", isMe ? "text-primary-foreground/50" : "text-muted-foreground")}>{t("messenger.bubble.enterParaGuardar")}</p>
         </div>
       );
     }
 
     return (
-      <p className="text-[13px] whitespace-pre-wrap break-words leading-relaxed">
+      <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
         {message.content_rich
           ? <RichText doc={message.content_rich} renderText={highlightText} />
           : highlightText(message.content || "")}
@@ -505,16 +505,16 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
           )}
             onClick={(e) => e.stopPropagation()}
           >
-            <ReactionPicker onSelect={onToggleReaction} className="bg-primary/10 border-0 rounded-full shadow-none" />
+            <ReactionPicker onSelect={onToggleReaction} className="h-7 w-7 bg-card border border-border/60 rounded-full shadow-sm hover:bg-muted" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full bg-primary/10 border-0 shadow-none hover:bg-primary/15">
+                <Button variant="ghost" size="icon" aria-label={t("messenger.header.masOpciones")} title={t("messenger.header.masOpciones")} className="h-7 w-7 rounded-full bg-card border border-border/60 shadow-sm hover:bg-muted">
                   <MoreVertical className="h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align={isMe ? "end" : "start"}
-                className="min-w-[140px] rounded-2xl"
+                className="min-w-[140px] rounded-panel"
                 // Al cerrar, el menú le devuelve el foco al ⋮ y se lo quitaba al
                 // cuadro de escritura: había que hacer clic 2 o 3 veces para
                 // responder (Keila, 02/10). Con «Responder», el foco va al cuadro.
@@ -564,7 +564,12 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             "relative px-3.5 py-2",
             bubbleRadius,
             reactions.length > 0 && "mb-3",
-            isMe ? "bg-gradient-to-br from-accent to-primary text-white shadow-sm" : "bg-muted"
+            // La mía, del color de la marca con SU letra (antes degradé con letra blanca:
+            // con un primario claro, como el skin Negro en oscuro, no se leía). La de
+            // los demás, tarjeta con línea fina en claro y gris suave en oscuro.
+            isMe
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "bg-card text-card-foreground shadow-sm ring-1 ring-border/50 dark:bg-muted dark:ring-white/[0.04]"
           )}>
             {/* La cita lleva al mensaje original, como en WhatsApp (Keila, 02/10). */}
             {replyMessage && (
@@ -588,7 +593,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                 también en los directos y en los míos: es lo que separa a «BLU»
                 de la persona. */}
             {showSender && (esApi || (chatType === "group" && !isMe)) && (
-              <p className={cn("text-[11px] font-semibold mb-0.5", isMe ? "text-white/90" : "text-primary")}>{senderName}</p>
+              <p className={cn("text-[11px] font-semibold mb-0.5", isMe ? "text-primary-foreground/90" : "text-primary")}>{senderName}</p>
             )}
 
             {renderContent()}
@@ -611,7 +616,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="flex items-center gap-0.5 text-[10px] font-medium text-destructive hover:text-white transition-colors"
+                  className="flex items-center gap-0.5 text-[10px] font-medium text-destructive hover:underline transition-colors"
                   title={t("messenger.bubble.noSeEnvio")}
                 >
                   <RotateCw className="h-3 w-3" />
@@ -634,7 +639,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             <button
               onClick={onOpenThread}
               className={cn(
-                "flex items-center gap-1.5 mt-1 text-xs text-primary hover:bg-primary/8 rounded-full px-3 py-1 transition-colors",
+                "flex items-center gap-1.5 mt-1 text-xs text-primary hover:bg-primary/[0.08] rounded-full px-3 py-1 transition-colors",
                 isMe ? "justify-end ml-auto" : "justify-start"
               )}
             >

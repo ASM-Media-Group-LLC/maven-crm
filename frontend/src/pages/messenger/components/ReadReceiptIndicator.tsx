@@ -55,7 +55,7 @@ export default function ReadReceiptIndicator({ isMe, deliveredByUsers, readByUse
 
   const palette = variant === "onSurface"
     ? { dim: "text-muted-foreground", read: "text-foreground" }
-    : { dim: "text-white/55", read: "text-white" };
+    : { dim: "text-primary-foreground/55", read: "text-primary-foreground" };
 
   const othersCount = Math.max(totalParticipants - 1, 1);
   const readCount = readByUsers.length;

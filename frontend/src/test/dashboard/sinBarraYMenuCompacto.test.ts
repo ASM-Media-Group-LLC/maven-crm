@@ -21,6 +21,7 @@ const fuentes = (import.meta as unknown as Glob).glob(
     "/frontend/src/components/dashboard/AppShell.tsx",
     "/frontend/src/components/dashboard/DashboardSidebar.tsx",
     "/frontend/src/pages/messenger/ChatSidebar.tsx",
+    "/frontend/src/pages/messenger/MessengerPage.tsx",
   ],
   { query: "?raw", import: "default", eager: true },
 );
@@ -66,7 +67,10 @@ describe("un solo buscador en Mensajes", () => {
   it("sin búsqueda, nada", () => {
     expect(personasQueCoinciden(gente, "  ", new Set())).toEqual([]);
   });
+  // Desde el 29/11/2026 (estética de Cowork) el «+» es la píldora «Nuevo grupo» de la
+  // cabecera del Messenger, y sigue creando un grupo (no un chat nuevo).
   it("el «+» crea un grupo", () => {
-    expect(fuente("ChatSidebar.tsx")).toMatch(/onClick=\{onNewGroup\}\s*title=\{t\("messenger\.sidebar\.nuevoGrupo"\)\}/);
+    expect(fuente("MessengerPage.tsx")).toMatch(/onClick=\{\(\) => setNewGroupOpen\(true\)\}\s*title=\{t\("messenger\.sidebar\.nuevoGrupo"\)\}/);
+    expect(fuente("ChatSidebar.tsx")).not.toContain("onNewGroup");
   });
 });

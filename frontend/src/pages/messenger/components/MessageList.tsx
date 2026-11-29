@@ -259,7 +259,7 @@ export default function MessageList({
       // el hilo vacío de la ventanita no puede verse distinto al lleno.
       <div className={cn("fondo-de-chat flex-1 flex items-center justify-center", className)}>
         <div className="text-center space-y-2">
-          <div className="h-14 w-14 rounded-3xl bg-primary/8 flex items-center justify-center mx-auto">
+          <div className="h-14 w-14 rounded-3xl bg-primary/[0.08] flex items-center justify-center mx-auto">
             <span className="text-2xl">💬</span>
           </div>
           <p className="text-sm text-muted-foreground">{t("messenger.list.primerMensaje")}</p>
@@ -283,7 +283,7 @@ export default function MessageList({
           <div className="flex justify-center py-2">
             <button
               onClick={onLoadMore}
-              className="text-xs text-primary hover:bg-primary/8 rounded-full px-4 py-1.5 transition-colors"
+              className="h-8 rounded-full border border-border/60 bg-card/80 px-4 text-xs font-medium text-primary backdrop-blur transition-colors hover:bg-card"
             >
               {t("messenger.list.cargarAnteriores")}
             </button>
@@ -293,7 +293,7 @@ export default function MessageList({
         {groups.map((group, gi) => (
           <div key={gi}>
             <div className="flex justify-center my-4">
-              <span className="text-[11px] text-muted-foreground bg-primary/8 px-4 py-1 rounded-full font-medium select-none">
+              <span className="rounded-full border border-border/60 bg-card/80 px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur select-none">
                 {formatDateSeparator(group.date, t, language)}
               </span>
             </div>

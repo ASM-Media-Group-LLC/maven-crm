@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/EmptyState";
 import { toast } from "sonner";
 import { useLanguage } from "@/hooks/useLanguage";
-import { BellOff, Archive, Users2 } from "lucide-react";
+import { Bell, BellOff, Archive, Users2, MessageSquare, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LINEA } from "./estetica";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { UserAvatar } from "@/components/UserAvatar";
 import { getStatusColor, getStatusLabel } from "./components/StatusPicker";
 
 function openCallInNewTab(roomName: string, isAdmin: boolean, displayName?: string) {
@@ -58,7 +62,9 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
   conv: ConversationWithDetails;
   userId: string | undefined;
   isOnline: (id: string) => boolean;
-  onMute: () => void;
+  /** Recibe el estado NUEVO. Antes se llamaba sin él y la base recibía
+   *  «silenciado = nada»: el botón no silenciaba (29/11/2026). */
+  onMute: (silenciar: boolean) => void;
   onArchive: () => void;
 }) {
   const { t } = useLanguage();
@@ -71,12 +77,15 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
   const etiquetaEstado = textoPropio || (enLinea ? getStatusLabel(estado, enLinea, t) : t("messenger.status.desconectado"));
   const foto = esGrupo ? conv.avatar_url : (otro?.profile?.avatar_url ?? conv.avatar_url);
   const miembros = conv.participants.length;
+  const silenciado = conv.participants.find((p) => p.user_id === userId)?.is_muted ?? false;
+  const textoSilenciar = silenciado ? t("messenger.sidebar.reactivarNotificaciones") : t("messenger.ctx.mute");
   return (
-    <aside className="hidden w-[260px] shrink-0 flex-col overflow-y-auto border-l border-white/40 bg-card/55 backdrop-blur-xl dark:border-white/[0.06] lg:flex">
+    // Tercer panel de la tarjeta: separado con la línea fina, sin vidrio propio.
+    <aside className={cn("hidden w-[260px] shrink-0 flex-col overflow-y-auto border-l xl:w-[280px] lg:flex", LINEA)}>
       <div className="flex flex-col items-center gap-3 px-5 py-6 text-center">
         <div className="relative">
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/25 blur-2xl" />
-          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-white/55 text-lg font-bold text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06]">
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-lg font-bold text-primary">
             {foto ? (
               <img src={foto} alt="" className="h-full w-full object-cover" />
             ) : esGrupo ? (
@@ -87,8 +96,8 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
           </div>
         </div>
         <div>
-          <div className="font-display text-base font-semibold">{conv.displayName}</div>
-          <div className="mt-0.5 text-xs text-muted-foreground">
+          <div className="font-display text-lg font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">{conv.displayName}</div>
+          <div className="mt-1 text-sm text-muted-foreground">
             {esGrupo
               ? t("messenger.ctx.members", { n: miembros })
               : (
@@ -99,26 +108,43 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
               )}
           </div>
         </div>
-        <div className="mt-1 flex items-center gap-2">
-          <button type="button" onClick={onMute} title={t("messenger.ctx.mute")} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground">
-            <BellOff className="h-4 w-4" />
+        {/* Las dos acciones en píldoras finas con su nombre (antes eran dos círculos
+            sin texto que solo se explicaban al pasar el mouse). */}
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => onMute(!silenciado)}
+            title={textoSilenciar}
+            aria-pressed={silenciado}
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors hover:bg-foreground/[0.06]",
+              silenciado ? "border-primary/40 bg-primary/10 text-foreground" : "border-border/60 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {silenciado ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            <span>{silenciado ? t("messenger.ctx.unmute") : t("messenger.ctx.mute")}</span>
           </button>
-          <button type="button" onClick={onArchive} title={t("messenger.ctx.archive")} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground">
+          <button
+            type="button"
+            onClick={onArchive}
+            title={t("messenger.ctx.archive")}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/60 px-3.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+          >
             <Archive className="h-4 w-4" />
+            <span>{t("messenger.ctx.archive")}</span>
           </button>
         </div>
       </div>
 
       {esGrupo && conv.participants.length > 0 && (
-        <div className="border-t border-white/40 px-4 py-4 dark:border-white/[0.06]">
-          <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("messenger.ctx.membersTitle")}</div>
+        <div className={cn("border-t px-4 py-4", LINEA)}>
+          <div className="mb-2.5 text-xs font-medium text-muted-foreground">{t("messenger.ctx.membersTitle")} · {miembros}</div>
           <div className="flex flex-col gap-1.5">
             {conv.participants.slice(0, 10).map((p) => (
               <div key={p.user_id} className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary">
-                  {p.profile?.avatar_url ? <img src={p.profile.avatar_url} alt="" className="h-full w-full object-cover" /> : inicialesDe(p.profile?.full_name)}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm">{p.profile?.full_name || "—"}</span>
+                {/* La misma cara que en la lista y en los mensajes (con su muñequito). */}
+                <UserAvatar name={p.profile?.full_name || "?"} src={p.profile?.avatar_url} seed={p.profile?.avatar_seed} size="sm" className="h-7 w-7 shrink-0" />
+                <span className="min-w-0 flex-1 truncate text-sm" title={p.profile?.full_name || undefined}>{p.profile?.full_name || "—"}</span>
                 {isOnline(p.user_id) && <span className="h-2 w-2 shrink-0 rounded-full bg-success" />}
               </div>
             ))}
@@ -126,8 +152,8 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
         </div>
       )}
 
-      <div className="border-t border-white/40 px-4 py-4 dark:border-white/[0.06]">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("messenger.ctx.filesTitle")}</div>
+      <div className={cn("border-t px-4 py-4", LINEA)}>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("messenger.ctx.filesTitle")}</div>
         <p className="text-xs text-muted-foreground">{t("messenger.ctx.filesHint")}</p>
       </div>
     </aside>
@@ -388,13 +414,68 @@ export default function MessengerPage() {
     toast.success(t("messenger.page.abriendoSala"));
   }, []);
 
+  // El gris debajo del título: cuántos chats esperan (los mismos que cuenta el
+  // chip «No leídos»), sin archivados. Mientras carga no se inventa un «todo leído».
+  const esTelefono = useIsMobile();
+  const chatsSinLeer = conversations.filter((c) => c.unreadCount > 0 && !isArchived(c.id)).length;
+  const resumen = loading && conversations.length === 0
+    ? t("messenger.page.cargando")
+    : chatsSinLeer === 0
+      ? t("messenger.page.alDia")
+      : chatsSinLeer === 1
+        ? t("messenger.page.sinLeerUno")
+        : t("messenger.page.sinLeerVarios", { n: chatsSinLeer });
+
   return (
-    <div className="h-full flex overflow-hidden">
+    // EL MARCO DE LA PLATAFORMA (Alvaro, 29/11/2026: la página de salas de Cowork «es lo
+    // que manda para la plataforma en general»), como el Correo: los mismos bordes que
+    // las otras áreas, arriba la cabecera de Cowork compacta y abajo los paneles (lista,
+    // chat y ficha) dentro de UNA tarjeta de vidrio, separados con líneas finas. En el
+    // teléfono, con un chat abierto, la cabecera se va: manda la flecha del chat.
+    // Solo presentación: ningún chat, acción ni dato cambia.
+    <div className={cn(
+      "flex h-full min-h-0 flex-col md:gap-4 md:p-6",
+      activeChatId ? "gap-0 p-0" : "gap-3 p-3 sm:gap-4 sm:p-4",
+    )}>
+      <header className={cn(
+        "shrink-0 rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-3 py-2.5 sm:px-5 sm:py-3 md:px-6",
+        activeChatId ? "hidden md:block" : "block",
+      )}>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 md:h-11 md:w-11">
+            <MessageSquare className="h-5 w-5 text-primary" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl md:text-2xl">{t("nav.messenger")}</h1>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm">{resumen}</p>
+          </div>
+          {/* El «+» del Messenger es solo para crear un grupo: a una persona se le
+              escribe buscándola en la lista (Alvaro, 18/11/2026). Ahora es el botón
+              principal de la cabecera, en píldora como «Crear sala» de Cowork. */}
+          <Button
+            onClick={() => setNewGroupOpen(true)}
+            title={t("messenger.sidebar.nuevoGrupo")}
+            aria-label={t("messenger.sidebar.nuevoGrupo")}
+            className="h-9 shrink-0 gap-2 rounded-full px-3 sm:px-5"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("messenger.sidebar.nuevoGrupo")}</span>
+          </Button>
+        </div>
+      </header>
+
+      <div className={cn(
+        "flex min-h-0 flex-1 overflow-hidden",
+        // En el teléfono con un chat abierto el chat ocupa la pantalla entera (sin
+        // tarjeta ni bordes); en la lista y desde md, la tarjeta de vidrio.
+        activeChatId && esTelefono ? "" : "vidrio",
+      )}>
       {/* Sidebar. El corte lista→chat es `md` (768), el MISMO umbral de useIsMobile
           y del Sheet del sidebar: con `sm` (640), entre 640 y 767 px se veían dos
           columnas de 280 px con el menú ya en modo teléfono. */}
       <div className={cn(
-        "w-full md:w-[320px] lg:w-[340px] shrink-0 transition-all",
+        "w-full md:w-[320px] lg:w-[340px] shrink-0 transition-all md:border-r",
+        LINEA,
         activeChatId ? "hidden md:flex md:flex-col" : "flex flex-col"
       )}>
         <ChatSidebar
@@ -402,7 +483,6 @@ export default function MessengerPage() {
           activeChatId={activeChatId}
           onSelectChat={(id) => { setVolverA(null); selectChat(id); }}
           onNewChat={() => setNewChatOpen(true)}
-          onNewGroup={() => setNewGroupOpen(true)}
           onSelectContact={handleSelectUser}
           onDeleteChat={handleDeleteChat}
           loading={loading}
@@ -469,7 +549,7 @@ export default function MessengerPage() {
             />
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center bg-primary/[0.02]">
+          <div className="flex-1 flex items-center justify-center">
             <EmptyState
               seed="empty-messenger"
               title={t("messenger.page.ningunaAbierta")}
@@ -486,10 +566,12 @@ export default function MessengerPage() {
           conv={activeConv}
           userId={user?.id}
           isOnline={isOnline}
-          onMute={() => toggleMute(activeConv.id)}
+          onMute={(silenciar) => toggleMute(activeConv.id, silenciar)}
           onArchive={() => { toggleArchive(activeConv.id); selectChat(null); }}
         />
       )}
+
+      </div>
 
       {/* El modal de llamada entrante ahora es GLOBAL (CallProvider), para que
           suene estés en la sección de Maven que estés, no solo aquí. */}
