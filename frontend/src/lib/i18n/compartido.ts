@@ -529,7 +529,24 @@ export const compartido = {
 
   // La campana de notificaciones (components/notifications/). El título y el
   // mensaje de cada notificación los escribe un trigger en la base: son dato.
-  "shared.notif.markAll": { es: "Marcar todas", en: "Mark all as read" },
+  "shared.notif.markAll": { es: "Marcar todo como leído", en: "Mark all as read" },
+  "shared.notif.sinLeer": { es: "{n} sin leer", en: "{n} unread" },
+  "shared.notif.vacio.titulo": { es: "Estás al día", en: "You're all caught up" },
+  "shared.notif.vacio.sub": { es: "Aquí te avisamos cuando pase algo.", en: "We'll let you know here when something happens." },
+  "shared.notif.filtro.etiqueta": { es: "Filtrar avisos", en: "Filter notifications" },
+  "shared.notif.filtro.todas": { es: "Todas", en: "All" },
+  "shared.notif.filtro.argos": { es: "Argos", en: "Argos" },
+  "shared.notif.filtro.rrhh": { es: "RR. HH.", en: "HR" },
+  "shared.notif.filtro.menciones": { es: "Menciones", en: "Mentions" },
+  "shared.notif.filtro.nada": { es: "Nada en este filtro.", en: "Nothing in this filter." },
+  "shared.notif.cerrar": { es: "Cerrar", en: "Close" },
+  // Cuándo llegó cada aviso, en palabras de persona (lib/cuandoAviso.ts).
+  "shared.notif.cuando.ahora": { es: "ahora", en: "just now" },
+  "shared.notif.cuando.min": { es: "hace {n} min", en: "{n} min ago" },
+  "shared.notif.cuando.horas": { es: "hace {n} h", en: "{n} h ago" },
+  "shared.notif.cuando.hoy": { es: "hoy {h}", en: "today {h}" },
+  "shared.notif.cuando.ayer": { es: "ayer {h}", en: "yesterday {h}" },
+  "shared.notif.cuando.dia": { es: "{d} {h}", en: "{d} {h}" },
   "shared.notif.seeAll": { es: "Ver todas las notificaciones", en: "See all notifications" },
   "shared.notif.archive": { es: "Archivar", en: "Archive" },
   "shared.notif.caso.verCaso": { es: "Ver caso", en: "View case" },
@@ -537,8 +554,8 @@ export const compartido = {
   "shared.notif.caso.revisar": { es: "Revisar", en: "Review" },
   "shared.notif.caso.verEnVivo": { es: "Ver en vivo", en: "Watch live" },
   "shared.notif.caso.volver": { es: "Volver al trabajo", en: "Back to work" },
-  // El chip del módulo de origen. En español se sigue mostrando el valor
-  // guardado tal cual (module_origin); en inglés, estos nombres.
+  // El módulo de origen en la línea de abajo («hace 6 min · RR. HH.»), en el
+  // idioma de la app (29/11/2026; antes en español salía el valor crudo).
   "shared.notif.module.creadores": { es: "Creadoras", en: "Creators" },
   "shared.notif.module.chatterEvaluator": { es: "Evaluador de chatters", en: "Chatter evaluator" },
   "shared.notif.module.finanzas": { es: "Finanzas", en: "Finance" },
@@ -546,5 +563,5 @@ export const compartido = {
   "shared.notif.module.eventos": { es: "Eventos", en: "Events" },
   "shared.notif.module.correo": { es: "Correo", en: "Email" },
   "shared.notif.module.comunicacion": { es: "Comunicación", en: "Communication" },
-  "shared.notif.module.hr": { es: "RRHH", en: "HR" },
+  "shared.notif.module.hr": { es: "RR. HH.", en: "HR" },
 } as const satisfies Record<string, { es: string; en: string }>;

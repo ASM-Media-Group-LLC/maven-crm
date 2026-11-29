@@ -28,6 +28,7 @@ import BancoCorreo from "./bancoCorreo";
 import BancoMessenger from "./bancoMessenger";
 import BancoOficina from "./bancoOficina";
 import BancoMeet from "./bancoMeet";
+import BancoCampana from "./bancoCampana";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
 import { BancoGuiaApp, BancoAppDelEquipo } from "./bancoGuiaApp";
@@ -188,6 +189,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "messenger" ? (
     <StrictMode>
       <LanguageProvider><BancoMessenger /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=campana[&estado=vacio|solo][&abrir=0][&tema=claro] → la campana de avisos (29/11/2026).
+  ver === "campana" ? (
+    <StrictMode>
+      <LanguageProvider><BancoCampana /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=meet[&estado=vacio|error|cargando][&tema=claro] → la portada de Meet con la estética de Cowork (29/11/2026).
