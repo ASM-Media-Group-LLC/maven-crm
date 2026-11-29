@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { itemsVisibles, leerOcultos, ocultarHoy, ocultarSugerencia, type ItemPendiente } from "@/lib/pendientesDeGestion";
 
-const fuentes = import.meta.glob(["../../../../supabase/migrations/20261127200000_pendientes_de_gestion.sql", "../../components/dashboard/AppShell.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const fuentes = import.meta.glob(["../../../../supabase/migrations/20261127200000_pendientes_de_gestion.sql", "../../components/dashboard/AppShell.tsx", "../../components/notifications/NotificationBell.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const leer = (fin: string) => fuentes[Object.keys(fuentes).find((k) => k.endsWith(fin))!];
 
 const items: ItemPendiente[] = [
@@ -33,6 +33,11 @@ describe("todo sale de los roles", () => {
     const sql = leer("20261127200000_pendientes_de_gestion.sql");
     expect(sql).toContain("public.puede_editar_horario(p.id)");
     expect(sql).toContain("public.puedo_configurar_empresa()");
-    expect(leer("AppShell.tsx")).toContain("<PendientesDeGestion />");
+  });
+  it("ya no flota sobre la página: vive dentro de la campanita (28/11/2026)", () => {
+    expect(leer("AppShell.tsx")).not.toContain("<PendientesDeGestion");
+    const campana = leer("NotificationBell.tsx");
+    expect(campana).toContain("<PendientesEnCampana");
+    expect(campana).toContain("unread.length + pendientes.visibles.length");
   });
 });
