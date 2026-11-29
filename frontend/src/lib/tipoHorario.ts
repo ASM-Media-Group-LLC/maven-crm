@@ -1,7 +1,7 @@
 // TIPOS DE HORARIO (Alvaro, 28/11/2026, docs/horario-flexible.md): Fijo (todos
 // hoy), «Elige entre varios» (opciones) y «Full flexible» (libre). Regla de oro:
 // a quien es Fijo no le cambia nada. Aquí solo hay cuentas puras (se prueban sin
-// red); la base hace las mismas en supabase/migrations/20261129000000_tipos_de_horario.sql
+// red); la base hace las mismas en supabase/migrations/20261129023603_tipos_de_horario.sql
 // (horario_opcion_de_instante, turno_del_dia).
 
 /** Instante (ms) de «AAAA-MM-DD» + «HH:MM» en Bogotá (UTC−5 todo el año). Igual que

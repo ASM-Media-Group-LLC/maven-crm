@@ -41,4 +41,4 @@ Posición Chatters, Brainer, Daniel y Vanessa → «Elige entre varios» con 2 h
 - Los días raros se calculan al leer; la tabla `horario_revisiones` guarda la decisión.
 - Pago: a quien no es Fijo se le restan las horas de más (máximos) hasta aprobarlas y se
   le suman las de fuera de su horario solo si se aprueban (Bien o Tarde).
-- Migración: `supabase/migrations/20261129000000_tipos_de_horario.sql` (pendiente de aplicar).
+- Migración: `supabase/migrations/20261129023603_tipos_de_horario.sql` (aplicada en Kash con OK del dueño).

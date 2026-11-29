@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { EstadoRevision, OpcionHorario, TipoHorario, TipoHorarioPersona, TipoRaro } from "@/lib/tipoHorario";
 
 // TIPOS DE HORARIO (Alvaro, 28/11/2026): lo que la app lee y guarda de
-// 20261129000000_tipos_de_horario.sql. Si la migración todavía no está aplicada,
+// 20261129023603_tipos_de_horario.sql. Si la migración todavía no está aplicada,
 // las lecturas fallan y quien las usa sigue como antes (todos Fijo): nunca se
 // inventa un tipo que la base no dijo.
 

@@ -8,7 +8,7 @@ import type { FilaDondeEsta } from "@/hooks/useDondeEsta";
 // TIPOS DE HORARIO (Alvaro, 28/11/2026): Fijo (igual que hoy) · Elige entre varios
 // (cuenta el horario que YA EMPEZÓ) · Full flexible (nunca tarde ni falta).
 
-const sql = Object.values(import.meta.glob("../../../../supabase/migrations/20261129000000_tipos_de_horario.sql", {
+const sql = Object.values(import.meta.glob("../../../../supabase/migrations/20261129023603_tipos_de_horario.sql", {
   query: "?raw", import: "default", eager: true,
 }) as Record<string, string>)[0] ?? "";
 const edge = Object.values(import.meta.glob("../../../../supabase/functions/detectar-tardanzas/index.ts", {

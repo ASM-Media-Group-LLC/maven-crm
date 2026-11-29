@@ -75,7 +75,7 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
-  "20261129000000_tipos_de_horario.sql":
+  "20261129023603_tipos_de_horario.sql":
     "tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
     "decide su día; necesita posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae. No cambia nada del chat.",
   "20261119060000_posiciones_mandan.sql":
