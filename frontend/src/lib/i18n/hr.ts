@@ -2232,6 +2232,18 @@ export const hr = {
   "hr.turno.sinMarcarChip": { es: "Conectado sin marcar", en: "Connected, not clocked in" },
   "hr.turno.horasConectado": { es: "Horas pagadas (las de su pestaña Pago) sobre las del turno. Conectado: {h} h.", en: "Paid hours (as in their Pay tab) out of shift hours. Connected: {h} h." },
   "hr.turno.calidad": { es: "Calidad del turno", en: "Shift quality" },
+  // Las salidas con su hora y la calidad elegida en cada fila (29/11/2026).
+  "hr.turno.rangoAhora": { es: "{h} – ahora", en: "{h} – now" },
+  "hr.turno.yMas": { es: "y {n} más", en: "and {n} more" },
+  "hr.turno.g.corto.pantalla": { es: "Pantalla", en: "Screen" },
+  "hr.turno.g.corto.camara": { es: "Cámara", en: "Camera" },
+  "hr.turno.g.corto.atencion": { es: "Atención", en: "Focus" },
+  "hr.turno.g.filaPantalla": { es: "Del tiempo que estuvo conectado, cuánto compartió pantalla.", en: "Of the time they were connected, how much they shared their screen." },
+  "hr.turno.g.filaCamara": { es: "Del tiempo que estuvo conectado, cuánto tuvo la cámara prendida.", en: "Of the time they were connected, how much their camera was on." },
+  "hr.turno.g.filaAtencion": { es: "De sus pantallas que Argos revisó, cuántas mostraban trabajo.", en: "Of their screens Argos reviewed, how many showed work." },
+  "hr.turno.g.deHoras": { es: "de {h} h", en: "of {h} h" },
+  "hr.turno.g.revisadasN": { es: "{n} revisadas", en: "{n} reviewed" },
+  "hr.turno.g.sinDato": { es: "Sin dato", en: "No data" },
   // El marcador de cada fila (29/11/2026): una palabra corta arriba y la hora o las horas abajo.
   "hr.turno.m.empieza": { es: "Empieza", en: "Starts" },
   "hr.turno.m.conectado": { es: "Conectado", en: "Connected" },

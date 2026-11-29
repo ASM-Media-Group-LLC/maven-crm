@@ -5,6 +5,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { sumarDias } from "@/lib/turnoTabla";
+import { CASILLA_ELEGIDA, CASILLA_LIBRE } from "@/components/hr/PiezasShift";
 
 // LA CABECERA DE SHIFT, COMPACTA (Alvaro, 28/11/2026: «porfa estética», eligió
 // «Compacta, 3 líneas»):
@@ -212,7 +213,7 @@ export function CabezaShift({
                   onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}
                   aria-pressed={k ? elegida : undefined}
                   title={!k && numeros.conectado != null ? t("hr.turno.horasConectado", { h: Math.round(numeros.conectado / 60) }) : undefined}
-                  className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? "bg-foreground/[0.06] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : "hover:enabled:bg-foreground/[0.03]"}`}
+                  className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
                 >
                   <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
                     {nivel && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[nivel]}`} aria-hidden />}

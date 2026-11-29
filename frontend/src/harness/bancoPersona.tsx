@@ -1,7 +1,7 @@
 // Banco de pruebas: la ficha de la persona con la estética de Shift (29/11/2026).
 // /harness.html?ver=persona[&tema=claro][&pestana=paso|resumen]
-// Datos de mentira con la forma del sábado 28 de Isabel (9:00 AM – 7:00 PM, entró 9:23,
-// se fue a la 1:00 PM). La cabecera usa las mismas piezas que la ficha (PiezasPersona);
+// Datos de mentira: hoy, a medio turno (ver FILA).
+// La cabecera usa las mismas piezas que la ficha (PiezasPersona);
 // el resumen, «Lo que pasó» y Argos son los componentes de verdad.
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Download } from "lucide-react";
@@ -10,32 +10,46 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useLanguage } from "@/hooks/useLanguage";
-import { armarFila, instanteBogota } from "@/lib/turnoTabla";
+import { armarFila, instanteBogota, numerosDeLaFila } from "@/lib/turnoTabla";
 import { LoQuePaso, ResumenDelTurno } from "@/components/hr/TurnoTabla";
 import { TarjetaArgos } from "@/components/hr/TarjetaArgos";
 import { CasillaNumero, FRANJA_NUMEROS, PANEL, PestanasPersona, humano } from "@/components/hr/PiezasPersona";
 import type { CapturaDia, DiaExpediente } from "@/hooks/useExpedienteEmpleado";
 
-const DIA = "2026-11-28";
+// HOY, A MEDIO TURNO (29/11/2026, la revisión de Alvaro): turno AM 8:00 AM – 4:00 PM,
+// entró 8:07 (8 min tarde), comió 12:31 – 1:02, fue al baño dos veces, 2 avisos de Argos.
+// El mes todavía no llega: arriba, lo que se sabe sale de la fila de Shift.
+const DIA = "2026-11-29";
 const h = (x: string) => instanteBogota(DIA, x);
+const AHORA = h("13:20");
 
 const FILA = armarFila(DIA, {
-  userId: "isabel", nombre: "Isabel Tuiran",
-  horario: { entrada: "09:00:00", salida: "19:00:00", toleranciaMin: 5, confirmado: true, comidaMin: 60, banoMin: 10 },
+  userId: "laura", nombre: "Laura Méndez",
+  horario: { entrada: "08:00:00", salida: "16:00:00", toleranciaMin: 5, confirmado: true, comidaMin: 30, banoMin: 10 },
   segmentos: [
-    { estado: "activo", inicio: h("09:23"), fin: h("10:40") },
-    { estado: "sin_camara", inicio: h("10:40"), fin: h("10:52") },
-    { estado: "activo", inicio: h("10:52"), fin: h("12:10") },
+    { estado: "activo", inicio: h("08:07"), fin: h("09:40") },
+    { estado: "sin_camara", inicio: h("09:40"), fin: h("09:52") },
+    { estado: "activo", inicio: h("09:52"), fin: h("10:05") },
+    { estado: "pausa", inicio: h("10:05"), fin: h("10:14") },
+    { estado: "activo", inicio: h("10:14"), fin: h("11:20") },
+    { estado: "pausa", inicio: h("11:20"), fin: h("11:26") },
+    { estado: "activo", inicio: h("11:26"), fin: h("12:10") },
     { estado: "sin_conexion", inicio: h("12:10"), fin: h("12:16") },
-    { estado: "activo", inicio: h("12:16"), fin: h("13:00") },
+    { estado: "activo", inicio: h("12:16"), fin: h("12:31") },
+    { estado: "pausa", inicio: h("12:31"), fin: h("13:02") },
+    { estado: "activo", inicio: h("13:02"), fin: h("13:19") },
   ],
-  pausas: [{ kind: "bano", inicio: h("11:30"), fin: h("11:36"), autoCerrada: false }],
+  pausas: [
+    { kind: "bano", inicio: h("10:05"), fin: h("10:14"), autoCerrada: false },
+    { kind: "bano", inicio: h("11:20"), fin: h("11:26"), autoCerrada: false },
+    { kind: "almuerzo", inicio: h("12:31"), fin: h("13:02"), autoCerrada: false },
+  ],
   avisos: [
-    { tipo: "camara_apagada", at: h("10:41"), escalado: false, cerrado: true, cerradoAt: h("10:52"), frases: ["Isabel, prende la cámara por favor."] },
-    { tipo: "sin_pantalla", at: h("12:40"), escalado: true, cerrado: false },
+    { tipo: "camara_apagada", at: h("09:41"), escalado: false, cerrado: true, cerradoAt: h("09:52"), frases: ["Laura, prende la cámara por favor."] },
+    { tipo: "sin_pantalla", at: h("12:40"), escalado: false, cerrado: true, cerradoAt: h("12:44") },
   ],
-  marcas: [{ inicio: h("09:23"), fin: h("13:00"), cierre: "persona" }],
-}, h("23:59"));
+  marcas: [{ inicio: h("08:07"), fin: null, cierre: null }],
+}, AHORA);
 
 const cap = (i: number, hhmm: string, fuera = false): CapturaDia => ({
   id: `c${i}`, tipo: "pantalla", path: `falso/${i}.jpg`, nasPath: null, enNas: false,
@@ -46,7 +60,7 @@ const DIA_EXP: DiaExpediente = {
   fecha: DIA, horas: 3.4, faltas: [], minutosPausaDeMas: 0,
   capturas: [cap(1, "09:30"), cap(2, "10:05", true), cap(3, "10:50"), cap(4, "11:20", true), cap(5, "12:00"), cap(6, "12:30", true), cap(7, "12:55")],
   segActivo: 3 * 3600, segSinPantalla: 0, segSinCamara: 0, segFueraCamara: 0, segPausa: 0, segSinConexion: 0, minFueraCowork: 0,
-  entroAt: new Date(h("09:23")).toISOString(), salioAt: new Date(h("13:00")).toISOString(),
+  entroAt: new Date(h("08:07")).toISOString(), salioAt: null,
   nota: { valor: 64, banda: "ojo", factores: [
     { clave: "pantalla", sub: 100 } as never, { clave: "camara", sub: 93 } as never, { clave: "atencion", sub: 57 } as never,
   ] },
@@ -57,25 +71,28 @@ type Pestana = "resumen" | "paso" | "dia" | "pago" | "avisos" | "apps";
 function Banco({ pestanaInicial }: { pestanaInicial: Pestana }) {
   const { t } = useLanguage();
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
+  // Lo mismo que la ficha: con el mes aún cargando, la nota y las faltas en «—» y lo
+  // demás de su fila de Shift (numerosDeLaFila).
+  const vivo = numerosDeLaFila(FILA);
   const casillas = [
-    { k: "nota", etq: t("hr.exp.nota"), v: "64", unidad: "/ 100", sub: t("hr.exp.banda.ojo"), punto: "bg-warning" },
-    { k: "entro", etq: t("hr.persona.c.entro"), v: "9:23 AM", sub: t("hr.persona.sub.tarde", { d: humano(t, 23) }), punto: "bg-warning" },
-    { k: "horas", etq: t("hr.exp.corto.horas"), v: humano(t, 204), sub: t("hr.persona.sub.deTurno", { b: humano(t, 600) }), punto: null },
-    { k: "foco", etq: t("hr.persona.c.revision"), v: "57%", sub: t("hr.persona.sub.fuera", { n: 3 }), punto: "bg-destructive" },
-    { k: "sinPantalla", etq: t("hr.exp.corto.sinPantalla"), v: humano(t, 0), sub: t("hr.persona.sub.permitido", { n: humano(t, 40) }), punto: null },
-    { k: "faltas", etq: t("hr.exp.corto.faltas"), v: "0", sub: t("hr.persona.sub.enCamara"), punto: null },
-    { k: "pausas", etq: t("hr.exp.corto.pausas"), v: humano(t, 0), sub: t("hr.persona.sub.comidaBano"), punto: null },
+    { k: "nota", etq: t("hr.exp.nota"), v: "—", unidad: "/ 100", sub: "", punto: null },
+    { k: "entro", etq: t("hr.persona.c.entro"), v: "8:07 AM", sub: t("hr.persona.sub.tarde", { d: humano(t, FILA.tardeMin ?? 0) }), punto: "bg-warning" },
+    { k: "horas", etq: t("hr.exp.corto.horas"), v: humano(t, vivo.conectadoMin), sub: t("hr.persona.sub.deTurno", { b: humano(t, 480) }), punto: null },
+    { k: "foco", etq: t("hr.persona.c.revision"), v: "86%", sub: t("hr.persona.sub.fuera", { n: 1 }), punto: "bg-destructive" },
+    { k: "sinPantalla", etq: t("hr.exp.corto.sinPantalla"), v: humano(t, vivo.sinPantallaMin), sub: t("hr.persona.sub.permitido", { n: humano(t, 40) }), punto: vivo.sinPantallaMin > 40 ? "bg-destructive" : vivo.sinPantallaMin > 32 ? "bg-warning" : null },
+    { k: "faltas", etq: t("hr.exp.corto.faltas"), v: "—", sub: "", punto: null },
+    { k: "pausas", etq: t("hr.exp.corto.pausas"), v: humano(t, vivo.pausasDeMasMin), sub: t("hr.persona.sub.comidaBano"), punto: vivo.pausasDeMasMin ? "bg-warning" : null },
   ];
   return (
     <div className="mx-auto max-w-6xl">
       <section className="mt-2 w-full rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-6 md:px-8 md:py-7">
         <div className="flex flex-col items-center gap-4 text-center md:flex-row md:items-center md:gap-5 md:text-left">
           <div className="shrink-0 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 p-1">
-            <UserAvatar name="Isabel Tuiran" seed="85726405-3037-456a-9af2-c167f707237a:qsv2tq" size="lg" />
+            <UserAvatar name="Laura Méndez" seed="85726405-3037-456a-9af2-c167f707237a:qsv2tq" size="lg" />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="break-words font-display text-xl font-bold tracking-tight text-foreground md:text-2xl">Isabel Tuiran</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">{t("hr.exp.title")} · 9:00 AM – 7:00 PM</p>
+            <h1 className="break-words font-display text-xl font-bold tracking-tight text-foreground md:text-2xl">Laura Méndez</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t("hr.exp.title")} · 8:00 AM – 4:00 PM</p>
           </div>
           <Button variant="outline" className="w-full gap-2 rounded-full md:w-auto"><Download className="h-4 w-4" />{t("posiciones.c.descargar_reporte")}</Button>
         </div>
@@ -84,7 +101,7 @@ function Banco({ pestanaInicial }: { pestanaInicial: Pestana }) {
           <div className="flex min-w-0 items-center gap-1">
             <div className="flex h-8 items-center rounded-full border border-border/50">
               <button type="button" className="flex h-8 w-7 items-center justify-center text-muted-foreground"><ChevronLeft className="h-4 w-4" /></button>
-              <span className="min-w-[6rem] px-1 text-center text-xs font-medium">sábado 28 de noviembre</span>
+              <span className="min-w-[6rem] px-1 text-center text-xs font-medium">{t("hr.exp.hoy")}</span>
               <button type="button" className="flex h-8 w-7 items-center justify-center text-muted-foreground"><ChevronRight className="h-4 w-4" /></button>
             </div>
             <button type="button" className="h-8 rounded-full px-2.5 text-xs font-medium text-primary">{t("hr.turno.hoy")}</button>
@@ -109,12 +126,12 @@ function Banco({ pestanaInicial }: { pestanaInicial: Pestana }) {
       </div>
       {pestana === "resumen" && (
         <>
-          <div className="mt-4"><ResumenDelTurno f={FILA} t={t} calculadoAt={h("23:59")} /></div>
-          <TarjetaArgos nombre="Isabel Tuiran" dia={DIA_EXP} horario={{ entrada: "09:00", salida: "19:00" }} />
+          <div className="mt-4"><ResumenDelTurno f={FILA} t={t} calculadoAt={AHORA} /></div>
+          <TarjetaArgos nombre="Laura Méndez" dia={DIA_EXP} horario={{ entrada: "08:00", salida: "16:00" }} />
         </>
       )}
       {pestana === "paso" && (
-        <div className={`mt-4 ${PANEL}`}><LoQuePaso f={FILA} t={t} ahora={h("23:59")} sinTitulo detalle={() => <p className="text-sm text-muted-foreground">…</p>} /></div>
+        <div className={`mt-4 ${PANEL}`}><LoQuePaso f={FILA} t={t} ahora={AHORA} sinTitulo detalle={() => <p className="text-sm text-muted-foreground">…</p>} /></div>
       )}
     </div>
   );

@@ -180,6 +180,8 @@ export interface FilaTurno {
   nivelComida: Nivel;
 
   banos: number;
+  /** Cada ida al baño con su hora (29/11/2026: «quiero ver de qué hora a qué hora»). */
+  banoTramos?: TramoComida[];
   banoMin: number;
   banoTope: number;
   banoAhora: number | null;
@@ -417,6 +419,7 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
     comidaDeMas,
     nivelComida,
     banos: banos.length,
+    banoTramos: banos.map((x) => ({ inicio: x.inicio, fin: x.fin })),
     banoMin,
     banoTope: h.banoMin,
     banoAhora: abiertoBano ? abiertoBano.inicio : null,
@@ -668,4 +671,32 @@ export function avanceDeFila(pagadoMin: number, turnoMin: number | null): { part
   if (!turnoMin) return null;
   const deMas = pagadoMin - turnoMin;
   return { parte: Math.min(1, Math.max(0, pagadoMin / turnoMin)), deMasMin: deMas >= 15 ? deMas : 0 };
+}
+
+/** LAS SALIDAS DEL DÍA, UNA POR RENGLÓN (Alvaro, 29/11/2026: en vez de «Aún no» o «0»,
+ *  «12:31 PM – 1:02 PM (31 min)»): en orden, con sus minutos (la abierta, hasta
+ *  `ahora`), las primeras `max` y cuántas más quedan. */
+export function listaDeSalidas(tramos: TramoComida[] | undefined, ahora: number, max = 4): {
+  items: Array<{ inicio: number; fin: number | null; min: number }>; mas: number;
+} {
+  const xs = [...(tramos ?? [])].sort((a, b) => a.inicio - b.inicio)
+    .map((x) => ({ inicio: x.inicio, fin: x.fin, min: Math.max(1, min((x.fin ?? ahora) - x.inicio)) }));
+  return { items: xs.slice(0, max), mas: Math.max(0, xs.length - max) };
+}
+
+/** LOS NÚMEROS DE LA FICHA SACADOS DE SU FILA DE SHIFT (Alvaro, 29/11/2026: arriba todo
+ *  «—» mientras el resumen ya decía «8:07 AM · 3 h»). Hoy la franja de la ficha usa lo
+ *  mismo que el resumen: lo conectado, lo que pasó sin pantalla (sin pantalla, sin
+ *  cámara, pausas y cortes) y lo que se pasó de comida y baño. */
+export function numerosDeLaFila(f: Pick<FilaTurno, "conectadoMin" | "franja" | "comidaDeMas" | "banoMin" | "banoTope">): {
+  conectadoMin: number; sinPantallaMin: number; pausasDeMasMin: number;
+} {
+  const sinPantallaMs = f.franja
+    .filter((x) => x.tipo === "sin_pantalla" || x.tipo === "sin_camara" || x.tipo === "pausa" || x.tipo === "corte")
+    .reduce((s, x) => s + Math.max(0, x.fin - x.inicio), 0);
+  return {
+    conectadoMin: f.conectadoMin,
+    sinPantallaMin: min(sinPantallaMs),
+    pausasDeMasMin: f.comidaDeMas + Math.max(0, f.banoMin - f.banoTope),
+  };
 }

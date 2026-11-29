@@ -76,19 +76,20 @@ describe("la cabecera de Shift, compacta", () => {
     expect(src).toContain('className="shift-barra');
     expect(src).toContain('"--retraso": `${Math.min(i * 30, 400)}ms`');
     // El refresco de cada minuto no cambia la clave; elegir día, turno, vista o filtro sí.
-    expect(src).toContain("key={`${dia}|${turno}|${filtro}|${JSON.stringify(filtros)}`}");
+    expect(src).toContain("key={`${dia}|${turno}|${filtro}|${metrica}|${JSON.stringify(filtros)}`}");
   });
 
   it("a la derecha, un marcador de dos renglones (sin anillo): «28%» en pastilla del color de cómo va y «3 de 10 h»", () => {
     // Los mismos colores que la barra (la misma constante).
     expect(piezas).toContain('p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.aviso');
     expect(piezas).toContain('trabajo: "bg-success/15 text-success dark:bg-success/55 dark:text-foreground"');
-    expect(src).toContain("trabajo: COLOR_BARRA.trabajo,");
-    expect(src).toContain("corte: COLOR_BARRA.corte,");
+    expect(piezas).toContain("trabajo: COLOR_BARRA.trabajo,");
+    expect(piezas).toContain("corte: COLOR_BARRA.corte,");
     // Sin internet ≠ aviso de Argos: gris rayado contra rojo (29/11/2026).
     expect(piezas).toMatch(/corte: "bg-\[repeating-linear-gradient/);
     expect(piezas).toContain('aviso: "bg-destructive"');
-    expect(src).toContain("{ color: COLOR_BARRA.aviso, etq: t(\"hr.turno.franja.aviso\"), raya: true }");
+    expect(piezas).toContain('{ tipos: null, color: COLOR_BARRA.aviso, etq: "hr.turno.franja.aviso", raya: true }');
+    expect(src).toContain("...LEYENDA_FRANJA.map((x) => ({ color: x.color, etq: t(x.etq), raya: x.raya })),");
     expect(piezas).not.toContain("<svg");
     expect(piezas).toContain("w-[6.5rem] shrink-0 flex-col items-end");
     // Todos los estados con el mismo marcador (pastilla + renglón chico), nunca cortado.
