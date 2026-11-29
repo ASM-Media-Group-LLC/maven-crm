@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 // xlsx is the single biggest dep this utility pulls in (~140 KB
 // gzipped). Both helpers are async so the whole xlsx chunk only
 // downloads when a user actually clicks an export button.
@@ -17,7 +18,7 @@ export async function generateReport(
   if (formatType === "excel") {
     XLSX.writeFile(
       wb,
-      `reporte-${reportType}-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      `reporte-${reportType}-${hoyBogota()}.xlsx`,
     );
   } else {
     const csv = XLSX.utils.sheet_to_csv(ws);
@@ -25,7 +26,7 @@ export async function generateReport(
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `reporte-${reportType}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `reporte-${reportType}-${hoyBogota()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

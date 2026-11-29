@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { formatUI } from "@/lib/formatoHora";
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -126,7 +127,7 @@ export default function CollectionsPage() {
         status: "enviada",
         payment_method: "cobro",
         invoice_number: invNum,
-        due_date: new Date().toISOString().split("T")[0],
+        due_date: hoyBogota(),
         created_by: user.user?.id,
         notes: regNotes || null,
         evidence_url: evidenceUrl,

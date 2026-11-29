@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -76,7 +77,7 @@ import {
 // País + IG son optional en Maven MVP; cuando el scout team mete data
 // vía Apify pipeline, esos quedan rellenados solos.
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => hoyBogota();
 
 const isAudioFile = (file: File): boolean => {
   const lower = file.name.toLowerCase();

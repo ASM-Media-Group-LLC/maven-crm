@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ interface Props {
   onCreado?: (p: Pedido) => void;
 }
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => hoyBogota();
 const num = (v: string): number | null => (v.trim() === "" ? null : Number(v.replace(/[^0-9.-]/g, "")) || 0);
 
 // El formulario del pedido: los mismos datos del sheet, más lo que le faltaba
