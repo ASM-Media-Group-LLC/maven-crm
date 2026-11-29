@@ -1,0 +1,90 @@
+/* PRECIOS POR PERSONA (Alvaro, 28/11/2026). Interruptor mensual/anual,
+   cuatro planes y la calculadora. */
+
+.pt.pr .pp .pr-cabeza h2 em { font-style: normal; color: var(--pr-acento); }
+
+.pt.pr .pp-interruptor {
+  display: flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content; margin: 0 auto 2.6rem;
+  padding: .3rem; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+}
+.pt.pr .pp-interruptor button {
+  border: 0; cursor: pointer; padding: .6rem 1.3rem; border-radius: 999px; background: transparent;
+  color: var(--pr-gris); font: 600 .9rem/1 "Instrument Sans", sans-serif; transition: background .2s, color .2s;
+}
+.pt.pr .pp-interruptor button.activo { background: #fff; color: #101827; }
+.pt.pr .pp-regalo { padding: .45rem .8rem; border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--pr-sobre-neon); background: var(--pr-acento); margin-right: .2rem; }
+
+.pt.pr .pp-planes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: stretch; }
+@media (max-width: 1060px) { .pt.pr .pp-planes { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .pt.pr .pp-planes { grid-template-columns: 1fr; } }
+
+.pt.pr .pp-plan {
+  position: relative; display: flex; flex-direction: column; gap: .55rem; padding: 1.6rem 1.4rem 1.5rem;
+  border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
+  border: 1px solid rgba(255,255,255,.08); cursor: pointer; transition: border-color .25s, transform .25s, box-shadow .25s;
+}
+.pt.pr .pp-plan:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.18); }
+.pt.pr .pp-plan.grande { cursor: default; }
+.pt.pr .pp-plan.popular {
+  border-color: rgba(var(--pr-acento-rgb), .55);
+  background: linear-gradient(180deg, rgba(var(--pr-acento-rgb), .1), rgba(var(--pr-acento-rgb), .02) 55%);
+  box-shadow: 0 30px 70px -30px rgba(var(--pr-acento-rgb), .35);
+}
+.pt.pr .pp-plan.elegido:not(.popular) { border-color: rgba(255,255,255,.3); }
+.pt.pr .pp-sello {
+  position: absolute; top: -.75rem; left: 1.4rem; padding: .3rem .75rem; border-radius: 999px;
+  background: var(--pr-acento); color: var(--pr-sobre-neon); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+}
+.pt.pr .pp-plan h3 { margin: 0; font: 700 1.15rem/1.3 "Instrument Sans", sans-serif; }
+.pt.pr .pp-para { margin: 0; color: var(--pr-gris); font-size: .86rem; line-height: 1.45; min-height: 2.5em; }
+.pt.pr .pp-precio { margin: .6rem 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .45rem; min-height: 3.1rem; }
+.pt.pr .pp-precio b { font: 700 2.6rem/1 "Instrument Sans", sans-serif; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
+.pt.pr .pp-plan.popular .pp-precio b { color: var(--pr-acento); }
+.pt.pr .pp-precio s { color: #6f7a90; font-size: 1.05rem; font-weight: 600; }
+.pt.pr .pp-precio small { flex-basis: 100%; color: var(--pr-gris); font-size: .8rem; }
+.pt.pr .pp-medida { font: 700 2rem/1.25 "Instrument Sans", sans-serif; color: #fff; }
+.pt.pr .pp-nota { margin: 0 0 .5rem; color: #6f7a90; font-size: .78rem; }
+.pt.pr .pp-plan .pr-btn { width: 100%; }
+.pt.pr .pp-plan ul { list-style: none; margin: .9rem 0 0; padding: 1rem 0 0; border-top: 1px solid rgba(255,255,255,.07); display: grid; gap: .6rem; }
+.pt.pr .pp-plan li { display: flex; gap: .55rem; font-size: .88rem; line-height: 1.4; color: #dfe4ec; }
+.pt.pr .pp-plan li svg { flex: none; width: 1rem; height: 1rem; margin-top: .1rem; color: var(--pr-acento); }
+.pt.pr .pp-plan li.pp-todo { color: #fff; font-weight: 600; }
+
+/* ── Calculadora ───────────────────────────────────────────────────────── */
+.pt.pr .pp-calc {
+  margin-top: 2.6rem; display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem; align-items: center;
+  padding: 2rem 2.2rem; border-radius: 24px; background: #141d2e; border: 1px solid rgba(255,255,255,.08);
+}
+@media (max-width: 860px) { .pt.pr .pp-calc { grid-template-columns: 1fr; padding: 1.5rem; } }
+.pt.pr .pp-calc h3 { margin: .2rem 0 1.1rem; font: 600 1.45rem/1.25 "Instrument Sans", sans-serif; }
+.pt.pr .pp-calc-planes { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
+.pt.pr .pp-calc-planes button {
+  cursor: pointer; padding: .5rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: transparent;
+  color: var(--pr-gris); font: 600 .85rem/1 "Instrument Sans", sans-serif;
+}
+.pt.pr .pp-calc-planes button.activo { border-color: var(--pr-acento); color: var(--pr-acento); background: rgba(var(--pr-acento-rgb), .08); }
+.pt.pr .pp-contador { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
+.pt.pr .pp-contador button {
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff;
+}
+.pt.pr .pp-contador button:disabled { opacity: .35; cursor: default; }
+.pt.pr .pp-contador button svg { width: 16px; height: 16px; }
+.pt.pr .pp-contador label { display: flex; align-items: baseline; gap: .5rem; }
+.pt.pr .pp-contador input {
+  width: 4.2ch; background: transparent; border: 0; color: #fff; text-align: right;
+  font: 700 2.2rem/1 "Instrument Sans", sans-serif; font-variant-numeric: tabular-nums; -moz-appearance: textfield;
+}
+.pt.pr .pp-contador input::-webkit-inner-spin-button, .pt.pr .pp-contador input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.pt.pr .pp-contador input:focus { outline: none; }
+.pt.pr .pp-contador span { color: var(--pr-gris); }
+.pt.pr .pp-barra { width: 100%; accent-color: var(--pr-acento); }
+.pt.pr .pp-calc-der {
+  display: flex; flex-direction: column; gap: .4rem; padding: 1.6rem; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(var(--pr-acento-rgb), .14), rgba(var(--pr-acento-rgb), .03));
+  border: 1px solid rgba(var(--pr-acento-rgb), .3);
+}
+.pt.pr .pp-calc-der > span { color: var(--pr-gris); font-size: .85rem; }
+.pt.pr .pp-calc-der b { font: 700 3rem/1 "Instrument Sans", sans-serif; color: #fff; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pt.pr .pp-calc-der b small { font-size: 1rem; color: var(--pr-gris); font-weight: 500; margin-left: .3rem; letter-spacing: 0; }
+.pt.pr .pp-calc-der p { margin: 0 0 .8rem; color: var(--pr-gris); font-size: .88rem; }

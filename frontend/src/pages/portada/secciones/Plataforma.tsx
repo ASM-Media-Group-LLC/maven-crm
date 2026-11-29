@@ -4,6 +4,7 @@ import {
   Mic, MicOff, Monitor, MonitorUp, PhoneOff, Search, Send, Users, Video, VideoOff, type LucideIcon,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { MarcaMaven } from "@/components/MarcaM";
 import type { TranslationKey } from "@/lib/i18n";
 import "./plataforma.css";
 
@@ -501,7 +502,7 @@ export default function Plataforma() {
       <div className="pr-caja" ref={ref}>
         <div className="pr-cabeza pr-aparece">
           <p className="pr-ceja">{t("portada.pl.ceja")}</p>
-          <h2>{t("portada.pl.titulo")}</h2>
+          <h2>{t("portada.pl.titulo")} <em>{t("portada.pl.tituloAcento")}</em></h2>
           <p>{t("portada.pl.bajada")}</p>
         </div>
 
@@ -518,30 +519,41 @@ export default function Plataforma() {
 
         <div className="pl-modulo" key={m.id}>
           <div className="pl-texto">
+            <p className="pl-num"><m.Icono aria-hidden="true" />{t(m.nombre)}<span>{String(actual + 1).padStart(2, "0")} / {String(MODULOS.length).padStart(2, "0")}</span></p>
             <h3>{t(m.titulo)}</h3>
             <p>{t(m.texto)}</p>
             <ul>
               {m.puntos.map((p) => <li key={p}><Check aria-hidden="true" />{t(p)}</li>)}
             </ul>
           </div>
-          <Ventana ruta={m.ruta} menu={MENU_DE[m.id]}>
-            <m.Pantalla tic={tic} es={es} />
-          </Ventana>
+          <div className="pl-escenario">
+            <Ventana ruta={m.ruta} menu={MENU_DE[m.id]}>
+              <m.Pantalla tic={tic} es={es} />
+            </Ventana>
+          </div>
         </div>
 
         <div className="pl-ahorro pr-aparece">
-          <div>
+          <div className="pl-ahorro-txt">
             <p className="pr-ceja">{t("portada.pl.ahorroCeja")}</p>
             <h3>{t("portada.pl.ahorroTitulo")}</h3>
             <p>{t("portada.pl.ahorroTexto")}</p>
           </div>
-          <ul>
-            {([
-              [Video, "portada.pl.r.videollamadas"], [MessageSquare, "portada.pl.r.chat"], [Mail, "portada.pl.r.correo"],
-              [FileText, "portada.pl.r.documentos"], [Calendar, "portada.pl.r.horas"], [Eye, "portada.pl.r.monitoreo"],
-              [CircleDollarSign, "portada.pl.r.nomina"], [VideoOff, "portada.pl.r.oficina"],
-            ] as [LucideIcon, K][]).map(([I, k]) => <li key={k}><I aria-hidden="true" /><span>{t(k)}</span><Check className="pl-ahorro-ok" aria-hidden="true" /></li>)}
-          </ul>
+          <div className="pl-ahorro-visual">
+            <ul className="pl-sueltas">
+              {([
+                [Video, "portada.pl.r.videollamadas"], [MessageSquare, "portada.pl.r.chat"], [Mail, "portada.pl.r.correo"],
+                [FileText, "portada.pl.r.documentos"], [Calendar, "portada.pl.r.horas"], [Eye, "portada.pl.r.monitoreo"],
+                [CircleDollarSign, "portada.pl.r.nomina"], [VideoOff, "portada.pl.r.oficina"],
+              ] as [LucideIcon, K][]).map(([I, k]) => <li key={k}><I aria-hidden="true" /><span>{t(k)}</span></li>)}
+            </ul>
+            <div className="pl-flecha" aria-hidden="true" />
+            <a className="pl-maven" href="#precios">
+              <MarcaMaven className="pr-marca pl-maven-logo" />
+              <span>{t("portada.pl.ahorroUno")}</span>
+              <em>{t("portada.pl.ahorroDesde")}</em>
+            </a>
+          </div>
         </div>
       </div>
     </section>

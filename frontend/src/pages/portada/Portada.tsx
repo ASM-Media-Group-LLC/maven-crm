@@ -2,19 +2,18 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { MarcaMaven } from "@/components/MarcaM";
 import {
   ArrowRight, Check, ChevronDown, Laptop, Monitor,
-  type LucideIcon,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/useLanguage";
 import { type TranslationKey } from "@/lib/i18n";
 import { IDIOMAS, NOMBRE_IDIOMA, esIdioma, type Idioma } from "@/lib/idiomas";
 import { BanderaIdioma } from "@/components/BanderaIdioma";
-import { envDeLaApp, puertaActiva } from "@/lib/puerta";
 import "./portada.css";
 import "./reinventada.css";
 
 import PedirDemo from "./secciones/PedirDemo";
 import Plataforma from "./secciones/Plataforma";
+import Precios from "./secciones/Precios";
 import { SUPABASE_URL_KASH } from "@/lib/conexionSupabase";
 
 // LA PORTADA DE MAVEN · rutas públicas /en, /es, /de, /fr, /it, /pt (y `/`,
@@ -76,51 +75,6 @@ const PASOS: [K, K][] = [
 const EQUIPOS: K[] = [
   "portada.equipo.ventas", "portada.equipo.soporte", "portada.equipo.atencion", "portada.equipo.operaciones",
   "portada.equipo.diseno", "portada.equipo.agencias", "portada.equipo.otro",
-];
-
-type Plan = {
-  id: "equipo" | "empresa" | "enterprise";
-  nombre: K;
-  /** Precio con su moneda (no se traduce) o la clave de «A la medida». */
-  precio: string | { clave: K };
-  conPeriodo?: boolean;
-  tope: K;
-  incluye: K[];
-  boton: K;
-  destacado?: boolean;
-  /** Botón de contorno (el de «Contáctanos»), como el Enterprise de Lumina. */
-  contacto?: boolean;
-};
-
-const PLANES: Plan[] = [
-  {
-    id: "equipo",
-    nombre: "portada.plan.equipo",
-    precio: "USD 299",
-    conPeriodo: true,
-    tope: "portada.plan.equipoTope",
-    incluye: ["portada.plan.equipo1", "portada.plan.equipo2", "portada.plan.equipo3", "portada.plan.equipo4", "portada.plan.equipo5"],
-    boton: "portada.cta.demo",
-  },
-  {
-    id: "empresa",
-    nombre: "portada.plan.empresa",
-    precio: "USD 599",
-    conPeriodo: true,
-    tope: "portada.plan.empresaTope",
-    incluye: ["portada.plan.empresa1", "portada.plan.empresa2", "portada.plan.empresa3", "portada.plan.empresa4", "portada.plan.empresa5"],
-    boton: "portada.cta.demo",
-    destacado: true,
-  },
-  {
-    id: "enterprise",
-    nombre: "portada.plan.enterprise",
-    precio: { clave: "portada.precios.aLaMedida" },
-    tope: "portada.plan.enterpriseTope",
-    incluye: ["portada.plan.enterprise1", "portada.plan.enterprise2", "portada.plan.enterprise3", "portada.plan.enterprise4", "portada.plan.enterprise5"],
-    boton: "portada.precios.contactanos",
-    contacto: true,
-  },
 ];
 
 /** El logo de la portada (Alvaro, 16/11/2026): la M de cinta de la marca
@@ -351,8 +305,6 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
   useEnlacesDeIdioma(idiomaDeRuta ?? language);
   // El formulario de demo queda guardado hasta que alguien lo pide: así la
   // página cierra limpia, como la de referencia, y no con un formulario largo.
-  // Con la puerta del edificio apagada (lo de hoy), los planes siguen yendo a la demo.
-  const registroAbierto = puertaActiva(envDeLaApp());
   const [demoAbierta, setDemoAbierta] = useState(
     () => typeof window !== "undefined" && window.location.hash === "#demo",
   );
@@ -469,56 +421,7 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
         </div>
       </section>
 
-      <section className="pr-sec" id="precios">
-        <div className="pr-caja">
-          <div className="pr-cabeza pr-aparece">
-            <p className="pr-ceja">{t("portada.precios.ceja")}</p>
-            <h2>{t("portada.precios.titulo")}</h2>
-            <p>{t("portada.precios.bajada")}</p>
-          </div>
-          <div className="pr-precios">
-            {PLANES.map((p) => (
-              <article className={`pr-plan pr-aparece${p.destacado ? " destacado" : ""}`} key={p.id}>
-                {p.destacado ? <span className="pr-plan-sello">{t("portada.precios.recomendado")}</span> : null}
-                <h3 className="pr-plan-nombre">{t(p.nombre)}</h3>
-                <p className="pr-plan-precio">
-                  {typeof p.precio === "string" ? p.precio : t(p.precio.clave)}
-                  {p.conPeriodo ? <small> {t("portada.precios.periodo")}</small> : null}
-                </p>
-                <p className="pr-plan-tope">{t(p.tope)}</p>
-                <ul>
-                  {p.incluye.map((linea) => <li key={linea}>{t(linea)}</li>)}
-                </ul>
-                {registroAbierto && !p.contacto ? (
-                  // Registro solo (vagón 7): con la puerta del edificio prendida, Equipo y
-                  // Empresa van a /empezar (14 días gratis con tarjeta); la demo sigue abajo.
-                  <>
-                    <Link className="pr-btn pr-btn-neon" to={`/empezar?plan=${p.id}`}>
-                      {t("cobros.portada.probarGratis")}
-                    </Link>
-                    <a className="pr-plan-demo" href="#demo" onClick={abrirDemo}>
-                      {t("cobros.portada.oDemo")}
-                    </a>
-                  </>
-                ) : (
-                  <a
-                    className={`pr-btn ${p.contacto ? "pr-btn-fantasma" : "pr-btn-neon"}`}
-                    href="#demo"
-                    onClick={abrirDemo}
-                  >
-                    {t(p.boton)}
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-          <p className="pr-precios-nota">
-            {t("portada.precios.nota")}{" "}
-            <b>{t("portada.precios.implementacionOpcional")}</b>{" "}
-            <a href="#demo" onClick={abrirDemo} className="underline underline-offset-4">{t("portada.precios.solicitarCotizacion")}</a>
-          </p>
-        </div>
-      </section>
+      <Precios abrirDemo={abrirDemo} />
 
       <section className="pr-sec pr-cierre">
         <div className="pr-caja pr-aparece">
