@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { copiarConAviso } from "@/lib/copiarConAviso";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { copiarTexto } from "@/lib/copiarTexto";
 import { CalendarPlus, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -41,7 +44,8 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
       });
       const url = `${getPublicBaseUrl()}/unirse/${r.link}`;
       setListo(url);
-      await navigator.clipboard.writeText(url).catch(() => {});
+      // Se intenta copiar de una vez (sin aviso: el link queda a la vista con su botón).
+      await copiarTexto(url);
       const c = r.correo ?? {};
       if (c.pedidos && !c.configurado) toast.warning(t("meet.schedule.noMail"));
       else if (c.enviados) toast.success(t("meet.schedule.sent", { n: c.enviados }));
@@ -49,7 +53,7 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
       if (c.fallidos?.length) toast.error(t("meet.schedule.someFailed", { list: c.fallidos.join(", ") }));
       onAgendada?.();
     } catch (e) {
-      toast.error((e as Error).message || t("meet.schedule.error"));
+      toast.error(mensajeAmigable(e, t("meet.schedule.error")));
     } finally {
       setEnviando(false);
     }
@@ -70,7 +74,7 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
               <div className="truncate rounded-xl border border-border bg-background/60 px-3 py-2 font-mono text-[11px]" title={listo}>{listo}</div>
               <Button
                 className="w-full gap-2 rounded-full"
-                onClick={() => { void navigator.clipboard.writeText(listo).catch(() => {}); toast.success(t("meet.invite.copied")); }}
+                onClick={() => void copiarConAviso(listo, t("meet.invite.copied"))}
               >
                 <Copy className="h-4 w-4" /> {t("meet.invite.copy")}
               </Button>
