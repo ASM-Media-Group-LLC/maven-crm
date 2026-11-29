@@ -68,7 +68,7 @@ describe("la llamada se contesta con una ventana abierta", () => {
     expect(entrante).toContain("instalarLlamadaSiempreClicable");
     const flotante = fuente("PersistentCallProvider.tsx");
     expect(flotante).toContain("data-llamada-flotante");
-    expect(flotante).toMatch(/sin-arrastre pointer-events-auto fixed z-\[150\]/);
+    expect(flotante).toMatch(/sin-arrastre fixed z-\[150\] pointer-events-auto/);
     expect(fuente("AvisoNasCaido.tsx")).toContain("data-aviso-flotante");
     expect(fuente("AvisoRelojDesfasado.tsx")).toContain("data-aviso-flotante");
   });

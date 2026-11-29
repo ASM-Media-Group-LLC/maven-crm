@@ -409,7 +409,7 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
         <div
           ref={setFloatEl}
           data-llamada-flotante
-          className="sin-arrastre pointer-events-auto fixed z-[150] rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
+          className="sin-arrastre fixed z-[150] pointer-events-auto rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
           style={{ left: pos.x, top: pos.y, width: anchoFlotante, height: altoFlotante }}
         >
           <div
