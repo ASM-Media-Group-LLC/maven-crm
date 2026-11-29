@@ -26,6 +26,7 @@ import BancoAjustes from "./bancoAjustes";
 import BancoCentro from "./bancoCentro";
 import BancoCorreo from "./bancoCorreo";
 import BancoOficina from "./bancoOficina";
+import BancoMeet from "./bancoMeet";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
 import { BancoGuiaApp, BancoAppDelEquipo } from "./bancoGuiaApp";
@@ -173,6 +174,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "correo" ? (
     <StrictMode>
       <LanguageProvider><BancoCorreo /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=meet[&estado=vacio|error|cargando][&tema=claro] → la portada de Meet con la estética de Cowork (29/11/2026).
+  ver === "meet" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMeet /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=oficina[&p=docs|hojas|presentaciones|calendario|drive|links|costos|nas][&tema=claro] → la Oficina (29/11/2026).

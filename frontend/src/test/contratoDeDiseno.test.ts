@@ -94,7 +94,7 @@ const CON_PAGEHEADER = new Set([
  */
 const ANTERIORES_AL_CONTRATO = new Set([
   ...CON_PAGEHEADER,
-  "CoworkPage", "MeetPage", "GrabacionesPage", "CorreoPage", "CorreoConectarPage", "InboxPage",
+  "CoworkPage", "GrabacionesPage", "CorreoPage", "CorreoConectarPage", "InboxPage",
   "InboxChannelsPage", "InboxBotsPage", "InboxAnalyticsPage", "TelegramChannelsPage", "TelegramInboxPage",
   "OpportunitiesPage", "Dashboard", "Dashboard2", "PanelDeControl", "Creadores", "CreadorasDashboardPage",
   "OnboardingPage", "OnboardingWizardPage", "OffboardingListPage", "OffboardingDetailPage", "NuevoCreador",
