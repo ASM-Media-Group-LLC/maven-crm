@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useNotificationSettings } from "@/hooks/useNotificationSettings";
@@ -28,10 +28,10 @@ const GeneralTab = () => {
   };
 
   return (
-    <Card className="border-border">
+    <section className="tarjeta-ficha">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{t("settings.notif.gen.title")}</CardTitle>
-        <CardDescription className="text-xs">
+        <CardTitle className="font-display text-[15px] font-semibold">{t("settings.notif.gen.title")}</CardTitle>
+        <CardDescription className="text-sm">
           {t("settings.notif.gen.desc")}
         </CardDescription>
       </CardHeader>
@@ -41,10 +41,10 @@ const GeneralTab = () => {
           return (
             <div
               key={key}
-              className="flex items-center justify-between rounded-md px-3 py-3 hover:bg-muted/50 transition-colors"
+              className="flex items-center justify-between rounded-panel px-3 py-3 hover:bg-foreground/[0.03] transition-colors"
             >
               <div className="flex items-start gap-3">
-                <Icon className="h-4 w-4 mt-0.5 text-muted-foreground" />
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div>
                   <Label className="text-sm font-medium cursor-pointer">{t(label)}</Label>
                   <p className="text-xs text-muted-foreground mt-0.5">{t(desc)}</p>
@@ -59,7 +59,7 @@ const GeneralTab = () => {
           );
         })}
       </CardContent>
-    </Card>
+    </section>
   );
 };
 

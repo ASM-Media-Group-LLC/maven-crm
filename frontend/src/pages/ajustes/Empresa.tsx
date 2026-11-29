@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
-import { Building2, Loader2 } from "lucide-react";
+import { ArrowLeft, Building2, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { CabeceraAjustes, CargandoAjuste, ICONO_CABECERA, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePuedoConfigurarEmpresa } from "@/hooks/usePausas";
 import { ModalidadesPausa } from "@/components/horarios/ModalidadesPausa";
@@ -22,8 +24,14 @@ export default function Empresa() {
   const puede = usePuedoConfigurarEmpresa();
   return (
     <Page>
-      <PageHeader icon={<Building2 className="h-5 w-5" />} title={t("settings.empresa.titulo")} subtitle={t("settings.empresa.sub")} />
-      <div className="mt-4 flex max-w-3xl flex-col gap-4">
+      {/* Un solo bloque arriba: la cabecera de Cowork (29/11/2026). Debajo, cada cosa
+          de la empresa en su tarjeta, con mucho aire. */}
+      {/* Cabecera y tarjetas en el MISMO contenedor, a lo ancho como el resto de Maven (sin tope, como Argos): los bordes coinciden. */}
+      <div className="mt-2 flex w-full flex-col gap-5 pb-16">
+      <CabeceraAjustes>
+        <PageHeader icon={<Building2 />} iconClassName={ICONO_CABECERA} title={t("settings.empresa.titulo")} subtitle={t("settings.empresa.sub")} />
+      </CabeceraAjustes>
+      <div className="mt-1 flex flex-col gap-5">
         {/* La cámara y la pantalla por puesto las ve todo el que llega aquí desde
             un aviso (jefes, RR. HH.); cambiarlas es de quien tenga la función. */}
         <CamaraPantallaPorPuesto />
@@ -33,7 +41,7 @@ export default function Empresa() {
         {/* Las áreas de la empresa (28/11/2026): agrupan posiciones para filtrar Shift. */}
         <AreasEmpresa />
         {puede.isLoading ? (
-          <div className="flex justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          <CargandoAjuste />
         ) : puede.data ? (
           <>
             {/* Marcar entrada y tolerancia para contar tarde (28/11/2026). */}
@@ -43,11 +51,10 @@ export default function Empresa() {
             <DriveEspacioPorPuesto />
           </>
         ) : (
-          <div className="vidrio flex flex-col gap-2 p-6 text-sm text-muted-foreground">
-            <p>{t("settings.empresa.sinPermiso")}</p>
-            <Link to="/settings" className="font-medium text-primary hover:underline">{t("settings.empresa.volver")}</Link>
-          </div>
+          <TarjetaAjuste icono={<Lock />} titulo={t("settings.empresa.titulo")} sub={t("settings.empresa.sinPermiso")}
+            pie={<Button asChild variant="outline" className="h-9 gap-1.5 rounded-full px-4"><Link to="/settings"><ArrowLeft className="h-4 w-4" />{t("settings.empresa.volver")}</Link></Button>} />
         )}
+      </div>
       </div>
     </Page>
   );

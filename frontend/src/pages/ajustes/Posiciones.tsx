@@ -3,13 +3,14 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Info, Minus, MoreHorizontal, Plus, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, ChevronDown, ChevronRight, Coffee, Info, Minus, MoreHorizontal, Plus, Search, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
+import { CabeceraAjustes, FalloAjuste, ICONO_CABECERA, PANEL, RENGLONES, SELECTOR_AJUSTE, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
+import { PestanasPersona, TONO_CHIP } from "@/components/hr/PiezasPersona";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -119,31 +120,32 @@ export default function Posiciones() {
 
   return (
     <Page>
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-16 md:pr-16">
+    <div className="mt-2 flex w-full flex-col gap-5 pb-16">
       {posAbierta ? (
         <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => setAbierta(null)} />
       ) : (
         <>
-          <PageHeader
-            title={t("posiciones.titulo")}
-            subtitle={t("posiciones.sub")}
-          />
-            <div className="flex w-fit rounded-control border border-border p-0.5 text-sm">
-            {(["posiciones", "personas"] as const).map((p) => (
-              <button key={p} type="button" onClick={() => setPestana(p)}
-                className={cn("rounded-control px-3 py-1.5 transition-colors", pestana === p ? "bg-foreground/10 font-medium text-foreground" : "text-foreground/70 hover:text-foreground")}>
-                {t(`posiciones.tab.${p}`)}
-              </button>
-            ))}
-          </div>
+          {/* Un solo bloque arriba: la cabecera de Cowork con las pestañas tras la línea
+              fina, en la píldora de Shift (29/11/2026). */}
+          <CabeceraAjustes abajo={
+            <PestanasPersona
+              items={(["posiciones", "personas"] as const).map((p) => [p, t(`posiciones.tab.${p}`)] as ["posiciones" | "personas", string])}
+              valor={pestana}
+              onCambio={(k) => setPestana(k as typeof pestana)}
+            />
+          }>
+            <PageHeader
+              icon={<ShieldCheck />}
+              iconClassName={ICONO_CABECERA}
+              title={t("posiciones.titulo")}
+              subtitle={t("posiciones.sub")}
+            />
+          </CabeceraAjustes>
           {datos.data?.dueno && <AvisoBorrador />}
           {datos.isError ? (
-            <Card><CardContent className="flex items-center justify-between gap-3 p-5 text-sm">
-              <span>{t("posiciones.error")}</span>
-              <Button size="sm" variant="outline" onClick={() => void datos.refetch()}>{t("posiciones.reintentar")}</Button>
-            </CardContent></Card>
+            <FalloAjuste texto={t("posiciones.error")} boton={t("posiciones.reintentar")} onReintentar={() => void datos.refetch()} />
           ) : !datos.data ? (
-            <div className="h-40 animate-pulse rounded-panel bg-muted/40" />
+            <div className="h-40 animate-pulse rounded-card bg-muted/40" />
           ) : pestana === "posiciones" ? (
             <ListaPosiciones datos={datos.data} onAbrir={setAbierta} />
           ) : (
@@ -171,14 +173,11 @@ function AvisoBorrador() {
   if (estado.isPending) return null;
   if (estado.isError) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-control border border-border px-4 py-3 text-sm">
-        <span>{t("posiciones.estado.error")}</span>
-        <Button size="sm" variant="outline" onClick={() => void estado.refetch()}>{t("posiciones.reintentar")}</Button>
-      </div>
+      <FalloAjuste texto={t("posiciones.estado.error")} boton={t("posiciones.reintentar")} onReintentar={() => void estado.refetch()} />
     );
   }
   return (
-    <div className={cn("flex items-start gap-2 rounded-control border px-4 py-3 text-sm", estado.data.mandan
+    <div className={cn("flex items-start gap-2.5 rounded-panel border px-4 py-3 text-sm", estado.data.mandan
       ? "border-success/30 bg-success/10 text-success" : "border-primary/20 bg-primary/5 text-primary")}>
       {estado.data.mandan ? <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <Info className="mt-0.5 h-4 w-4 shrink-0" />}
       <span>{t(estado.data.mandan ? "posiciones.mandan" : "posiciones.borrador")}</span>
@@ -231,34 +230,33 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
 
   return (
     <>
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4">
+      <section className="tarjeta-ficha flex min-w-0 flex-col gap-4 p-5">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5 text-xs text-muted-foreground">
               {t("posiciones.porPosicion")}
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input id="buscar-posicion" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => e.key === "Enter" && setAplicado(texto)}
-                  placeholder={t("posiciones.buscarPosicion")} className="pl-8" />
+                  placeholder={t("posiciones.buscarPosicion")} className="h-9 rounded-full pl-9" />
               </div>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground max-sm:flex-1">
               {t("posiciones.porEstado")}
               <select id="estado-posicion" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}
-                className="h-10 rounded-control border border-input bg-background px-3 text-sm text-foreground">
+                className={`${SELECTOR_AJUSTE} w-full`}>
                 <option value="todas">{t("posiciones.estado.todas")}</option>
                 <option value="activas">{t("posiciones.estado.activas")}</option>
                 <option value="inactivas">{t("posiciones.estado.inactivas")}</option>
               </select>
             </label>
-            <Button variant="outline" onClick={() => { setTexto(""); setAplicado(""); setEstado("todas"); }}>{t("posiciones.limpiar")}</Button>
-            <Button variant="secondary" onClick={() => setAplicado(texto)}><Search className="mr-1.5 h-4 w-4" />{t("posiciones.buscar")}</Button>
-            <Button disabled={!datos.acciones.agregar} className="ml-auto" onClick={() => setDialogo({ modo: "nueva" })}><Plus className="mr-1.5 h-4 w-4" />{t("posiciones.agregar")}</Button>
+            <Button variant="outline" className="h-9 rounded-full px-4" onClick={() => { setTexto(""); setAplicado(""); setEstado("todas"); }}>{t("posiciones.limpiar")}</Button>
+            <Button variant="secondary" className="h-9 rounded-full px-4 max-sm:flex-1" onClick={() => setAplicado(texto)}><Search className="mr-1.5 h-4 w-4" />{t("posiciones.buscar")}</Button>
+            <Button disabled={!datos.acciones.agregar} className="ml-auto h-9 rounded-full px-5 shadow-md max-sm:ml-0 max-sm:flex-1" onClick={() => setDialogo({ modo: "nueva" })}><Plus className="mr-1.5 h-4 w-4" />{t("posiciones.agregar")}</Button>
           </div>
-          <div className="text-xs text-muted-foreground">{t("posiciones.total", { n: visibles.length })}</div>
-          <div className="rounded-control border border-border max-md:border-0">
+          <div className="px-1 text-xs text-muted-foreground">{t("posiciones.total", { n: visibles.length })}</div>
+          <div className={cn(PANEL, "max-md:border-0 max-md:bg-transparent max-md:dark:bg-transparent")}>
             <Table className="w-full text-sm">
-              <TableHeader className="bg-muted/40 text-left text-xs text-muted-foreground">
+              <TableHeader className="text-left text-xs text-muted-foreground">
                 <TableRow>
                   <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.posicion")}</TableHead>
                   <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.descripcion")}</TableHead>
@@ -274,14 +272,14 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
                 {visibles.map((p) => {
                   const gente = genteDe.get(p.id) ?? [];
                   return (
-                    <TableRow key={p.id} className="border-t border-border align-middle">
+                    <TableRow key={p.id} className="border-t border-border align-middle dark:border-border/30">
                       <TableCell className="px-4 py-3 font-medium">
                         <span className="flex items-center gap-1.5">{p.acceso_total && <ShieldCheck className="h-4 w-4 text-primary" />}{p.nombre}</span>
                       </TableCell>
                       <TableCell className="max-w-[260px] px-4 py-3 text-muted-foreground">{p.descripcion || "—"}</TableCell>
                       <TableCell className="px-4 py-3">
                         <div className="flex max-w-[360px] flex-wrap gap-1">
-                          {gente.slice(0, 3).map((n) => <span key={n} className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs">{n}</span>)}
+                          {gente.slice(0, 3).map((n) => <span key={n} className={`rounded-full px-2.5 py-0.5 text-xs ${TONO_CHIP.neutro}`}>{n}</span>)}
                           {gente.length > 3 && <span className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs text-foreground">+{gente.length - 3}</span>}
                           {gente.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
                         </div>
@@ -292,7 +290,7 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
                       <TableCell className="px-4 py-3 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button size="icon" variant="outline" className="h-8 w-8" aria-label={t("posiciones.accionesDe", { nombre: p.nombre })}><MoreHorizontal className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="outline" className="h-8 w-8 rounded-full" aria-label={t("posiciones.accionesDe", { nombre: p.nombre })}><MoreHorizontal className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem disabled={p.protegida || !datos.acciones.permisos} onClick={() => onAbrir(p.id)}>{t("posiciones.accion.permisos")}</DropdownMenuItem>
@@ -307,8 +305,7 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
               </TableBody>
             </Table>
           </div>
-        </CardContent>
-      </Card>
+      </section>
 
       {dialogo && <DialogoPosicion estado={dialogo} posiciones={datos.posiciones.filter(p => p.asignable !== false)} onCreada={id => { if (datos.acciones.permisos) onAbrir(id); }} onCerrar={() => setDialogo(null)} />}
 
@@ -382,15 +379,15 @@ function DialogoPosicion({ estado, posiciones, onCerrar, onCreada }: {
           {!editando && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="pos-copiar">{t("posiciones.dialogo.copiarDe")}</Label>
-              <select id="pos-copiar" value={copiar} onChange={(e) => setCopiar(e.target.value)} className="h-10 rounded-control border border-input bg-background px-3 text-sm">
+              <select id="pos-copiar" value={copiar} onChange={(e) => setCopiar(e.target.value)} className={`${SELECTOR_AJUSTE} h-10`}>
                 <option value="">{t("posiciones.dialogo.ninguna")}</option>
                 {posiciones.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={guardar.isPending} onClick={onCerrar}>{t("posiciones.dialogo.cancelar")}</Button>
-            <Button type="submit" disabled={!nombre.trim() || guardar.isPending}>{t("posiciones.dialogo.guardar")}</Button>
+            <Button type="button" variant="outline" className="rounded-full px-4" disabled={guardar.isPending} onClick={onCerrar}>{t("posiciones.dialogo.cancelar")}</Button>
+            <Button type="submit" className="rounded-full px-5" disabled={!nombre.trim() || guardar.isPending}>{t("posiciones.dialogo.guardar")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -469,40 +466,47 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
 
   return (
     <>
-      <PageHeader
-        title={t("posiciones.permisosDe", { nombre: pos.nombre })}
-        subtitle={<span className="flex flex-wrap items-center gap-1"><Users className="h-4 w-4" />{gente.join(" · ") || "—"}</span>}
-        actions={<Button variant="outline" onClick={volver}><ArrowLeft className="mr-1.5 h-4 w-4" />{t("posiciones.volver")}</Button>}
-      />
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-card p-4">
-        <span className="text-sm" role="status">{t(conflicto ? "posiciones.revision.conflicto" : pendiente ? "posiciones.revision.pendientes" : "posiciones.revision.sinCambios", { n: cambios.length })}</span>
+      <CabeceraAjustes>
+        <PageHeader
+          icon={<ShieldCheck />}
+          iconClassName={ICONO_CABECERA}
+          title={t("posiciones.permisosDe", { nombre: pos.nombre })}
+          subtitle={<span className="flex flex-wrap items-center gap-1"><Users className="h-4 w-4" />{gente.join(" · ") || "—"}</span>}
+          actions={<Button variant="outline" className="h-9 rounded-full px-4" onClick={volver}><ArrowLeft className="mr-1.5 h-4 w-4" />{t("posiciones.volver")}</Button>}
+        />
+      </CabeceraAjustes>
+      {/* La barra de «Aplicar» se queda arriba al bajar: nada se guarda sin pasar por aquí. */}
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card/95 p-4 shadow-sm backdrop-blur dark:border-border/40">
+        <span className="flex min-w-0 items-center gap-2 text-sm" role="status">
+          <span className={cn("h-2 w-2 shrink-0 rounded-full", conflicto ? "bg-destructive" : pendiente ? "bg-warning" : "bg-success")} aria-hidden />
+          {t(conflicto ? "posiciones.revision.conflicto" : pendiente ? "posiciones.revision.pendientes" : "posiciones.revision.sinCambios", { n: cambios.length })}
+        </span>
         <div className="flex gap-2">
-          <Button variant="outline" disabled={aplicar.isPending || !pendiente} onClick={() => { setBase(guardada); setPos(guardada); }}>{t("posiciones.revision.descartar")}</Button>
-          <Button disabled={!pendiente || conflicto || aplicar.isPending} onClick={() => setRevisando(true)}>{t("posiciones.revision.revisar")}</Button>
+          <Button variant="outline" className="h-9 rounded-full px-4" disabled={aplicar.isPending || !pendiente} onClick={() => { setBase(guardada); setPos(guardada); }}>{t("posiciones.revision.descartar")}</Button>
+          <Button className="h-9 rounded-full px-5 shadow-md" disabled={!pendiente || conflicto || aplicar.isPending} onClick={() => setRevisando(true)}>{t("posiciones.revision.revisar")}</Button>
         </div>
       </div>
-      <div className="flex items-center gap-2 rounded-control border border-border bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground">
-        <Info className="h-4 w-4 shrink-0" />{t("posiciones.revision.borrador")}
+      <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t("posiciones.revision.borrador")}
+      </p>
+
+      <div className={cn("tarjeta-ficha overflow-hidden", RENGLONES)}>
+        {([["acceso_total", "posiciones.accesoTotal", "posiciones.accesoTotalDesc"], ["todas_creadoras", "posiciones.todasCreadoras", "posiciones.todasCreadorasDesc"]] as const).map(([campo, tit, desc]) => (
+          <label key={campo} className="flex cursor-pointer items-start gap-3 px-5 py-4">
+            <Casilla className="mt-0.5" checked={pos[campo]} onCheckedChange={(v) => guardar.mutate({ [campo]: v === true } as Partial<Posicion>)} />
+            <span>
+              <span className="block text-sm font-semibold">{t(tit)}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{t(desc)}</span>
+            </span>
+          </label>
+        ))}
       </div>
 
-      {([["acceso_total", "posiciones.accesoTotal", "posiciones.accesoTotalDesc"], ["todas_creadoras", "posiciones.todasCreadoras", "posiciones.todasCreadorasDesc"]] as const).map(([campo, tit, desc]) => (
-        <label key={campo} className="flex cursor-pointer items-start gap-3 rounded-panel border border-border bg-card p-4">
-          <Casilla className="mt-0.5" checked={pos[campo]} onCheckedChange={(v) => guardar.mutate({ [campo]: v === true } as Partial<Posicion>)} />
-          <span>
-            <span className="block text-sm font-semibold">{t(tit)}</span>
-            <span className="block text-xs text-muted-foreground">{t(desc)}</span>
-          </span>
-        </label>
-      ))}
-
       {/* La pausa que trae el puesto (19/11/2026): sale de las modalidades de la empresa. */}
-      <div className="flex flex-wrap items-center gap-3 rounded-panel border border-border bg-card p-4">
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{t("posiciones.pausa")}</span>
-          <span className="block text-xs text-muted-foreground">{t("posiciones.pausaDesc")}</span>
-        </span>
+      <TarjetaAjuste icono={<Coffee />} titulo={t("posiciones.pausa")} sub={t("posiciones.pausaDesc")}
+        derecha={
         <select
-          className="h-9 rounded-control border border-input bg-background px-2 text-sm"
+          className={SELECTOR_AJUSTE}
           value={pos.modalidad_id ?? ""}
           onChange={(e) => guardar.mutate({ modalidad_id: e.target.value || null })}
           aria-label={t("posiciones.pausa")}
@@ -512,16 +516,14 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
             <option key={m.id} value={m.id}>{m.nombre} · {m.comida_min} + {m.bano_min} min</option>
           ))}
         </select>
-      </div>
+        } />
 
-      <section className="rounded-panel border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold">{t("posiciones.jornada.titulo")}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{t("posiciones.jornada.descripcion")}</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <TarjetaAjuste icono={<CalendarClock />} titulo={t("posiciones.jornada.titulo")} sub={t("posiciones.jornada.descripcion")}>
+        <div className="grid gap-3 sm:grid-cols-3">
           {(["registra_horas", "registra_comida", "registra_bano"] as const).map((campo) => (
-            <label key={campo} className="flex flex-col gap-2 text-sm">
+            <label key={campo} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               <span>{t(`posiciones.jornada.${campo}`)}</span>
-              <select className="h-10 rounded-control border border-input bg-background px-2 text-sm"
+              <select className={`${SELECTOR_AJUSTE} w-full`}
                 value={pos[campo] == null ? "heredar" : String(pos[campo])}
                 onChange={(e) => guardar.mutate({ [campo]: e.target.value === "heredar" ? null : e.target.value === "true" })}>
                 <option value="heredar">{t("posiciones.jornada.heredar")}</option>
@@ -531,7 +533,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
             </label>
           ))}
         </div>
-      </section>
+      </TarjetaAjuste>
 
       {/* TIPO DE HORARIO (28/11/2026): Fijo · Elige entre varios · Full flexible. Se
           guarda al momento, aparte del «Aplicar» de los permisos. */}
@@ -540,11 +542,11 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
       {CATALOGO_POSICIONES.map((sec) => {
         const clavesSec = sec.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((x) => x.clave)));
         return (
-          <section key={sec.seccion} className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold">{t(sec.etiqueta)}</h2>
-            <div className={cn("overflow-x-auto rounded-panel border border-border bg-card", bloqueado && "opacity-60")}>
+          <section key={sec.seccion} className="tarjeta-ficha flex min-w-0 flex-col gap-3 p-5">
+            <h2 className="px-1 font-display text-[15px] font-semibold">{t(sec.etiqueta)}</h2>
+            <div className={cn(PANEL, "overflow-x-auto", bloqueado && "opacity-60")}>
               <Table className="w-full min-w-[720px] text-sm">
-                <TableHeader className="bg-muted/40 text-left text-xs text-muted-foreground">
+                <TableHeader className="text-left text-xs text-muted-foreground">
                   <TableRow>
                     <TableHead className="w-[28%] px-4 py-2.5 font-medium">{t("posiciones.col.menus")}</TableHead>
                     <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.funciones")}</TableHead>
@@ -613,8 +615,8 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
           </ul>
           {conflicto && <p role="alert" className="text-sm text-destructive">{t("posiciones.revision.conflicto")}</p>}
           <DialogFooter>
-            <Button variant="outline" disabled={aplicar.isPending} onClick={() => setRevisando(false)}>{t("posiciones.revision.seguir")}</Button>
-            <Button disabled={aplicar.isPending || conflicto || !pendiente} onClick={() => aplicar.mutate()}>{t(aplicar.isPending ? "posiciones.revision.aplicando" : "posiciones.revision.aplicar")}</Button>
+            <Button variant="outline" className="rounded-full px-4" disabled={aplicar.isPending} onClick={() => setRevisando(false)}>{t("posiciones.revision.seguir")}</Button>
+            <Button className="rounded-full px-5" disabled={aplicar.isPending || conflicto || !pendiente} onClick={() => aplicar.mutate()}>{t(aplicar.isPending ? "posiciones.revision.aplicando" : "posiciones.revision.aplicar")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -707,17 +709,16 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
 
   return (
     <>
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-4">
+    <section className="tarjeta-ficha flex min-w-0 flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input id="buscar-persona" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={t("posiciones.personas.buscar")} className="pl-8" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input id="buscar-persona" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={t("posiciones.personas.buscar")} className="h-9 rounded-full pl-9" />
           </div>
-          <span className="text-xs text-muted-foreground">{t("posiciones.personas.total", { n: visibles.length })}</span>
+          <span className="px-1 text-xs text-muted-foreground">{t("posiciones.personas.total", { n: visibles.length })}</span>
         </div>
-        <div className="divide-y divide-border rounded-control border border-border text-sm">
-          <div className="hidden grid-cols-[1.1fr_1.4fr_1.5fr] gap-4 bg-muted/40 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid">
+        <div className={cn(PANEL, RENGLONES, "text-sm")}>
+          <div className="hidden grid-cols-[1.1fr_1.4fr_1.5fr] gap-4 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid">
             <span>{t("posiciones.personas.col.persona")}</span>
             <span>{t("posiciones.personas.col.posiciones")}</span>
             <span>{t("posiciones.personas.col.marcas")}</span>
@@ -726,11 +727,11 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
                 const mias = posDe(p.id);
                 const m = marcas.get(p.id);
                 return (
-                  <div key={p.id} className="grid gap-2 px-4 py-3 md:grid-cols-[1.1fr_1.4fr_1.5fr] md:gap-4">
+                  <div key={p.id} className="grid gap-2 px-4 py-3.5 md:grid-cols-[1.1fr_1.4fr_1.5fr] md:gap-4">
                     <div><span className="flex items-center gap-2 font-medium"><Letra nombre={p.full_name} />{p.full_name}</span></div>
                     <div>
                       <button type="button" disabled={!p.editable} onClick={() => setEditando(p)} aria-label={t("posiciones.personas.asignar", { nombre: p.full_name ?? "" })}
-                        className="flex max-w-[320px] flex-wrap items-center gap-1 rounded-control border border-dashed border-border px-2 py-1 text-left hover:border-primary/50 disabled:cursor-default disabled:opacity-70">
+                        className="flex max-w-full flex-wrap items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-left transition-colors hover:border-primary/50 hover:bg-foreground/[0.03] disabled:cursor-default disabled:opacity-70 sm:max-w-[320px]">
                         {mias.length === 0
                           ? <span className="text-xs text-muted-foreground">{t("posiciones.personas.sinPosicion")}</span>
                           : mias.map(pid => <span key={pid} className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs text-foreground">{nombresPos.get(pid)}</span>)}
@@ -754,14 +755,13 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
                 );
               })}
         </div>
-      </CardContent>
-    </Card>
+    </section>
 
     <Dialog open={!!marcaPendiente} onOpenChange={open => { if (!open && !cambiarMarca.isPending) setMarcaPendiente(null); }}>
       <DialogContent>
         <DialogHeader><DialogTitle>{t("posiciones.revision.titulo", { nombre: marcaPendiente?.persona.full_name ?? "" })}</DialogTitle><DialogDescription>{t("posiciones.personas.editor.soloPersona")}</DialogDescription></DialogHeader>
         {marcaPendiente && <p className="text-sm">{t(marcaPendiente.campo === "protegido" ? "posiciones.personas.protegido" : "posiciones.personas.deshabilitada")}: {t(marcaPendiente.valor ? "posiciones.no" : "posiciones.si")} → {t(marcaPendiente.valor ? "posiciones.si" : "posiciones.no")}</p>}
-        <DialogFooter><Button variant="outline" disabled={cambiarMarca.isPending} onClick={() => setMarcaPendiente(null)}>{t("posiciones.dialogo.cancelar")}</Button><Button disabled={cambiarMarca.isPending} onClick={() => cambiarMarca.mutate()}>{t("posiciones.revision.aplicar")}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" className="rounded-full px-4" disabled={cambiarMarca.isPending} onClick={() => setMarcaPendiente(null)}>{t("posiciones.dialogo.cancelar")}</Button><Button className="rounded-full px-5" disabled={cambiarMarca.isPending} onClick={() => cambiarMarca.mutate()}>{t("posiciones.revision.aplicar")}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
     {editando && <EditorAccesosPersona key={editando.id} persona={editando} posiciones={posicionesAsignables}

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Clock, Coffee, Loader2, Plus, RefreshCw } from "lucide-react";
+import { Clock, Coffee, Loader2, Plus } from "lucide-react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { CAMPO_AJUSTE, CAMPO_NUMERO, CargandoAjuste, FalloAjuste, PanelLista, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -11,7 +13,7 @@ import { type Modalidad, useGuardarModalidad, useModalidades } from "@/hooks/use
 // o cambia quien tenga N:empresa.configurar (hoy dueño y Admin). Cada puesto
 // trae una (Ajustes → Posiciones). El baño es un cupo total por turno.
 
-const CAMPO = "h-9 w-16 rounded-lg border border-input bg-background/50 px-2 text-sm tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50";
+const CAMPO = `${CAMPO_NUMERO} w-16`;
 
 function FilaModalidad({ m, editable }: { m: Modalidad | null; editable: boolean }) {
   const { t } = useLanguage();
@@ -35,7 +37,7 @@ function FilaModalidad({ m, editable }: { m: Modalidad | null; editable: boolean
       hora: hora || null, obligatoria: !!hora && obligatoria, margen: Number(margen) },
     {
       onSuccess: () => { toast({ title: t("hr.pausas.guardada") }); if (!m) { setNombre(""); setComida("30"); setBano("10"); setHora(""); setObligatoria(false); setMargen("15"); } },
-      onError: (e) => toast({ title: t("hr.pausas.noSeGuardo"), description: (e as Error).message, variant: "destructive" }),
+      onError: (e) => toast({ title: t("hr.pausas.noSeGuardo"), description: mensajeAmigable(e), variant: "destructive" }),
     },
   );
 
@@ -56,7 +58,7 @@ function FilaModalidad({ m, editable }: { m: Modalidad | null; editable: boolean
   }
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
-      <input className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background/50 px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+      <input className={`${CAMPO_AJUSTE} min-w-[10rem] flex-1`}
         value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={t("hr.pausas.nombre")} maxLength={60} aria-label={t("hr.pausas.nombre")} />
       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {t("hr.pausas.almuerzo")}
@@ -70,7 +72,7 @@ function FilaModalidad({ m, editable }: { m: Modalidad | null; editable: boolean
       <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={t("hr.pausas.horaAyuda")}>
         <Clock className="h-3.5 w-3.5" aria-hidden />
         {t("hr.pausas.hora")}
-        <input type="time" className="h-9 rounded-lg border border-input bg-background/50 px-2 text-sm tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+        <input type="time" className={CAMPO_NUMERO}
           value={hora} onChange={(e) => setHora(e.target.value)} aria-label={t("hr.pausas.hora")} />
       </label>
       {hora && (
@@ -87,7 +89,7 @@ function FilaModalidad({ m, editable }: { m: Modalidad | null; editable: boolean
         </label>
       )}
       {m && <span className="text-[11px] text-muted-foreground">{t("hr.pausas.uso", { p: m.puestos, n: m.personas })}</span>}
-      <Button size="sm" className="h-9 rounded-lg" disabled={!cambiado || !valido || guardar.isPending} onClick={enviar}>
+      <Button size="sm" className="ml-auto h-9 rounded-full px-4" disabled={!cambiado || !valido || guardar.isPending} onClick={enviar}>
         {contenidoBoton}
       </Button>
     </li>
@@ -98,27 +100,17 @@ export function ModalidadesPausa() {
   const { t } = useLanguage();
   const q = useModalidades();
   return (
-    <section className="vidrio overflow-hidden p-0">
-      <header className="flex items-start gap-3 border-b border-border/50 px-4 py-3">
-        <Coffee className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{t("hr.pausas.titulo")}</h2>
-          <p className="text-xs text-muted-foreground">{q.data?.puede_editar ? t("hr.pausas.subEditar") : t("hr.pausas.subVer")}</p>
-        </div>
-      </header>
+    <TarjetaAjuste icono={<Coffee />} titulo={t("hr.pausas.titulo")} sub={q.data?.puede_editar ? t("hr.pausas.subEditar") : t("hr.pausas.subVer")}>
       {q.isLoading ? (
-        <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <CargandoAjuste />
       ) : q.isError || !q.data ? (
-        <div className="flex items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground">
-          {t("hr.pausas.error")}
-          <Button variant="outline" size="sm" className="rounded-lg" onClick={() => void q.refetch()}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("hr.casos.reintentar")}</Button>
-        </div>
+        <FalloAjuste texto={t("hr.pausas.error")} boton={t("hr.casos.reintentar")} onReintentar={() => void q.refetch()} />
       ) : (
-        <ul className="divide-y divide-border/40">
+        <PanelLista>
           {q.data.modalidades.map((m) => <FilaModalidad key={`${m.id}-${m.comida_min}-${m.bano_min}-${m.nombre}-${m.comida_hora ?? ""}-${m.comida_obligatoria ? 1 : 0}-${m.comida_margen_min ?? 15}`} m={m} editable={q.data!.puede_editar} />)}
           {q.data.puede_editar && <FilaModalidad m={null} editable />}
-        </ul>
+        </PanelLista>
       )}
-    </section>
+    </TarjetaAjuste>
   );
 }

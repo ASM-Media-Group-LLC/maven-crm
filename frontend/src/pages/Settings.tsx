@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -25,9 +24,10 @@ import {
   PlugZap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { PageHeader } from "@/components/ui/page-header";
+import { CabeceraAjustes, ICONO_CABECERA, RENGLONES, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
+import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 // Sub-páginas que antes se navegaban como rutas separadas (perdiendo el
 // rail de Settings). Ahora se renderizan embebidas en el panel derecho
 // vía ?sub=<key>.
@@ -40,6 +40,7 @@ import DesignSystem from "@/pages/DesignSystem";
 import Docs from "@/pages/Docs";
 import Roadmap from "@/pages/Roadmap";
 import { toast } from "sonner";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useToast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -91,18 +92,19 @@ const Row = ({
 }) => (
   <Link
     to={to}
-    className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-muted/50"
+    className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
   >
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
       <Icon className="h-4 w-4" />
     </span>
     <div className="min-w-0 flex-1">
-      <div className="text-sm font-medium">{title}</div>
+      <div className="text-sm font-semibold">{title}</div>
+      {/* El gris entero (antes se cortaba con «…» en el teléfono). */}
       {description && (
-        <div className="truncate text-xs text-muted-foreground">{description}</div>
+        <div className="mt-0.5 text-xs text-muted-foreground">{description}</div>
       )}
     </div>
-    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
   </Link>
 );
 
@@ -128,18 +130,20 @@ const MyAccountTab = () => {
       await upload.mutateAsync(file);
       avisarme(t("settings.photoUpdated"));
     } catch (e) {
-      toast.error(t("settings.couldNotUpload"), { description: (e as Error).message });
+      toast.error(t("settings.couldNotUpload"), { description: mensajeAmigable(e) });
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }
   };
 
   return (
-    <div className="space-y-4">
-      <PageHeader title={t("settings.myAccount")} subtitle={t("settings.myAccountDesc")} />
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-5">
+    <div className="flex flex-col gap-5">
+      <CabeceraAjustes>
+        <PageHeader icon={<UserIcon />} iconClassName={ICONO_CABECERA} title={t("settings.myAccount")} subtitle={t("settings.myAccountDesc")} />
+      </CabeceraAjustes>
+      {/* La foto: la tarjeta de Cowork con la cara grande. */}
+      <section className="tarjeta-ficha p-5">
+          <div className="flex flex-wrap items-center gap-5">
             <div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-full">
               <UserAvatar
                 name={fullName}
@@ -188,14 +192,14 @@ const MyAccountTab = () => {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="mt-2 h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                  className="-ml-3 mt-2 h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-destructive"
                   disabled={removeAvatar.isPending}
                   onClick={async () => {
                     try {
                       await removeAvatar.mutateAsync();
                       avisarme(t("settings.photoRemoved"), t("settings.photoRemovedDesc"));
                     } catch (e) {
-                      toast.error(t("settings.couldNotRemove"), { description: (e as Error).message });
+                      toast.error(t("settings.couldNotRemove"), { description: mensajeAmigable(e) });
                     }
                   }}
                 >
@@ -204,60 +208,54 @@ const MyAccountTab = () => {
               ) : null}
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </section>
 
       {/* Picker de muñequito: si el usuario no tiene foto, su avatar es un
           muñequito determinista. Aquí puede "mezclar" variantes y guardar la
           que le guste (profiles.avatar_seed). La foto real siempre gana. */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-5">
-            <UserAvatar
-              name={fullName}
-              seed={seedDraft ?? profileQ.data?.avatar_seed ?? user?.id}
-              size="xl"
-              ring
-              className="shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-base font-semibold">{t("settings.doodleTitle")}</div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("settings.doodleDesc")}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setSeedDraft(`${user?.id ?? "seed"}:${Math.random().toString(36).slice(2, 8)}`)
-                  }
-                >
-                  {t("settings.shuffle")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={!seedDraft || saveSeed.isPending}
-                  onClick={async () => {
-                    if (!seedDraft) return;
-                    try {
-                      await saveSeed.mutateAsync(seedDraft);
-                      setSeedDraft(null);
-                      avisarme(t("settings.doodleSaved"));
-                    } catch (e) {
-                      toast.error(t("settings.couldNotSave"), { description: (e as Error).message });
-                    }
-                  }}
-                >
-                  {t("settings.saveThisOne")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <TarjetaAjuste
+        titulo={t("settings.doodleTitle")}
+        sub={t("settings.doodleDesc")}
+        pie={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 rounded-full px-4"
+              onClick={() =>
+                setSeedDraft(`${user?.id ?? "seed"}:${Math.random().toString(36).slice(2, 8)}`)
+              }
+            >
+              {t("settings.shuffle")}
+            </Button>
+            <Button
+              type="button"
+              className="h-9 rounded-full px-4"
+              disabled={!seedDraft || saveSeed.isPending}
+              onClick={async () => {
+                if (!seedDraft) return;
+                try {
+                  await saveSeed.mutateAsync(seedDraft);
+                  setSeedDraft(null);
+                  avisarme(t("settings.doodleSaved"));
+                } catch (e) {
+                  toast.error(t("settings.couldNotSave"), { description: mensajeAmigable(e) });
+                }
+              }}
+            >
+              {t("settings.saveThisOne")}
+            </Button>
+          </>
+        }
+      >
+        <UserAvatar
+          name={fullName}
+          seed={seedDraft ?? profileQ.data?.avatar_seed ?? user?.id}
+          size="xl"
+          ring
+          className="shrink-0 self-start"
+        />
+      </TarjetaAjuste>
 
       <TarjetaDeApariencia />
       {/* La hora de toda la empresa: solo la ve el dueño (18/11/2026). */}
@@ -273,15 +271,16 @@ const MyAccountTab = () => {
         loading={profileQ.isLoading}
       />
 
-      <Card>
-        <CardContent className="p-6">
-          <div className="mb-3 text-sm font-semibold">{t("settings.security")}</div>
-          <Button variant="outline" onClick={() => setPwOpen(true)} className="gap-2">
+      <TarjetaAjuste
+        icono={<KeyRound />}
+        titulo={t("settings.security")}
+        pie={
+          <Button variant="outline" onClick={() => setPwOpen(true)} className="h-9 gap-2 rounded-full px-4">
             <KeyRound className="h-4 w-4" />
             {t("topbar.changePassword")}
           </Button>
-        </CardContent>
-      </Card>
+        }
+      />
 
       <ChangePasswordModal open={pwOpen} onOpenChange={setPwOpen} />
     </div>
@@ -341,7 +340,7 @@ const WhatsappPhoneCard = ({
         avisarme(t("settings.waRemoved"));
         setDirty(false);
       } catch (e) {
-        toast.error(t("settings.couldNotSave"), { description: (e as Error).message });
+        toast.error(t("settings.couldNotSave"), { description: mensajeAmigable(e) });
       }
       return;
     }
@@ -368,7 +367,7 @@ const WhatsappPhoneCard = ({
           description: t("settings.waBadFormatDesc"),
         });
       } else {
-        toast.error(t("settings.couldNotSave"), { description: msg });
+        toast.error(t("settings.couldNotSave"), { description: mensajeAmigable(e) });
       }
     }
   };
@@ -388,36 +387,25 @@ const WhatsappPhoneCard = ({
         description: t("settings.waCodeGeneratedDesc"),
       });
     } catch (e) {
-      toast.error(t("settings.waCodeError"), { description: (e as Error).message });
+      toast.error(t("settings.waCodeError"), { description: mensajeAmigable(e) });
     }
   };
 
   return (
-    <Card>
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-whatsapp/10 text-whatsapp">
-            <MessageCircle className="h-4 w-4" />
+    <TarjetaAjuste
+      icono={<MessageCircle className="text-whatsapp" />}
+      titulo={t("settings.waTitle")}
+      sub={t("settings.waDesc")}
+      derecha={
+        isLinked ? (
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${isVerified ? TONO_CHIP.verde : TONO_CHIP.ambar}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${isVerified ? "bg-success" : "bg-warning"}`} aria-hidden />
+            {isVerified ? t("settings.waVerified") : t("settings.waPending")}
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">{t("settings.waTitle")}</div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("settings.waDesc")}
-            </p>
-          </div>
-          {isLinked && isVerified && (
-            <Badge variant="default" className="gap-1 text-[10px] bg-success hover:bg-success/90">
-              <CheckCircle2 className="h-2.5 w-2.5" /> {t("settings.waVerified")}
-            </Badge>
-          )}
-          {isLinked && !isVerified && (
-            <Badge variant="outline" className="gap-1 text-[10px] border-warning text-warning">
-              <AlertCircle className="h-2.5 w-2.5" /> {t("settings.waPending")}
-            </Badge>
-          )}
-        </div>
-
-        <div className="grid gap-2 max-w-md">
+        ) : undefined
+      }
+    >
+        <div className="grid max-w-md gap-2">
           <Label htmlFor="phone_e164" className="text-xs">
             {t("settings.waYourNumber")}
           </Label>
@@ -434,7 +422,7 @@ const WhatsappPhoneCard = ({
             <Button
               onClick={handleSave}
               disabled={!hasChanges || updateMut.isPending}
-              className="shrink-0"
+              className="h-10 shrink-0 rounded-full px-4"
             >
               {updateMut.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -455,7 +443,7 @@ const WhatsappPhoneCard = ({
             SIEMPRE el usuario: genera un código y se lo manda al bot por WhatsApp
             (botón wa.me pre-escrito). El bot no manda DMs en frío. */}
         {isLinked && (
-          <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2 max-w-md">
+          <div className="max-w-md space-y-2 rounded-panel border border-border bg-muted/40 p-4 dark:border-border/30 dark:bg-black/20">
             {isVerified ? (
               <>
                 <div className="flex items-center gap-2 text-xs">
@@ -472,7 +460,7 @@ const WhatsappPhoneCard = ({
                   size="sm"
                   onClick={handleVerify}
                   disabled={requestMut.isPending}
-                  className="h-7 text-xs"
+                  className="h-8 rounded-full px-3 text-xs"
                 >
                   {requestMut.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Send className="h-3 w-3 mr-1" />}
                   {t("settings.waReverify")}
@@ -492,13 +480,13 @@ const WhatsappPhoneCard = ({
                   size="sm"
                   onClick={handleVerify}
                   disabled={requestMut.isPending}
-                  className="h-8 text-xs"
+                  className="h-8 rounded-full px-3 text-xs"
                 >
                   {requestMut.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <MessageCircle className="h-3 w-3 mr-1" />}
                   {t("settings.waVerify")}
                 </Button>
                 {verif && (
-                  <div className="rounded-md border border-success/30 bg-success/5 p-2 space-y-1">
+                  <div className="space-y-1 rounded-control border border-success/30 bg-success/5 p-2">
                     <p className="text-[11px] text-muted-foreground">
                       {t("settings.waYourCode")} <code className="px-1.5 py-0.5 rounded bg-muted font-semibold tracking-widest">{verif.code}</code>
                     </p>
@@ -520,18 +508,19 @@ const WhatsappPhoneCard = ({
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+    </TarjetaAjuste>
   );
 };
 
 const AdminTab = ({ canAccess, isAdmin }: { canAccess: ReturnType<typeof usePermissions>["canAccess"]; isAdmin: boolean }) => {
   const { t } = useLanguage();
   return (
-  <div className="space-y-4">
-    <PageHeader title={t("settings.adminTitle")} subtitle={t("settings.adminDesc")} />
-    <Card>
-      <CardContent className="space-y-2 p-4">
+  <div className="flex flex-col gap-5">
+    <CabeceraAjustes>
+      <PageHeader icon={<Shield />} iconClassName={ICONO_CABECERA} title={t("settings.adminTitle")} subtitle={t("settings.adminDesc")} />
+    </CabeceraAjustes>
+    {/* Las entradas como renglones de una sola tarjeta, con líneas finas. */}
+    <nav className={`tarjeta-ficha overflow-hidden ${RENGLONES}`}>
         {(canAccess("Administración", "Usuarios") || isAdmin) && (
           <Row
             to="/settings?sub=usuarios"
@@ -585,17 +574,17 @@ const AdminTab = ({ canAccess, isAdmin }: { canAccess: ReturnType<typeof usePerm
 
           />
         )}
-      </CardContent>
-    </Card>
+    </nav>
   </div>
   );
 };
 
 const ResourcesTab = ({ t }: { t: ReturnType<typeof useLanguage>["t"] }) => (
-  <div className="space-y-4">
-    <PageHeader title={t("sidebar.resources") || "Recursos"} subtitle={t("settings.resourcesDesc")} />
-    <Card>
-      <CardContent className="space-y-2 p-4">
+  <div className="flex flex-col gap-5">
+    <CabeceraAjustes>
+      <PageHeader icon={<Palette />} iconClassName={ICONO_CABECERA} title={t("sidebar.resources") || "Recursos"} subtitle={t("settings.resourcesDesc")} />
+    </CabeceraAjustes>
+    <nav className={`tarjeta-ficha overflow-hidden ${RENGLONES}`}>
         <Row
           to="/settings?sub=design-system"
           icon={Palette}
@@ -614,8 +603,7 @@ const ResourcesTab = ({ t }: { t: ReturnType<typeof useLanguage>["t"] }) => (
           title="Roadmap"
           description={t("settings.roadmapDesc")}
         />
-      </CardContent>
-    </Card>
+    </nav>
   </div>
 );
 
@@ -838,8 +826,8 @@ const SettingsRightPane = ({
     };
     return (
       <section className="min-w-0 flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-white/10 bg-background/60 px-6 py-3 backdrop-blur-xl">
-          <Button variant="ghost" size="sm" onClick={goBack} className="gap-1.5">
+        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border/50 bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <Button variant="outline" size="sm" onClick={goBack} className="h-8 gap-1.5 rounded-full px-3">
             <ArrowLeft className="h-4 w-4" />
             {t("settings.backToMenu")}
           </Button>
@@ -852,10 +840,12 @@ const SettingsRightPane = ({
   }
 
   return (
-    <section className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <section className="min-w-0 flex-1 overflow-y-auto px-4 py-4 pb-16 sm:px-6 sm:py-6">
+      <div className="w-full">
       {active === "account" && <MyAccountTab />}
       {active === "admin" && showAdmin && <AdminTab canAccess={canAccess} isAdmin={isAdmin} />}
       {active === "resources" && showResources && <ResourcesTab t={t} />}
+      </div>
     </section>
   );
 };

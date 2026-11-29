@@ -21,10 +21,10 @@ export default function NotificacionesEnEsteDispositivo() {
         : t("push.dispositivo.ayudaBloqueadoEscritorio");
 
   return (
-    <div className="rounded-md px-3 py-3 hover:bg-muted/50 transition-colors" data-testid="push-dispositivo">
+    <div className="rounded-panel px-3 py-3 hover:bg-foreground/[0.03] transition-colors" data-testid="push-dispositivo">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <BellRing className="h-4 w-4 mt-0.5 text-muted-foreground" />
+          <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <div>
             <span className="text-sm font-medium">{t("push.dispositivo.titulo")}</span>
             <p className="text-xs text-muted-foreground mt-0.5">{t("push.dispositivo.descripcion")}</p>
