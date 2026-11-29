@@ -840,8 +840,8 @@ const SettingsRightPane = ({
   }
 
   return (
-    <section className="min-w-0 flex-1 overflow-y-auto p-4 pb-16 sm:p-6 lg:p-8">
-      <div className="mx-auto w-full max-w-4xl">
+    <section className="min-w-0 flex-1 overflow-y-auto px-4 py-4 pb-16 sm:px-6 sm:py-6">
+      <div className="w-full">
       {active === "account" && <MyAccountTab />}
       {active === "admin" && showAdmin && <AdminTab canAccess={canAccess} isAdmin={isAdmin} />}
       {active === "resources" && showResources && <ResourcesTab t={t} />}

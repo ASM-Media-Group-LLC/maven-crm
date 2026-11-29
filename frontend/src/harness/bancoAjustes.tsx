@@ -168,7 +168,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               {(p === "posiciones" || p === "personas") && <Posiciones />}
               {p === "permisos" && (
                 <div className="flex-1 overflow-y-auto p-4 md:p-6">
-                  <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-16">
+                  <div className="flex w-full flex-col gap-5 pb-16">
                     <PermisosDe pos={POSICIONES[1]} personas={datos.personas} asignaciones={datos.asignaciones} onVolver={() => {}} />
                   </div>
                 </div>

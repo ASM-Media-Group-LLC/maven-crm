@@ -120,7 +120,7 @@ export default function Posiciones() {
 
   return (
     <Page>
-    <div className="mx-auto mt-2 flex w-full max-w-6xl flex-col gap-5 pb-16">
+    <div className="mt-2 flex w-full flex-col gap-5 pb-16">
       {posAbierta ? (
         <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => setAbierta(null)} />
       ) : (

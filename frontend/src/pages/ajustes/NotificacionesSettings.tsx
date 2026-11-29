@@ -43,7 +43,7 @@ const NotificacionesSettings = () => {
     // teléfono se deslizan de lado). Debajo, la pestaña elegida con aire.
     <Page>
       {/* Cabecera y tarjeta en el MISMO contenedor: los bordes coinciden. */}
-      <div className="mx-auto mt-2 flex w-full max-w-5xl flex-col gap-6 pb-16">
+      <div className="mt-2 flex w-full flex-col gap-6 pb-16">
       <CabeceraAjustes abajo={
         <PestanasPersona
           items={TABS.map(({ id, labelKey }) => [id, t(labelKey)] as [TabId, string])}

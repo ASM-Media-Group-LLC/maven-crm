@@ -26,8 +26,8 @@ export default function Empresa() {
     <Page>
       {/* Un solo bloque arriba: la cabecera de Cowork (29/11/2026). Debajo, cada cosa
           de la empresa en su tarjeta, con mucho aire. */}
-      {/* Cabecera y tarjetas en el MISMO contenedor: los bordes coinciden. */}
-      <div className="mx-auto mt-2 flex w-full max-w-5xl flex-col gap-5 pb-16">
+      {/* Cabecera y tarjetas en el MISMO contenedor, a lo ancho como el resto de Maven (sin tope, como Argos): los bordes coinciden. */}
+      <div className="mt-2 flex w-full flex-col gap-5 pb-16">
       <CabeceraAjustes>
         <PageHeader icon={<Building2 />} iconClassName={ICONO_CABECERA} title={t("settings.empresa.titulo")} subtitle={t("settings.empresa.sub")} />
       </CabeceraAjustes>
