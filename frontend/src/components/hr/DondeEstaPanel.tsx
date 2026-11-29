@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Check, ChevronDown, Loader2, MapPin, RefreshCw, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Loader2, MapPin, RefreshCw, Search, X } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { a12 } from "@/lib/horaBogota";
 import type { TranslationKey } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { urlCaptura } from "@/hooks/useMonitorEventos";
@@ -13,6 +12,8 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { type FilaDondeEsta, separarPantalla, type Tono, tonoDe, useDondeEsta } from "@/hooks/useDondeEsta";
 import { useCapturasVivo } from "@/hooks/useCapturasVivo";
+import { humano } from "@/components/hr/PiezasPersona";
+import { BOTON_ICONO, CAMPO_PILDORA, CARGANDO, CabezaBloque, FalloArgos, FranjaNumeros, MarcoArgos, Pildora, PUNTO_LEYENDA, VacioArgos } from "@/components/hr/PiezasArgos";
 
 // PRESENCIA — la primera pestaña de Argos (Alvaro, 10/11/2026: «necesito saber
 // dónde está el empleado en todo momento»).
@@ -41,21 +42,17 @@ const ETIQUETA: Record<string, TranslationKey> = {
 };
 
 // El color va solo en el puntito (Alvaro, 12/11/2026: «no me gusta el rojo»).
+// Con los colores de la leyenda de Shift (29/11/2026): fuera o sin llegar = rojo del aviso;
+// sin pantalla, cámara o internet = ámbar; en pausa, Meet o llamada = el azul de la comida;
+// trabajando = verde; fuera de turno = gris.
 const PUNTO: Record<Tono, string> = {
-  rojo: "bg-destructive",
-  naranja: "bg-warning",
-  neutro: "bg-primary",
-  verde: "bg-success",
-  gris: "bg-muted-foreground/50",
+  rojo: PUNTO_LEYENDA.aviso,
+  naranja: PUNTO_LEYENDA.sinCamara,
+  neutro: PUNTO_LEYENDA.comida,
+  verde: PUNTO_LEYENDA.trabajo,
+  gris: PUNTO_LEYENDA.gris,
 };
 
-
-// En el teléfono las fichas corren de lado (una sola fila); en computador se acomodan.
-const FILA_DE_FICHAS = "-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0";
-const ficha = (activa: boolean) =>
-  `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-    activa ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border/40 bg-card/30 text-muted-foreground hover:bg-card/50"
-  }`;
 
 type Filtro = "enTurno" | "rojo" | "naranja" | "enCowork" | "gris";
 const FILTROS: { k: Filtro; label: TranslationKey; punto: string }[] = [
@@ -164,10 +161,10 @@ export function DondeEstaPanel() {
     const min = Math.max(0, Math.floor((ahora - new Date(desdeIso).getTime()) / 60_000));
     if (min < 1) return t("hr.donde.ahora");
     if (min < 60) return t("hr.donde.min", { n: min });
-    return t("hr.donde.horas", { h: Math.floor(min / 60), m: min % 60 });
+    // Números humanos (Alvaro, 27/11/2026): «3 h» o «2½ h», nunca «2 h 49 min».
+    return t("hr.donde.haceD", { d: humano(t, min) });
   };
-  const minutosATexto = (min: number): string =>
-    min < 60 ? t("hr.donde.durMin", { n: min }) : t("hr.donde.durHoras", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") });
+  const minutosATexto = (min: number): string => (min < 60 ? t("hr.donde.durMin", { n: min }) : humano(t, min));
 
   const filas = q.data ?? [];
   const fotos = useFotos(filas.map((f) => f.user_id)).data ?? {};
@@ -241,45 +238,29 @@ export function DondeEstaPanel() {
     : vistas;
 
   if (q.isLoading) {
-    return <div className="flex items-center justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+    return <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>;
   }
   if (q.isError) {
     // Un fallo no es «todos están bien»: se dice y se ofrece reintentar.
-    return (
-      <div role="alert" className="vidrio flex flex-wrap items-center gap-3 p-4 text-sm">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-        <span className="min-w-0 flex-1">{t("hr.donde.fallo")}</span>
-        <Button variant="outline" size="sm" onClick={() => void q.refetch()}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("hr.donde.reintentar")}</Button>
-      </div>
-    );
+    return <FalloArgos texto={t("hr.donde.fallo")} boton={t("hr.donde.reintentar")} onReintentar={() => void q.refetch()} />;
   }
-  if (!filas.length) return <p className="vidrio p-6 text-sm text-muted-foreground">{t("hr.donde.vacio")}</p>;
+  if (!filas.length) return <MarcoArgos><VacioArgos icono={<MapPin />}>{t("hr.donde.vacio")}</VacioArgos></MarcoArgos>;
 
   const enCoworkTotal = filas.filter((f) => pasaFiltro(f, "enCowork")).length;
   return (
-    <section className="vidrio sube p-4 lg:p-5">
-      <div className="v-cont flex flex-col gap-3">
-        {/* Encabezado como el de «En vivo». */}
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/75">
-            <MapPin className="h-[18px] w-[18px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-bold leading-tight tracking-tight">{t("hr.donde.titulo")}</h2>
-            <p className="text-xs text-muted-foreground">{t("hr.donde.resumen", { n: filas.length, c: enCoworkTotal })}</p>
-          </div>
-          <div className="flex w-full items-center gap-1.5 sm:w-auto">
+    <MarcoArgos>
+      {/* LA CABECERA COMO LA DE SHIFT: el título a la izquierda; a la derecha la lista de
+          gente (A–Z) en la píldora fina del buscador y actualizar. */}
+      <CabezaBloque
+        icono={<MapPin />}
+        titulo={t("hr.donde.titulo")}
+        sub={t("hr.donde.resumen", { n: filas.length, c: enCoworkTotal })}
+        derecha={<>
           <Popover open={abierto} onOpenChange={setAbierto}>
-            <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <div className="relative min-w-[10rem] flex-1 sm:w-64 sm:flex-none">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  role="combobox"
-                  aria-expanded={abierto}
-                  aria-label={t("hr.donde.buscar")}
-                  className="flex h-8 w-full items-center gap-2 rounded-md border border-input bg-background/40 pl-2.5 pr-8 text-left text-sm transition-colors hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <button type="button" role="combobox" aria-expanded={abierto} aria-label={t("hr.donde.buscar")} className={`${CAMPO_PILDORA} pl-8`}>
                   <span className={`min-w-0 flex-1 truncate ${nombreElegido ? "text-foreground" : "text-muted-foreground"}`}>
                     {nombreElegido ?? t("hr.donde.buscar")}
                   </span>
@@ -293,13 +274,13 @@ export function DondeEstaPanel() {
                   title={t("hr.donde.verTodos")}
                   className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3 w-3" />
                 </button>
               ) : (
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               )}
             </div>
-            <PopoverContent align="end" className="w-[var(--radix-popover-trigger-width)] min-w-[17rem] p-0">
+            <PopoverContent align="end" className="w-[var(--radix-popover-trigger-width)] min-w-[17rem] rounded-card p-0">
               <Command>
                 <CommandInput placeholder={t("hr.donde.escribeNombre")} />
                 <CommandList className="max-h-80">
@@ -336,101 +317,99 @@ export function DondeEstaPanel() {
               </Command>
             </PopoverContent>
           </Popover>
-          <button
-            type="button"
-            onClick={() => void q.refetch()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-            title={t("hr.donde.reintentar")}
-            aria-label={t("hr.donde.reintentar")}
-          >
+          <button type="button" onClick={() => void q.refetch()} className={BOTON_ICONO} title={t("hr.donde.reintentar")} aria-label={t("hr.donde.reintentar")}>
             <RefreshCw className={`h-4 w-4 ${q.isFetching ? "animate-spin" : ""}`} />
           </button>
-          </div>
+        </>}
+      />
+
+      {/* LOS NÚMEROS SON LAS VISTAS (como en Shift): cada casilla filtra por situación y
+          la elegida lleva la rayita. Entra en «Todos». */}
+      <FranjaNumeros
+        etiqueta={t("hr.donde.porEstado")}
+        casillas={SITUACIONES.map((x) => ({
+          k: x.k,
+          etq: t(x.label),
+          valor: String(conteo[x.k]),
+          // El puntito solo si hay algo que mirar (gris y verde no alarman).
+          punto: x.punto && conteo[x.k] > 0 ? x.punto : null,
+          elegida: !elegido && filtro === x.k,
+          onClick: () => { setFiltro(x.k); setElegido(null); },
+        }))}
+      />
+
+      {/* Por equipo: las fichas en una sola píldora. */}
+      {equipos.length > 1 && (
+        <div className="flex justify-end px-1">
+          <Pildora
+            etiqueta={t("hr.donde.porEquipo")}
+            valor={elegido ? null : equipo ?? "__todos"}
+            onCambio={(k) => { setEquipo(k === "__todos" ? null : k); setElegido(null); }}
+            fichas={[{ k: "__todos", etq: t("hr.donde.todosLosEquipos") }, ...equipos.map(([nombre, n]) => ({ k: nombre, etq: nombre, n }))]}
+          />
         </div>
+      )}
 
-        {/* Por situación: un toque y filtra (Alvaro, 18/11/2026: «antes estaba
-            bien, un botoncito»). Entra en «Todos». */}
-        <div className={FILA_DE_FICHAS} role="group" aria-label={t("hr.donde.porEstado")}>
-          {SITUACIONES.map((x) => (
-            <button key={x.k} type="button" onClick={() => { setFiltro(x.k); setElegido(null); }} aria-pressed={!elegido && filtro === x.k} className={ficha(!elegido && filtro === x.k)}>
-              {x.punto && <span className={`h-1.5 w-1.5 rounded-full ${x.punto}`} />}
-              {t(x.label)}
-              <span className="tabular-nums opacity-70">{conteo[x.k]}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Por equipo. */}
-        {equipos.length > 1 && (
-          <div className={FILA_DE_FICHAS} role="group" aria-label={t("hr.donde.porEquipo")}>
-            <button type="button" onClick={() => { setEquipo(null); setElegido(null); }} aria-pressed={!elegido && !equipo} className={ficha(!elegido && !equipo)}>
-              {t("hr.donde.todosLosEquipos")}
-            </button>
-            {equipos.map(([nombre, n]) => (
-              <button key={nombre} type="button" onClick={() => { setEquipo(nombre); setElegido(null); }} aria-pressed={!elegido && equipo === nombre} className={ficha(!elegido && equipo === nombre)}>
-                {nombre}
-                <span className="tabular-nums opacity-70">{n}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {vistas.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <MapPin className="h-7 w-7 opacity-40" />
-            <p className="text-sm">{t("hr.donde.nadie")}</p>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {ordenadas.map((f) => {
-              const d = datos(f);
-              const v = enVivo.get(f.user_id);
-              const enVivoAhora = !!v?.pantallaUrl;
-              const u = enVivoAhora ? null : ultimas[f.user_id];
-              const pantallaUrl = enVivoAhora ? v!.pantallaUrl : u?.pantallaUrl ?? null;
-              const camaraUrl = enVivoAhora ? v!.camaraUrl : u?.camaraUrl ?? null;
-              const cuando = enVivoAhora ? v!.ultima : u?.ultima ?? null;
-              return (
-                <li key={f.user_id}>
-                  <Link
-                    to={`/hr/expediente/${f.user_id}`}
-                    state={{ volverA: "/hr/monitor-ia?t=donde" }}
-                    title={[d.nombre, d.estado, d.pantalla].filter(Boolean).join(" · ")}
-                    className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-card/20 transition-colors hover:border-foreground/25 hover:bg-card/40 ${
-                      f.pantalla_fuera_de_lugar && d.tono !== "gris" ? "border-destructive/40" : "border-border/40"
-                    }`}
-                  >
-                    {/* Su pantalla (de ahora o la última de hoy), con su cámara en la esquina. */}
-                    <div className="relative aspect-video w-full overflow-hidden bg-foreground/[0.04]">
-                      {pantallaUrl || camaraUrl ? (
-                        <img src={(pantallaUrl ?? camaraUrl)!} alt="" loading="lazy"
-                          className={`h-full w-full object-cover object-top ${enVivoAhora ? "" : "opacity-70 grayscale-[35%]"}`} />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                          <UserAvatar name={d.nombre} src={d.foto?.foto} seed={d.foto?.seed} size="lg" />
-                          <span className="text-[11px]">{t("hr.donde.sinPantallazos")}</span>
-                        </div>
-                      )}
-                      {pantallaUrl && camaraUrl && (
-                        <img src={camaraUrl} alt="" loading="lazy" className="absolute right-2 top-2 h-12 w-16 rounded-lg object-cover ring-1 ring-black/40" />
-                      )}
-                      {cuando && (
-                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-white backdrop-blur">
-                          {enVivoAhora && <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />}
-                          {enVivoAhora ? horaBogota(cuando) : t("hr.donde.ultimaHace", { h: horaBogota(cuando), d: duracion(cuando) })}
-                        </span>
-                      )}
-                    </div>
+      {vistas.length === 0 ? (
+        <VacioArgos icono={<MapPin />}>{t("hr.donde.nadie")}</VacioArgos>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {ordenadas.map((f) => {
+            const d = datos(f);
+            const v = enVivo.get(f.user_id);
+            const enVivoAhora = !!v?.pantallaUrl;
+            const u = enVivoAhora ? null : ultimas[f.user_id];
+            const pantallaUrl = enVivoAhora ? v!.pantallaUrl : u?.pantallaUrl ?? null;
+            const camaraUrl = enVivoAhora ? v!.camaraUrl : u?.camaraUrl ?? null;
+            const cuando = enVivoAhora ? v!.ultima : u?.ultima ?? null;
+            const ojo = !!f.pantalla_fuera_de_lugar && d.tono !== "gris";
+            return (
+              <li key={f.user_id}>
+                {/* LA TARJETA DE COWORK: la foto arriba; el nombre, el gris debajo, una
+                    línea fina y la acción abajo a la derecha. Toda la tarjeta es el enlace. */}
+                <Link
+                  to={`/hr/expediente/${f.user_id}`}
+                  state={{ volverA: "/hr/monitor-ia?t=donde" }}
+                  title={[d.nombre, d.estado, d.pantalla].filter(Boolean).join(" · ")}
+                  className={`tarjeta-sesion group flex h-full flex-col overflow-hidden outline-none ${ojo ? "ring-1 ring-destructive/50" : ""}`}
+                >
+                  {/* Su pantalla (de ahora o la última de hoy), con su cámara en la esquina. */}
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-border/40 bg-foreground/[0.04]">
+                    {pantallaUrl || camaraUrl ? (
+                      <img src={(pantallaUrl ?? camaraUrl)!} alt="" loading="lazy"
+                        className={`h-full w-full object-cover object-top ${enVivoAhora ? "" : "opacity-70 grayscale-[35%]"}`} />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                        <UserAvatar name={d.nombre} src={d.foto?.foto} seed={d.foto?.seed} size="lg" />
+                        <span className="text-[11px]">{t("hr.donde.sinPantallazos")}</span>
+                      </div>
+                    )}
+                    {pantallaUrl && camaraUrl && (
+                      <img src={camaraUrl} alt="" loading="lazy" className="absolute right-2 top-2 h-12 w-16 rounded-control object-cover ring-1 ring-black/40" />
+                    )}
+                    {cuando && (
+                      <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium tabular-nums text-white backdrop-blur">
+                        {enVivoAhora && <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />}
+                        {enVivoAhora ? horaBogota(cuando) : t("hr.donde.ultimaHace", { h: horaBogota(cuando), d: duracion(cuando) })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-3 p-4">
                     <Quien f={f} d={d} />
                     <Detalles f={f} d={d} />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </section>
+                    <div className="mt-auto flex items-center justify-end border-t border-border/40 pt-2.5">
+                      <span className="inline-flex items-center gap-1 text-[13px] font-medium text-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
+                        {t("hr.estado.verExpediente")}<ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </MarcoArgos>
   );
 }
 
@@ -446,17 +425,17 @@ type Datos = {
   fueraHoy: string;
 };
 
-/** Su cara, su nombre y su estado en una etiqueta aparte. */
+/** Su cara, su nombre y, en gris debajo, su estado con el puntito de su color. */
 function Quien({ f, d }: { f: FilaDondeEsta; d: Datos }) {
   return (
-    <div className="flex items-center gap-2.5 px-3 pb-2 pt-3">
+    <div className="flex min-w-0 items-center gap-2.5">
       <UserAvatar name={d.nombre} src={d.foto?.foto} seed={d.foto?.seed} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold leading-tight">{d.nombre}</p>
-        <span className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-foreground/85">
+        <p className="truncate font-display text-[15px] font-semibold leading-snug text-foreground">{d.nombre}</p>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[d.tono]}`} aria-hidden />
           <span className="truncate">{d.estado}</span>
-        </span>
+        </p>
       </div>
       {f.pantalla_fuera_de_lugar && d.tono !== "gris" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" aria-hidden />}
     </div>
@@ -475,7 +454,7 @@ function Detalles({ f, d }: { f: FilaDondeEsta; d: Datos }) {
   if (d.turno && (d.tono === "gris" || !d.desde)) filas.push([t("hr.donde.et.turno"), d.turno]);
   if (filas.length === 0) return null;
   return (
-    <dl className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-border/30 px-3 py-2.5 text-[11.5px] leading-snug">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs leading-snug">
       {filas.map(([etiqueta, valor, ojo]) => (
         <div key={etiqueta} className="contents">
           <dt className="whitespace-nowrap text-muted-foreground">{etiqueta}</dt>

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Loader2, Minus, RefreshCw } from "lucide-react";
+import { Activity, Loader2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
+import { humano, PANEL } from "@/components/hr/PiezasPersona";
+import { COLOR_BARRA } from "@/components/hr/PiezasShift";
+import { BOTON_ICONO, CabezaBloque, FalloArgos, FranjaNumeros, MarcoArgos, Paginas, Pildora, VacioArgos } from "@/components/hr/PiezasArgos";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   type CausaAudio, type Cambio, type DiaDeCalidad, type Metrica, type PersonaDeCalidad, METRICAS, tendencia, useCalidadPorDia, useCalidadPorPersona,
@@ -39,10 +41,12 @@ const CAUSA_AUDIO: Record<CausaAudio, TranslationKey> = {
   voz_se_pierde: "hr.calidad.audio.voz_se_pierde",
   escucha_cortado: "hr.calidad.audio.escucha_cortado",
 };
-const CAMBIO: Record<Cambio, { k: TranslationKey; clase: string; Icono: typeof Minus }> = {
-  mejor: { k: "hr.calidad.cambio.mejor", clase: "text-success", Icono: ArrowDownRight },
-  peor: { k: "hr.calidad.cambio.peor", clase: "text-destructive", Icono: ArrowUpRight },
-  igual: { k: "hr.calidad.cambio.igual", clase: "text-muted-foreground", Icono: Minus },
+// El cambio va en la segunda línea de la casilla; el color, en su puntito (verde mejoró,
+// rojo empeoró; igual, sin punto).
+const CAMBIO: Record<Cambio, { k: TranslationKey; punto: string | null }> = {
+  mejor: { k: "hr.calidad.cambio.mejor", punto: "bg-success" },
+  peor: { k: "hr.calidad.cambio.peor", punto: "bg-destructive" },
+  igual: { k: "hr.calidad.cambio.igual", punto: null },
 };
 const COLUMNAS: Metrica[] = ["pct_mala_conexion", "cortes_por_100h", "pct_congelado", "pct_cam_limitada", "pct_audio_malo", "rtt_mediana_ms"];
 const POR_PAGINA = 10;
@@ -75,80 +79,73 @@ export function TableroCalidadLlamadas() {
   const fecha = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(language, { day: "numeric", month: "short" });
 
   return (
-    <section className="flex flex-col gap-3" aria-label={t("hr.calidad.titulo")}>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="flex items-center gap-2 text-base font-semibold"><Activity className="h-4 w-4 text-primary" />{t("hr.calidad.titulo")}</h2>
-          <p className="text-xs text-muted-foreground">{t("hr.calidad.sub")}</p>
-        </div>
-        <Button variant="outline" size="sm" className="rounded-full" disabled={diasQ.isFetching || personasQ.isFetching}
-          onClick={() => { void diasQ.refetch(); void personasQ.refetch(); }}>
-          <RefreshCw className={`h-3.5 w-3.5 sm:mr-1.5 ${diasQ.isFetching ? "animate-spin" : ""}`} />
-          <span className="hidden sm:inline">{t("hr.llamadas.actualizar")}</span>
-        </Button>
-      </div>
+    <MarcoArgos>
+      <CabezaBloque
+        icono={<Activity />}
+        titulo={t("hr.calidad.titulo")}
+        sub={t("hr.calidad.sub")}
+        derecha={
+          <button type="button" className={BOTON_ICONO} disabled={diasQ.isFetching || personasQ.isFetching} title={t("hr.llamadas.actualizar")} aria-label={t("hr.llamadas.actualizar")}
+            onClick={() => { void diasQ.refetch(); void personasQ.refetch(); }}>
+            <RefreshCw className={`h-4 w-4 ${diasQ.isFetching ? "animate-spin" : ""}`} />
+          </button>
+        }
+      />
 
       {diasQ.isLoading ? (
-        <div className="flex items-center justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        <div className="flex items-center justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
       ) : diasQ.isError ? (
-        <Fallo texto={t("hr.calidad.falloDias")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void diasQ.refetch()} />
+        <FalloArgos texto={t("hr.calidad.falloDias")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void diasQ.refetch()} />
       ) : (
         <>
-          {/* Un cuadrito por métrica: el último día contra la semana anterior. */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7" role="tablist" aria-label={t("hr.calidad.metricas")}>
-            {METRICAS.map((m) => {
+          {/* LA FRANJA DE NÚMEROS (la de Shift): el último día de cada métrica y, debajo,
+              contra la semana anterior. Tocar una la pone en la gráfica. */}
+          <FranjaNumeros
+            etiqueta={t("hr.calidad.metricas")}
+            casillas={METRICAS.map((m) => {
               const tend = tendencia(dias, m);
               const c = tend.cambio ? CAMBIO[tend.cambio] : null;
-              const activa = metrica === m;
-              return (
-                <button key={m} type="button" role="tab" aria-selected={activa} onClick={() => setMetrica(m)} title={t(AYUDA[m])}
-                  className={`vidrio vidrio-lift flex min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-left transition ${activa ? "ring-1 ring-primary/60" : ""}`}>
-                  <span className="text-[11px] leading-tight text-muted-foreground">{t(ETIQUETA[m])}</span>
-                  <span className="font-display text-xl font-semibold tabular-nums text-foreground">{valorLegible(m, tend.hoy, t, language)}</span>
-                  {c ? (
-                    <span className={`flex items-center gap-1 text-[11px] ${c.clase}`}>
-                      <c.Icono className="h-3 w-3" />{t(c.k, { antes: valorLegible(m, tend.antes, t, language) })}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-muted-foreground">{t(m === "pct_audio_malo" && tend.hoy === null ? "hr.calidad.audioSinMedir" : "hr.calidad.sinComparar")}</span>
-                  )}
-                </button>
-              );
+              return {
+                k: m, etq: t(ETIQUETA[m]), valor: valorLegible(m, tend.hoy, t, language), ayuda: t(AYUDA[m]),
+                sub: c ? t(c.k, { antes: valorLegible(m, tend.antes, t, language) })
+                  : t(m === "pct_audio_malo" && tend.hoy === null ? "hr.calidad.audioSinMedir" : "hr.calidad.sinComparar"),
+                punto: c?.punto ?? null,
+                elegida: metrica === m,
+                onClick: () => setMetrica(m),
+              };
             })}
-          </div>
+          />
 
           <Grafica dias={dias} metrica={metrica} t={t} idioma={language} fecha={fecha} />
         </>
       )}
 
-      {/* Persona por persona, la peor primero. */}
-      <section className="vidrio flex flex-col overflow-hidden p-0">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/40 p-3">
-          <h3 className="min-w-0 flex-1 text-sm font-semibold">{t("hr.calidad.personas")}</h3>
-          <div className="flex gap-1 rounded-full border border-border/40 bg-card/30 p-0.5" role="group">
-            {([1, 7] as const).map((r) => (
-              <button key={r} type="button" aria-pressed={rango === r} onClick={() => { setRango(r); setPagina(0); }}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${rango === r ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                {t(r === 1 ? "hr.calidad.hoy" : "hr.calidad.semana")}
-              </button>
-            ))}
-          </div>
+      {/* Persona por persona, la peor primero, en el panel de adentro. */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("hr.calidad.personas")}</h3>
+          <Pildora
+            valor={rango === 1 ? "1" : "7"}
+            onCambio={(k) => { setRango(k === "1" ? 1 : 7); setPagina(0); }}
+            fichas={[{ k: "1", etq: t("hr.calidad.hoy") }, { k: "7", etq: t("hr.calidad.semana") }]}
+          />
         </div>
         {personasQ.isLoading ? (
-          <div className="flex items-center justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          <div className="flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : personasQ.isError ? (
-          <div className="p-3"><Fallo texto={t("hr.calidad.falloPersonas")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void personasQ.refetch()} /></div>
+          <FalloArgos texto={t("hr.calidad.falloPersonas")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void personasQ.refetch()} />
         ) : !personas.length ? (
-          <p className="p-6 text-sm text-muted-foreground">{t("hr.calidad.vacio")}</p>
+          <VacioArgos>{t("hr.calidad.vacio")}</VacioArgos>
         ) : (
-          <>
+          <div className={PANEL}>
+            {/* En el teléfono la tabla se desliza de lado DENTRO del panel (la página no se mueve). */}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="text-left text-[11px] text-muted-foreground">
-                    <th className="px-3 py-2 font-medium">{t("hr.calidad.col.persona")}</th>
-                    <th className="px-3 py-2 font-medium">{t(ETIQUETA.pct_con_problema)}</th>
-                    {COLUMNAS.map((m) => <th key={m} className="px-2 py-2 text-right font-medium" title={t(AYUDA[m])}>{t(ETIQUETA[m])}</th>)}
+                    <th className="px-4 py-2.5 font-medium">{t("hr.calidad.col.persona")}</th>
+                    <th className="px-3 py-2.5 font-medium">{t(ETIQUETA.pct_con_problema)}</th>
+                    {COLUMNAS.map((m) => <th key={m} className="px-3 py-2.5 text-right font-medium" title={t(AYUDA[m])}>{t(ETIQUETA[m])}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -157,40 +154,26 @@ export function TableroCalidadLlamadas() {
               </table>
             </div>
             {paginas > 1 && (
-              <div className="flex items-center justify-end gap-2 border-t border-border/40 p-2 text-xs text-muted-foreground">
-                <span className="tabular-nums">{t("hr.calidad.pagina", { a: paginaVigente + 1, b: paginas })}</span>
-                <Button variant="ghost" size="icon" className="h-7 w-7" disabled={paginaVigente === 0} onClick={() => setPagina(paginaVigente - 1)} aria-label={t("hr.calidad.anterior")}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" disabled={paginaVigente >= paginas - 1} onClick={() => setPagina(paginaVigente + 1)} aria-label={t("hr.calidad.siguiente")}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+              <Paginas
+                texto={t("hr.calidad.pagina", { a: paginaVigente + 1, b: paginas })}
+                puedeAtras={paginaVigente > 0} puedeAdelante={paginaVigente < paginas - 1}
+                atras={() => setPagina(paginaVigente - 1)} adelante={() => setPagina(paginaVigente + 1)}
+                etiquetaAtras={t("hr.calidad.anterior")} etiquetaAdelante={t("hr.calidad.siguiente")}
+              />
             )}
-          </>
+          </div>
         )}
-      </section>
-    </section>
-  );
-}
-
-function Fallo({ texto, boton, onReintentar }: { texto: string; boton: string; onReintentar: () => void }) {
-  // Un fallo no es «todo bien»: se dice y se ofrece reintentar.
-  return (
-    <div role="alert" className="vidrio flex flex-wrap items-center gap-3 p-4 text-sm">
-      <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-      <span className="min-w-0 flex-1">{texto}</span>
-      <Button variant="outline" size="sm" onClick={onReintentar}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{boton}</Button>
-    </div>
+      </div>
+    </MarcoArgos>
   );
 }
 
 function Grafica({ dias, metrica, t, idioma, fecha }: { dias: DiaDeCalidad[]; metrica: Metrica; t: Tr; idioma: string; fecha: (d: string) => string }) {
   const max = Math.max(1, ...dias.map((d) => d[metrica] ?? 0));
   return (
-    <section className="vidrio flex flex-col gap-2 px-4 py-3" aria-label={t("hr.calidad.grafica", { m: t(ETIQUETA[metrica]) })}>
+    <section className={`${PANEL} flex flex-col gap-3 px-4 py-3.5`} aria-label={t("hr.calidad.grafica", { m: t(ETIQUETA[metrica]) })}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className="text-xs font-semibold text-foreground">{t(ETIQUETA[metrica])}</h3>
+        <h3 className="text-xs font-medium text-foreground">{t(ETIQUETA[metrica])}</h3>
         <span className="text-[11px] text-muted-foreground">{t(AYUDA[metrica])}</span>
       </div>
       <div className="flex h-28 items-end gap-1" role="list">
@@ -200,7 +183,7 @@ function Grafica({ dias, metrica, t, idioma, fecha }: { dias: DiaDeCalidad[]; me
             <div key={d.dia} role="listitem" className="flex min-w-0 flex-1 flex-col items-center gap-1"
               title={t("hr.calidad.diaTip", { d: fecha(d.dia), v: valorLegible(metrica, v, t, idioma), h: d.horas_llamada.toLocaleString(idioma, { maximumFractionDigits: 1 }) })}>
               <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{v !== null ? v.toLocaleString(idioma, { maximumFractionDigits: metrica === "rtt_mediana_ms" ? 0 : 1 }) : ""}</span>
-              <div className="w-full rounded-t-[3px] bg-primary/70"
+              <div className="argos-columna w-full rounded-t-[3px] bg-primary/70"
                 style={{ height: `${v === null ? 2 : Math.max(4, Math.round((v / max) * 72))}px`, opacity: v === null ? 0.25 : 1 }} />
               <span className="whitespace-nowrap text-[9px] tabular-nums text-muted-foreground">{fecha(d.dia).replace(/\.$/, "")}</span>
             </div>
@@ -213,24 +196,25 @@ function Grafica({ dias, metrica, t, idioma, fecha }: { dias: DiaDeCalidad[]; me
 
 function FilaPersona({ p, t, idioma }: { p: PersonaDeCalidad; t: Tr; idioma: string }) {
   const prob = p.pct_con_problema ?? 0;
-  const tono = prob >= 20 ? "bg-destructive" : prob >= 8 ? "bg-warning" : "bg-success";
+  const tono = prob >= 20 ? COLOR_BARRA.aviso : prob >= 8 ? COLOR_BARRA.sinCamara : COLOR_BARRA.trabajo;
   return (
-    <tr className="border-t border-border/30 align-middle">
-      <td className="px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2">
+    <tr className="border-t border-border align-middle transition-colors hover:bg-foreground/[0.03] dark:border-border/30">
+      <td className="px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <UserAvatar name={p.nombre ?? "—"} size="xs" />
           <div className="min-w-0">
             <div className="truncate font-medium">{p.nombre ?? "—"}</div>
             <div className="truncate text-[11px] text-muted-foreground">
-              {[p.equipo, t("hr.calidad.minutos", { n: p.minutos })].filter(Boolean).join(" · ")}
+              {/* Números humanos (27/11/2026): «3 h» o «45 min», nunca «400 minutos». */}
+              {[p.equipo, humano(t, p.minutos)].filter(Boolean).join(" · ")}
             </div>
           </div>
         </div>
       </td>
       <td className="px-3 py-2">
         <div className="flex items-center gap-2">
-          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10">
-            <div className={`h-full ${tono}`} style={{ width: `${Math.min(100, prob)}%` }} />
+          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-foreground/[0.06]">
+            <div className={`h-full rounded-full ${tono}`} style={{ width: `${Math.min(100, prob)}%` }} />
           </div>
           <span className="tabular-nums text-xs">{valorLegible("pct_con_problema", p.pct_con_problema, t, idioma)}</span>
         </div>

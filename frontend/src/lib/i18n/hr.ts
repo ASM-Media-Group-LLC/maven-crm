@@ -2611,4 +2611,13 @@ export const hr = {
   "hr.flex.listo": { es: "Listo: le avisamos en Maven", en: "Done: we notified them in Maven" },
   "hr.flex.ficha.titulo": { es: "Por aprobar", en: "To approve" },
   "hr.flex.ficha.sub": { es: "No se paga hasta que alguien lo decida en Argos → Revisar flexibles.", en: "Not paid until someone decides in Argos → Review flexible." },
+  // ARGOS CON LA ESTÉTICA DE SHIFT (29/11/2026).
+  "hr.monia.cfg.titulo": { es: "Argos en general", en: "Argos in general" },
+  "hr.monia.cfg.sub": { es: "Prender o apagar el monitor, el aviso del pantallazo y cada cuánto mira la IA.", en: "Turn the monitor on or off, the screenshot notice and how often the AI looks." },
+  "hr.donde.haceD": { es: "hace {d}", en: "{d} ago" },
+  "hr.pantallazos.verGrande": { es: "Ver en grande", en: "View larger" },
+  "hr.casos.revisado": { es: "Revisado", en: "Reviewed" },
+  "hr.flex.num.porDecidir": { es: "Por decidir", en: "To decide" },
+  "hr.flex.num.personas": { es: "Personas", en: "People" },
+  "hr.flex.num.horas": { es: "Horas marcadas", en: "Hours clocked" },
 } as const satisfies Record<string, { es: string; en: string }>;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -120,10 +120,12 @@ describe("el panel", () => {
     expect(within(filas[0]).getByRole("link")).toHaveAttribute("href", "/hr/expediente/u-Karem");
     // Sin prueba de velocidad todavía: lo dice, no inventa un número.
     expect(within(filas[1]).getByText("hr.llamadas.internet.sinMedir")).toBeInTheDocument();
-    // Los tiles del día: 10 cortes, 1 grave, 2 personas, 1 sin cancelación de ruido.
-    expect(screen.getByText("hr.llamadas.tile.cortes").previousSibling).toHaveTextContent("10");
-    expect(screen.getByText("hr.llamadas.tile.graves").previousSibling).toHaveTextContent("1");
-    expect(screen.getByText("hr.llamadas.tile.sinNc").previousSibling).toHaveTextContent("1");
+    // Los números del día (la franja de Shift): 10 cortes, 1 grave, 2 personas, 1 sin
+    // cancelación de ruido. La casilla sube al entrar, por eso se espera.
+    const casilla = (k: string) => screen.getByText(k).closest("div, button");
+    await waitFor(() => expect(casilla("hr.llamadas.tile.cortes")).toHaveTextContent("10"));
+    expect(casilla("hr.llamadas.tile.graves")).toHaveTextContent("1");
+    expect(casilla("hr.llamadas.tile.sinNc")).toHaveTextContent("1");
   });
 
   it("la estimación con sentido va rotulada como estimación, no como velocidad", async () => {
