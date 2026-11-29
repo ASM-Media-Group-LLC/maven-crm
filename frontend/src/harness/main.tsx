@@ -25,6 +25,7 @@ import BancoArgos from "./bancoArgos";
 import BancoAjustes from "./bancoAjustes";
 import BancoCentro from "./bancoCentro";
 import BancoCorreo from "./bancoCorreo";
+import BancoMessenger from "./bancoMessenger";
 import BancoOficina from "./bancoOficina";
 import BancoMeet from "./bancoMeet";
 import BancoCasos from "./bancoCasos";
@@ -174,6 +175,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "correo" ? (
     <StrictMode>
       <LanguageProvider><BancoCorreo /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=messenger[&c=g1|d1|ninguno][&tema=claro] → el Messenger con la estética de Cowork (29/11/2026).
+  ver === "messenger" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMessenger /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=meet[&estado=vacio|error|cargando][&tema=claro] → la portada de Meet con la estética de Cowork (29/11/2026).

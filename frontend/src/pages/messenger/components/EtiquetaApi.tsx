@@ -59,7 +59,7 @@ export default function EtiquetaApi({ nombre, persona, esMio, sobreColor = false
             className={cn(
               "inline-flex shrink-0 items-center rounded-full border px-1.5 py-[3px] text-[9px] font-semibold uppercase leading-none tracking-wide cursor-help select-none",
               sobreColor
-                ? "border-white/35 bg-white/20 text-white"
+                ? "border-primary-foreground/35 bg-primary-foreground/20 text-primary-foreground"
                 : "border-primary/25 bg-primary/10 text-primary",
               className,
             )}

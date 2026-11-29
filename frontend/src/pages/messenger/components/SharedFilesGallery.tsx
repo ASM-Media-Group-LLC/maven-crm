@@ -171,8 +171,8 @@ export default function SharedFilesGallery({ conversationId, profiles, onClose }
   ];
 
   return (
-    <div className="absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 z-30 w-full sm:w-[380px] bg-card sm:rounded-l-3xl sm:shadow-xl flex flex-col h-full">
-      <div className="flex items-center gap-2 px-4 py-3 bg-primary/[0.03]">
+    <div className="absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 z-30 w-full sm:w-[380px] bg-card sm:border-l sm:border-border/70 sm:dark:border-white/[0.08] sm:shadow-2xl flex flex-col h-full">
+      <div className="flex min-h-[60px] items-center gap-2 border-b border-border/70 px-4 py-3 dark:border-white/[0.08]">
         <FileText className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-semibold flex-1">{t("messenger.header.archivosCompartidos")}</h3>
         <span className="text-xs text-muted-foreground">{totalCount}</span>

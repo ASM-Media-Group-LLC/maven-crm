@@ -42,7 +42,7 @@ export default function Expresiones({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/8 hover:text-foreground", className)}
+          className={cn("h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/[0.08] hover:text-foreground", className)}
           disabled={disabled}
           title={t("messenger.expr.titulo")}
           aria-label={t("messenger.expr.titulo")}

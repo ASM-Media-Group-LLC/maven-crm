@@ -37,6 +37,7 @@ import DeleteChatDialog from "./components/DeleteChatDialog";
 import EtiquetaApi from "./components/EtiquetaApi";
 import { useMentionedConversations } from "@/hooks/useMentionedConversations";
 import { getDraft, getDraftAttachmentCount } from "./drafts";
+import { BOTON_BARRA, LINEA } from "./estetica";
 import { useTypingInbox } from "@/hooks/useTypingInbox";
 
 interface ChatSidebarProps {
@@ -44,7 +45,6 @@ interface ChatSidebarProps {
   activeChatId: string | null;
   onSelectChat: (chatId: string) => void;
   onNewChat: () => void;
-  onNewGroup: () => void;
   onSelectContact: (userId: string) => void;
   onDeleteChat: (chatId: string) => Promise<boolean>;
   loading: boolean;
@@ -73,7 +73,7 @@ export function personasQueCoinciden<P extends { id: string; full_name?: string 
 }
 
 export default function ChatSidebar({
-  conversations, activeChatId, onSelectChat, onNewChat, onNewGroup,
+  conversations, activeChatId, onSelectChat, onNewChat,
   onSelectContact, onDeleteChat, loading, profiles,
   isPinned, onTogglePin, pinnedOrder, onReorderPinned, isArchived, onToggleArchive, onToggleMute, onMarkRead, onMarkUnread,
 }: ChatSidebarProps) {
@@ -233,43 +233,37 @@ export default function ChatSidebar({
   };
 
   return (
-    <div className="flex flex-col h-full bg-card/60 backdrop-blur-xl border-r border-white/40 dark:border-white/[0.06] overflow-hidden">
-      {/* Header — M3 tonal surface */}
-      <div className="shrink-0 px-3 sm:px-4 pt-3 pb-2 space-y-2.5 bg-primary/[0.03]">
-        <div className="flex items-center justify-between">
+    // Primer panel de la tarjeta del Messenger: sin vidrio ni borde propios (la
+    // tarjeta y su línea fina los ponen), como la lista del Correo.
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Arriba: tu estado, el sonido del Messenger y el buscador, separados de la
+          lista con la línea fina. Todos los controles miden lo mismo (36 px). */}
+      <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3", LINEA)}>
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <StatusPicker />
           </div>
-          <div className="flex items-center gap-0.5">
-            <BotonSilenciarCanal channel="messenger" className="h-9 w-9 sm:h-8 sm:w-8 hover:bg-primary/8" />
-            {/* El «+» es solo para crear un grupo: a una persona se le escribe
-                buscándola arriba (Alvaro, 18/11/2026). */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 sm:h-8 sm:w-8 rounded-full hover:bg-primary/8"
-              onClick={onNewGroup}
-              title={t("messenger.sidebar.nuevoGrupo")}
-              aria-label={t("messenger.sidebar.nuevoGrupo")}
-            >
-              <Plus className="h-5 w-5" />
-            </Button>
+          <div className="flex items-center gap-1">
+            <BotonSilenciarCanal channel="messenger" className={BOTON_BARRA} />
           </div>
         </div>
 
-        {/* Search — M3 pill */}
+        {/* El buscador, en píldora como el del Correo. */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t("messenger.sidebar.buscarChatsOPersonas")}
-            className="pl-10 pr-8 h-11 sm:h-9 bg-primary/5 border-0 focus-visible:ring-1 focus-visible:ring-primary/30 rounded-full text-sm"
+            className="h-10 rounded-full border-border/60 bg-background/40 pl-10 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-primary/30 md:h-9"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
             <button
+              type="button"
               onClick={() => setSearch("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label={t("common.clearSearch")}
+              title={t("common.clearSearch")}
+              className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -288,7 +282,7 @@ export default function ChatSidebar({
           <InstalarMaven variante="banner" className="mx-3 mb-2" />
           {/* Quick access section */}
           <CollapsibleSection label={t("messenger.sidebar.accesoRapido")} defaultOpen>
-            <div className="flex flex-wrap gap-1.5 px-3 pb-1">
+            <div className="flex flex-wrap gap-1.5 px-3 pb-2">
               {[
                 { key: "all", icon: Home, label: t("common.all"), badge: 0, canBadge: false },
                 { key: "unread", icon: Mail, label: t("messenger.sidebar.noLeidos"), badge: unreadTotal, canBadge: true },
@@ -301,12 +295,15 @@ export default function ChatSidebar({
                 return (
                   <button
                     key={item.key}
+                    type="button"
                     onClick={() => setTab(item.key)}
+                    aria-pressed={isActive}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                      // Fichas en píldora de 32 px, como las de Cowork: la elegida, rellena.
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
                       isActive
-                        ? "bg-primary/15 text-primary"
-                        : "bg-muted text-muted-foreground hover:bg-muted/70"
+                        ? "border-transparent bg-primary/[0.12] text-foreground"
+                        : "border-border/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1]"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -364,13 +361,15 @@ export default function ChatSidebar({
 
             const sectionHeader = (label: string, count: number, expanded: boolean, toggle: () => void) => (
               <button
+                type="button"
                 onClick={toggle}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                aria-expanded={expanded}
+                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
                 {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                 <span>{label}</span>
                 {count > 0 && (
-                  <span className="ml-auto text-[10px] font-normal normal-case text-muted-foreground/70">
+                  <span className="ml-auto text-[11px] font-normal tabular-nums text-muted-foreground/80">
                     {count}
                   </span>
                 )}
@@ -396,10 +395,9 @@ export default function ChatSidebar({
                     <button
                       type="button"
                       onClick={() => setDmMostrarTodos(v => !v)}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-left text-sm text-muted-foreground hover:bg-primary/5 hover:text-foreground transition-colors"
+                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-panel text-left text-sm text-muted-foreground [@media(hover:hover)]:hover:bg-foreground/[0.04] hover:text-foreground transition-colors"
                     >
-                      <span className="hidden sm:block w-3 shrink-0" />
-                      <span className="h-10 w-10 sm:h-9 sm:w-9 rounded-full bg-primary/5 flex items-center justify-center shrink-0">
+                      <span className="h-10 w-10 rounded-full border border-border/60 flex items-center justify-center shrink-0">
                         {dmMostrarTodos ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
                       </span>
                       <span className="flex-1 min-w-0 truncate">
@@ -424,7 +422,7 @@ export default function ChatSidebar({
           {/* Gente con la que nunca has hablado, que coincide con la búsqueda. */}
           {search.trim() && personasNuevas.length > 0 && (
             <div className="mt-1 px-2">
-              <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+              <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground">
                 <User className="h-3.5 w-3.5" />
                 <span>{t("messenger.sidebar.personas")}</span>
               </div>
@@ -434,7 +432,7 @@ export default function ChatSidebar({
                   <button
                     key={p.id}
                     onClick={() => { onSelectContact(p.id); setSearch(""); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-[7px] min-h-[40px] sm:min-h-0 rounded-2xl text-left hover:bg-primary/5 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-1.5 min-h-[40px] rounded-panel text-left [@media(hover:hover)]:hover:bg-foreground/[0.04] transition-colors"
                   >
                     <div className="relative shrink-0">
                       <UserAvatar name={p.full_name || "?"} src={p.avatar_url} seed={p.avatar_seed} size="sm" className="h-7 w-7" />
@@ -443,8 +441,8 @@ export default function ChatSidebar({
                         getStatusColor(getStatus(p.id), online, getStatusColorPersonal(p.id)),
                       )} />
                     </div>
-                    <span className="min-w-0 flex-1 truncate text-sm text-foreground">{p.full_name || t("messenger.sidebar.sinNombre")}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{t("messenger.sidebar.escribirle")}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={p.full_name || undefined}>{p.full_name || t("messenger.sidebar.sinNombre")}</span>
+                    <span className="shrink-0 text-[11px] text-primary">{t("messenger.sidebar.escribirle")}</span>
                   </button>
                 );
               })}
@@ -454,7 +452,7 @@ export default function ChatSidebar({
           {/* Global message search results */}
           {search.trim().length >= 2 && (
             <div className="mt-1 px-2">
-              <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+              <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground">
                 <Search className="h-3.5 w-3.5" />
                 <span>{t("messenger.sidebar.resultadosEnMensajes")}</span>
               </div>
@@ -475,7 +473,7 @@ export default function ChatSidebar({
                 }, {});
                 return Object.entries(grouped).map(([convId, group]) => (
                   <div key={convId} className="mb-1">
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-2xl bg-primary/5">
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-control bg-foreground/[0.04]">
                       <MessageSquare className="h-3 w-3 text-primary shrink-0" />
                       <span className="text-[11px] font-semibold text-foreground truncate">{group.title}</span>
                       <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[9px] rounded-full ml-auto">
@@ -486,7 +484,7 @@ export default function ChatSidebar({
                       <button
                         key={r.messageId}
                         onClick={() => onSelectChat(r.conversationId)}
-                        className="w-full text-left px-3 py-1.5 hover:bg-primary/5 transition-colors rounded-2xl"
+                        className="w-full text-left px-3 py-1.5 [@media(hover:hover)]:hover:bg-foreground/[0.04] transition-colors rounded-control"
                       >
                         <div className="flex items-center gap-1.5 mb-0.5">
                           <User className="h-3 w-3 text-muted-foreground shrink-0" />
@@ -496,7 +494,7 @@ export default function ChatSidebar({
                             {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true, locale: f.fechas })}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed truncate">
+                        <p className="text-xs text-muted-foreground leading-relaxed truncate" title={r.content}>
                           {r.content}
                         </p>
                       </button>
@@ -510,12 +508,14 @@ export default function ChatSidebar({
           {/* Contacts section */}
           <div className="mt-1 px-2">
             <button
+              type="button"
               onClick={() => setContactsExpanded(!contactsExpanded)}
-              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              aria-expanded={contactsExpanded}
+              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               {contactsExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               <span>{t("messenger.sidebar.contactos")}</span>
-              <span className="ml-auto text-[10px] font-normal normal-case text-muted-foreground/70">
+              <span className="ml-auto text-[11px] font-normal text-muted-foreground/80">
                 {t("messenger.sidebar.enLinea", { n: onlineCount })}
               </span>
             </button>
@@ -530,7 +530,7 @@ export default function ChatSidebar({
                     <button
                       key={p.id}
                       onClick={() => onSelectContact(p.id)}
-                      className="w-full flex items-center gap-2.5 px-3 py-[7px] min-h-[40px] sm:min-h-0 rounded-2xl text-left hover:bg-primary/5 transition-colors"
+                      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 min-h-[40px] rounded-panel text-left [@media(hover:hover)]:hover:bg-foreground/[0.04] transition-colors"
                     >
                       <div className="relative shrink-0">
                         <UserAvatar
@@ -545,7 +545,7 @@ export default function ChatSidebar({
                           getStatusColor(status, online, colorPersonal)
                         )} />
                       </div>
-                      <span className={cn(
+                      <span title={p.full_name || undefined} className={cn(
                         "text-sm truncate",
                         online ? "text-foreground" : "text-muted-foreground"
                       )}>
@@ -578,11 +578,13 @@ function CollapsibleSection({ label, defaultOpen = true, children }: { label: st
   return (
     <div>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-1.5 px-3 pb-0.5 pt-1 select-none hover:bg-primary/5 rounded-2xl transition-colors"
+        aria-expanded={open}
+        className="w-full flex items-center gap-1.5 px-4 pb-1.5 pt-2.5 select-none text-muted-foreground hover:text-foreground transition-colors"
       >
-        {open ? <ChevronDown className="h-3 w-3 text-muted-foreground" /> : <ChevronRight className="h-3 w-3 text-muted-foreground" />}
-        <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        <span className="text-xs font-medium">{label}</span>
       </button>
       {open && children}
     </div>
@@ -668,27 +670,31 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           onDrop={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(false); onReorderDrop?.(); } : undefined}
           onClick={onClick}
           className={cn(
-            "w-full flex items-center gap-2.5 px-2.5 py-2.5 sm:py-2 rounded-2xl text-left transition-all duration-150 group relative",
+            // Fila plana (estética de Cowork, 29/11/2026), como las del Correo: sin
+            // degradés; la elegida, rellena; el resto solo se aclara al pasar el mouse.
+            "w-full flex items-center gap-3 px-2.5 py-2.5 md:py-2 rounded-panel text-left transition-colors duration-150 group relative",
             // Los :hover SOLO con mouse: en iOS, un hover que cambia algo hace que el
             // primer toque cuente como "pasar por encima" y el segundo como click.
             isActive
-              ? "bg-primary/12 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-gradient-to-b before:from-accent before:to-primary"
-              : "[@media(hover:hover)]:hover:bg-primary/5",
-            // Sombreado del no-leído. 0.04 y después 0.09 seguían siendo casi invisibles,
-            // sobre todo en modo claro. Se sube el tinte y además se marca con una barra
-            // de acento a la izquierda (inset shadow, no empuja el layout): así se
-            // distingue de un vistazo en claro y en oscuro.
-            hasUnread && !isActive && "bg-primary/[0.16] shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
+              ? "bg-primary/[0.12]"
+              : "[@media(hover:hover)]:hover:bg-foreground/[0.04]",
+            // El no-leído se distingue de un vistazo en claro y en oscuro: tinte suave,
+            // barra del color de la marca a la izquierda (inset, no empuja nada),
+            // nombre en negrita, vista previa en negro y el número en su globo.
+            hasUnread && !isActive && "bg-primary/[0.08] shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
             reorderOver && "ring-2 ring-primary/60 ring-inset"
           )}
         >
-          {/* Drag handle */}
-          <GripVertical className="h-3 w-3 text-muted-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab hidden sm:block" />
+          {/* Agarre para reordenar los fijados (solo con mouse): flota en el borde y no
+              le quita ancho al nombre. */}
+          {isPinned && (
+            <GripVertical className="absolute left-0 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground/40 shrink-0 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity cursor-grab" />
+          )}
 
           {/* Avatar */}
           <div className="relative shrink-0">
             {isGroup ? (
-              <Avatar className={cn("h-10 w-10 sm:h-9 sm:w-9", isActive && "ring-2 ring-primary/20")}>
+              <Avatar className={cn("h-10 w-10", isActive && "ring-2 ring-primary/20")}>
                 {conversation.avatar_url && <AvatarImage src={conversation.avatar_url} alt={conversation.displayName} className="object-cover" />}
                 <AvatarFallback className="text-xs font-bold text-white bg-gradient-to-br from-primary to-accent">
                   <Users className="h-4 w-4" />
@@ -699,7 +705,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
                 name={conversation.displayName}
                 src={conversation.avatar_url || otherParticipant?.profile?.avatar_url}
                 seed={otherParticipant?.profile?.avatar_seed}
-                className={cn("h-10 w-10 sm:h-9 sm:w-9", isActive && "ring-2 ring-primary/20")}
+                className={cn("h-10 w-10", isActive && "ring-2 ring-primary/20")}
               />
             )}
             {!isGroup && (
@@ -712,33 +718,41 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-0.5">
-              <span className={cn(
-                "text-sm truncate flex items-center gap-1",
-                hasUnread ? "font-bold text-foreground" : "font-medium text-foreground"
-              )}>
+            <div className="flex items-center justify-between gap-2 mb-0.5">
+              <span
+                className={cn(
+                  "text-sm min-w-0 flex items-center gap-1",
+                  hasUnread ? "font-bold text-foreground" : "font-medium text-foreground"
+                )}
+                title={conversation.displayName}
+              >
                 {isPinned && <Pin className="h-3 w-3 text-primary shrink-0 inline" />}
-                {conversation.displayName}
+                <span className="truncate">{conversation.displayName}</span>
               </span>
               <span className={cn(
-                "text-[10px] shrink-0 ml-2 mr-5 flex items-center gap-1",
+                // El hueco de la derecha es para el ⋮, que solo existe con mouse.
+                "text-[11px] tabular-nums shrink-0 flex items-center gap-1 [@media(hover:hover)]:mr-6",
                 hasUnread ? "text-primary font-semibold" : "text-muted-foreground"
               )}>
                 {isMuted && <BellOff className="h-3 w-3 text-muted-foreground" />}
                 {formatTime(conversation.lastMessage?.created_at, t, language)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <p className={cn(
-                "text-xs truncate",
-                escribiendo
-                  ? "text-primary font-medium"
-                  : hasUnread ? "text-foreground font-medium" : "text-muted-foreground"
-              )}>
-                {truncate(lastMsgPreview, 38)}
+            <div className="flex items-center justify-between gap-2">
+              {/* La vista previa SÍ se corta con «…»: entera en el globito del mouse. */}
+              <p
+                className={cn(
+                  "text-[13px] truncate",
+                  escribiendo
+                    ? "text-primary font-medium"
+                    : hasUnread ? "text-foreground font-medium" : "text-muted-foreground"
+                )}
+                title={lastMsgPreview}
+              >
+                {truncate(lastMsgPreview, 80)}
               </p>
               {hasUnread && (
-                <Badge className="h-5 min-w-5 px-1.5 text-[10px] bg-primary text-primary-foreground rounded-full shrink-0 ml-2 font-bold">
+                <Badge className="h-5 min-w-5 justify-center px-1.5 text-[11px] tabular-nums bg-primary text-primary-foreground rounded-full shrink-0 font-bold hover:bg-primary">
                   {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
                 </Badge>
               )}
@@ -753,12 +767,13 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
                 onClick={e => e.stopPropagation()}
                 // En táctil este ⋮ no se dibuja (las mismas acciones están en el menú
                 // de mantener presionado); con mouse aparece al pasar por encima.
-                className="absolute top-1.5 right-1.5 p-1 rounded-md opacity-0 [@media(hover:hover)]:group-hover:opacity-100 hover:bg-muted transition-opacity z-10 [@media(hover:none)]:hidden"
+                aria-label={t("messenger.header.masOpciones")}
+                className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-foreground/[0.08] transition-opacity z-10 [@media(hover:none)]:hidden"
               >
                 <MoreVertical className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="rounded-2xl">
+            <DropdownMenuContent align="end" className="rounded-panel">
               <DropdownMenuItem onClick={onTogglePin}>
                 {isPinned ? <PinOff className="h-3.5 w-3.5 mr-2" /> : <Pin className="h-3.5 w-3.5 mr-2" />}
                 {isPinned ? t("messenger.sidebar.desanclar") : t("messenger.sidebar.anclar")}
@@ -796,7 +811,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           </DropdownMenu>
         </button>
       </ContextMenuTrigger>
-      <ContextMenuContent className="rounded-2xl">
+      <ContextMenuContent className="rounded-panel">
         <ContextMenuItem onClick={onTogglePin}>
           {isPinned ? <PinOff className="h-3.5 w-3.5 mr-2" /> : <Pin className="h-3.5 w-3.5 mr-2" />}
           {isPinned ? t("messenger.sidebar.desanclar") : t("messenger.sidebar.anclar")}
@@ -809,12 +824,25 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           {isMuted ? <Bell className="h-3.5 w-3.5 mr-2" /> : <BellOff className="h-3.5 w-3.5 mr-2" />}
           {isMuted ? t("messenger.sidebar.reactivarNotificaciones") : t("messenger.sidebar.silenciarNotificaciones")}
         </ContextMenuItem>
+        {/* En el teléfono el ⋮ no existe: mantener presionado es el único menú, así
+            que también trae marcar leído / no leído (antes solo estaba en el ⋮). */}
+        {conversation.unreadCount > 0 ? (
+          <ContextMenuItem onClick={onMarkRead}>
+            <MailOpen className="h-3.5 w-3.5 mr-2" />
+            {t("messenger.marcarLeido")}
+          </ContextMenuItem>
+        ) : (
+          <ContextMenuItem onClick={handleMarkUnread}>
+            <Mail className="h-3.5 w-3.5 mr-2" />
+            {t("messenger.marcarNoLeido")}
+          </ContextMenuItem>
+        )}
         {(isSystemAdmin || !isGroup || conversation.participants.find(p => p.user_id === user?.id)?.role === "admin") && (
           <ContextMenuItem
             onClick={onDelete}
             className="text-destructive focus:text-destructive focus:bg-destructive/10"
           >
-            <span className="h-3.5 w-3.5 mr-2">🗑</span>
+            <Trash2 className="h-3.5 w-3.5 mr-2" />
             {isGroup ? t("messenger.sidebar.eliminarGrupo") : t("messenger.sidebar.eliminarChat")}
           </ContextMenuItem>
         )}
