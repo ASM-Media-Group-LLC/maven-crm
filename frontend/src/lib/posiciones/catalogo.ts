@@ -99,6 +99,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "nueva": true
               },
               {
+                "clave": "N:horarios.flexibles",
+                "etiqueta": "posiciones.c.decidir_horarios_flexibles",
+                "nueva": true
+              },
+              {
                 "clave": "N:empresa.configurar",
                 "etiqueta": "posiciones.c.configurar_la_empresa",
                 "nueva": true

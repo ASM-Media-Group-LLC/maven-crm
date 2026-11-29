@@ -74,14 +74,22 @@ export async function cargarHorarios(ids: string[], fecha?: string): Promise<Map
   const out = new Map<string, HorarioResuelto>();
   if (ids.length === 0) return out;
 
-  const [perfRes, rolesRes, rolSchedRes, turnosRes, semanaRes, confRes] = await Promise.all([
+  const [perfRes, rolesRes, rolSchedRes, turnosRes, semanaRes, confRes, empresaRes] = await Promise.all([
     sinTipar.from("profiles").select("id, hora_entrada, hora_salida, comida_min, bano_min, turno_id").in("id", ids),
     sinTipar.from("user_roles").select("user_id, role").in("user_id", ids),
     sinTipar.from("roles_config").select("name, hora_entrada, hora_salida, comida_min, bano_min, tolerancia_min").eq("is_active", true),
     sinTipar.from("rol_turnos").select("id, role, nombre, hora_entrada, hora_salida"),
     sinTipar.from("horario_semanal").select("user_id, dia, entrada, salida").in("user_id", ids),
     sinTipar.from("horario_confirmado").select("user_id").in("user_id", ids),
+    // La tolerancia de la empresa (Ajustes → Empresa, 28/11/2026). Si falla, 5 como antes.
+    Promise.resolve()
+      .then(() => (supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown; error: unknown }> }).rpc("horario_de_mi_empresa"))
+      .catch((e: unknown) => ({ data: null, error: e })),
   ]);
+  const tolEmpresa = (() => {
+    const n = (empresaRes.error ? null : (empresaRes.data as { tolerancia_min?: unknown } | null)?.tolerancia_min) as unknown;
+    return typeof n === "number" && Number.isFinite(n) ? n : DEFAULT.toleranciaMin;
+  })();
   // Confirmados (19/11/2026). Si la lectura falla no se sabe: se sigue como antes
   // (se mide la puntualidad) en vez de borrar de golpe todas las llegadas tarde.
   const confirmados: Set<string> | null = confRes.error ? null : new Set(((confRes.data ?? []) as Array<{ user_id: string }>).map((c) => c.user_id));
@@ -121,9 +129,10 @@ export async function cargarHorarios(ids: string[], fecha?: string): Promise<Map
     const banosRol = roles.map((r) => r.bano_min).filter((n): n is number => n != null);
     const comida = perfil?.comida_min ?? (comidasRol.length ? Math.max(...comidasRol) : 30);
     const bano = perfil?.bano_min ?? (banosRol.length ? Math.max(...banosRol) : 10);
-    // Tolerancia de tardanza: el MAYOR entre sus roles; si no tiene, default 5 min.
+    // Tolerancia de tardanza: el MAYOR entre sus roles; si no tiene, la de la empresa
+    // (5 si la empresa no puso nada).
     const tolsRol = roles.map((r) => r.tolerancia_min).filter((n): n is number => n != null);
-    const toleranciaMin = tolsRol.length ? Math.max(...tolsRol) : 5;
+    const toleranciaMin = tolsRol.length ? Math.max(...tolsRol) : tolEmpresa;
     out.set(id, { jornadaHoras, exentoSeg: (Math.max(0, comida) + Math.max(0, bano)) * 60, entrada, salida, toleranciaMin, confirmado: confirmados ? confirmados.has(id) : true });
   }
   return out;

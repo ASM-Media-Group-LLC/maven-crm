@@ -10,7 +10,9 @@
 import { tonoDe, type FilaDondeEsta } from "@/hooks/useDondeEsta";
 import { a12 } from "@/lib/horaBogota";
 
-/** Minutos de gracia: llegar 10:05 con entrada 10:00 todavía es a tiempo. */
+/** Minutos de gracia por defecto: llegar 10:05 con entrada 10:00 todavía es a
+ *  tiempo. Desde el 28/11/2026 cada empresa pone el suyo (Ajustes → Empresa,
+ *  «Minutos de tolerancia para contar tarde»); este es el de quien no puso nada. */
 export const TOLERANCIA_TARDE_MIN = 5;
 
 /** Minuto del día (0–1439) en hora de Bogotá de un instante ISO. */
@@ -38,13 +40,13 @@ export function minutoDeHora(hora: string | null | undefined): number | null {
 /** Minutos tarde (positivo) si pasó la tolerancia; null si llegó a tiempo o no
  *  hay horario. Un turno de noche que «llega» a medianoche no cuenta como tarde
  *  (es la continuación del día anterior). */
-export function minutosTarde(entrada: string | null | undefined, llegoIso: string | null | undefined): number | null {
+export function minutosTarde(entrada: string | null | undefined, llegoIso: string | null | undefined, tolerancia: number = TOLERANCIA_TARDE_MIN): number | null {
   const e = minutoDeHora(entrada);
   if (e == null || !llegoIso) return null;
   const l = minutoBogota(llegoIso);
   if (l == null) return null;
   const dif = l - e;
-  return dif > TOLERANCIA_TARDE_MIN ? dif : null;
+  return dif > tolerancia ? dif : null;
 }
 
 /** ¿Su turno de hoy todavía no empieza? */
@@ -139,7 +141,12 @@ export function armarHoyDelEquipo(
   confirmados: Set<string> | null = null,
   /** Minuto del día de ahora en Bogotá (para «entran más tarde»). */
   ahoraMin: number = minutoBogota(new Date().toISOString()) ?? 0,
+  /** Tolerancia de la empresa y quiénes no son Fijo (28/11/2026): a ellos ni tarde
+   *  ni falta aquí; lo raro de su día se revisa en «Revisar flexibles». */
+  extra: { tolerancia?: number; flexibles?: Set<string> | null } = {},
 ): HoyDelEquipo {
+  const tol = extra.tolerancia ?? TOLERANCIA_TARDE_MIN;
+  const cuenta = (uid: string) => (!confirmados || confirmados.has(uid)) && !extra.flexibles?.has(uid);
   const personas: PersonaDeHoy[] = donde.map((f) => {
     const llegoAt = llegadas.get(f.user_id) ?? null;
     return {
@@ -151,7 +158,7 @@ export function armarHoyDelEquipo(
       salida: f.salida ? a12(f.salida.slice(0, 5)) : null,
       confirmado: confirmados ? confirmados.has(f.user_id) : null,
       llegoAt,
-      tardeMin: !confirmados || confirmados.has(f.user_id) ? minutosTarde(f.entrada, llegoAt) : null,
+      tardeMin: cuenta(f.user_id) ? minutosTarde(f.entrada, llegoAt, tol) : null,
       estado: f.estado,
       estadoDesde: f.estado_desde,
       nota: notas.get(f.user_id) ?? null,
@@ -159,7 +166,7 @@ export function armarHoyDelEquipo(
   });
   const llegaron = personas.filter((p) => p.llegoAt)
     .sort((a, b) => Date.parse(a.llegoAt!) - Date.parse(b.llegoAt!));
-  const faltan = personas.filter((p) => !p.llegoAt && p.estado === "no_ha_entrado" && (!confirmados || confirmados.has(p.userId)));
+  const faltan = personas.filter((p) => !p.llegoAt && p.estado === "no_ha_entrado" && cuenta(p.userId));
   const entranMasTarde = personas
     .filter((p) => !p.llegoAt && p.estado !== "no_ha_entrado" && esMasTarde(p.entradaMin, ahoraMin))
     .sort((a, b) => (a.entradaMin ?? 0) - (b.entradaMin ?? 0));
@@ -189,6 +196,7 @@ export function contarPuntualidad(
   hoy: string,
   filas: Array<{ dia: string; user_id: string; nombre: string | null; primer_ingreso: string | null }>,
   entradaDe: (dia: string, userId: string) => string | null,
+  tolerancia: number = TOLERANCIA_TARDE_MIN,
 ): DiaPuntual[] {
   return dias.map((dia) => {
     const delDia = filas.filter((f) => f.dia?.slice(0, 10) === dia && f.primer_ingreso);
@@ -198,7 +206,7 @@ export function contarPuntualidad(
       const entrada = entradaDe(dia, f.user_id);
       if (!entrada) continue;
       llegaron++;
-      const min = minutosTarde(entrada, f.primer_ingreso);
+      const min = minutosTarde(entrada, f.primer_ingreso, tolerancia);
       if (min != null) tarde.push({ userId: f.user_id, nombre: f.nombre ?? "—", entrada: a12(entrada.slice(0, 5)) ?? entrada.slice(0, 5), llegoAt: f.primer_ingreso!, tardeMin: min });
     }
     tarde.sort((a, b) => b.tardeMin - a.tardeMin);

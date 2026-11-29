@@ -876,7 +876,20 @@ export function TurnoTabla() {
               )}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{f.nombre}</p>
+              <p className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-semibold">{f.nombre}</span>
+                {/* TIPO DE HORARIO (28/11/2026): Full flexible o el horario que eligió. */}
+                {f.tipoHorario && (
+                  <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 py-px text-[10px] font-medium text-foreground/75">
+                    {f.tipoHorario === "libre" ? t("hr.flex.chip.libre") : f.opcionNombre ?? t("hr.flex.chip.opciones")}
+                  </span>
+                )}
+                {(f.porAprobar ?? 0) > 0 && (
+                  <span className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-foreground/90">
+                    {t("hr.flex.chip.porRevisar", { n: f.porAprobar ?? 0 })}
+                  </span>
+                )}
+              </p>
               <p className="truncate text-[11px] text-muted-foreground">{motivo ?? horario}</p>
             </div>
           </div>

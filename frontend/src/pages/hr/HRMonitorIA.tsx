@@ -34,6 +34,7 @@ const cargarPestanas = {
   ahora: () => Promise.all([import("@/components/hr/ConectadosAhoraPanel"), import("@/components/hr/PantallazosVivoPanel")]),
   llamadas: () => Promise.all([import("@/components/hr/EstadoPanel"), import("@/components/hr/TableroCalidadLlamadas"), import("@/components/hr/LlamadasPanel")]),
   revision: () => import("@/components/hr/RevisionCasos"),
+  flexibles: () => import("@/components/hr/RevisarFlexibles"),
   ajustes: () => Promise.all([import("@/pages/hr/ArgosAjustes"), import("@/components/hr/ContextoEmpresaPanel")]),
 };
 const ConectadosAhoraPanel = lazy(() => import("@/components/hr/ConectadosAhoraPanel").then((m) => ({ default: m.ConectadosAhoraPanel })));
@@ -42,6 +43,7 @@ const EstadoPanel = lazy(() => import("@/components/hr/EstadoPanel").then((m) =>
 const TableroCalidadLlamadas = lazy(() => import("@/components/hr/TableroCalidadLlamadas").then((m) => ({ default: m.TableroCalidadLlamadas })));
 const LlamadasPanel = lazy(() => import("@/components/hr/LlamadasPanel").then((m) => ({ default: m.LlamadasPanel })));
 const RevisionCasos = lazy(() => import("@/components/hr/RevisionCasos").then((m) => ({ default: m.RevisionCasos })));
+const RevisarFlexibles = lazy(() => import("@/components/hr/RevisarFlexibles").then((m) => ({ default: m.RevisarFlexibles })));
 const ArgosAjustesContenido = lazy(() => import("@/pages/hr/ArgosAjustes").then((m) => ({ default: m.ArgosAjustesContenido })));
 const ContextoEmpresaPanel = lazy(() => import("@/components/hr/ContextoEmpresaPanel").then((m) => ({ default: m.ContextoEmpresaPanel })));
 
@@ -149,6 +151,8 @@ export default function HRMonitorIA() {
   const vePresencia = canFunction("N:argos.presencia", true);
   const veExpediente = canFunction("N:argos.expediente", true);
   const ajustaArgos = canFunction("N:argos.ajustes", isAdmin);
+  // REVISAR FLEXIBLES (28/11/2026): quien decide sobre horarios flexibles (o el dueño).
+  const revisaFlexibles = canFunction("N:horarios.flexibles", esDueno === true) || esDueno === true;
   const vistaCompleta = canFunction("N:argos.expediente", isAdmin || esRh === true);
   // Exportar las horas del MES (del 1 a hoy) a una hoja, de un clic (Alvaro 08/11).
   const exportar = useExportarHorasAHoja();
@@ -180,10 +184,10 @@ export default function HRMonitorIA() {
   // grupo de Shift. Los enlaces viejos a esa pestaña abren Shift.
   // «Hub history» (hub) también se quitó el 27/11/2026: lo del Hub de cada supervisor
   // vive en su detalle de Shift y en «Lo que pasó». Sus enlaces abren Shift.
-  type TabArgos = "turno" | "donde" | "ahora" | "llamadas" | "revision" | "ajustes";
+  type TabArgos = "turno" | "donde" | "ahora" | "llamadas" | "revision" | "flexibles" | "ajustes";
   const [searchParams, setSearchParams] = useSearchParams();
   const VIEJO_A_NUEVO: Record<string, TabArgos> = {
-    turno: "turno", donde: "donde", ahora: "ahora", dia: "turno", llamadas: "llamadas", hub: "turno", revision: "revision", ajustes: "ajustes",
+    turno: "turno", donde: "donde", ahora: "ahora", dia: "turno", llamadas: "llamadas", hub: "turno", revision: "revision", flexibles: "flexibles", ajustes: "ajustes",
     equipo: "ahora", envivo: "ahora", panel: "turno", historial: "turno", resumen: "turno", atencion: "ahora",
   };
   const tabURL = searchParams.get("t");
@@ -191,7 +195,7 @@ export default function HRMonitorIA() {
   // dónde está el empleado en todo momento»); antes era «El día» (08/11).
   // Desde el 25/11/2026 abre en «Turno» (Alvaro: «echar el chequeo de los empleados»).
   const solicitada: TabArgos = (tabURL && VIEJO_A_NUEVO[tabURL]) || "turno";
-  const tabPermitida = (k: TabArgos) => k === "ajustes" ? ajustaArgos : k === "turno" ? veExpediente || vePresencia : k === "revision" ? true : vePresencia;
+  const tabPermitida = (k: TabArgos) => k === "ajustes" ? ajustaArgos : k === "turno" ? veExpediente || vePresencia : k === "revision" ? true : k === "flexibles" ? revisaFlexibles : vePresencia;
   const tab: TabArgos = tabPermitida(solicitada) ? solicitada : vePresencia || veExpediente ? "turno" : ajustaArgos ? "ajustes" : "revision";
   const setTab = (k: TabArgos) => setSearchParams((prev) => { const n = new URLSearchParams(prev); n.set("t", k); return n; }, { replace: true });
 
@@ -260,6 +264,7 @@ export default function HRMonitorIA() {
           { k: "ahora", label: t("hr.monia.tab.ahora") },
           { k: "llamadas", label: t("hr.monia.tab.llamadas") },
           ...(veCasos ? [{ k: "revision" as TabArgos, label: t("hr.monia.tab.revision") }] : []),
+          ...(revisaFlexibles ? [{ k: "flexibles" as TabArgos, label: t("hr.flex.bandeja.tab") }] : []),
           ...(ajustaArgos ? [{ k: "ajustes" as TabArgos, label: t("hr.monia.tab.ajustes") }] : []),
         ];
         return (
@@ -320,6 +325,13 @@ export default function HRMonitorIA() {
       {tab === "revision" && veCasos && (
         <div className="mt-5">
           <RevisionCasos />
+        </div>
+      )}
+
+      {/* REVISAR FLEXIBLES — los días raros de quien no es Fijo (28/11/2026). */}
+      {tab === "flexibles" && revisaFlexibles && (
+        <div className="mt-5">
+          <RevisarFlexibles />
         </div>
       )}
 

@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { CATALOGO_POSICIONES, type AlcanceDatos, type FilaCatalogo } from "@/lib/posiciones/catalogo";
 import { cambiosDePosicion } from "@/lib/posiciones/cambios";
 import { useModalidades } from "@/hooks/usePausas";
+import { HorarioDelPuesto } from "@/components/horarios/EditorTipoHorario";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -530,6 +531,10 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
           ))}
         </div>
       </section>
+
+      {/* TIPO DE HORARIO (28/11/2026): Fijo · Elige entre varios · Full flexible. Se
+          guarda al momento, aparte del «Aplicar» de los permisos. */}
+      <HorarioDelPuesto posicion={base.id} />
 
       {CATALOGO_POSICIONES.map((sec) => {
         const clavesSec = sec.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((x) => x.clave)));
