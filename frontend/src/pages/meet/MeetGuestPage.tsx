@@ -105,7 +105,7 @@ export default function MeetGuestPage() {
   // emitió la edge tras la admisión (sin permisos de moderación).
   if (status === "admitted" && call && !sali) {
     return (
-      <div className="h-screen w-screen bg-background">
+      <div className="h-dvh w-full bg-background">
         {/* Igual que en la videollamada: esta pestaña es solo la reunión, así
             que si el invitado se va a otro programa la pierde de vista. */}
         <LlamadaEnVentanaFlotante activa>
@@ -238,7 +238,7 @@ export default function MeetGuestPage() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 bg-background">
+    <div className="flex items-center justify-center min-h-dvh p-4 bg-background">
       <div className="flex flex-col items-center gap-3 bg-card border border-border/50 rounded-3xl px-6 md:px-10 py-8 md:py-10 max-w-sm w-full shadow-sm">
         {children}
       </div>

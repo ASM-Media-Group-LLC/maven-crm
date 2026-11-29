@@ -17,6 +17,7 @@
 // tocar a los seis archivos que ya los importaban de ahí).
 
 import type { TranslationKey } from "@/lib/i18n";
+import { esTelefono } from "@/lib/telefonoEnLlamada";
 import { conEtiqueta } from "@/lib/etiquetaTraducida";
 
 /** "none" | "blur" | "blur-strong" | "<id de plantilla>" | "custom:<id>" */
@@ -266,6 +267,9 @@ function claveDelFondo(): string {
  * no apunta a nada.
  */
 export function leerFondoGuardado(): BackgroundEffect {
+  // En el teléfono no hay fondos (Alvaro, 28/11/2026): ni se ofrecen ni se
+  // bajan. Un fondo guardado de antes no se aplica ahí.
+  if (esTelefono()) return "none";
   try {
     const val = localStorage.getItem(claveDelFondo());
     if (!val) return "none";

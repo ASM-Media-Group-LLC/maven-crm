@@ -1,3 +1,4 @@
+import { esTelefono, ruidoPorDefecto } from "@/lib/telefonoEnLlamada";
 import rnnoiseWorkletUrl from "@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url";
 import rnnoiseWasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
 import rnnoiseSimdWasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
@@ -502,10 +503,14 @@ export function loadNCPreference(): boolean {
   try {
     if (localStorage.getItem(NC_STORAGE_KEY) !== null) localStorage.removeItem(NC_STORAGE_KEY);
   } catch { /* sin storage */ }
+  // En el TELÉFONO viene apagada (Alvaro, 28/11/2026: el filtro calienta el
+  // teléfono y hace lento el botón del micrófono). Si la persona la prendió o la
+  // apagó a mano, manda lo que eligió.
+  const telefono = esTelefono();
   try {
-    return localStorage.getItem(CLAVE_RUIDO_USUARIO) !== "no";
+    return ruidoPorDefecto(localStorage.getItem(CLAVE_RUIDO_USUARIO), telefono);
   } catch {
-    return true;
+    return ruidoPorDefecto(null, telefono);
   }
 }
 

@@ -1,3 +1,4 @@
+import { esTelefono } from "@/lib/telefonoEnLlamada";
 import type { TrackPublishOptions } from "livekit-client";
 import { PRUEBA_VIGENTE_MS } from "@/lib/perfilDePantalla";
 
@@ -261,6 +262,9 @@ export function escribirTopes(encodings: TopeDeCodificacion[], topes: TopeDeCodi
 // Fuera de Cowork (meet_… y las llamadas del chat) la cámara va a 1080p y el
 // perfil liviano NO la recorta a 360p: ahí la cara es lo importante y Alvaro
 // eligió calidad sobre estabilidad. Cowork queda como estaba.
-export function camaraEnHD(sala: string | null | undefined): boolean {
-  return !!sala && !sala.startsWith("cowork_");
+//
+// En el TELÉFONO, nunca (Alvaro, 28/11/2026): calidad media, 720p y sin la capa
+// de 1080p. Capturar y codificar 1080p calienta el teléfono y traba la llamada.
+export function camaraEnHD(sala: string | null | undefined, telefono: boolean = esTelefono()): boolean {
+  return !telefono && !!sala && !sala.startsWith("cowork_");
 }

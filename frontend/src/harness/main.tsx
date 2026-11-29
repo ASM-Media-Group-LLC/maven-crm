@@ -36,6 +36,7 @@ import { BancoAppBarra, prepararBarraFalsa } from "./bancoAppBarra";
 import BancoFondo from "./bancoFondo";
 import BancoCamaraAnfitrion from "./bancoCamaraAnfitrion";
 import { BancoLlamada } from "./bancoLlamada";
+import { BancoMicro } from "./bancoMicro";
 import { BancoPedido } from "./bancoPedido";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import VirtualOfficePage from "@/pages/oficina-ai/VirtualOfficePage";
@@ -112,6 +113,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "pedido" ? (
     <StrictMode>
       <LanguageProvider><BancoPedido /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=micro[&demora=600][&falla=1] → el botón del micrófono al instante (28/11); lo mide scripts/robot-llamadas.
+  ver === "micro" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMicro demora={Number(params.get("demora") ?? 600)} falla={params.get("falla") === "1"} /></LanguageProvider>
     </StrictMode>
   ) :
   ver === "llamada" ? (
