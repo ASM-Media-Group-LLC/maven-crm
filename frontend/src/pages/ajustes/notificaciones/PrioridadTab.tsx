@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ListRow } from "@/components/ui/list-row";
 import { AlertTriangle, AlertCircle, Info } from "lucide-react";
@@ -21,25 +21,25 @@ const DELIVERY_OPTIONS = [
 const PrioridadTab = () => {
   const { t } = useLanguage();
   return (
-    <Card className="border-border">
+    <section className="tarjeta-ficha">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{t("settings.notif.prio.title")}</CardTitle>
-        <CardDescription className="text-xs">
+        <CardTitle className="font-display text-[15px] font-semibold">{t("settings.notif.prio.title")}</CardTitle>
+        <CardDescription className="text-sm">
           {t("settings.notif.prio.desc")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {PRIORITY_LEVELS.map(({ key, label, desc, icon: Icon, color }) => (
-          <ListRow key={key} className="justify-between px-4 py-3">
+          <ListRow key={key} className="flex-wrap justify-between gap-3 px-4 py-3">
             <div className="flex items-start gap-3">
-              <Icon className={`h-4 w-4 mt-0.5 ${color}`} />
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} />
               <div>
                 <span className="text-sm font-medium">{t(label)}</span>
                 <p className="text-xs text-muted-foreground mt-0.5">{t(desc)}</p>
               </div>
             </div>
             <Select defaultValue={key === "high" ? "all" : key === "medium" ? "banner" : "center_only"}>
-              <SelectTrigger className="w-[200px] text-xs h-8">
+              <SelectTrigger className="h-9 w-full rounded-control text-xs sm:w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -57,7 +57,7 @@ const PrioridadTab = () => {
 
         </p>
       </CardContent>
-    </Card>
+    </section>
   );
 };
 

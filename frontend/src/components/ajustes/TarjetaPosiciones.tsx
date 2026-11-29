@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -11,15 +11,7 @@ export function TarjetaPosiciones() {
   const { canAccess, canFunction, isLoading } = usePermissions();
   if (isLoading || !(canAccess("Administración", "Roles") || (canAccess("Administración", "Usuarios") && canFunction("N:usr.asignar")))) return null;
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3 p-6">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">{t("posiciones.ajustes.titulo")}</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("posiciones.ajustes.desc")}</p>
-        </div>
-        <Button asChild size="sm" variant="outline"><Link to="/ajustes/posiciones">{t("posiciones.ajustes.abrir")}</Link></Button>
-      </CardContent>
-    </Card>
+    <TarjetaAjuste icono={<ShieldCheck />} titulo={t("posiciones.ajustes.titulo")} sub={t("posiciones.ajustes.desc")}
+      pie={<Button asChild variant="outline" className="h-9 gap-1.5 rounded-full px-4"><Link to="/ajustes/posiciones">{t("posiciones.ajustes.abrir")}<ArrowRight className="h-4 w-4" /></Link></Button>} />
   );
 }

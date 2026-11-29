@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent } from "@/components/ui/card";
+import { TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useEsDueno } from "@/hooks/useEsDueno";
@@ -38,21 +38,13 @@ export function TarjetaHoraEmpresa() {
   };
 
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3 p-6">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <Clock className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">{t("settings.hora.titulo")}</div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("settings.hora.desc", { ahora: horaUI(new Date()) })}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 pt-1">
-          <span className="text-xs text-muted-foreground">{t("settings.hora.militar")}</span>
+    <TarjetaAjuste icono={<Clock />} titulo={t("settings.hora.titulo")} sub={t("settings.hora.desc", { ahora: horaUI(new Date()) })}
+      derecha={
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          {t("settings.hora.militar")}
           <Switch checked={reloj24} disabled={guardando} onCheckedChange={(v) => void cambiar(v)} aria-label={t("settings.hora.militar")} />
-        </div>
-      </CardContent>
-    </Card>
+        </label>
+      } />
   );
 }
 

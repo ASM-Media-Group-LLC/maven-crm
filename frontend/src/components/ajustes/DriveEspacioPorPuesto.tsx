@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
-import { HardDrive, Loader2, RefreshCw } from "lucide-react";
+import { HardDrive, Loader2 } from "lucide-react";
+import { CAMPO_NUMERO, CargandoAjuste, FalloAjuste, PanelLista, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 
@@ -62,7 +62,7 @@ function FilaPuesto({ p, porDefecto, puede }: { p: PuestoDrive; porDefecto: numb
     guardar.mutate({ posicion: p.id, gb: n, sinTope: false }, { onSuccess: listo, onError: alFallar });
   };
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
       <span className="min-w-0">
         <span className="block truncate font-medium text-foreground">{p.nombre}</span>
         <span className="block text-[11px] text-muted-foreground">{t("drive.espPuesto.personas", { n: p.personas })}</span>
@@ -80,7 +80,7 @@ function FilaPuesto({ p, porDefecto, puede }: { p: PuestoDrive; porDefecto: numb
         {!p.sin_tope && (
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <input
-              className="h-8 w-20 rounded-lg border border-input bg-background/50 px-2 text-sm tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-60"
+              className={`${CAMPO_NUMERO} w-20`}
               inputMode="numeric"
               value={gb}
               disabled={!puede || guardar.isPending}
@@ -103,28 +103,18 @@ export function DriveEspacioPorPuesto() {
   const { t } = useLanguage();
   const q = useEspacioPorPuesto();
   return (
-    <section className="vidrio overflow-hidden p-0">
-      <header className="flex items-start gap-3 border-b border-border/50 px-4 py-3">
-        <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{t("drive.espPuesto.titulo")}</h2>
-          <p className="text-xs text-muted-foreground">{t("drive.espPuesto.sub", { gb: q.data?.por_defecto_gb ?? 50 })}</p>
-        </div>
-      </header>
+    <TarjetaAjuste icono={<HardDrive />} titulo={t("drive.espPuesto.titulo")} sub={t("drive.espPuesto.sub", { gb: q.data?.por_defecto_gb ?? 50 })}>
       {q.isLoading ? (
-        <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <CargandoAjuste />
       ) : q.isError || !q.data ? (
-        <div className="flex items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground">
-          {t("drive.espPuesto.error")}
-          <Button variant="outline" size="sm" className="rounded-lg" onClick={() => void q.refetch()}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("drive.espPuesto.reintentar")}</Button>
-        </div>
+        <FalloAjuste texto={t("drive.espPuesto.error")} boton={t("drive.espPuesto.reintentar")} onReintentar={() => void q.refetch()} />
       ) : (
-        <ul className="divide-y divide-border/40">
+        <PanelLista>
           {q.data.puestos.map((p) => (
             <FilaPuesto key={`${p.id}-${p.gb ?? ""}-${p.sin_tope}`} p={p} porDefecto={q.data!.por_defecto_gb} puede={q.data!.puede} />
           ))}
-        </ul>
+        </PanelLista>
       )}
-    </section>
+    </TarjetaAjuste>
   );
 }

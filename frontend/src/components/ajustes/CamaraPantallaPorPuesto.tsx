@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
-import { Building2, Eye, Globe, Hourglass, Loader2, Lock, Monitor, RefreshCw, Video } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Building2, Eye, Globe, Hourglass, Loader2, Lock, Monitor, Video } from "lucide-react";
+import { CAMPO_NUMERO, CargandoAjuste, FalloAjuste, PANEL, PanelLista, TarjetaAjuste, TituloTramo } from "@/components/ajustes/PiezasAjustes";
+import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { minutosValidos, useGraciaEmpresa, useGuardarGracia } from "@/hooks/useGraciaEmpresa";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -41,9 +42,9 @@ function Interruptor({ puesto, cosa, onPedir }: { puesto: PuestoExigencias; cosa
   const Icono = cosa === "camara" ? Video : Monitor;
   const etiqueta = t(cosa === "camara" ? "settings.exig.camara" : "settings.exig.pantalla");
   return (
-    <label className={cn("flex items-center gap-2 text-xs", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")}>
+    <label className={cn("flex items-center gap-2 text-xs max-sm:w-full", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")}>
       <Icono className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="w-16">{etiqueta}</span>
+      <span className="w-16 max-sm:flex-1">{etiqueta}</span>
       <Switch
         checked={valor}
         disabled={!puesto.puede_cambiar}
@@ -63,9 +64,9 @@ function InterruptorCowork({ puesto, valor }: { puesto: PuestoExigencias; valor:
   const etiqueta = t("settings.exig.debeCowork");
   if (valor === undefined) return null;
   return (
-    <label className={cn("flex items-center gap-2 text-xs", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")} title={t("settings.exig.debeCoworkAyuda")}>
+    <label className={cn("flex items-center gap-2 text-xs max-sm:w-full", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")} title={t("settings.exig.debeCoworkAyuda")}>
       <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="whitespace-nowrap">{etiqueta}</span>
+      <span className="whitespace-nowrap max-sm:flex-1">{etiqueta}</span>
       <Switch
         checked={valor}
         disabled={!puesto.puede_cambiar || guardar.isPending}
@@ -87,9 +88,9 @@ function InterruptorNavegador({ puesto, valor }: { puesto: PuestoExigencias; val
   const etiqueta = t("settings.exig.soloNavegador");
   if (valor === undefined) return null;
   return (
-    <label className={cn("flex items-center gap-2 text-xs", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")} title={t("settings.exig.soloNavegadorAyuda")}>
+    <label className={cn("flex items-center gap-2 text-xs max-sm:w-full", puesto.puede_cambiar ? "text-foreground" : "text-muted-foreground")} title={t("settings.exig.soloNavegadorAyuda")}>
       <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="whitespace-nowrap">{etiqueta}</span>
+      <span className="whitespace-nowrap max-sm:flex-1">{etiqueta}</span>
       <Switch
         checked={valor}
         disabled={!puesto.puede_cambiar || guardar.isPending}
@@ -122,7 +123,7 @@ function Confirmar({ p, onCancelar }: { p: Pendiente; onCancelar: () => void }) 
   const lineaArgos = argosAntes === argosDespues ? null : argosDespues ? t("settings.exig.argosEntra") : t("settings.exig.argosSale");
   const textoBoton = guardar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("settings.exig.confirmarBoton");
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm sm:flex-row sm:items-center">
+    <div className="mt-3 flex flex-col gap-3 rounded-panel border border-primary/30 bg-primary/5 p-3 text-sm sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{t(clave, { puesto: p.puesto.nombre })}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -131,8 +132,8 @@ function Confirmar({ p, onCancelar }: { p: Pendiente; onCancelar: () => void }) 
         </p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button variant="outline" size="sm" className="rounded-lg" onClick={onCancelar} disabled={guardar.isPending}>{t("settings.exig.cancelar")}</Button>
-        <Button size="sm" className="rounded-lg" onClick={enviar} disabled={guardar.isPending}>{textoBoton}</Button>
+        <Button variant="outline" size="sm" className="h-9 rounded-full px-4" onClick={onCancelar} disabled={guardar.isPending}>{t("settings.exig.cancelar")}</Button>
+        <Button size="sm" className="h-9 rounded-full px-4" onClick={enviar} disabled={guardar.isPending}>{textoBoton}</Button>
       </div>
     </div>
   );
@@ -173,10 +174,10 @@ function CampoGracia({ posicion, valor, porDefecto, puede, etiqueta }: { posicio
     });
   };
   return (
-    <label className={cn("flex items-center gap-2 text-xs", puede ? "text-foreground" : "text-muted-foreground")}>
+    <label className={cn("flex items-center gap-2 text-xs max-sm:w-full", puede ? "text-foreground" : "text-muted-foreground")}>
       <Hourglass className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="whitespace-nowrap">{etiqueta}</span>
-      <Input
+      <span className="whitespace-nowrap max-sm:flex-1">{etiqueta}</span>
+      <input
         value={texto}
         disabled={!puede || guardar.isPending}
         inputMode="numeric"
@@ -184,7 +185,7 @@ function CampoGracia({ posicion, valor, porDefecto, puede, etiqueta }: { posicio
         onChange={(e) => setTexto(e.target.value)}
         onBlur={enviar}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-        className="h-7 w-14 px-2 text-center text-xs tabular-nums"
+        className={`${CAMPO_NUMERO} w-14`}
         aria-label={etiqueta}
       />
       <span className="text-muted-foreground">{t("settings.gracia.min")}</span>
@@ -201,29 +202,24 @@ export function CamaraPantallaPorPuesto() {
 
   let cuerpo: ReactNode;
   if (q.isLoading) {
-    cuerpo = <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    cuerpo = <CargandoAjuste />;
   } else if (q.isError || !q.data) {
     cuerpo = (
-      <div className="flex items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground">
-        {t("settings.exig.error")}
-        <Button variant="outline" size="sm" className="rounded-lg" onClick={() => void q.refetch()}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("settings.exig.reintentar")}
-        </Button>
-      </div>
+      <FalloAjuste texto={t("settings.exig.error")} boton={t("settings.exig.reintentar")} onReintentar={() => void q.refetch()} />
     );
   } else {
     cuerpo = (
       <>
-        <ul className="divide-y divide-border/40">
+        <PanelLista>
           {q.data.puestos.map((p) => (
-            <li key={p.id} className="px-4 py-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <li key={p.id} className="px-4 py-3.5">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{p.nombre}</p>
+                  <p className="text-sm font-medium text-foreground">{p.nombre}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                     <span className="tabular-nums">{t("settings.exig.personas", { n: p.personas })}</span>
                     <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5",
-                      p.pide_camara || p.pide_pantalla ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
+                      p.pide_camara || p.pide_pantalla ? TONO_CHIP.verde : TONO_CHIP.neutro)}>
                       <Eye className="h-3 w-3" />{p.pide_camara || p.pide_pantalla ? t("settings.exig.conArgos") : t("settings.exig.sinArgos")}
                     </span>
                     {p.motivo && p.motivo !== "sin_funcion" && (
@@ -231,7 +227,7 @@ export function CamaraPantallaPorPuesto() {
                     )}
                   </p>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
                   <Interruptor puesto={p} cosa="camara" onPedir={setPendiente} />
                   <Interruptor puesto={p} cosa="pantalla" onPedir={setPendiente} />
                   <InterruptorCowork puesto={p} valor={modo.data?.[p.id]?.debeCowork} />
@@ -251,12 +247,12 @@ export function CamaraPantallaPorPuesto() {
               {pendiente?.puesto.id === p.id && <Confirmar p={pendiente} onCancelar={() => setPendiente(null)} />}
             </li>
           ))}
-        </ul>
+        </PanelLista>
         {q.data.cambios.length > 0 && (
-          <div className="border-t border-border/50">
-            <p className="px-4 pt-3 text-xs font-semibold text-foreground">{t("settings.exig.ultimos")}</p>
-            <ul className="pb-1">{q.data.cambios.map((c) => <LineaCambio key={c.id} c={c} />)}</ul>
-          </div>
+          <>
+            <TituloTramo>{t("settings.exig.ultimos")}</TituloTramo>
+            <PanelLista>{q.data.cambios.map((c) => <LineaCambio key={c.id} c={c} />)}</PanelLista>
+          </>
         )}
       </>
     );
@@ -264,18 +260,11 @@ export function CamaraPantallaPorPuesto() {
 
   const soloVer = !!q.data && q.data.puestos.every((p) => !p.puede_cambiar);
   return (
-    <section className="vidrio overflow-hidden p-0">
-      <header className="flex items-start gap-3 border-b border-border/50 px-4 py-3">
-        <Video className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{t("settings.exig.titulo")}</h2>
-          <p className="text-xs text-muted-foreground">{soloVer ? t("settings.exig.subVer") : t("settings.exig.sub")}</p>
-        </div>
-      </header>
+    <TarjetaAjuste icono={<Video />} titulo={t("settings.exig.titulo")} sub={soloVer ? t("settings.exig.subVer") : t("settings.exig.sub")}>
       {/* La gracia de toda la empresa (27/11/2026): minutos por turno sin cámara o
           sin pantalla; cada puesto puede tener otro (vacío = este). */}
       {gracia.data && (
-        <div className="flex flex-col gap-1 border-b border-border/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className={`${PANEL} flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between`}>
           <p className="text-xs text-muted-foreground">{t("settings.gracia.explica")}</p>
           <CampoGracia
             key={`empresa-${gracia.data.minutos}`}
@@ -288,6 +277,6 @@ export function CamaraPantallaPorPuesto() {
         </div>
       )}
       {cuerpo}
-    </section>
+    </TarjetaAjuste>
   );
 }

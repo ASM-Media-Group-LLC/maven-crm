@@ -1,0 +1,184 @@
+// Banco de pruebas: AJUSTES con la estética de Cowork (29/11/2026), sin login ni base.
+// /harness.html?ver=ajustes&p=empresa|posiciones|personas|permisos|cuenta|notif[&tab=canales…][&tema=claro]
+// Se dibujan las páginas de verdad con un Supabase de mentira: cada tabla y cada RPC
+// devuelve filas inventadas con la forma real; nada sale a la red y nada se escribe
+// (las escrituras responden «ok» y no hacen nada). El parche se pone al montar (no al
+// importar), para no pisar el de los otros bancos.
+import type { User } from "@supabase/supabase-js";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthContext } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import Empresa from "@/pages/ajustes/Empresa";
+import Posiciones, { PermisosDe, type Posicion } from "@/pages/ajustes/Posiciones";
+import Settings from "@/pages/Settings";
+import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
+
+const ahora = Date.now();
+const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
+
+const PUESTOS = [
+  { id: "p1", nombre: "Chatter", personas: 18 },
+  { id: "p2", nombre: "Chatter Supervisor", personas: 3 },
+  { id: "p3", nombre: "Recursos Humanos", personas: 2 },
+  { id: "p4", nombre: "Closer", personas: 4 },
+  { id: "p5", nombre: "Diseñadora de contenido para redes", personas: 1 },
+];
+const GENTE = [
+  { id: "u1", full_name: "Isabel Tuiran", avatar_url: null, editable: true },
+  { id: "u2", full_name: "Breyner Garzon", avatar_url: null, editable: true },
+  { id: "u3", full_name: "Daniel Ospina", avatar_url: null, editable: true },
+  { id: "u4", full_name: "Fabiana Durán", avatar_url: null, editable: true },
+  { id: "yo", full_name: "Alvaro René", avatar_url: null, editable: false },
+];
+const POSICIONES: Posicion[] = PUESTOS.map((p, i) => ({
+  id: p.id, nombre: p.nombre, descripcion: i === 0 ? "Responde a los fans de las creadoras en Infloww y Maven." : i === 4 ? null : "Coordina al equipo del turno.",
+  activa: i !== 3, acceso_total: false, todas_creadoras: i === 1, checks: { "N:msg.llamar": true }, alcances: {}, orden: i,
+  updated_at: "2026-11-28T10:00:00Z", protegida: false, asignable: true, modalidad_id: "m1",
+  registra_horas: null, registra_comida: true, registra_bano: null,
+}));
+POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.", activa: true, acceso_total: true, todas_creadoras: true, checks: {}, alcances: {}, orden: -1, updated_at: "2026-11-28T10:00:00Z", protegida: true, asignable: false });
+
+const RPC: Record<string, unknown> = {
+  mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
+  puedo_configurar_empresa: true,
+  exigencias_por_puesto: {
+    puestos: PUESTOS.map((p, i) => ({ ...p, pide_camara: i < 3, pide_pantalla: i !== 2, puede_cambiar: i !== 2, motivo: i === 2 ? "propio" : null })),
+    cambios: [
+      { id: "c1", created_at: hace(90), tipo: "puesto", actor: "Alvaro René", puesto: "Closer", persona: null, puesto_antes: null, puesto_despues: null, camara_antes: true, camara_despues: false, pantalla_antes: true, pantalla_despues: true, afectados: 4 },
+      { id: "c2", created_at: hace(60 * 26), tipo: "persona", actor: "Fabiana Durán", puesto: null, persona: "Isabel Tuiran", puesto_antes: "Closer", puesto_despues: "Chatter", camara_antes: false, camara_despues: true, pantalla_antes: true, pantalla_despues: true, afectados: 1 },
+    ],
+  },
+  posiciones_modo_de_trabajo: PUESTOS.map((p, i) => ({ id: p.id, solo_navegador: i === 4, debe_cowork: i !== 3 })),
+  gracia_de_mi_empresa: { minutos: 10, puede_cambiar: true, puestos: { p2: 20 } },
+  turnos_de_mi_empresa: {
+    puede_editar: true,
+    turnos: [
+      { id: "t1", nombre: "AM", entrada: "08:00", salida: "16:00", activa: true, puestos: 3, personas: 14 },
+      { id: "t2", nombre: "PM", entrada: "16:00", salida: "00:00", activa: true, puestos: 2, personas: 9 },
+      { id: "t3", nombre: "Madrugada", entrada: "00:00", salida: "08:00", activa: true, puestos: 0, personas: 2 },
+    ],
+    puestos: PUESTOS.map((p, i) => ({ id: p.id, nombre: p.nombre, turno_id: i % 3 === 0 ? "t1" : i % 3 === 1 ? "t2" : null, puede: true, personas: p.personas })),
+    conflictos: [{ user_id: "u2", nombre: "Breyner Garzon", usa: "AM", puestos: [{ puesto: "Chatter", turno: "AM" }, { puesto: "Closer", turno: "PM" }] }],
+  },
+  areas_de_mi_empresa: {
+    puede_editar: true,
+    areas: [{ id: "a1", nombre: "Chat", puestos: 2 }, { id: "a2", nombre: "Ventas", puestos: 1 }],
+    puestos: PUESTOS.map((p, i) => ({ id: p.id, nombre: p.nombre, area_id: i < 2 ? "a1" : i === 3 ? "a2" : null, personas: p.personas })),
+  },
+  horario_de_mi_empresa: { minutos_antes: 15, tolerancia_min: 5, puede_cambiar: true },
+  pausas_modalidades_de_mi_empresa: {
+    puede_editar: true,
+    modalidades: [
+      { id: "m1", nombre: "Turno completo", comida_min: 60, bano_min: 10, activa: true, puestos: 3, personas: 21, comida_hora: "12:30", comida_obligatoria: true, comida_margen_min: 15 },
+      { id: "m2", nombre: "Medio turno", comida_min: 30, bano_min: 10, activa: true, puestos: 2, personas: 5, comida_hora: null, comida_obligatoria: false, comida_margen_min: 15 },
+    ],
+  },
+  drive_espacio_por_puesto: { puede: true, por_defecto_gb: 50, puestos: PUESTOS.map((p, i) => ({ id: p.id, nombre: p.nombre, gb: i === 1 ? 200 : null, sin_tope: i === 0, personas: p.personas })) },
+  constructor_posiciones_datos: {
+    posiciones: POSICIONES,
+    asignaciones: [
+      { user_id: "u1", posicion_id: "p1" }, { user_id: "u2", posicion_id: "p1" }, { user_id: "u2", posicion_id: "p4" },
+      { user_id: "u3", posicion_id: "p2" }, { user_id: "u4", posicion_id: "p3" }, { user_id: "yo", posicion_id: "p0" },
+    ],
+    personas: GENTE,
+    marcas: [{ user_id: "u3", protegido: true, sin_camara: false, deshabilitada: false, updated_at: "2026-11-20T10:00:00Z" }],
+    revisiones: [{ user_id: "u2", revision: 1, denegadas: ["N:msg.llamar"] }],
+    duenos: [{ user_id: "yo" }],
+    dueno: true,
+    acciones: { agregar: true, editar: true, borrar: true, activar: true, permisos: true },
+  },
+};
+
+const TABLAS: Record<string, unknown[]> = {
+  user_roles: [{ role: "admin", user_id: "yo" }],
+  role_groups: [{ role_name: "admin", is_supervisor_or_above: true }],
+  tenant_owners: [{ user_id: "yo" }],
+  app_flags: [{ key: "posiciones_mandan", enabled: true }],
+  profiles: [{ id: "yo", full_name: "Alvaro René", avatar_url: null, avatar_seed: "fcdfdfcb-c0ab-4c82-b6d9-d50d37ab086e:kj6afl", phone_e164: "+573001234567", whatsapp_verified_at: null, whatsapp_push_name: null }],
+  notification_settings: [],
+  notification_preferences: [],
+};
+
+/** Un «query builder» de mentira: encadena lo que le pidan y al final da las filas. */
+function constructor(filas: unknown[]) {
+  const respuesta = { data: filas, error: null, count: filas.length, status: 200, statusText: "OK" };
+  const b: Record<string, unknown> = {};
+  const encadenar = () => b;
+  for (const m of ["select", "eq", "neq", "gt", "gte", "lt", "lte", "in", "is", "not", "or", "and", "filter", "match", "order", "limit", "range",
+    "ilike", "like", "contains", "containedBy", "overlaps", "textSearch", "insert", "update", "upsert", "delete", "returns", "abortSignal", "csv"]) b[m] = encadenar;
+  b.single = () => Promise.resolve({ ...respuesta, data: filas[0] ?? null });
+  b.maybeSingle = b.single;
+  b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => Promise.resolve(respuesta).then(ok, mal);
+  return b;
+}
+
+let preparado = false;
+function prepararAjustes() {
+  if (preparado) return;
+  preparado = true;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const s = supabase as any;
+  s.from = (tabla: string) => {
+    const filas = TABLAS[tabla] ?? [];
+    const b = constructor(filas);
+    // app_flags y profiles se piden con .eq(): devolvemos la fila que toca.
+    if (tabla === "app_flags") b.maybeSingle = () => Promise.resolve({ data: filas[0] ?? null, error: null });
+    return b;
+  };
+  s.rpc = (fn: string) => {
+    const d = RPC[fn];
+    const b = constructor(Array.isArray(d) ? d : d === undefined ? [] : [d]);
+    b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => Promise.resolve({ data: d === undefined ? null : d, error: null }).then(ok, mal);
+    return b;
+  };
+  const canal = () => {
+    const c: Record<string, unknown> = {};
+    c.on = () => c; c.subscribe = (cb?: (st: string) => void) => { cb?.("SUBSCRIBED"); return c; }; c.unsubscribe = () => Promise.resolve("ok");
+    c.send = () => Promise.resolve("ok"); c.track = () => Promise.resolve("ok"); c.presenceState = () => ({});
+    return c;
+  };
+  s.channel = canal;
+  s.removeChannel = () => Promise.resolve("ok");
+  s.getChannels = () => [];
+  Object.defineProperty(s, "functions", { get: () => ({ invoke: () => Promise.resolve({ data: null, error: null }) }), configurable: true });
+  s.auth.getSession = () => Promise.resolve({ data: { session: null }, error: null });
+  s.auth.getUser = () => Promise.resolve({ data: { user: { id: "yo" } }, error: null });
+  s.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+}
+
+const YO = { id: "yo", email: "dueno@ejemplo.test", app_metadata: {}, user_metadata: { full_name: "Alvaro René" }, aud: "authenticated", created_at: "2026-01-01" } as unknown as User;
+
+const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+
+export default function BancoAjustes({ pagina, tab }: { pagina: string | null; tab: string | null }) {
+  prepararAjustes();
+  const p = pagina ?? "empresa";
+  const ruta = p === "posiciones" ? "/ajustes/posiciones" : p === "personas" ? "/ajustes/posiciones?persona=" : p === "notif" ? `/ajustes/notificaciones${tab ? `?tab=${tab}` : ""}`
+    : p === "cuenta" || p === "admin" ? "/settings" : "/ajustes/empresa";
+  const datos = RPC.constructor_posiciones_datos as { personas: never[]; asignaciones: never[] };
+  return (
+    <AuthContext.Provider value={{ user: YO, session: null, loading: false, signOut: async () => {} }}>
+      <QueryClientProvider client={cliente}>
+        <TooltipProvider>
+          <MemoryRouter initialEntries={[ruta]}>
+            <div className="flex h-screen flex-col bg-background text-foreground">
+              {p === "empresa" && <Empresa />}
+              {(p === "posiciones" || p === "personas") && <Posiciones />}
+              {p === "permisos" && (
+                <div className="flex-1 overflow-y-auto p-4 md:p-6">
+                  <div className="flex w-full flex-col gap-5 pb-16">
+                    <PermisosDe pos={POSICIONES[1]} personas={datos.personas} asignaciones={datos.asignaciones} onVolver={() => {}} />
+                  </div>
+                </div>
+              )}
+              {(p === "cuenta" || p === "admin") && <Settings />}
+              {p === "notif" && <NotificacionesSettings />}
+            </div>
+          </MemoryRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </AuthContext.Provider>
+  );
+}
