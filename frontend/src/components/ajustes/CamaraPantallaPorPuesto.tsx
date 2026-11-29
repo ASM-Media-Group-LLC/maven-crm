@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Building2, Eye, Globe, Hourglass, Loader2, Lock, Monitor, RefreshCw, Video } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { minutosValidos, useGraciaEmpresa, useGuardarGracia } from "@/hooks/useGraciaEmpresa";
@@ -69,7 +70,7 @@ function InterruptorCowork({ puesto, valor }: { puesto: PuestoExigencias; valor:
         checked={valor}
         disabled={!puesto.puede_cambiar || guardar.isPending}
         onCheckedChange={(v) => guardar.mutate({ posicion: puesto.id, valor: v }, {
-          onError: (e) => toast({ title: t("settings.exig.debeCoworkError"), description: (e as Error).message, variant: "destructive" }),
+          onError: (e) => toast({ title: t("settings.exig.debeCoworkError"), description: mensajeAmigable(e), variant: "destructive" }),
         })}
         aria-label={t("settings.exig.aria", { cosa: etiqueta, puesto: puesto.nombre })}
       />
@@ -93,7 +94,7 @@ function InterruptorNavegador({ puesto, valor }: { puesto: PuestoExigencias; val
         checked={valor}
         disabled={!puesto.puede_cambiar || guardar.isPending}
         onCheckedChange={(v) => guardar.mutate({ posicion: puesto.id, valor: v }, {
-          onError: (e) => toast({ title: t("settings.exig.soloNavegadorError"), description: (e as Error).message, variant: "destructive" }),
+          onError: (e) => toast({ title: t("settings.exig.soloNavegadorError"), description: mensajeAmigable(e), variant: "destructive" }),
         })}
         aria-label={t("settings.exig.aria", { cosa: etiqueta, puesto: puesto.nombre })}
       />
@@ -112,7 +113,7 @@ function Confirmar({ p, onCancelar }: { p: Pendiente; onCancelar: () => void }) 
     { posicion: p.puesto.id, camara, pantalla },
     {
       onSuccess: () => { toast({ title: t("settings.exig.guardado") }); onCancelar(); },
-      onError: (e) => toast({ title: t("settings.exig.noSeGuardo"), description: (e as Error).message, variant: "destructive" }),
+      onError: (e) => toast({ title: t("settings.exig.noSeGuardo"), description: mensajeAmigable(e), variant: "destructive" }),
     },
   );
   // Argos funciona con al menos una: entra o sale solo si cambia eso.
@@ -168,7 +169,7 @@ function CampoGracia({ posicion, valor, porDefecto, puede, etiqueta }: { posicio
     if (v === valor) return;
     guardar.mutate({ posicion, minutos: v }, {
       onSuccess: () => toast({ title: t("settings.gracia.guardado") }),
-      onError: (e) => toast({ title: t("settings.gracia.fallo"), description: (e as Error).message, variant: "destructive" }),
+      onError: (e) => toast({ title: t("settings.gracia.fallo"), description: mensajeAmigable(e), variant: "destructive" }),
     });
   };
   return (

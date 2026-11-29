@@ -4,7 +4,8 @@ import AvisoMudanzaDominio from "@/components/AvisoMudanzaDominio";
 import AvisoRelojDesfasado from "@/components/AvisoRelojDesfasado";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { avisarSiNadieAviso } from "@/lib/avisoDeRespaldo";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -239,6 +240,11 @@ const CollectionsPage = lazy(() => import("./pages/finanzas/collections/Collecti
 const HorasVariablesPage = lazy(() => import("./pages/finanzas/horas-variables/HorasVariablesPage"));
 
 const queryClient = new QueryClient({
+  // Si una mutación falla y nadie lo dice (sin onError propio ni aviso en su
+  // catch), sale un aviso con el mensaje amigable (lib/avisoDeRespaldo.ts).
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => avisarSiNadieAviso(error, mutation),
+  }),
   defaultOptions: {
     queries: {
       // Bumped from 60s to 5min: most app data (user profile, permissions,

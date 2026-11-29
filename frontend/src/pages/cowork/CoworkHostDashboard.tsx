@@ -1,4 +1,5 @@
 import CoworkAccesosDialog from "./CoworkAccesosDialog";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { enHoras } from "@/lib/duracion";
@@ -1044,7 +1045,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       setMeetDialogOpen(false);
       entrarAlMeet(r.meet);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : traducir("cowork.host.meetCreateError"));
+      toast.error(mensajeAmigable(e, traducir("cowork.host.meetCreateError")));
     }
   }, [crearMeetGrupal, entrarAlMeet]);
 
@@ -1357,7 +1358,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       setRenameOpen(false);
       toast.success(t("cowork.host.renamed"));
     } catch (e: any) {
-      toast.error(e.message || t("cowork.host.renameError"));
+      toast.error(mensajeAmigable(e, t("cowork.host.renameError")));
     } finally {
       setRenaming(false);
     }
@@ -1635,7 +1636,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       toast.success(t("cowork.host.roomAdded"));
       setAddOpen(false);
       setAddName("");
-    } catch (e: any) { toast.error(e?.message || t("cowork.host.roomAddError")); }
+    } catch (e: any) { toast.error(mensajeAmigable(e, t("cowork.host.roomAddError"))); }
     finally { setRoomBusy(false); }
   };
 
@@ -1656,7 +1657,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       await cowork.refetch(true);
       toast.success(t("cowork.host.roomUpdated"));
       setEditRoom(null);
-    } catch (e: any) { toast.error(e?.message || t("cowork.host.roomUpdateError")); }
+    } catch (e: any) { toast.error(mensajeAmigable(e, t("cowork.host.roomUpdateError"))); }
     finally { setRoomBusy(false); }
   };
 
@@ -1668,7 +1669,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       await cowork.refetch(true);
       toast.success(t("cowork.host.roomClosed"));
       setCloseTarget(null);
-    } catch (e: any) { toast.error(e?.message || t("cowork.host.roomCloseError")); }
+    } catch (e: any) { toast.error(mensajeAmigable(e, t("cowork.host.roomCloseError"))); }
     finally { setRoomBusy(false); }
   };
 
@@ -2721,7 +2722,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                       <div className="line-clamp-2 text-[11px] text-foreground/80">{gente.map((p) => nombreYApellido(cowork.profiles[p.user_id])).join(", ") || t("cowork.host.everyoneBack")}</div>
                     </div>
                     <div className="hidden md:flex items-center gap-1 px-2 py-2">
-                      <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-destructive hover:text-destructive" onClick={() => { void terminarMeetGrupal(meet.id, "terminado").catch((e: unknown) => toast.error(e instanceof Error ? e.message : t("cowork.host.endMeetError"))); if (dentro) leaveActiveRoom(); }}>
+                      <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-destructive hover:text-destructive" onClick={() => { void terminarMeetGrupal(meet.id, "terminado").catch((e: unknown) => toast.error(mensajeAmigable(e, t("cowork.host.endMeetError")))); if (dentro) leaveActiveRoom(); }}>
                         {t("cowork.host.endMeetShort")}
                       </Button>
                       <Button variant="secondary" size="sm" className="ml-auto h-8 gap-1.5 rounded-lg text-xs" disabled={dentro} onClick={() => entrarAlMeet(meet)}>
