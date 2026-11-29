@@ -18,6 +18,7 @@ import {
 import type { BorradorInicial } from "@/components/correo/MailComposer";
 import { borradorDeProgramado } from "@/lib/correo/programados";
 import { fechaCorta, horaCorta } from "@/lib/programarEnvio";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 export function VistaProgramados({ onEditar, onVolver }: {
   onEditar: (inicial: BorradorInicial) => void;
@@ -38,7 +39,7 @@ export function VistaProgramados({ onEditar, onVolver }: {
       onEditar(borradorDeProgramado(cancelado));
       toast.success(t("mail.sched.canceled"));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 
@@ -46,18 +47,18 @@ export function VistaProgramados({ onEditar, onVolver }: {
 
   return (
     <section className="flex min-w-0 flex-1 flex-col" aria-labelledby="titulo-programados">
-      <header className="flex items-start gap-3 border-b border-border/60 px-4 py-3 sm:px-6">
+      <header className="flex items-start gap-3 border-b border-border/70 px-4 py-3 dark:border-white/[0.08] sm:px-6">
         <button
           type="button"
           onClick={onVolver}
-          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground lg:hidden"
           aria-label={t("mail.sched.back")}
           title={t("mail.sched.back")}
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="min-w-0">
-          <h2 id="titulo-programados" className="text-base font-semibold">{t("mail.sched.title")}</h2>
+          <h2 id="titulo-programados" className="font-display text-base font-bold tracking-tight">{t("mail.sched.title")}</h2>
           <p className="mt-0.5 max-w-[65ch] text-sm text-muted-foreground">{t("mail.sched.subtitle")}</p>
         </div>
       </header>
@@ -65,7 +66,7 @@ export function VistaProgramados({ onEditar, onVolver }: {
       <div className="min-h-0 flex-1 overflow-y-auto">
         {programados.isLoading && (
           <div className="space-y-3 p-4 sm:p-6">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full rounded-card" />)}
           </div>
         )}
 
@@ -81,7 +82,7 @@ export function VistaProgramados({ onEditar, onVolver }: {
           </div>
         )}
 
-        <ul className="divide-y divide-border/60">
+        <ul className="divide-y divide-border/70 dark:divide-white/[0.08]">
           {filas.map((p) => (
             <FilaProgramado
               key={p.id}

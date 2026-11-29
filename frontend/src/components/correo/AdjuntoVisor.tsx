@@ -19,6 +19,7 @@ import {
 } from "@/hooks/useMailbox";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 type Tipo =
   | "pdf" | "imagen" | "texto" | "convertible" | "office"
@@ -335,7 +336,7 @@ export default function AdjuntoVisor({
             <Mensaje
               icono={<FileQuestion className="h-8 w-8 text-destructive" />}
               titulo={t("mail.viewer.openError")}
-              detalle={(bytes.error as Error)?.message || t("mail.viewer.mailServerDown")}
+              detalle={bytes.error ? mensajeAmigable(bytes.error, t("mail.viewer.mailServerDown")) : t("mail.viewer.mailServerDown")}
               accion={
                 <Button
                   size="sm"
@@ -383,8 +384,9 @@ export default function AdjuntoVisor({
                 icono={<FileQuestion className="h-8 w-8 text-destructive" />}
                 titulo={t("oficina.doc.openError")}
                 detalle={
-                  (enOffice.error as Error)?.message || editorOffice.error ||
-                  t("mail.viewer.officeServerDown")
+                  enOffice.error ? mensajeAmigable(enOffice.error, t("mail.viewer.officeServerDown"))
+                    : editorOffice.error ? mensajeAmigable(editorOffice.error, t("mail.viewer.officeServerDown"))
+                    : t("mail.viewer.officeServerDown")
                 }
                 accion={
                   <Button size="sm" variant="outline" className="rounded-full"
@@ -415,8 +417,9 @@ export default function AdjuntoVisor({
                 icono={<FileQuestion className="h-8 w-8 text-destructive" />}
                 titulo={t("mail.viewer.prepareError")}
                 detalle={
-                  ((conversion.error ?? pdfConvertido.error) as Error)?.message ||
-                  t("mail.viewer.converterDown")
+                  (conversion.error ?? pdfConvertido.error)
+                    ? mensajeAmigable(conversion.error ?? pdfConvertido.error, t("mail.viewer.converterDown"))
+                    : t("mail.viewer.converterDown")
                 }
                 accion={
                   <Button size="sm" variant="outline" className="rounded-full"

@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useEtiquetasCorreo";
 import EtiquetaFormDialog from "@/components/correo/etiquetas/EtiquetaFormDialog";
 import PastillaEtiqueta from "@/components/correo/etiquetas/PastillaEtiqueta";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 /** «Administrar etiquetas»: la pestaña Etiquetas de la configuración de
  *  Gmail. Una fila por etiqueta —en el orden del árbol— con las mismas dos
@@ -38,7 +39,7 @@ export default function EtiquetasDialog(
 
   const cambiar = (id: string, cambios: CambiosDeEtiqueta) =>
     actualizar.mutate({ id, cambios }, {
-      onError: (e) => toast.error(t("mail.labels.saveError"), { description: (e as Error).message }),
+      onError: (e) => toast.error(t("mail.labels.saveError"), { description: mensajeAmigable(e) }),
     });
 
   const hijasDe = (n: NodoEtiqueta) => ramaDe(n.etiqueta.id, todas).size - 1;
@@ -143,7 +144,7 @@ export default function EtiquetasDialog(
                   onSuccess: () => toast.success(t("mail.labels.deleted"), {
                     description: t("mail.labels.deletedHelp"),
                   }),
-                  onError: (err) => toast.error((err as Error).message),
+                  onError: (err) => toast.error(mensajeAmigable(err)),
                 })}
               >
                 {t("mail.labels.remove.confirm")}

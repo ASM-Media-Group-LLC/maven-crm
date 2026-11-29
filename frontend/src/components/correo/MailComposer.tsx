@@ -82,6 +82,7 @@ import { Extension } from "@tiptap/core";
 import { ColorDeFondo, FONDOS } from "./colorDeFondo";
 import { useLanguage } from "@/hooks/useLanguage";
 import { traducir, type TranslationKey } from "@/lib/i18n";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 /**
  * Redactar y responder, con editor rico (negrita, listas, links, color,
@@ -1075,7 +1076,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
       toast.success(t("mail.comp.sent"));
       onCerrar();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 
@@ -1092,7 +1093,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
       );
       onCerrar();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 
@@ -1149,7 +1150,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
         {
           onSuccess: () => toast.success(t("mail.comp.draftSaved")),
           onError: (e) =>
-            toast.error(t("mail.comp.draftLocalOnly", { error: (e as Error).message })),
+            toast.error(t("mail.comp.draftLocalOnly", { error: mensajeAmigable(e) })),
         },
       );
     } else {

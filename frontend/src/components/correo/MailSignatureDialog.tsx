@@ -29,6 +29,7 @@ import TextStyle from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useLanguage } from "@/hooks/useLanguage";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 const COLORES = [
   "#111827", "#6b7280", "#dc2626", "#ea580c", "#16a34a", "#0891b2", "#2563eb", "#7c3aed",
@@ -97,7 +98,7 @@ export function MailSignatureDialog({
       toast.success(t("mail.sig.saved"));
       onCerrar();
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 

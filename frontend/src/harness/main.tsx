@@ -24,6 +24,7 @@ import BancoPersona from "./bancoPersona";
 import BancoArgos from "./bancoArgos";
 import BancoAjustes from "./bancoAjustes";
 import BancoCentro from "./bancoCentro";
+import BancoCorreo from "./bancoCorreo";
 import BancoOficina from "./bancoOficina";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
@@ -168,6 +169,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ) :
   // /harness.html?ver=argos[&t=donde|ahora|llamadas|revision|flexibles|ajustes][&tema=claro] → todo Argos (29/11/2026).
   // /harness.html?ver=centro[&tema=claro] → el inicio del dueño con la estética de Cowork y Shift (29/11/2026).
+  // /harness.html?ver=correo[&abrir=1][&tema=claro] → el Correo con la estética de Cowork (29/11/2026).
+  ver === "correo" ? (
+    <StrictMode>
+      <LanguageProvider><BancoCorreo /></LanguageProvider>
+    </StrictMode>
+  ) :
   // /harness.html?ver=oficina[&p=docs|hojas|presentaciones|calendario|drive|links|costos|nas][&tema=claro] → la Oficina (29/11/2026).
   ver === "oficina" ? (
     <StrictMode>

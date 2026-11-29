@@ -15,6 +15,7 @@ import {
 import EtiquetaMenu from "./EtiquetaMenu";
 import EtiquetaFormDialog from "./EtiquetaFormDialog";
 import ColorPersonalizadoDialog from "./ColorPersonalizadoDialog";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 const PLEGADAS_KEY = "maven.correo.etiquetasPlegadas";
 
@@ -87,7 +88,7 @@ export default function EtiquetasColumna({
         if (etiquetaVista && rama.has(etiquetaVista)) onAbrir(null);
         toast.success(t("mail.labels.deleted"), { description: t("mail.labels.deletedHelp") });
       },
-      onError: (err) => toast.error((err as Error).message),
+      onError: (err) => toast.error(mensajeAmigable(err)),
     });
   };
 
@@ -115,7 +116,7 @@ export default function EtiquetasColumna({
   return (
     <>
       {abierta ? (
-        <p className="flex items-center justify-between px-3 pb-1 pt-4 text-xs font-semibold text-muted-foreground">
+        <p className="flex items-center justify-between px-3 pb-1.5 pt-4 text-xs font-medium text-muted-foreground">
           {t("mail.labels")}
           <button
             type="button"
@@ -220,13 +221,14 @@ function FilaEtiqueta({
         onSoltar();
       } : undefined}
       className={cn(
-        "group relative flex w-full items-center rounded-2xl text-sm transition-colors",
+        // La misma píldora de 36 px que las carpetas de arriba.
+        "group relative flex h-9 w-full items-center rounded-full text-sm transition-colors",
         onSoltar && sobre && "bg-primary/15 text-foreground ring-2 ring-primary/60",
         activa
-          ? "bg-primary/12 font-medium text-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-gradient-to-b before:from-accent before:to-primary"
+          ? "bg-primary/12 font-medium text-foreground"
           : sinLeer > 0
-            ? "font-semibold text-foreground hover:bg-primary/5"
-            : "text-muted-foreground hover:bg-primary/5 hover:text-foreground",
+            ? "font-semibold text-foreground hover:bg-foreground/[0.05]"
+            : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
       )}
     >
       {conFlecha && (
@@ -248,7 +250,7 @@ function FilaEtiqueta({
         aria-label={nodo.ruta}
         aria-current={activa ? "page" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-2.5 py-2 text-left",
+          "flex h-full min-w-0 flex-1 items-center gap-2.5 text-left",
           abierta ? "pr-1" : "justify-center px-0",
         )}
         style={abierta ? { paddingLeft: 12 + sangria } : undefined}
@@ -270,13 +272,14 @@ function FilaEtiqueta({
       </button>
 
       {abierta && (
-        <div className="relative mr-1 flex h-6 w-7 shrink-0 items-center justify-center">
+        <div className="relative mr-3 flex h-6 w-7 shrink-0 items-center justify-end">
           {/* El número y el ⋮ comparten lugar: al pasar el mouse (o con el
               menú abierto) el ⋮ reemplaza al número, como en Gmail. */}
           {sinLeer > 0 && (
             <span
               className={cn(
-                "rounded-full bg-primary px-1.5 text-[10px] font-bold leading-4 text-primary-foreground group-hover:hidden",
+                "min-w-[1.25rem] rounded-full px-1.5 text-center text-[11px] font-semibold tabular-nums leading-5 group-hover:hidden",
+                activa ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary",
                 menuAbierto && "hidden",
               )}
             >
@@ -289,7 +292,7 @@ function FilaEtiqueta({
                 type="button"
                 aria-label={t("mail.labels.options", { name: nodo.ruta })}
                 className={cn(
-                  "absolute inset-0 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:opacity-100",
+                  "absolute inset-0 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100",
                   menuAbierto ? "opacity-100" : "opacity-0 group-hover:opacity-100",
                 )}
               >
