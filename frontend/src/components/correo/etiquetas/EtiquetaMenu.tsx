@@ -10,6 +10,7 @@ import { PALETA_RAPIDA, mismoPar, type ParDeColores } from "@/lib/correo/colores
 import {
   useActualizarEtiqueta, type CambiosDeEtiqueta, type EnListaEtiquetas, type EtiquetaDeCorreo,
 } from "@/hooks/useEtiquetasCorreo";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 /** El círculo con la «a» que usa Gmail para mostrar un color: el fondo es el
  *  de la etiqueta y la letra, su color de texto. Así se ven los DOS colores de
@@ -52,7 +53,7 @@ export default function EtiquetaMenu({
   const actualizar = useActualizarEtiqueta();
   const cambiar = (cambios: CambiosDeEtiqueta) =>
     actualizar.mutate({ id: etiqueta.id, cambios }, {
-      onError: (e) => toast.error(t("mail.labels.saveError"), { description: (e as Error).message }),
+      onError: (e) => toast.error(t("mail.labels.saveError"), { description: mensajeAmigable(e) }),
     });
 
   const opcionesColumna: { valor: EnListaEtiquetas; clave: "mail.labels.menu.show" | "mail.labels.menu.showIfUnread" | "mail.labels.menu.hide" }[] = [

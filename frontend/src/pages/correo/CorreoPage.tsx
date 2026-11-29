@@ -127,6 +127,7 @@ import {
 import type { ParDeColores } from "@/lib/correo/coloresEtiqueta";
 import { direccionesDe, participantesDe, tieneVariosInvolucrados } from "@/lib/mailAddr";
 import { toast } from "sonner";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -199,6 +200,32 @@ function fechaCorta(iso: string, formatoUi: Formato): string {
   return format(d, "d MMM yy", { locale: formatoUi.fechas });
 }
 
+/** La fecha entera, para el globito al pasar el mouse: «sáb 28 nov 2026, 14:05». */
+function fechaCompleta(iso: string, formatoUi: Formato): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return formatUI(d, "EEE d MMM yyyy, HH:mm", { locale: formatoUi.fechas });
+}
+
+/** La fecha del correo ABIERTO: hoy, la hora; si no, el día con su hora (la lista
+ *  ya dice «28 nov», pero leyendo importa a qué hora llegó). */
+function fechaDeLectura(iso: string, formatoUi: Formato): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  if (isToday(d)) return formatUI(d, "HH:mm");
+  if (isThisYear(d)) return formatUI(d, "d MMM, HH:mm", { locale: formatoUi.fechas });
+  return formatUI(d, "d MMM yyyy, HH:mm", { locale: formatoUi.fechas });
+}
+
+/** El peso de un adjunto en palabras de persona: «38 KB», «4,9 MB». */
+function pesoHumano(bytes: number, formatoUi: Formato): string {
+  if (bytes >= 1024 * 1024) {
+    const mb = bytes / 1024 / 1024;
+    return `${mb.toLocaleString(formatoUi.intl("es-ES"), { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function fechaLarga(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -207,6 +234,19 @@ function fechaLarga(iso: string): string {
 }
 
 const CARPETAS_KEY = "maven.correo.carpetas";
+
+/** Los botones de solo ícono de la cabecera: píldora fina con línea, todos del mismo
+ *  alto que Redactar (h-9), como los de la cabecera de Cowork. */
+const BOTON_CABECERA =
+  "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/40 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+
+/** Los botones de solo ícono de las barras de adentro (selección, correo abierto,
+ *  paginación): redondos, sin línea, todos de 32 px. */
+const BOTON_BARRA =
+  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+
+/** Una línea fina, la misma en todo el correo (más suave en oscuro). */
+const LINEA = "border-border/70 dark:border-white/[0.08]";
 
 /** ¿La columna de carpetas arranca abierta? Se recuerda, como el panel de Maven. */
 const leerCarpetasAbiertas = (): boolean => {
@@ -543,7 +583,7 @@ export default function CorreoPage() {
         });
         if (!correos) setSeleccion(new Set());
       },
-      onError: (e) => toast.error((e as Error).message),
+      onError: (e) => toast.error(mensajeAmigable(e)),
     });
   };
 
@@ -599,7 +639,7 @@ export default function CorreoPage() {
           if (desde !== labelId) {
             etiquetar.mutate({ messageIds: ids, labelId: desde, poner: false }, {
               onSuccess: listo,
-              onError: (e) => toast.error((e as Error).message),
+              onError: (e) => toast.error(mensajeAmigable(e)),
             });
           } else {
             listo();
@@ -613,7 +653,7 @@ export default function CorreoPage() {
           listo();
         }
       },
-      onError: (e) => toast.error((e as Error).message),
+      onError: (e) => toast.error(mensajeAmigable(e)),
     });
   };
 
@@ -685,7 +725,7 @@ export default function CorreoPage() {
     let turno = -1;
     const grupos = porCarpeta.map(([f, delGrupo]) => {
       const respuesta = masiva.mutateAsync({ folder: f, op, items: delGrupo, dest, volverAt });
-      respuesta.catch((e) => avisarError((e as Error).message || t("mail.bulk.error"), turno));
+      respuesta.catch((e) => avisarError(mensajeAmigable(e, t("mail.bulk.error")), turno));
       return { origen: f, correos: delGrupo, respuesta };
     });
 
@@ -844,7 +884,7 @@ export default function CorreoPage() {
     reaccionar.mutate({ messageId: id, emoji }, {
       onError: (e) => {
         quitar();
-        toast.error(t("mail.react.error", { error: (e as Error).message }));
+        toast.error(t("mail.react.error", { error: mensajeAmigable(e) }));
       },
     });
   };
@@ -884,7 +924,7 @@ export default function CorreoPage() {
     return (
       <Aviso
         titulo={t("mail.statusError")}
-        detalle={(errorBuzon as Error).message}
+        detalle={mensajeAmigable(errorBuzon)}
       />
     );
   }
@@ -932,7 +972,7 @@ export default function CorreoPage() {
     try {
       return await completoDe(m);
     } catch (e) {
-      toast.error(t("mail.msg.loadError"), { description: (e as Error).message });
+      toast.error(t("mail.msg.loadError"), { description: mensajeAmigable(e) });
       return null;
     } finally {
       setTrayendoMensaje(false);
@@ -985,7 +1025,7 @@ export default function CorreoPage() {
           });
         } catch (e) {
           // Que falle un adjunto no puede impedir reenviar el mensaje.
-          toast.error(t("mail.fwd.fetchError", { error: (e as Error).message }));
+          toast.error(t("mail.fwd.fetchError", { error: mensajeAmigable(e) }));
         }
       }
     }
@@ -1187,7 +1227,7 @@ export default function CorreoPage() {
         const bajados = await bajarParaReenviar.mutateAsync({ folder: carpetaDelAbierto, uid, adjuntos: metas });
         ({ html: cuerpoHtml, adjuntos: adjuntosIniciales } = repartirBorradorRetomado(m.html, metas, bajados));
       } catch (e) {
-        toast.error(t("mail.draft.fetchError", { error: (e as Error).message }));
+        toast.error(t("mail.draft.fetchError", { error: mensajeAmigable(e) }));
         return;
       }
     }
@@ -1217,84 +1257,98 @@ export default function CorreoPage() {
     : false;
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Encabezado */}
-      <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
-        {/* En móvil la flecha es la única forma de volver de un mensaje. Y en
-            «Sin división» también en escritorio: la lista no está al lado. */}
-        {!enLista && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn("rounded-full", !sinDivision && "md:hidden")}
-            onClick={() => setSel(null)}
-            aria-label={t("mail.backToList")}
-            title={sinDivision ? t("mail.view.backHint") : undefined}
+    // EL MARCO DE LA PLATAFORMA (Alvaro, 29/11/2026: la página de salas de Cowork «es lo
+    // que manda para la plataforma en general»): los mismos bordes que las otras áreas
+    // (p-4 · md:p-6), arriba la cabecera de Cowork en su versión compacta y abajo el
+    // correo de tres paneles dentro de UNA tarjeta de vidrio, separado con líneas finas.
+    // Solo presentación: ninguna carpeta, acción ni dato cambia.
+    <div className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:p-6">
+      {/* La cabecera: el ícono redondo, el título grande y el gris debajo; a la
+          derecha los botones finos en píldora y Redactar como el botón principal. */}
+      <header className="shrink-0 rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-3 py-2.5 sm:px-5 sm:py-3 md:px-6">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* En móvil la flecha es la única forma de volver de un mensaje. Y en
+              «Sin división» también en escritorio: la lista no está al lado. */}
+          {!enLista && (
+            <button
+              type="button"
+              className={cn(BOTON_CABECERA, !sinDivision && "md:hidden")}
+              onClick={() => setSel(null)}
+              aria-label={t("mail.backToList")}
+              title={sinDivision ? t("mail.view.backHint") : t("mail.backToList")}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <span className={cn(
+            "h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 md:h-11 md:w-11",
+            // Con un correo abierto en el teléfono manda la flecha: el ícono se va.
+            enLista ? "flex" : "hidden sm:flex",
+          )}>
+            <Mail className="h-5 w-5 text-primary" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl md:text-2xl">{t("nav.mail")}</h1>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm" title={buzon.email_address}>{buzon.email_address}</p>
+          </div>
+          {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
+          <button
+            type="button"
+            className={cn(BOTON_CABECERA, "hidden lg:inline-flex")}
+            onClick={alternarCarpetas}
+            aria-label={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
+            aria-expanded={carpetasAbiertas}
+            title={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
           >
-            <ArrowLeft className="h-5 w-5" />
+            <PanelLeft className="h-4 w-4" />
+          </button>
+          {/* «Dividir» / «Sin división», como el panel de lectura de Gmail. En el
+              teléfono no hay qué dividir: siempre se ve una cosa por vez. */}
+          <BotonPanelDeLectura
+            lectura={prefs.lectura}
+            onCambiar={(lectura) => prefs.cambiar({ lectura })}
+            className={cn(BOTON_CABECERA, "hidden md:inline-flex")}
+          />
+          <button
+            type="button"
+            className={BOTON_CABECERA}
+            onClick={() => setFirmaAbierta(true)}
+            aria-label={t("mail.editSignature")}
+            title={t("mail.sig.title")}
+          >
+            <Signature className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            className={BOTON_CABECERA}
+            onClick={() => lista.refetch()}
+            disabled={lista.isFetching}
+            aria-label={t("dashboard.refresh")}
+            title={t("dashboard.refresh")}
+          >
+            <RefreshCw className={cn("h-4 w-4", lista.isFetching && "animate-spin")} />
+          </button>
+          <Button
+            onClick={() => setRedactar({})}
+            className="h-9 shrink-0 gap-2 rounded-full px-3 sm:px-5"
+            aria-label={t("mail.compose")}
+            title={t("mail.compose")}
+          >
+            <PenSquare className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("mail.compose")}</span>
           </Button>
-        )}
-        {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden rounded-full hover:bg-primary/8 lg:inline-flex"
-          onClick={alternarCarpetas}
-          aria-label={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
-          aria-expanded={carpetasAbiertas}
-          title={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
-        >
-          <PanelLeft className="h-4 w-4" />
-        </Button>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold tracking-tight">{t("nav.mail")}</h1>
-          <p className="truncate text-xs text-muted-foreground">{buzon.email_address}</p>
         </div>
-        {/* «Dividir» / «Sin división», como el panel de lectura de Gmail. En el
-            teléfono no hay qué dividir: siempre se ve una cosa por vez. */}
-        <BotonPanelDeLectura
-          lectura={prefs.lectura}
-          onCambiar={(lectura) => prefs.cambiar({ lectura })}
-          className="hidden md:inline-flex"
-        />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full hover:bg-primary/8"
-          onClick={() => setFirmaAbierta(true)}
-          aria-label={t("mail.editSignature")}
-          title={t("mail.sig.title")}
-        >
-          <Signature className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full hover:bg-primary/8"
-          onClick={() => lista.refetch()}
-          disabled={lista.isFetching}
-          aria-label={t("dashboard.refresh")}
-        >
-          <RefreshCw className={cn("h-4 w-4", lista.isFetching && "animate-spin")} />
-        </Button>
-        <Button
-          onClick={() => setRedactar({})}
-          size="sm"
-          className="rounded-full bg-gradient-to-r from-accent to-primary text-white shadow-sm transition-opacity hover:opacity-90"
-        >
-          <PenSquare className="h-4 w-4 sm:mr-2" />
-          <span className="hidden sm:inline">{t("mail.compose")}</span>
-        </Button>
-      </div>
+      </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="vidrio flex min-h-0 flex-1 overflow-hidden">
         {/* Carpetas: columna en escritorio grande. */}
         <nav className={cn(
-          "hidden shrink-0 border-r border-border/60 p-2 transition-[width] duration-200 lg:block",
-          carpetasAbiertas ? "w-52" : "w-[60px]",
+          "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 lg:block",
+          LINEA,
+          carpetasAbiertas ? "w-56" : "w-[60px]",
         )}>
           {carpetasAbiertas ? (
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold text-muted-foreground">
+            <p className="px-3 pb-1.5 pt-1.5 text-xs font-medium text-muted-foreground">
               {t("mail.folders")}
             </p>
           ) : (
@@ -1302,7 +1356,7 @@ export default function CorreoPage() {
           )}
           {carpetas.isLoading &&
             [...Array(5)].map((_, i) => (
-              <div key={i} className={cn("flex items-center gap-2.5 py-2", carpetasAbiertas ? "px-3" : "justify-center px-0")}>
+              <div key={i} className={cn("flex h-9 items-center gap-2.5", carpetasAbiertas ? "px-3" : "justify-center px-0")}>
                 <Skeleton className="h-4 w-4 rounded" />
                 {carpetasAbiertas && <Skeleton className="h-3.5 w-24" />}
               </div>
@@ -1333,11 +1387,12 @@ export default function CorreoPage() {
                 aria-label={nombreCarpeta(f)}
                 aria-current={activa ? "page" : undefined}
                 className={cn(
-                  "relative flex w-full items-center gap-2.5 rounded-2xl py-2 text-left text-sm transition-colors",
+                  // Píldora de 36 px, como las fichas de Cowork: la elegida, rellena y clara.
+                  "relative flex h-9 w-full items-center gap-2.5 rounded-full text-left text-sm transition-colors",
                   carpetasAbiertas ? "px-3" : "justify-center px-0",
                   activa
-                    ? "bg-primary/12 font-medium text-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-gradient-to-b before:from-accent before:to-primary"
-                    : "text-muted-foreground hover:bg-primary/5 hover:text-foreground",
+                    ? "bg-primary/12 font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
                   recibe && carpetaBajoArrastre === f && "bg-primary/15 text-foreground ring-2 ring-primary/60",
                 )}
               >
@@ -1354,7 +1409,10 @@ export default function CorreoPage() {
                   <>
                     <span className="truncate">{nombreCarpeta(f)}</span>
                     {unread > 0 && (
-                      <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] font-bold leading-4 text-primary-foreground">
+                      <span className={cn(
+                        "ml-auto min-w-[1.25rem] rounded-full px-1.5 text-center text-[11px] font-semibold tabular-nums leading-5",
+                        activa ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary",
+                      )}>
                         {unread > 99 ? "99+" : unread}
                       </span>
                     )}
@@ -1389,13 +1447,14 @@ export default function CorreoPage() {
         <div
           data-testid="columna-lista"
           className={cn(
-            "min-w-0 flex-col border-border/60",
+            "min-w-0 flex-col",
+            LINEA,
             enProgramados && "!hidden",
             sinDivision
               // «Sin división»: la lista ocupa todo el ancho, y con un correo
               // abierto se esconde (el correo ocupa su lugar), como en Gmail.
               ? (enLista ? "flex flex-1" : "hidden")
-              : cn("border-r md:flex md:w-80 md:shrink-0 lg:w-96 2xl:w-[28rem]", enLista ? "flex flex-1" : "hidden"),
+              : cn("md:flex md:w-80 md:shrink-0 md:border-r lg:w-96 2xl:w-[28rem]", enLista ? "flex flex-1" : "hidden"),
           )}
         >
           {/* Carpetas como píldoras cuando no está la columna lateral —
@@ -1404,31 +1463,42 @@ export default function CorreoPage() {
               mouse no tiene forma de desplazarse entre las carpetas (el
               gesto táctil no existe y la rueda scrollea vertical). La
               barra finita es el asa. */}
-          <div className="flex gap-1.5 overflow-x-auto border-b border-border/60 px-3 py-2 pb-1.5 lg:hidden">
-            {(carpetas.data ? listaCarpetas : [{ folder: carpeta, unread: 0 }]).map(({ folder: f }) => {
-              const Icono = iconoCarpeta(f);
-              const activa = !etiquetaVista && f === carpeta;
-              return (
-                <button
-                  key={f}
-                  onClick={() => irACarpeta(f)}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                    activa
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-primary/5 text-muted-foreground hover:bg-primary/10",
-                  )}
-                >
-                  <Icono className="h-3.5 w-3.5" />
-                  {nombreCarpeta(f)}
-                </button>
-              );
-            })}
+          {/* Las fichas en UNA píldora, como las de Cowork y Shift: la elegida, clara y
+              rellena; con su número de no leídos al lado. */}
+          <div className={cn("overflow-x-auto border-b px-3 py-2 lg:hidden", LINEA)}>
+            <div className="inline-flex h-9 items-center gap-0.5 rounded-full bg-foreground/[0.06] p-0.5 dark:bg-black/30">
+              {(carpetas.data ? listaCarpetas : [{ folder: carpeta, unread: 0 }]).map(({ folder: f, unread }) => {
+                const Icono = iconoCarpeta(f);
+                const activa = !etiquetaVista && f === carpeta;
+                return (
+                  <button
+                    key={f}
+                    onClick={() => irACarpeta(f)}
+                    aria-current={activa ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
+                      activa
+                        ? "bg-foreground/90 text-background shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Icono className="h-3.5 w-3.5" />
+                    {nombreCarpeta(f)}
+                    {unread > 0 && f !== CARPETA_PROGRAMADOS && (
+                      <span className={cn("tabular-nums", activa ? "opacity-70" : "font-semibold text-primary")}>
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Buscador de la carpeta actual (IMAP SEARCH del lado del
               servidor: busca en TODO el histórico, no solo en la caché). */}
-          <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2">
+          <div className={cn("border-b px-3 py-2", LINEA)}>
+          <label className="flex h-9 items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/30">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input
               value={busqueda}
@@ -1456,11 +1526,12 @@ export default function CorreoPage() {
                 }}
                 title={t("common.clearSearch")}
                 aria-label={t("common.clearSearch")}
-                className="shrink-0 text-muted-foreground hover:text-foreground"
+                className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
+          </label>
           </div>
 
           {/* [&_[data-radix-scroll-area-viewport]>div]: Radix envuelve el
@@ -1503,7 +1574,7 @@ export default function CorreoPage() {
             const n = items.filter((m) => seleccion.has(claveDe(m))).length;
             const hayNoLeidos = items.some((m) => seleccion.has(claveDe(m)) && m.unread);
             return (
-              <div className="flex flex-wrap items-center gap-1 border-b border-border/60 px-3 py-1.5" data-testid="barra-seleccion">
+              <div className={cn("flex min-h-[2.75rem] flex-wrap items-center gap-1 border-b px-3 py-1.5", LINEA)} data-testid="barra-seleccion">
                 <Checkbox
                   checked={todos ? true : algunos ? "indeterminate" : false}
                   onCheckedChange={() => setSeleccion(todos ? new Set() : new Set(items.map(claveDe)))}
@@ -1516,17 +1587,17 @@ export default function CorreoPage() {
                     <div className="ml-1 flex items-center gap-0.5">
                       <AccionBarra icono={MailOpen} etiqueta={t("mail.act.markRead")} onClick={() => ejecutarMasiva("seen", items)} disabled={!hayNoLeidos} />
                       <AccionBarra icono={Mail} etiqueta={t("mail.act.markUnread")} onClick={() => ejecutarMasiva("unseen", items)} />
-                      <span className="mx-1 h-4 w-px bg-border/70" />
+                      <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <AccionBarra icono={Archive} etiqueta={t("mail.act.archive")} onClick={() => ejecutarMasiva("archive", items)} disabled={carpeta === "Archive"} />
                       <AccionBarra icono={ShieldAlert} etiqueta={t("mail.act.markSpam")} onClick={() => ejecutarMasiva("spam", items)} disabled={carpeta === "Correo no deseado"} />
                       <AccionBarra icono={Trash2} etiqueta={carpeta === "Papelera" ? t("mail.deleteForever") : t("common.delete")} onClick={() => ejecutarMasiva("delete", items)} />
-                      <span className="mx-1 h-4 w-px bg-border/70" />
+                      <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <button
                             type="button"
                             title={t("mail.act.snooze")}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                            className={BOTON_BARRA}
                           >
                             <Clock className="h-4 w-4" />
                             <span className="sr-only">{t("mail.act.snooze")}</span>
@@ -1558,7 +1629,7 @@ export default function CorreoPage() {
                           <button
                             type="button"
                             title={t("mail.act.moveTo")}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                            className={BOTON_BARRA}
                           >
                             <FolderInput className="h-4 w-4" />
                             <span className="sr-only">{t("mail.act.moveTo")}</span>
@@ -1579,7 +1650,7 @@ export default function CorreoPage() {
                             type="button"
                             title={t("mail.act.label")}
                             disabled={etiquetar.isPending}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                            className={BOTON_BARRA}
                           >
                             <Tag className="h-4 w-4" />
                             <span className="sr-only">{t("mail.act.label")}</span>
@@ -1597,7 +1668,7 @@ export default function CorreoPage() {
                     <button
                       type="button"
                       onClick={() => setSeleccion(new Set())}
-                      className="ml-auto text-xs text-muted-foreground hover:text-foreground"
+                      className="ml-auto inline-flex h-8 items-center rounded-full px-3 text-xs text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
                     >
                       {t("mail.sel.clearShort")}
                     </button>
@@ -1635,10 +1706,12 @@ export default function CorreoPage() {
           })()}
 
           <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
-            <div className="space-y-1.5 p-2">
+            {/* Filas planas separadas por una línea fina (no una tarjeta por correo): la
+                bandeja es una herramienta densa y así entran más de un vistazo. */}
+            <div>
               {cargandoItems &&
                 [...Array(6)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 px-2.5 py-2.5">
+                  <div key={i} className={cn("flex items-center gap-3 border-b px-4 py-3", LINEA)}>
                     <Skeleton className="h-10 w-10 rounded-full" />
                     <div className="flex-1 space-y-1.5">
                       <Skeleton className="h-3.5 w-2/5" />
@@ -1649,7 +1722,7 @@ export default function CorreoPage() {
               {errorItems && (
                 <Aviso
                   titulo={enBusqueda ? t("mail.searchError") : t("mail.listError")}
-                  detalle={(errorItems as Error).message}
+                  detalle={mensajeAmigable(errorItems)}
                 />
               )}
               {!cargandoItems && !errorItems && items.length === 0 && (
@@ -1671,18 +1744,18 @@ export default function CorreoPage() {
                 <>
                   <RotuloDeSeccion texto={t("mail.section.unread")} cantidad={noLeidosQ.data?.total} />
                   {secciones.noLeidos.length === 0 ? (
-                    <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("mail.section.unreadEmpty")}</p>
+                    <p className="px-4 py-2.5 text-xs text-muted-foreground">{t("mail.section.unreadEmpty")}</p>
                   ) : (
                     secciones.noLeidos.map(filaDeHilo)
                   )}
                   {(noLeidosQ.data?.total ?? 0) > TOPE_NO_LEIDOS && (
-                    <p className="px-2.5 py-1 text-[11px] text-muted-foreground">
+                    <p className="px-4 py-1.5 text-[11px] text-muted-foreground">
                       {t("mail.section.unreadCapped", { n: TOPE_NO_LEIDOS, total: noLeidosQ.data?.total ?? 0 })}
                     </p>
                   )}
                   <RotuloDeSeccion texto={t("mail.section.rest")} />
                   {secciones.resto.length === 0 ? (
-                    <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("mail.section.restEmpty")}</p>
+                    <p className="px-4 py-2.5 text-xs text-muted-foreground">{t("mail.section.restEmpty")}</p>
                   ) : (
                     secciones.resto.map(filaDeHilo)
                   )}
@@ -1697,13 +1770,11 @@ export default function CorreoPage() {
         {/* Lectura */}
         <div className={cn("min-w-0 flex-1", enLista ? (sinDivision ? "hidden" : "hidden md:block") : "block", enProgramados && "!hidden")}>
           {sel === null ? (
-            <div className="hidden h-full flex-col items-center justify-center gap-3 md:flex">
-              <div className="relative">
-                <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/25 blur-2xl" />
-                <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-white/50 bg-white/55 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:border-white/10 dark:bg-white/[0.06]">
-                  <Mail className="h-7 w-7 text-primary/70" />
-                </div>
-              </div>
+            // Nada abierto: el ícono redondo de la cabecera y el gris, al centro.
+            <div className="hidden h-full flex-col items-center justify-center gap-3 px-6 text-center md:flex">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/15 to-accent/15">
+                <Mail className="h-6 w-6 text-primary/80" />
+              </span>
               <p className="text-sm text-muted-foreground">{t("mail.pickOne")}</p>
             </div>
           ) : mensaje.isLoading ? (
@@ -1716,19 +1787,19 @@ export default function CorreoPage() {
                   <Skeleton className="h-3 w-56" />
                 </div>
               </div>
-              <Skeleton className="h-40 w-full rounded-2xl" />
+              <Skeleton className="h-40 w-full rounded-card" />
             </div>
           ) : mensaje.error ? (
             <Aviso
               titulo={t("mail.openError")}
-              detalle={(mensaje.error as Error).message}
+              detalle={mensajeAmigable(mensaje.error)}
             />
           ) : mensaje.data ? (
             <ScrollArea className="h-full [&_[data-radix-scroll-area-viewport]>div]:!block">
               {/* Alineado a la IZQUIERDA, no centrado: en un monitor ancho el
                   correo quedaba flotando en el medio con dos gutters enormes.
                   Se le da un poco más de ancho recién en pantallas 2xl. */}
-              <article className="w-full px-4 py-6 sm:px-6">
+              <article className="w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
                 {/* El asunto de la CONVERSACIÓN, sin los «Re:» que apilan
                     los clientes: Gmail titula el hilo «Test», no «Re: Test».
                     Si al sacarlos no queda nada, se deja el original. */}
@@ -1736,14 +1807,14 @@ export default function CorreoPage() {
                     los mismos menús de la selección, aplicados a TODA la
                     conversación. Keila etiqueta y mueve desde aquí, con el
                     correo abierto — como en Gmail. */}
-                <div className="mb-3 flex items-center gap-1">
+                <div className="-ml-1.5 mb-3 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
                         title={t("mail.act.moveTo")}
                         disabled={etiquetar.isPending}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                        className={BOTON_BARRA}
                       >
                         <FolderInput className="h-4 w-4" />
                         <span className="sr-only">{t("mail.act.moveTo")}</span>
@@ -1769,7 +1840,7 @@ export default function CorreoPage() {
                         type="button"
                         title={t("mail.act.label")}
                         disabled={etiquetar.isPending}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+                        className={BOTON_BARRA}
                       >
                         <Tag className="h-4 w-4" />
                         <span className="sr-only">{t("mail.act.label")}</span>
@@ -1786,7 +1857,7 @@ export default function CorreoPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                  <h2 className="text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
+                  <h2 className="break-words font-display text-xl font-bold leading-snug tracking-tight sm:text-2xl">
                     {marcadorSinAsunto(sinPrefijos(mensaje.data.subject) || mensaje.data.subject, t)}
                   </h2>
                   {/* Las pastillas con × junto al asunto, como Gmail: TODAS
@@ -1815,12 +1886,12 @@ export default function CorreoPage() {
                     puede costar veinte descargas. */}
                 <TiraDeHilo mensajes={hiloAntes} abrir={abrir} menu={menuDePlegado} className="mt-4" />
 
-                <div className="mt-4 flex items-start gap-3">
+                <div className={cn("mt-4 flex items-start gap-3 border-t pt-4", LINEA)}>
                   <UserAvatar name={nombreDe(mensaje.data.from)} size="lg" className="shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium">{nombreDe(mensaje.data.from)}</span>
-                      <span className="truncate text-xs text-muted-foreground">
+                      <span className="font-semibold">{nombreDe(mensaje.data.from)}</span>
+                      <span className="min-w-0 max-w-full truncate text-xs text-muted-foreground" title={correoDe(mensaje.data.from)}>
                         {correoDe(mensaje.data.from)}
                       </span>
                     </div>
@@ -1855,7 +1926,7 @@ export default function CorreoPage() {
                           </button>
 
                           {verDestinatarios && (
-                            <div className="mt-2 space-y-2 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs">
+                            <div className="mt-2 space-y-2 rounded-card border border-border/60 bg-foreground/[0.03] p-3 text-xs">
                               <FilaDetalle etiqueta={t("mail.from")} gente={participantesDe(mensaje.data.from ?? "")} />
                               <FilaDetalle etiqueta={t("mail.to")} gente={para} />
                               {copia.length > 0 && <FilaDetalle etiqueta={t("mail.cc")} gente={copia} />}
@@ -1865,8 +1936,8 @@ export default function CorreoPage() {
                       );
                     })()}
                   </div>
-                  <span className="shrink-0 pt-1 text-xs text-muted-foreground">
-                    {fechaCorta(mensaje.data.date, formatoUi)}
+                  <span className="shrink-0 pt-1 text-xs tabular-nums text-muted-foreground" title={fechaCompleta(mensaje.data.date, formatoUi)}>
+                    {fechaDeLectura(mensaje.data.date, formatoUi)}
                   </span>
                   {/* El ⋮ del mensaje abierto, como en Gmail: el mismo de cada
                       mensaje de la conversación. */}
@@ -1897,8 +1968,8 @@ export default function CorreoPage() {
                         <div
                           key={i}
                           className={cn(
-                            "inline-flex max-w-full items-center rounded-full bg-primary/5 text-xs transition-colors",
-                            uid != null && "hover:bg-primary/10",
+                            "inline-flex h-9 max-w-full items-center rounded-full border border-border/60 bg-foreground/[0.03] text-xs transition-colors",
+                            uid != null && "hover:border-primary/40 hover:bg-primary/[0.06]",
                             uid == null && "opacity-60",
                           )}
                         >
@@ -1916,12 +1987,12 @@ export default function CorreoPage() {
                                   ? t("mail.att.view", { name: a.filename })
                                   : t("mail.att.mustDownload", { name: a.filename })
                             }
-                            className="inline-flex min-w-0 items-center gap-1.5 rounded-l-full py-1.5 pl-3 pr-2 disabled:cursor-not-allowed"
+                            className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-full pl-3 pr-2 disabled:cursor-not-allowed"
                           >
                             <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                             <span className="truncate">{a.filename}</span>
                             <span className="shrink-0 text-muted-foreground">
-                              {Math.max(1, Math.round(a.sizeBytes / 1024))} KB
+                              {pesoHumano(a.sizeBytes, formatoUi)}
                             </span>
                           </button>
                           <button
@@ -1931,7 +2002,7 @@ export default function CorreoPage() {
                               uid != null &&
                               descargar.mutate(
                                 { folder: carpetaDelAbierto, uid, index: i, filename: a.filename },
-                                { onError: (e) => toast.error((e as Error).message) },
+                                { onError: (e) => toast.error(mensajeAmigable(e)) },
                               )
                             }
                             aria-label={t("mail.viewer.downloadFile", { name: a.filename })}
@@ -1940,7 +2011,7 @@ export default function CorreoPage() {
                                 ? t("mail.att.cantDownload")
                                 : t("mail.viewer.downloadFile", { name: a.filename })
                             }
-                            className="shrink-0 rounded-r-full border-l border-border/40 py-1.5 pl-2 pr-3 disabled:cursor-not-allowed"
+                            className="inline-flex h-full shrink-0 items-center rounded-r-full border-l border-border/60 pl-2 pr-3 disabled:cursor-not-allowed"
                           >
                             {bajando ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
@@ -1954,7 +2025,7 @@ export default function CorreoPage() {
                   </div>
                 )}
 
-                <div className="mt-5 border-t border-border/60 pt-5">
+                <div className={cn("mt-5 border-t pt-5", LINEA)}>
                   {traducido === claveDe(sel) ? (
                     // «Traducir» del ⋮: la traducción arriba y el original
                     // plegado debajo, con «Ver original».
@@ -1998,14 +2069,13 @@ export default function CorreoPage() {
                     Es donde los pone Gmail, y con la conversación apilada es
                     donde tiene sentido: los botones cierran la charla, en vez
                     de partir en dos el mensaje que estás leyendo. */}
-                <div className="mt-5 flex flex-wrap gap-2 border-t border-border/60 pt-5">
+                <div className={cn("mt-5 flex flex-wrap gap-2 border-t pt-5", LINEA)}>
                   {carpeta === "Borrador" ? (
                     // En Borradores no se responde: se retoma para seguir
                     // editándolo y mandarlo.
                     <Button
                       size="sm"
-                      variant="outline"
-                      className="rounded-full"
+                      className="rounded-full px-4"
                       onClick={() => void editarBorrador()}
                       disabled={bajarParaReenviar.isPending}
                     >
@@ -2020,8 +2090,7 @@ export default function CorreoPage() {
                     <>
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="rounded-full"
+                        className="rounded-full px-4"
                         onClick={responder}
                       >
                         <Reply className="mr-2 h-4 w-4" />
@@ -2031,7 +2100,7 @@ export default function CorreoPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="rounded-full"
+                          className="rounded-full px-4"
                           onClick={responderATodos}
                         >
                           <ReplyAll className="mr-2 h-4 w-4" />
@@ -2041,7 +2110,7 @@ export default function CorreoPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="rounded-full"
+                        className="rounded-full px-4"
                         onClick={reenviar}
                         disabled={bajarParaReenviar.isPending}
                       >
@@ -2081,7 +2150,7 @@ export default function CorreoPage() {
           if (uid == null || !a) return;
           descargar.mutate(
             { folder: carpetaDelAbierto, uid, index: i, filename: a.filename },
-            { onError: (e) => toast.error((e as Error).message) },
+            { onError: (e) => toast.error(mensajeAmigable(e)) },
           );
         }}
       />
@@ -2150,7 +2219,7 @@ function FilaPlegada({
     <button
       type="button"
       onClick={() => abrir(m)}
-      className="flex w-full min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors hover:bg-muted/50"
+      className="flex w-full min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors hover:bg-foreground/[0.04]"
     >
       <UserAvatar name={nombreDe(m.from)} size="sm" className="shrink-0" />
       {/* ⚠️ `min-w-0` o el resumen largo se dibuja ENCIMA del vecino en vez de
@@ -2166,7 +2235,7 @@ function FilaPlegada({
           {resumenSinCita(m.snippet)}
         </span>
       </span>
-      <span className="shrink-0 self-start pt-0.5 text-xs text-muted-foreground">
+      <span className="shrink-0 self-start pt-0.5 text-xs tabular-nums text-muted-foreground" title={fechaCompleta(m.date, formatoUi)}>
         {fechaCorta(m.date, formatoUi)}
       </span>
     </button>
@@ -2206,7 +2275,7 @@ function TiraDeHilo({
               <button
                 type="button"
                 onClick={() => setVerTodos(true)}
-                className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted-foreground/25"
+                className="rounded-full border border-border/60 px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 {ocultos}
               </button>
@@ -2274,17 +2343,18 @@ function FilaMensaje({
       onDragEnd={onFinArrastre}
       data-testid="fila-correo"
       className={cn(
-        // Cada conversación como TARJETA LIMPIA (look final aprobado): superficie
-        // frost pareja, SIN barra lateral. El no-leído se marca con punto morado
-        // + negrita; el seleccionado con aro morado. El círculo de selección
-        // aparece solo al pasar el mouse.
+        // Cada conversación es una FILA del panel, separada por una línea fina
+        // (estética de Cowork, 29/11/2026): nada de una tarjeta por correo. El
+        // no-leído se marca con punto morado + negrita + un tinte; el abierto con la
+        // rayita de color a la izquierda; el seleccionado con aro morado. El círculo
+        // de selección aparece solo al pasar el mouse.
         // UN SOLO TONO (Alvaro, 18/11/2026: «ese diseño de 2 tonos se ve mal»):
-        // el color va en la tarjeta entera; el botón de adentro no pinta nada.
-        "group relative flex items-center gap-1 rounded-2xl border border-border/40 pl-2 transition-colors",
-        seleccionado ? "border-primary/30 bg-primary/10 ring-1 ring-primary/30"
-          : activo ? "bg-primary/10"
+        // el color va en la fila entera; el botón de adentro no pinta nada.
+        "group relative flex items-center gap-1 border-b border-border/70 pl-3 transition-colors dark:border-white/[0.08]",
+        seleccionado ? "bg-primary/10 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.35)]"
+          : activo ? "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]"
           : sinLeer ? "bg-primary/[0.07] hover:bg-primary/[0.1]"
-          : "bg-card/50 hover:bg-primary/5",
+          : "hover:bg-foreground/[0.03]",
       )}
     >
       {/* La casilla es un botón aparte (Radix): no puede ir DENTRO del botón
@@ -2306,7 +2376,7 @@ function FilaMensaje({
       onFocus={onPrecargar}
       onTouchStart={onPrecargar}
       className={cn(
-        "relative flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-all duration-150",
+        "relative flex min-w-0 flex-1 items-center gap-3 py-3 pl-1.5 pr-4 text-left outline-none transition-all duration-150 focus-visible:bg-foreground/[0.04]",
       )}
     >
       <UserAvatar name={nombre} size="md" className={cn("shrink-0", activo && "ring-2 ring-primary/20")} />
@@ -2318,6 +2388,7 @@ function FilaMensaje({
               "truncate text-sm",
               sinLeer ? "font-bold text-foreground" : "font-medium text-foreground",
             )}
+            title={nombre}
           >
             {mostrarDestinatario && (
               <span className="font-normal text-muted-foreground">{t("mail.to")} </span>
@@ -2326,16 +2397,17 @@ function FilaMensaje({
             {/* El globo con la cantidad, como en Gmail: es lo que convierte un
                 renglón en "esto es una conversación" de un vistazo. */}
             {enConversacion && (
-              <span className="ml-1.5 inline-flex items-center rounded-full bg-muted px-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+              <span className="ml-1.5 inline-flex items-center rounded-full bg-foreground/[0.07] px-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
                 {enHilo}
               </span>
             )}
           </span>
           <span
             className={cn(
-              "shrink-0 text-[10px]",
+              "shrink-0 text-[11px] tabular-nums",
               sinLeer ? "font-semibold text-primary" : "text-muted-foreground",
             )}
+            title={fechaCompleta(m.date, formatoUi)}
           >
             {fechaCorta(m.date, formatoUi)}
           </span>
@@ -2348,17 +2420,20 @@ function FilaMensaje({
           {etiquetas?.slice(0, 3).map((e) => (
             <PastillaEtiqueta key={e.id} nombre={e.ruta} color={e.color} className="max-w-[7.5rem]" />
           ))}
+          {/* El asunto y el resumen SÍ se pueden cortar con «…»: el texto entero
+              queda en el globito al pasar el mouse. */}
           <span
             className={cn(
               "min-w-0 truncate text-[13px]",
               sinLeer ? "font-medium text-foreground/90" : "text-muted-foreground",
             )}
+            title={asuntoVisible(asuntoDelHilo || m.subject, t)}
           >
             {asuntoVisible(asuntoDelHilo || m.subject, t)}
           </span>
         </div>
         {m.snippet ? (
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground/70">
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground/80" title={m.snippet}>
             {m.snippet}
           </span>
         ) : null}
@@ -2383,9 +2458,9 @@ function marcadorSinAsunto(asunto: string, t: ReturnType<typeof useLanguage>["t"
 function VacioSuave({ icono: Icono, texto }: { icono: LucideIcon; texto: string }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-accent/10 to-primary/10">
-        <Icono className="h-6 w-6 text-primary/70" />
-      </div>
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/15 to-accent/15">
+        <Icono className="h-6 w-6 text-primary/80" />
+      </span>
       <p className="text-sm text-muted-foreground">{texto}</p>
     </div>
   );
@@ -2394,7 +2469,7 @@ function VacioSuave({ icono: Icono, texto }: { icono: LucideIcon; texto: string 
 function Aviso({ titulo, detalle }: { titulo: string; detalle: string }) {
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
-      <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+      <div role="alert" className="flex items-start gap-3 rounded-card border border-destructive/30 bg-destructive/5 p-4">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
         <div className="min-w-0 space-y-1">
           <p className="font-medium">{titulo}</p>
@@ -2422,7 +2497,7 @@ function Paginador({
 }) {
   const { t } = useLanguage();
   const formatoUi = useFormato();
-  const boton = "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30";
+  const boton = BOTON_BARRA;
   return (
     <div className="ml-auto flex items-center gap-0.5">
       <span className={cn("mr-1 text-xs tabular-nums text-muted-foreground", cargando && "opacity-60")}>
@@ -2456,7 +2531,7 @@ function AccionBarra({
 
       className={cn(
         "grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition",
-        inactivo ? "cursor-not-allowed opacity-35" : "hover:bg-muted hover:text-foreground",
+        inactivo ? "cursor-not-allowed opacity-35" : "hover:bg-foreground/[0.06] hover:text-foreground",
       )}
     >
       <Icono className="h-4 w-4" />

@@ -14,6 +14,7 @@ import { useChatShared } from "@/hooks/ChatProvider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { textoParaElChat, type CorreoACompartir } from "@/lib/correo/compartirEnChat";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 
 type Conversacion = ReturnType<typeof useChatShared>["conversations"][number];
 
@@ -77,7 +78,7 @@ export default function CompartirEnChatDialog({
       toast.success(t("mail.share.sent", { name: conv.displayName }));
       onCerrar();
     } catch (e) {
-      toast.error(t("mail.share.error"), { description: (e as Error).message });
+      toast.error(t("mail.share.error"), { description: mensajeAmigable(e) });
     } finally {
       setEnviando(false);
     }

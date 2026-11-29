@@ -73,7 +73,7 @@ export function BotonNoLeidosPrimero({ activo, onCambiar }: { activo: boolean; o
 /** El rótulo de una sección de la lista («No leídos», «Todo lo demás»). */
 export function RotuloDeSeccion({ texto, cantidad }: { texto: string; cantidad?: number }) {
   return (
-    <div data-rotulo={texto} className="flex items-center gap-2 px-2.5 pb-1 pt-3 text-xs font-semibold text-muted-foreground">
+    <div data-rotulo={texto} className="flex items-center gap-2 px-4 pb-1.5 pt-3 text-xs font-medium text-muted-foreground">
       <span>{texto}</span>
       {cantidad != null && cantidad > 0 && (
         <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums">{cantidad}</span>
