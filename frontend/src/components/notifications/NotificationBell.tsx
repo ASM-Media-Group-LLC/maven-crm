@@ -12,6 +12,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import NotificationItem from "./NotificationItem";
 import { BOTON_TOPBAR } from "@/components/dashboard/topbarStyles";
 import type { Notification } from "@/hooks/useNotifications";
+import { PendientesEnCampana, usePendientesDeGestion } from "@/components/hr/PendientesDeGestion";
 
 /** `verTodas`: a dónde lleva «Ver todas» (la página completa del equipo). En el
  *  portal de creadoras no hay esa página: null lo esconde. */
@@ -45,7 +46,10 @@ export default function NotificationBell({ verTodas = "/notificaciones" }: { ver
   const unread = notifications.filter(
     (n) => !esMensaje(n) && (n.status === "new" || (!n.status && !n.is_read)),
   );
-  const unreadCount = unread.length;
+  // Pendientes del equipo (28/11/2026): antes era un cuadro flotante que tapaba
+  // la página; ahora suman al número y se listan arriba de los avisos.
+  const pendientes = usePendientesDeGestion();
+  const unreadCount = unread.length + pendientes.visibles.length;
 
   const handleClick = (n: Notification) => {
     if (n.status === "new" || (!n.status && !n.is_read)) {
@@ -75,7 +79,7 @@ export default function NotificationBell({ verTodas = "/notificaciones" }: { ver
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between p-3 border-b">
           <p className="text-sm font-medium">{t("topbar.notifications")}</p>
-          {unreadCount > 0 && (
+          {unread.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -91,7 +95,12 @@ export default function NotificationBell({ verTodas = "/notificaciones" }: { ver
             definida para que su viewport interno active el scrollbar.
             Antes tenía max-h-72 y por eso no había scroll. */}
         <ScrollArea className="h-[360px]">
-          {unread.length === 0 ? (
+          <PendientesEnCampana
+            visibles={pendientes.visibles}
+            despues={pendientes.despues}
+            ir={(ruta) => { setAbierta(false); navigate(ruta); }}
+          />
+          {unread.length === 0 ? (pendientes.visibles.length > 0 ? null :
             <p className="text-xs text-muted-foreground p-4 text-center">{t("topbar.noNotifications")}</p>
           ) : (
             <div className="divide-y">
