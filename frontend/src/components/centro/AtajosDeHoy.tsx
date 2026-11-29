@@ -21,11 +21,16 @@ export function useAtajosDeHoy(habilitado: boolean): FilaNumero[] {
     return [{
       icono: AlertTriangle, tono: "danger", etiqueta: t("dashboard.atajos.fallo"), valor: "–",
       detalle: <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={reintentar}>{t("dashboard.centro.reintentar")}</button>,
+      separarCon: t("dashboard.atajos.ahoraMismo"),
     }];
   }
   if (cargando || !datos) {
-    return (["dashboard.atajos.tarde", "dashboard.atajos.llegaron", "dashboard.atajos.abajo", "dashboard.atajos.noTrabajan"] as TranslationKey[])
-      .map((k, i) => ({ icono: [AlarmClock, LogIn, TrendingDown, UserX][i], etiqueta: t(k), valor: "…" }));
+    // Las mismas cinco casillas que cuando llegan los datos (sin saltos al cargar).
+    const claves: TranslationKey[] = ["dashboard.atajos.tarde", "dashboard.atajos.llegaron", "dashboard.atajos.horarios", "dashboard.atajos.abajo", "dashboard.atajos.noTrabajan"];
+    return claves.map((k, i) => ({
+      icono: [AlarmClock, LogIn, CalendarClock, TrendingDown, UserX][i], etiqueta: t(k), valor: "…",
+      ...(i === claves.length - 1 ? { separarCon: t("dashboard.atajos.ahoraMismo") } : {}),
+    }));
   }
 
   const { llegaron, faltan, tarde, noTrabajan, porNota, conTurno } = datos;
@@ -36,31 +41,31 @@ export function useAtajosDeHoy(habilitado: boolean): FilaNumero[] {
     {
       icono: AlarmClock, tono: tarde.length > 0 ? "warning" : "success",
       etiqueta: t("dashboard.atajos.tarde"), valor: tarde.length,
-      detalle: faltan.length > 0 ? t("dashboard.atajos.tardeYFaltan", { n: faltan.length }) : t("dashboard.atajos.tardeDetalle"),
+      detalle: faltan.length > 0 ? t("dashboard.centro.corto.tardeYFaltan", { n: faltan.length }) : t("dashboard.centro.corto.tarde"),
       href: rutaDeCifra("tarde"),
     },
     {
       icono: LogIn, tono: "success", etiqueta: t("dashboard.atajos.llegaron"),
-      valor: <span>{llegaron.length}<span className="text-sm text-muted-foreground">/{llegaron.length + faltan.length}</span></span>,
-      detalle: t("dashboard.atajos.llegaronDetalle"),
+      valor: llegaron.length, unidad: `/${llegaron.length + faltan.length}`,
+      detalle: t("dashboard.centro.corto.llegaron"),
       href: rutaDeCifra("llegaron"),
     },
     {
       // Horarios de hoy (20/11/2026: «¿dónde miro los horarios?»).
       icono: CalendarClock, tono: sinConfirmar > 0 ? "warning" : "primary", etiqueta: t("dashboard.atajos.horarios"),
       valor: conTurno.length,
-      detalle: sinConfirmar > 0 ? t("dashboard.atajos.horariosSinConfirmar", { n: sinConfirmar }) : t("dashboard.atajos.horariosDetalle"),
+      detalle: sinConfirmar > 0 ? t("dashboard.centro.corto.sinConfirmar", { n: sinConfirmar }) : t("dashboard.centro.corto.horarios"),
       href: rutaDeCifra("horarios"),
     },
     {
       icono: TrendingDown, tono: bajos.length > 0 ? "danger" : "success", etiqueta: t("dashboard.atajos.abajo"),
       valor: falloNotas ? "–" : cargandoNotas ? "…" : bajos.length,
-      detalle: falloNotas ? t("dashboard.atajos.falloNotas") : t("dashboard.atajos.abajoDetalle"),
+      detalle: falloNotas ? t("dashboard.atajos.falloNotas") : t("dashboard.centro.corto.abajo"),
       href: rutaDeCifra("nota-baja"),
     },
     {
       icono: UserX, tono: noTrabajan.length > 0 ? "danger" : "success", etiqueta: t("dashboard.atajos.noTrabajan"),
-      valor: noTrabajan.length, detalle: t("dashboard.atajos.noTrabajanDetalle"),
+      valor: noTrabajan.length, detalle: t("dashboard.centro.corto.noTrabajan"),
       separarCon: t("dashboard.atajos.ahoraMismo"),
       href: rutaDeCifra("no-trabajan"),
     },
