@@ -238,38 +238,40 @@ export default function HRMonitorIA() {
           plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
           y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
           la misma píldora de Shift. Un solo bloque arriba, sin cajas dentro de cajas. */}
-      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 max-sm:px-4 md:px-8 md:py-6">
         <PageHeader
           title={t("hr.monia.title")}
           subtitle={t("hr.monia.subtitle")}
           icon={<Eye className="h-5 w-5" />}
           iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
           actions={
-            <>
+            // EN EL TELÉFONO (29/11/2026: eran tres círculos sin nombre): una fila de
+            // píldoras chicas con su nombre. Van en un solo bloque para que PageHeader no
+            // las esconda detrás de «⋯» (una sola acción).
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:gap-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
               {/* Horarios del equipo (19/11/2026): solo si tiene a alguien a cargo. */}
               {(horariosEq.data?.length ?? 0) > 0 && (
-                <Button asChild variant="outline" className="h-9 gap-2 rounded-full px-4" title={t("hr.horEq.abrir")}>
-                  <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" /><span className="hidden sm:inline">{t("hr.horEq.abrir")}</span></Link>
+                <Button asChild variant="outline" className="h-9 shrink-0 gap-1.5 rounded-full px-3 max-sm:h-8 max-sm:text-xs sm:gap-2 sm:px-4" title={t("hr.horEq.abrir")}>
+                  <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" />{t("hr.horEq.abrir")}</Link>
                 </Button>
               )}
               {vistaCompleta && (
-                <Button className="h-9 gap-2 rounded-full px-5 shadow-md" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
+                <Button className="h-9 shrink-0 gap-1.5 rounded-full px-3 shadow-md max-sm:h-8 max-sm:text-xs sm:gap-2 sm:px-5" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
                   {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+                  <span className="sm:hidden">{t("hr.monia.exportarCorto")}</span>
                   <span className="hidden sm:inline">{t("hr.monia.exportarHoras")}</span>
                 </Button>
               )}
-              {/* El estado del monitor, como pastilla (verde prendido, ámbar apagado). En
-                  el teléfono queda el puntito; el texto, para el lector de pantalla. */}
+              {/* El estado del monitor, como pastilla (verde prendido, ámbar apagado). */}
               <span
                 role="status"
                 title={monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium max-sm:h-8 ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
               >
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${monitorOff ? "bg-warning" : "bg-success"}`} aria-hidden />
-                <span className="hidden sm:inline">{monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}</span>
-                <span className="sr-only sm:hidden">{monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}</span>
+                {monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
               </span>
-            </>
+            </div>
           }
         />
 

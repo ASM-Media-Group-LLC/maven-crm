@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MessageCircle, X, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -71,6 +71,18 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
   // En el teléfono, dentro del Messenger, el botón de Clari se montaba sobre la
   // barra del composer (grabar nota de voz quedaba debajo). Ahí no va.
   const mostrarClari = CLARI_VISIBLE && isAdmin && !(isMobile && enMessenger);
+
+  // EL HUECO DEL MUELLE EN EL TELÉFONO (29/11/2026: la burbuja tapaba el «⋯» de Meet y
+  // las flechas de Shift). Mientras se ve, las páginas dejan abajo un espacio de su alto
+  // (`--muelle-hueco`, lo leen Page y las listas con su propio scroll) para que lo último
+  // se pueda subir por encima de la burbuja. En escritorio no cambia nada.
+  const hayMuelle = isMobile && (mostrarMessenger || mostrarClari);
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (hayMuelle) raiz.style.setProperty("--muelle-hueco", "4.5rem");
+    else raiz.style.removeProperty("--muelle-hueco");
+    return () => { raiz.style.removeProperty("--muelle-hueco"); };
+  }, [hayMuelle]);
 
   const abrirChat = useCallback((id: string) => {
     if (!mostrarMessenger) { navigate(`/messenger?c=${encodeURIComponent(id)}`); return; }

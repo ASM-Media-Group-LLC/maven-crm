@@ -20,7 +20,7 @@ const GRUPOS: Array<{ nombre: string; horas: string; n: number; activos: number;
 
 const ESTADOS: Array<{ nombre: string; sub: string; chip?: string; parte?: number; tono: string; arriba: string; abajo?: string; sinMarcar?: boolean; revisar?: boolean; gris?: boolean; m?: [number, number, number] }> = [
   { nombre: "Alexandra Giraldo", sub: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.94, tono: "", arriba: "94%", abajo: "8 of 8 h", m: [97, 99, 88] },
-  { nombre: "Erick Mosquera", sub: "4:00 PM – 12:00 AM", chip: "PM", tono: PASTILLA.neutro, arriba: "Connected", abajo: "2 h", sinMarcar: true, revisar: true, m: [82, 64, 71] },
+  { nombre: "Vanessa Giraldo Castañeda", sub: "4:00 PM – 12:00 AM", chip: "PM", tono: PASTILLA.neutro, arriba: "Connected", abajo: "2 h", sinMarcar: true, revisar: true, m: [82, 64, 71] },
   { nombre: "Breyner Garzon", sub: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.28, tono: "", arriba: "28%", abajo: "3 of 10 h", m: [55, 91, 40] },
   { nombre: "Valentina Restrepo Arango", sub: "10:00 AM – 6:00 PM", tono: PASTILLA.neutro, arriba: "Starts", abajo: "10:00 AM" },
   { nombre: "Daniel Ospina", sub: "8:00 AM – 4:00 PM", tono: PASTILLA.aviso, arriba: "No-show", abajo: "due 8:00 AM" },
@@ -82,24 +82,29 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
             >
               <div className="flex flex-col divide-y divide-border dark:divide-border/30">
                 {filas.map((e) => (
-                  <div key={e.nombre} className={`grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto] ${e.gris ? "opacity-55" : ""}`}>
+                  <div key={e.nombre} className={`grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:gap-x-4 hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto] ${e.gris ? "opacity-55" : ""}`}>
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold">{e.nombre.slice(0, 2)}</span>
                       <div className="min-w-0 flex-1 overflow-hidden">
-                        <p className="flex min-w-0 items-center gap-1.5">
-                          <span className="min-w-0 truncate text-sm font-semibold">{e.nombre}</span>
-                          {e.sinMarcar && <span title="Connected, not clocked in" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
-                          {e.revisar && <span title="1 to review" className="h-2 w-2 shrink-0 rounded-full border-2 border-warning" />}
+                        <p className="flex min-w-0 items-center gap-1.5 max-sm:block max-sm:leading-snug max-sm:[&>span[role=img]]:ml-1.5 max-sm:[&>span[role=img]]:inline-block max-sm:[&>span[role=img]]:align-middle">
+                          <span className="min-w-0 text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate">{e.nombre}</span>
+                          {e.sinMarcar && <span role="img" title="Connected, not clocked in" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
+                          {e.revisar && <span role="img" title="1 to review" className="h-2 w-2 shrink-0 rounded-full border-2 border-warning" />}
                         </p>
-                        <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground">
+                        <div className="max-sm:hidden"><p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground max-sm:flex-wrap max-sm:gap-y-0.5">
                           {e.chip && <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">{e.chip}</span>}
-                          {e.sinMarcar && <span className="min-w-0 shrink truncate text-warning">Connected, not clocked in ·</span>}
-                          <span className="min-w-0 truncate">{e.sub}</span>
-                        </p>
+                          {e.sinMarcar && <span className="min-w-0 shrink truncate text-warning max-sm:whitespace-normal">Connected, not clocked in ·</span>}
+                          <span className="min-w-0 truncate max-sm:whitespace-normal">{e.sub}</span>
+                        </p></div>
                       </div>
                     </div>
                     {/* Las mismas clases de la barra real (COLOR_FRANJA) y la rayita del aviso. */}
-                    <div className="shift-barra relative col-span-2 row-start-2 flex h-2 rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
+                    <div className="col-span-2 row-start-2 -mt-1 min-w-0 sm:hidden"><p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground max-sm:flex-wrap max-sm:gap-y-0.5">
+                          {e.chip && <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">{e.chip}</span>}
+                          {e.sinMarcar && <span className="min-w-0 shrink truncate text-warning max-sm:whitespace-normal">Connected, not clocked in ·</span>}
+                          <span className="min-w-0 truncate max-sm:whitespace-normal">{e.sub}</span>
+                        </p></div>
+                    <div className="shift-barra relative col-span-2 row-start-3 sm:row-start-2 flex h-2 rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
                       {e.parte != null && <span className="flex h-2 w-full overflow-hidden rounded-full">
                         <span className={COLOR_FRANJA.trabajo} style={{ width: `${e.parte * 40}%` }} /><span className={COLOR_FRANJA.bano} style={{ width: "3%" }} />
                         <span className={COLOR_FRANJA.sin_camara} style={{ width: "5%" }} /><span className={COLOR_FRANJA.trabajo} style={{ width: `${e.parte * 20}%` }} />

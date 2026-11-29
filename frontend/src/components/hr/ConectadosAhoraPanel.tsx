@@ -115,8 +115,8 @@ export function ConectadosAhoraPanel() {
                     <UserAvatar name={nombre} src={p.avatarUrl} seed={p.avatarSeed} size="lg" />
                     <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background ${PUNTO_SEM[sem]}`} aria-label={labelSem[sem]} role="img" />
                   </span>
-                  <span className="w-full truncate text-xs font-semibold">{nombre}</span>
-                  <span className="w-full truncate text-[11px] text-muted-foreground">{labelSem[sem]}</span>
+                  <span className="w-full truncate text-xs font-semibold max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words max-sm:leading-tight">{nombre}</span>
+                  <span className="w-full truncate text-[11px] text-muted-foreground max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:leading-tight">{labelSem[sem]}</span>
                   <span className="text-[11px] tabular-nums text-muted-foreground/80">{horaDe(p.ultima)}</span>
                 </button>
               );

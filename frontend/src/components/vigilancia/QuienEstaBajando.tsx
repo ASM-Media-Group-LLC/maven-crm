@@ -54,11 +54,11 @@ function FilaBajandoPulida({ f, t, onAbrir }: { f: FilaQuienBaja; t: Tr; onAbrir
       type="button"
       onClick={onAbrir}
       title={detalle ?? undefined}
-      className="group flex w-full min-w-0 items-center gap-3.5 rounded-[12px] border border-border/60 bg-card/30 p-2.5 text-left transition-colors hover:border-foreground/25 hover:bg-card/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex w-full min-w-0 items-center gap-3 rounded-[12px] border border-border/60 bg-card/30 p-2.5 text-left sm:gap-3.5 transition-colors hover:border-foreground/25 hover:bg-card/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
         style={f.miniatura ? undefined : ({ "--av-h": tonoDePersona(f.nombre) } as CSSProperties)}
-        className={cn("relative h-[68px] w-[108px] shrink-0 overflow-hidden rounded-[8px] border border-border/60 bg-foreground/[0.04]", !f.miniatura && "avatar-fondo")}>
+        className={cn("relative h-[60px] w-[84px] shrink-0 sm:h-[68px] sm:w-[108px] overflow-hidden rounded-[8px] border border-border/60 bg-foreground/[0.04]", !f.miniatura && "avatar-fondo")}>
         {f.miniatura ? (
           <>
             <img src={f.miniatura.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -76,10 +76,10 @@ function FilaBajandoPulida({ f, t, onAbrir }: { f: FilaQuienBaja; t: Tr; onAbrir
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-[15px] font-medium leading-tight text-foreground/90">{f.nombre || "—"}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-tight text-muted-foreground">
-          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", PUNTO_ESTADO[f.estado] ?? "bg-destructive")} aria-hidden />
-          <span className="truncate">{t(ETIQUETA_ESTADO[f.estado])}</span>
+        <span className="truncate text-[15px] font-medium leading-tight text-foreground/90 max-sm:whitespace-normal max-sm:break-words">{f.nombre || "—"}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-tight text-muted-foreground max-sm:items-baseline">
+          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full max-sm:translate-y-[-1px]", PUNTO_ESTADO[f.estado] ?? "bg-destructive")} aria-hidden />
+          <span className="truncate max-sm:whitespace-normal">{t(ETIQUETA_ESTADO[f.estado])}</span>
         </span>
         <span className="truncate text-xs leading-tight text-muted-foreground/70 tabular-nums">
           {t("vigilancia.quien.lleva", { d: lleva })}
@@ -123,7 +123,7 @@ export function QuienEstaBajandoVista({ filas, cargando, error, onReintentar, on
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="quien-baja-titulo" className="flex items-center gap-2 text-[15px] font-semibold leading-tight">
-              <span className="truncate">{t("vigilancia.quien.titulo")}</span>
+              <span className="truncate max-sm:whitespace-normal">{t("vigilancia.quien.titulo")}</span>
               {hay && (
                 <span className="shrink-0 rounded-full border border-border/70 bg-foreground/[0.04] px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
                   {filas.length}
