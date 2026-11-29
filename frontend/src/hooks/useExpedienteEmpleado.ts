@@ -5,6 +5,7 @@ import { calcularNota, fraccionConectado, type Nota } from "@/lib/notaEmpleado";
 import { minutoBogota, minutoDeHora, minutosTarde } from "@/lib/llegadas";
 import { calificaCamara, calificaPantalla, cargarExoneracion } from "@/lib/exoneracionCamara";
 import { cargarHorarios, horarioDe } from "@/lib/horarioEmpleado";
+import { fetchAllRows } from "@/lib/supabasePaginate";
 
 // EL EXPEDIENTE del empleado (Argos): el mes día por día — qué hizo cada día,
 // con su nota, y al abrir un día el detalle (horas, faltas, pausas, pantallazos
@@ -90,17 +91,24 @@ export function useExpedienteEmpleado(userId: string | null, anio: number, mes: 
       type FilaNudge = { avisado_at: string; escalado_at: string | null };
       const nudgesP = (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { gte: (k: string, v: string) => { lte: (k: string, v: string) => { limit: (n: number) => Promise<{ data: FilaNudge[] | null }> } } } } } })
         .from("argos_nudges").select("avisado_at, escalado_at").eq("user_id", userId!).gte("avisado_at", inicioISO).lte("avisado_at", finISO).limit(3000);
-      const [perfRes, tiempoRes, eventosRes, pausasRes, capturasRes, exo, rolesRes, horarioRes] = await Promise.all([
+      // TODAS LAS CAPTURAS DEL MES, POR PÁGINAS (29/11/2026): la base corta en 1000
+      // filas por pedido y quien trabaja todo el mes pasa de 5000; con .limit(3000) solo
+      // llegaban las 1000 más nuevas y los días de antes salían sin fotos y sin revisión.
+      // Aparte del Promise.all (con su tipo suelto, como cowork_fuera): TypeScript se ahoga.
+      const sinTipo = supabase as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const capturasP = fetchAllRows((a, b) => sinTipo.from("monitor_capturas").select("id, tipo, path, nas_path, en_nas, fuera_de_lugar, veredicto, cara_visible, perdonado, created_at").eq("user_id", userId!).gte("created_at", inicioISO).lte("created_at", finISO).order("created_at", { ascending: false }).order("id").range(a, b))
+        .then((data) => ({ data, error: null }));
+      const [perfRes, tiempoRes, eventosRes, pausasRes, exo, rolesRes, horarioRes] = await Promise.all([
         supabase.from("profiles").select("full_name, avatar_url, avatar_seed").eq("id", userId!).maybeSingle(),
         db.rpc("cowork_tiempo_diario", { _desde: desde, _hasta: hasta, _user_id: userId, _limit: 100, _offset: 0 }),
         supabase.from("monitor_eventos").select("id, tipo, fuente, detalle, captura_path, created_at, estado").eq("user_id", userId!).neq("estado", "descartado").gte("created_at", inicioISO).lte("created_at", finISO).order("created_at", { ascending: false }).limit(1000),
         db.rpc("cowork_pausas_resumen", { _desde: desde, _hasta: hasta, _session_id: null, _user_id: userId, _limit: 100, _offset: 0 }),
-        supabase.from("monitor_capturas").select("id, tipo, path, nas_path, en_nas, fuera_de_lugar, veredicto, cara_visible, perdonado, created_at").eq("user_id", userId!).gte("created_at", inicioISO).lte("created_at", finISO).order("created_at", { ascending: false }).limit(3000),
         cargarExoneracion([userId!]),
         (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => Promise<{ data: Array<{ role: string }> | null }> } } }).from("user_roles").select("role").eq("user_id", userId!),
         cargarHorarios([userId!]),
       ]);
       const fueraRes = await fueraP;
+      const capturasRes = await capturasP;
       const nudgesRes = await nudgesP;
       // ¿Exonerado de cámara/pantalla? (por persona o por rol) → no se califica en esos factores.
       const rolesUser = new Set(((rolesRes.data ?? []) as Array<{ role: string }>).map((r) => r.role));

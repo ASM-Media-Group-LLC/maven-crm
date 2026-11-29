@@ -7,14 +7,18 @@ import { enHoras } from "@/lib/duracion";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, AlertTriangle, ScreenShare, ScreenShareOff, CameraOff, ImageIcon, Loader2, Gauge, CalendarDays, Sparkles, ShieldCheck, Check } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, AlertTriangle, ScreenShare, ScreenShareOff, CameraOff, ImageIcon, Loader2, Gauge, CalendarDays, Sparkles, ShieldCheck, Check, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { Page } from "@/components/ui/page";
+import { useQuery } from "@tanstack/react-query";
+import { cargarHorarios, horarioDe } from "@/lib/horarioEmpleado";
+import { COLOR_BARRA } from "@/components/hr/PiezasShift";
+import { CasillaNumero, FRANJA_NUMEROS, PANEL, PestanasPersona, RENGLONES, humano } from "@/components/hr/PiezasPersona";
 import { useExpedienteEmpleado, type DiaExpediente, type CapturaDia } from "@/hooks/useExpedienteEmpleado";
 import { usePerdonarCaptura, usePuedePerdonar } from "@/hooks/usePerdonarCaptura";
 import { urlCaptura, urlsDeNas, urlsDelBuzon } from "@/hooks/useMonitorEventos";
@@ -37,7 +41,6 @@ import { claveDeCausaDeEvento } from "@/lib/historialHub";
 import { PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { CronologiaDelDia } from "@/components/hr/CronologiaDelDia";
-import { useDisenoPulido } from "@/hooks/useDisenoPulido";
 import { Mail } from "lucide-react";
 
 // Expediente del empleado, estilo Hubstaff: se abre en HOY, con su nota y sus
@@ -287,10 +290,10 @@ function TiraDelDia({ capturas, t }: { capturas: CapturaDia[]; t: Tr }) {
             key={c.k}
             type="button"
             onClick={() => setFiltro(c.k)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${filtro === c.k ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border/50 text-muted-foreground hover:bg-foreground/5"}`}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition ${filtro === c.k ? "bg-foreground/90 text-background shadow-sm" : "bg-foreground/[0.06] text-muted-foreground hover:text-foreground dark:bg-black/30"}`}
           >
             {c.lbl}
-            {c.n != null && c.n > 0 && <span className="rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] tabular-nums text-foreground/85">{c.n}</span>}
+            {c.n != null && c.n > 0 && <span className="tabular-nums opacity-70">{c.n}</span>}
           </button>
         ))}
       </div>
@@ -300,7 +303,7 @@ function TiraDelDia({ capturas, t }: { capturas: CapturaDia[]; t: Tr }) {
       ) : (
         <div className="flex flex-col gap-2">
           {filasHoras.map((f) => f.tipo === "hueco" ? (
-            <div key={`hueco-${f.hasta}`} className="flex items-center gap-2 rounded-lg border border-dashed border-border/40 px-3 py-1.5 text-xs text-muted-foreground">
+            <div key={`hueco-${f.hasta}`} className="flex items-center gap-2 rounded-xl border border-dashed border-border/60 px-3 py-1.5 text-xs text-muted-foreground dark:border-border/30">
               <span className="font-semibold text-foreground/70">
                 {f.n === 1 ? format(new Date(f.desde), "h a", { locale: es }) : `${format(new Date(f.hasta), "h a", { locale: es })} – ${format(new Date(f.desde), "h a", { locale: es })}`}
               </span>
@@ -343,7 +346,7 @@ function TiraDelDia({ capturas, t }: { capturas: CapturaDia[]; t: Tr }) {
             };
             return (
               <HoraQueSeVe key={h.ms} ms={h.ms} alVerse={marcarHoraVista}>
-                <div className={`overflow-hidden rounded-xl border transition-colors ${abierta ? "border-border/60 bg-card/30" : "border-border/40 bg-card/15 hover:border-border/60"}`}>
+                <div className={`overflow-hidden rounded-xl border transition-colors ${abierta ? "border-border bg-muted/50 dark:border-border/40 dark:bg-black/25" : "border-border bg-muted/40 hover:bg-muted/60 dark:border-border/30 dark:bg-black/20 dark:hover:bg-black/25"}`}>
                   {/* Cabecera: la hora, su resumen y abrir/cerrar. */}
                   <button type="button" onClick={() => alternarHora(h.ms)} aria-expanded={abierta}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
@@ -506,9 +509,9 @@ function AsistenciaDia({ horario, dia, userId, nombre, t }: {
       return new Date(iso).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false });
     } catch { return null; }
   };
-  // PULIDO (Alvaro, 12/11: «los colores se ven vibe coding»): las tres casillas
-  // neutras y la hora en blanco; lo malo solo con un puntito y el «+7 min» en gris.
-  const pulido = useDisenoPulido();
+  // LAS TRES CASILLAS EN UNA FRANJA, COMO LOS NÚMEROS DE ARRIBA (29/11/2026): neutras,
+  // la hora en blanco; lo malo solo con un puntito y la diferencia en gris.
+  const { t: tr } = useLanguage();
   const entradaReal = hhmm(dia.entroAt);
   const salidaReal = hhmm(dia.salioAt);
   const minDif = (hAsig: string | null, hReal: string | null): number | null => {
@@ -532,77 +535,25 @@ function AsistenciaDia({ horario, dia, userId, nombre, t }: {
   const dioSalidaTemprano = !enSalaAhora && difSalida != null && difSalida < -5;
 
   return (
-    <div className={pulido ? "mt-3 rounded-[12px] border border-border/60 bg-card/20 p-3.5" : "mt-3 rounded-2xl border border-border/40 bg-card/20 p-3.5"}>
-      <p className={`mb-2.5 flex items-center gap-2 text-xs text-muted-foreground ${pulido ? "font-medium" : "font-semibold"}`}>
-        <Gauge className={`h-3.5 w-3.5 ${pulido ? "" : "text-primary"}`} />{t("hr.exp.asistencia")}
+    <div className="mt-1">
+      <p className="mb-2.5 flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground">
+        <Gauge className="h-3.5 w-3.5" />{t("hr.exp.asistencia")}
       </p>
-      {pulido ? (
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          <div className="rounded-[10px] border border-border/60 bg-card/30 p-3">
-            <div className="text-xs font-medium text-muted-foreground">{t("hr.exp.asigHorario")}</div>
-            <div className="mt-1 text-[15px] font-semibold tabular-nums text-foreground">
-              {horario.entrada && horario.salida ? rango12(horario.entrada, horario.salida) : t("hr.exp.sinHorarioAsignado")}
-            </div>
-          </div>
-          <div className="rounded-[10px] border border-border/60 bg-card/30 p-3">
-            <div className="text-xs font-medium text-muted-foreground">{t("hr.exp.entroHora")}</div>
-            <div className="mt-1 flex items-center gap-2 text-[15px] font-semibold tabular-nums text-foreground">
-              {a12(entradaReal) ?? "—"}
-              {diasTardes && difEntrada != null && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden />+{difEntrada} min
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="rounded-[10px] border border-border/60 bg-card/30 p-3">
-            <div className="text-xs font-medium text-muted-foreground">{t("hr.exp.salioHora")}</div>
-            {enSalaAhora ? (
-              <div className="mt-1 flex items-center gap-2 text-[15px] font-semibold text-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />{t("hr.exp.enSala")}
-              </div>
-            ) : (
-              <div className="mt-1 flex items-center gap-2 text-[15px] font-semibold tabular-nums text-foreground">
-                {a12(salidaReal) ?? "—"}
-                {dioSalidaTemprano && difSalida != null && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                    <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />{difSalida} min
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-3 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:not(:first-child)]:border-t sm:[&>*:not(:first-child)]:border-l">
+        <div className="flex min-w-0 flex-col items-center gap-1 px-3 py-3 text-center">
+          <CasillaNumero etq={t("hr.exp.asigHorario")} valor={horario.entrada && horario.salida ? rango12(horario.entrada, horario.salida) : "—"} sub={horario.entrada && horario.salida ? "" : t("hr.exp.sinHorarioAsignado")} />
         </div>
-      ) : (
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        <div className="rounded-panel border border-border/40 bg-card/30 p-2.5">
-          <div className="text-xs font-semibold text-muted-foreground">{t("hr.exp.asigHorario")}</div>
-          <div className="mt-1 font-display text-sm font-bold tabular-nums">
-            {horario.entrada && horario.salida ? rango12(horario.entrada, horario.salida) : t("hr.exp.sinHorarioAsignado")}
-          </div>
+        <div className="flex min-w-0 flex-col items-center gap-1 px-3 py-3 text-center">
+          <CasillaNumero etq={t("hr.exp.entroHora")} valor={a12(entradaReal) ?? "—"} punto={diasTardes ? "bg-warning" : null}
+            sub={diasTardes && difEntrada != null ? tr("hr.persona.sub.tarde", { d: humano(tr, difEntrada) }) : ""} />
         </div>
-        <div className={`rounded-panel border p-2.5 ${diasTardes ? "border-destructive/40 bg-destructive/5" : "border-border/40 bg-card/30"}`}>
-          <div className="text-xs font-semibold text-muted-foreground">{t("hr.exp.entroHora")}</div>
-          <div className={`mt-1 font-display text-sm font-bold tabular-nums ${diasTardes ? "text-destructive" : ""}`}>
-            {a12(entradaReal) ?? "—"}
-            {difEntrada != null && difEntrada > 5 && <span className="ml-1.5 text-[10px] font-semibold text-destructive">+{difEntrada}m</span>}
-          </div>
-        </div>
-        <div className={`rounded-panel border p-2.5 ${enSalaAhora ? "border-success/40 bg-success/5" : dioSalidaTemprano ? "border-warning/40 bg-warning/5" : "border-border/40 bg-card/30"}`}>
-          <div className="text-xs font-semibold text-muted-foreground">{t("hr.exp.salioHora")}</div>
-          {enSalaAhora ? (
-            <div className="mt-1 flex items-center gap-1.5 font-display text-sm font-bold text-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />{t("hr.exp.enSala")}
-            </div>
-          ) : (
-            <div className={`mt-1 font-display text-sm font-bold tabular-nums ${dioSalidaTemprano ? "text-warning" : ""}`}>
-              {a12(salidaReal) ?? "—"}
-              {difSalida != null && difSalida < -5 && <span className="ml-1.5 text-[10px] font-semibold text-warning">{difSalida}m</span>}
-            </div>
-          )}
+        <div className="flex min-w-0 flex-col items-center gap-1 px-3 py-3 text-center">
+          {enSalaAhora
+            ? <CasillaNumero etq={t("hr.exp.salioHora")} valor={t("hr.exp.enSala")} punto="bg-success" sub="" />
+            : <CasillaNumero etq={t("hr.exp.salioHora")} valor={a12(salidaReal) ?? "—"} punto={dioSalidaTemprano ? "bg-warning" : null}
+                sub={dioSalidaTemprano && difSalida != null ? tr("hr.persona.sub.antes", { d: humano(tr, -difSalida) }) : ""} />}
         </div>
       </div>
-      )}
       {(diasTardes || dioSalidaTemprano) && (
         <p className="mt-2 text-[11px] text-muted-foreground">{t("hr.exp.asistenciaNota")}</p>
       )}
@@ -619,7 +570,6 @@ function AsistenciaDia({ horario, dia, userId, nombre, t }: {
           entradaReal={entradaReal}
           tardeMin={difEntrada ?? 0}
           capturas={dia.capturas}
-          pulido={pulido}
           t={t}
         />
       )}
@@ -642,8 +592,7 @@ function fotoDeEntrada(capturas: CapturaDia[], entroAt: string | null): CapturaD
   return best;
 }
 
-function PruebaTardanza({ userId, fecha, nombre, entroAt, horarioEntrada, entradaReal, tardeMin, capturas, pulido, t }: {
-  pulido: boolean;
+function PruebaTardanza({ userId, fecha, nombre, entroAt, horarioEntrada, entradaReal, tardeMin, capturas, t }: {
   userId: string | undefined;
   fecha: string;
   nombre: string;
@@ -692,18 +641,11 @@ function PruebaTardanza({ userId, fecha, nombre, entroAt, horarioEntrada, entrad
   const correoHoraTxt = a12(hhmm(correo?.enviadoAt ?? null));
 
   return (
-    <div className={pulido ? "mt-3 rounded-[12px] border border-border/60 bg-card/20 p-3.5" : "mt-3 rounded-2xl border border-destructive/25 bg-destructive/5 p-3.5"}>
-      {pulido ? (
-        <p className="mb-3 flex items-center gap-2 text-xs font-medium text-foreground/90">
-          <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden />{t("hr.exp.prueba.titulo")}
-          <span className="font-normal text-muted-foreground">· {t("hr.exp.prueba.entroTarde", { min: tardeMin })}</span>
-        </p>
-      ) : (
-      <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-destructive">
-        <AlertTriangle className="h-3.5 w-3.5" />{t("hr.exp.prueba.titulo")}
+    <div className={`mt-4 p-4 ${PANEL}`}>
+      <p className="mb-3 flex items-center gap-2 text-xs font-medium text-foreground/90">
+        <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />{t("hr.exp.prueba.titulo")}
         <span className="font-normal text-muted-foreground">· {t("hr.exp.prueba.entroTarde", { min: tardeMin })}</span>
       </p>
-      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
         {/* Foto del momento de entrada */}
         <div className="shrink-0">
@@ -723,11 +665,11 @@ function PruebaTardanza({ userId, fecha, nombre, entroAt, horarioEntrada, entrad
         </div>
 
         {/* Info del correo + botón */}
-        <div className={`flex min-w-0 flex-1 flex-col justify-between gap-2 border bg-card/30 p-3 ${pulido ? "rounded-[10px] border-border/60" : "rounded-xl border-border/40"}`}>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 rounded-xl border border-border/70 bg-background/50 p-3 dark:border-border/40 dark:bg-white/[0.03]">
           <div className="flex items-start gap-2">
-            <Mail className={`mt-0.5 h-4 w-4 shrink-0 ${correo?.enviadoAt && !pulido ? "text-success" : "text-muted-foreground"}`} />
+            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
-              <p className={`text-sm ${pulido ? `font-medium ${correo?.enviadoAt ? "text-foreground" : "text-muted-foreground"}` : `font-semibold ${correo?.enviadoAt ? "text-success" : "text-muted-foreground"}`}`}>
+              <p className={`text-sm font-medium ${correo?.enviadoAt ? "text-foreground" : "text-muted-foreground"}`}>
                 {correo?.enviadoAt
                   ? t("hr.exp.prueba.correoSi", { n: correo.a?.length ?? 0, hora: correoHoraTxt ?? "—" })
                   : t("hr.exp.prueba.correoNo")}
@@ -862,10 +804,10 @@ function DesgloseNotaContenido({ dia, atencion, t, compacto }: {
           const abierto = factorAbierto === f.clave;
           const puedeAbrir = filas.length > 0;
           return (
-            <div key={f.clave} className="rounded-xl border border-border/40 bg-card/20">
+            <div key={f.clave} className="overflow-hidden rounded-xl border border-border bg-background/50 dark:border-border/30 dark:bg-black/20">
               <button type="button" disabled={!puedeAbrir}
                 onClick={() => setFactorAbierto(abierto ? null : f.clave)}
-                className={`w-full space-y-1 px-3 py-2 text-left ${puedeAbrir ? "transition hover:bg-card/40" : ""}`}>
+                className={`w-full space-y-1 px-3 py-2 text-left ${puedeAbrir ? "transition hover:bg-foreground/[0.03]" : ""}`}>
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-medium">{t(FACTOR_LBL[f.clave] ?? "hr.resumen.pantalla")}</span>
                   {puedeAbrir && <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground/60 transition ${abierto ? "rotate-180" : ""}`} />}
@@ -873,13 +815,14 @@ function DesgloseNotaContenido({ dia, atencion, t, compacto }: {
                     {f.sub == null ? <span className="text-xs font-normal text-muted-foreground">{t("hr.exp.factorSinDato")}</span> : `${Math.round(f.sub)}%`}
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-foreground/10">
-                  <div className={`h-full rounded-full ${f.sub == null ? "bg-transparent" : "bg-primary/70"}`} style={{ width: `${f.sub == null ? 0 : Math.round(f.sub)}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-foreground/[0.06]">
+                  {/* Los colores de la barra de Shift: verde desde 90 %, ámbar 60–89, rojo menos. */}
+                  <div className={`shift-barra h-full rounded-full ${f.sub == null ? "bg-transparent" : f.sub >= 90 ? COLOR_BARRA.trabajo : f.sub >= 60 ? COLOR_BARRA.sinCamara : COLOR_BARRA.aviso}`} style={{ width: `${f.sub == null ? 0 : Math.round(f.sub)}%` }} />
                 </div>
                 {pr && <p className="text-[11px] text-muted-foreground">{pr}</p>}
               </button>
               {abierto && (
-                <div className="border-t border-border/40 px-3 py-2">
+                <div className="border-t border-border px-3 py-2 dark:border-border/30">
                   <div className="flex flex-col gap-1">
                     {filas.map((r) => (
                       <div key={r.lbl} className="flex items-baseline gap-2 text-[12px]">
@@ -958,7 +901,7 @@ function ExpedientePermitido() {
   const [verDesglose, setVerDesglose] = useState(false);
   // PESTAÑAS (Alvaro, 27/11/2026: «más seccionado, como pestañitas, no un scroll
   // infinito»): arriba queda fijo el resumen del día; debajo, una sección a la vez.
-  type Pestana = "resumen" | "dia" | "pago" | "avisos" | "apps";
+  type Pestana = "resumen" | "paso" | "dia" | "pago" | "avisos" | "apps";
   const [pestana, setPestana] = useState<Pestana>("resumen");
   const anio = Number(diaSel.slice(0, 4));
   const mes = Number(diaSel.slice(5, 7));
@@ -979,18 +922,31 @@ function ExpedientePermitido() {
   }, [diaSel, expediente]);
 
   const nombre = expediente?.nombre || t("hr.noName");
-  const c = dia.nota.banda ? TONO[dia.nota.banda] : null;
-  // Diseño pulido (solo dueño con su link): casillas neutras, números en blanco.
-  const pulido = useDisenoPulido();
   const conVivo = !!userId && canFunction("N:argos.presencia", true) && !cargando && !error && esHoy;
   // LO QUE PASÓ EN SU TURNO (Alvaro, 27/11/2026: «no hace correlación»): la misma
   // raya y la misma lista que en Shift, para que lo de aquí cuadre con lo de allá.
   // Usa la misma consulta que Shift (si vienes de ahí, ya está cargada).
   const turno = useTurnoTabla(diaSel, esHoy, !!userId);
   const filaTurno = turno.data?.filas.find((f) => f.userId === userId && f.llegada != null) ?? null;
+  // SU HORARIO DE ESE DÍA (29/11/2026, Isabel el sáb 28: arriba «No tiene horario ese
+  // día» y en Shift 9:00 AM – 7:00 PM): el de su fila de Shift (que ya sabe el tipo de
+  // horario y el que eligió); si no sale en Shift, el de ESE día (no el de hoy).
+  const filaDelDia = turno.data?.filas.find((f) => f.userId === userId) ?? null;
+  const horarioDelDia = useQuery({
+    enabled: !!userId && !filaDelDia,
+    queryKey: ["horario-del-dia", userId, diaSel],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const h = horarioDe(await cargarHorarios([userId!], diaSel), userId!);
+      return { entrada: h.entrada?.slice(0, 5) ?? null, salida: h.salida?.slice(0, 5) ?? null };
+    },
+  });
+  const horario = useMemo<{ entrada: string | null; salida: string | null }>(
+    () => (filaDelDia ? { entrada: filaDelDia.entrada, salida: filaDelDia.salida } : horarioDelDia.data ?? expediente?.horario ?? { entrada: null, salida: null }),
+    [filaDelDia, horarioDelDia.data, expediente?.horario],
+  );
   // Lo del Hub (supervisores) también en «Lo que pasó» (27/11/2026).
   const hubDia = useHubDelDia(diaSel);
-  const [pestanaTurno, setPestanaTurno] = useState<"resumen" | "paso">("resumen");
   const hubDeEl = useMemo(() => (hubDia.data?.eventos ?? []).filter((e) => e.userId === userId), [hubDia.data, userId]);
 
   // % DE ATENCIÓN DEL DÍA (estilo Hubstaff): de los pantallazos que la IA ya
@@ -1006,7 +962,6 @@ function ExpedientePermitido() {
   // La misma cuenta que el vigía (argos_sin_pantalla_seg): con la cámara apagada el
   // reloj ya no ve la pantalla, así que también cuenta (13/11/2026).
   const sinPantallaMin = Math.round(((dia.segSinPantalla ?? 0) + (dia.segSinCamara ?? 0) + (dia.segPausa ?? 0) + (dia.segSinConexion ?? 0)) / 60 + (dia.minFueraCowork ?? 0));
-  const tonoAt = atencion == null ? "" : atencion.pct >= 80 ? "text-success" : atencion.pct >= 60 ? "text-warning" : "text-destructive";
   const diaTexto = esHoy ? t("hr.exp.hoy") : format(new Date(diaSel + "T12:00:00"), "EEEE d 'de' MMMM", { locale: es });
 
   // Celdas del mes para el calendario opcional (lunes primero).
@@ -1032,363 +987,304 @@ function ExpedientePermitido() {
         <ArrowLeft className="h-4 w-4" />
         {t("hr.exp.volverArgos")}
       </Button>
-      <PageHeader title={t("hr.exp.title")} subtitle={t("hr.exp.sub")} icon={<Gauge className="h-5 w-5" />}
-        actions={canFunction("N:argos.pdf", false) && <Button variant="outline" size="sm" disabled={!expediente || cargando || !!error || exportando} onClick={async () => {
-          if (!expediente || !canFunction("N:argos.pdf", false)) return;
-          setExportando(true);
-          try { await exportarExpediente(expediente, `${anio}-${String(mes).padStart(2,"0")}`, language); }
-          catch { toast.error(t("posiciones.errorGuardar")); }
-          finally { setExportando(false); }
-        }}>{t("posiciones.c.descargar_reporte")}</Button>} />
 
-      {/* Identidad + nota + día + flechas */}
-      <section className="vidrio sube mt-4 p-4 lg:p-5">
-        <div className="v-cont">
-          <div className="flex flex-wrap items-center gap-3">
-            {expediente && <UserAvatar name={nombre} src={expediente.avatarUrl} seed={expediente.avatarSeed} size="md" />}
-            <div className="min-w-0 flex-1">
-              <h2 className="break-words font-display text-base font-bold leading-tight tracking-tight">{nombre}</h2>
-              {/* En el diseño pulido la nota ya va grande abajo: no se repite junto al nombre. */}
-              {dia.nota.banda && !pulido && (
-                <span className={`mt-0.5 inline-flex items-center rounded-control px-1.5 py-0.5 text-[11px] font-semibold ${c?.chip}`}>
-                  {dia.nota.valor} / 100
-                </span>
+      {/* LA CABECERA, COMO LA DE SHIFT (Alvaro, 29/11/2026: «estética por todos lados»):
+          un solo bloque, sin cajas dentro de cajas. Arriba quién es y el día; debajo (hoy,
+          con el en vivo encima) UNA franja de números, cada casilla abre su explicación. */}
+      {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
+          plataforma en general»): una tarjeta grande con la foto redonda, el nombre grande y
+          el gris debajo, la acción a la derecha en píldora y, tras una línea fina, el día. */}
+      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-6 md:px-8 md:py-7">
+          {/* El nombre con el encabezado canónico (PageHeader, contrato de diseño), dentro
+              de la tarjeta grande como la de Cowork: foto redonda, nombre y el gris debajo. */}
+          <PageHeader
+            className="mb-0"
+            icon={expediente ? <UserAvatar name={nombre} src={expediente.avatarUrl} seed={expediente.avatarSeed} size="lg" /> : <Gauge className="h-5 w-5" />}
+            title={nombre}
+            subtitle={[t("hr.exp.title"), horario.entrada && horario.salida
+              ? [filaDelDia?.opcionNombre, rango12(horario.entrada, horario.salida)].filter(Boolean).join(" · ")
+              : t("hr.exp.c.sinHorario")].join(" · ")}
+            actions={<>{canFunction("N:argos.pdf", false) && (
+              <Button variant="outline" className="w-full gap-2 rounded-full md:w-auto" disabled={!expediente || cargando || !!error || exportando} onClick={async () => {
+                if (!expediente || !canFunction("N:argos.pdf", false)) return;
+                setExportando(true);
+                try { await exportarExpediente(expediente, `${anio}-${String(mes).padStart(2, "0")}`, language); }
+                catch { toast.error(t("posiciones.errorGuardar")); }
+                finally { setExportando(false); }
+              }}>
+                {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{t("posiciones.c.descargar_reporte")}
+              </Button>
+            )}</>}
+          />
+          {/* Tras la línea fina, el día (como «Entrar con el código de tu sala»). */}
+          <div className="mt-5 flex flex-col items-center gap-2 border-t border-border/40 pt-4 md:flex-row md:justify-between">
+            <span className="text-xs text-muted-foreground">{t("hr.exp.sub")}</span>
+            {/* El día: ‹ Hoy · sáb 28 ›, «Hoy» si es otro día y el calendario (con la nota de cada día). */}
+            <div className="flex min-w-0 items-center gap-1 sm:shrink-0">
+              <div className="flex h-8 shrink-0 items-center rounded-full border border-border/50">
+                <button type="button" onClick={() => moverDia(-1)} aria-label={t("hr.exp.diaAnterior")} title={t("hr.exp.diaAnterior")}
+                  className="flex h-8 w-7 items-center justify-center rounded-l-full text-muted-foreground transition hover:text-foreground">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span aria-live="polite" className="min-w-[6rem] whitespace-nowrap px-1 text-center text-xs font-medium tabular-nums text-foreground first-letter:uppercase">{diaTexto}</span>
+                <button type="button" onClick={() => moverDia(1)} disabled={!puedeAvanzar} aria-label={t("hr.exp.diaSiguiente")} title={t("hr.exp.diaSiguiente")}
+                  className="flex h-8 w-7 items-center justify-center rounded-r-full text-muted-foreground transition hover:enabled:text-foreground disabled:opacity-30">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+              {!esHoy && (
+                <button type="button" onClick={() => { setDiaSel(hoy); setVerCalendario(false); }}
+                  className="h-8 shrink-0 rounded-full px-2.5 text-xs font-medium text-primary transition hover:bg-foreground/[0.06]">
+                  {t("hr.turno.hoy")}
+                </button>
               )}
-            </div>
-            {/* Navegación de día */}
-            <div className="flex items-center gap-1.5">
-              <button onClick={() => moverDia(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/50 text-muted-foreground transition hover:text-foreground" aria-label={t("hr.exp.diaAnterior")}>
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-[8.5rem] text-center text-sm font-semibold capitalize tabular-nums">{diaTexto}</span>
-              <button onClick={() => moverDia(1)} disabled={!puedeAvanzar} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/50 text-muted-foreground transition hover:text-foreground disabled:opacity-40" aria-label={t("hr.exp.diaSiguiente")}>
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button onClick={() => setVerCalendario((v) => !v)} className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${verCalendario ? "border-primary/50 text-primary" : "border-border/50 text-muted-foreground hover:text-foreground"}`} aria-label={t("hr.exp.calendario")}>
-                <CalendarDays className="h-4 w-4" />
-              </button>
+              <Popover open={verCalendario} onOpenChange={setVerCalendario}>
+                <PopoverTrigger asChild>
+                  <button type="button" aria-label={t("hr.exp.calendario")} title={t("hr.exp.calendario")}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition hover:bg-foreground/[0.06] ${verCalendario ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                    <CalendarDays className="h-4 w-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-72 rounded-2xl p-3">
+                  <p className="mb-2 text-center text-xs capitalize text-muted-foreground">{mesTexto}</p>
+                  {/* 7 columnas = los 7 días de la semana; cada día con su nota. */}
+                  <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-muted-foreground sm:grid-cols-7">
+                    {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <div key={i}>{d}</div>)}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1 sm:grid-cols-7">
+                    {celdas.map((f, i) => {
+                      if (!f) return <div key={i} />;
+                      const d = expediente?.dias.get(f);
+                      const cc = d?.nota.banda ? TONO[d.nota.banda] : null;
+                      const futuro = f > hoy;
+                      const sel = f === diaSel;
+                      return (
+                        <button key={i} type="button" disabled={futuro} onClick={() => { setDiaSel(f); setVerCalendario(false); }}
+                          className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-xs transition disabled:opacity-30
+                            ${cc ? cc.bg : "border-border/50 bg-foreground/[0.02] dark:border-border/30"} ${sel ? "ring-2 ring-primary" : "hover:border-foreground/30"}`}>
+                          <span className={`tabular-nums ${f === hoy ? "font-bold text-primary" : "text-foreground/80"}`}>{Number(f.slice(8))}</span>
+                          {d?.nota.valor != null && <span className={`text-[10px] font-bold tabular-nums ${cc?.tx}`}>{d.nota.valor}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
+      </section>
 
-          {/* Calendario opcional */}
-          {verCalendario && (
-            <div className="mt-4 rounded-2xl border border-border/40 bg-card/30 p-3">
-              <p className="mb-2 text-center text-xs capitalize text-muted-foreground">{mesTexto}</p>
-              {/* Calendario: 7 columnas = los 7 días de la semana, a propósito en
-                  toda anchura (en móvil las celdas quedan chicas pero caben). */}
-              <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-muted-foreground sm:grid-cols-7">
-                {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <div key={i}>{d}</div>)}
+          {/* PRIMERO EL EN VIVO, DESPUÉS LOS NÚMEROS (Alvaro, 27/11/2026). */}
+          <div className="mt-5 flex flex-col gap-5">
+          {conVivo && userId && <div className="order-1 min-w-0"><AhoraEnVivo userId={userId} capturas={dia.capturas} junto /></div>}
+          {(() => {
+            const debia = horario.entrada?.slice(0, 5) ?? null;
+            const salida = horario.salida?.slice(0, 5) ?? null;
+            // La llegada DEL TURNO (la de Shift) cuando la hay: el primer ingreso del día
+            // calendario agarra la cola del turno de ayer en quien sale a medianoche
+            // (Alvaro, 27/11/2026: Daniel «Arrived 12:00 AM» con turno de 4 PM).
+            const entroIso = filaTurno?.llegada != null ? new Date(filaTurno.llegada).toISOString() : dia.entroAt;
+            const entro = entroIso ? new Date(entroIso).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
+            const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+            // Tarde: la misma cuenta de Shift (con la tolerancia de su horario) cuando hay
+            // fila de Shift; si no, más de 5 min sobre la hora de entrada.
+            const tardeCalc = debia && entro ? aMin(entro) - aMin(debia) : null;
+            const tarde = filaDelDia ? filaDelDia.tardeMin : tardeCalc != null && tardeCalc > 5 ? tardeCalc : null;
+            const durTurno = debia && salida ? ((aMin(salida) - aMin(debia) + 1440) % 1440 || 1440) : null;
+            const fuera = atencion ? atencion.n - atencion.ok : 0;
+            const casillas: Array<{ k: string; etq: string; corto: string; v: string; unidad?: string; sub: string; punto: string | null }> = [
+              { k: "nota", etq: t("hr.exp.nota"), corto: t("hr.exp.nota"), v: dia.nota.valor != null ? String(dia.nota.valor) : "—", unidad: "/ 100",
+                sub: dia.nota.banda ? t(dia.nota.banda === "bien" ? "hr.exp.banda.bien" : dia.nota.banda === "ojo" ? "hr.exp.banda.ojo" : "hr.exp.banda.mal") : t("hr.persona.sub.sinNota"),
+                punto: dia.nota.banda && dia.nota.banda !== "bien" ? (PUNTO_BANDA[dia.nota.banda] ?? null) : null },
+              { k: "entro", etq: t("hr.exp.c.entro"), corto: t("hr.persona.c.entro"), v: a12(entro) ?? "—",
+                sub: !debia ? t("hr.persona.sub.sinHorario") : !entro ? t("hr.persona.sub.debia", { h: a12(debia) ?? debia }) : tarde != null ? t("hr.persona.sub.tarde", { d: humano(t, tarde) }) : t("hr.persona.sub.aTiempo"),
+                punto: tarde != null ? "bg-warning" : debia && !entro && !esHoy ? "bg-destructive" : null },
+              { k: "horas", etq: t("hr.exp.c.horas"), corto: t("hr.exp.corto.horas"), v: humano(t, dia.horas * 60),
+                sub: durTurno ? t("hr.persona.sub.deTurno", { b: humano(t, durTurno) }) : t("hr.persona.sub.enCowork"), punto: null },
+              { k: "foco", etq: t("hr.persona.c.revision"), corto: t("hr.persona.c.revision"), v: atencion ? `${atencion.pct}%` : "—",
+                sub: !atencion ? t("hr.persona.sub.sinRevisar") : fuera > 0 ? t("hr.persona.sub.fuera", { n: fuera }) : t("hr.persona.sub.revisadas", { n: atencion.n }),
+                punto: atencion == null ? null : atencion.pct < 60 || fuera > 0 ? "bg-destructive" : atencion.pct < 80 ? "bg-warning" : null },
+              { k: "sinPantalla", etq: t("hr.exp.c.sinPantalla"), corto: t("hr.exp.corto.sinPantalla"), v: humano(t, sinPantallaMin), sub: t("hr.persona.sub.permitido", { n: humano(t, permitidoMin) }),
+                punto: sinPantallaMin > permitidoMin ? "bg-destructive" : sinPantallaMin > permitidoMin * 0.8 ? "bg-warning" : null },
+              { k: "faltas", etq: t("hr.exp.c.faltas"), corto: t("hr.exp.corto.faltas"), v: String(dia.faltas.length), sub: t("hr.persona.sub.enCamara"), punto: dia.faltas.length > 0 ? "bg-warning" : null },
+              { k: "pausas", etq: t("hr.exp.c.pausas"), corto: t("hr.exp.corto.pausas"), v: humano(t, dia.minutosPausaDeMas), sub: t("hr.persona.sub.comidaBano"), punto: dia.minutosPausaDeMas > 0 ? "bg-warning" : null },
+            ];
+            // «Faltas» lleva a la lista de esas faltas (27/11/2026).
+            const irAFaltas = () => {
+              setPestana("dia");
+              setTimeout(() => document.getElementById("faltas-del-dia")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+            };
+            // Lo que explica cada casilla al tocarla (Alvaro, 28/11/2026: «descríbeme
+            // bien la situación, si no, eso se mira horrible»).
+            const Fila = ({ a, b, tono }: { a: string; b: string; tono?: string }) => (
+              <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+                <span className="text-muted-foreground">{a}</span>
+                <span className={`font-medium tabular-nums ${tono ?? "text-foreground"}`}>{b}</span>
               </div>
-              <div className="grid grid-cols-7 gap-1 sm:grid-cols-7">
-                {celdas.map((f, i) => {
-                  if (!f) return <div key={i} />;
-                  const d = expediente?.dias.get(f);
-                  const cc = d?.nota.banda ? TONO[d.nota.banda] : null;
-                  const futuro = f > hoy;
-                  const sel = f === diaSel;
-                  return (
-                    <button key={i} disabled={futuro} onClick={() => { setDiaSel(f); setVerCalendario(false); }}
-                      className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-xs transition disabled:opacity-30
-                        ${cc ? cc.bg : "border-border/30 bg-card/20"} ${sel ? "ring-2 ring-primary" : "hover:border-primary/40"}`}>
-                      <span className={`tabular-nums ${f === hoy ? "font-bold text-primary" : "text-foreground/80"}`}>{Number(f.slice(8))}</span>
-                      {d?.nota.valor != null && <span className={`text-[10px] font-bold tabular-nums ${cc?.tx}`}>{d.nota.valor}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Stats del día. Pulido: casillas neutras (filo fino, radio 10), la cifra
-              en blanco y la etiqueta arriba en gris; lo flojo, solo un puntito. */}
-          {pulido ? (
-          // CABECERA CLARA (Alvaro, 27/11/2026: «más estética, que se entienda»; 28/11:
-          // «muy grande esa parte»; luego: «el 81 debería estar abajo; si le doy clic a
-          // Arrived o Hours connected, que salga un pop-up con más información»): con el
-          // en vivo, arriba el video y debajo UNA franja de casillas limpias (nombre y
-          // número; la nota es la primera) que al tocarlas abren su detalle. La
-          // nota grande a la izquierda y seis casillas parejas, cada una con una
-          // línea que dice qué significa su número.
-          <div className={`grid ${conVivo ? "mt-5 gap-5" : "mt-4 gap-4"}`}>
-          <div className={conVivo ? "contents" : "grid gap-2.5 lg:grid-cols-[13rem_1fr]"}>
-            <div className={`flex flex-col justify-center rounded-xl border border-border/60 bg-card/30 px-4 py-3 ${conVivo ? "hidden" : ""}`}>
-              <p className="text-xs font-medium text-muted-foreground">{t("hr.exp.nota")}</p>
-              <p className="mt-1 flex items-baseline gap-1.5">
-                <span className="font-display text-4xl font-bold tabular-nums leading-none tracking-tight">{dia.nota.valor ?? "—"}</span>
-                <span className="text-sm text-muted-foreground">/ 100</span>
-              </p>
-              {dia.nota.banda && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className={`h-1.5 w-1.5 rounded-full ${PUNTO_BANDA[dia.nota.banda] ?? "bg-muted-foreground"}`} aria-hidden />
-                  {t(dia.nota.banda === "bien" ? "hr.exp.banda.bien" : dia.nota.banda === "ojo" ? "hr.exp.banda.ojo" : "hr.exp.banda.mal")}
-                </p>
-              )}
-            </div>
-            <div className={conVivo ? "order-2 grid grid-cols-3 overflow-hidden rounded-2xl border border-border/50 bg-card/30 md:grid-cols-7 [&>*]:border-border/40 max-md:[&>*:nth-child(n+2)]:border-t max-md:[&>*:not(:nth-child(3n+1))]:border-l md:[&>*:not(:first-child)]:border-l" : "grid grid-cols-2 gap-2.5 sm:grid-cols-3"}>
-            {(() => {
-              const debia = expediente?.horario.entrada?.slice(0, 5) ?? null;
-              // La llegada DEL TURNO (la de Shift) cuando la hay: el primer ingreso del día
-              // calendario agarra la cola del turno de ayer en quien sale a medianoche
-              // (Alvaro, 27/11/2026: Daniel «Arrived 12:00 AM» con turno de 4 PM).
-              const entroIso = filaTurno?.llegada != null ? new Date(filaTurno.llegada).toISOString() : dia.entroAt;
-              const entro = entroIso ? new Date(entroIso).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
-              const tarde = debia && entro ? (Number(entro.slice(0, 2)) * 60 + Number(entro.slice(3))) - (Number(debia.slice(0, 2)) * 60 + Number(debia.slice(3))) : null;
-              const casillas: Array<{ k: string; etq: string; v: string; sub: string; punto: string | null; title?: string }> = [
-                { k: "entro", etq: t("hr.exp.c.entro"), v: a12(entro) ?? "—",
-                  sub: !debia ? t("hr.exp.c.sinHorario") : tarde != null && tarde > 5 ? t("hr.exp.c.tarde", { h: a12(debia) ?? debia, d: enHoras(tarde) }) : t("hr.exp.c.aTiempo", { h: a12(debia) ?? debia }),
-                  punto: tarde != null && tarde > 5 ? "bg-destructive" : debia && !entro ? "bg-warning" : null },
-                { k: "horas", etq: t("hr.exp.c.horas"), v: enHoras(dia.horas * 60), sub: t("hr.exp.c.horasSub"), punto: null },
-                { k: "foco", etq: t("hr.exp.c.foco"), v: atencion ? `${atencion.pct} %` : "—",
-                  sub: atencion ? t("hr.exp.c.focoSub", { ok: atencion.ok, n: atencion.n }) : t("hr.exp.c.focoNada"),
-                  punto: atencion == null ? null : atencion.pct < 60 ? "bg-destructive" : atencion.pct < 80 ? "bg-warning" : null },
-                { k: "sinPantalla", etq: t("hr.exp.c.sinPantalla"), v: enHoras(sinPantallaMin), sub: t("hr.exp.c.sinPantallaSub", { n: permitidoMin }),
-                  punto: sinPantallaMin > permitidoMin ? "bg-destructive" : sinPantallaMin > permitidoMin * 0.8 ? "bg-warning" : null },
-                { k: "faltas", etq: t("hr.exp.c.faltas"), v: String(dia.faltas.length), sub: t("hr.exp.c.faltasSub"), punto: dia.faltas.length > 0 ? "bg-warning" : null },
-                { k: "pausas", etq: t("hr.exp.c.pausas"), v: enHoras(dia.minutosPausaDeMas), sub: t("hr.exp.c.pausasSub"), punto: dia.minutosPausaDeMas > 0 ? "bg-warning" : null },
-              ];
-              // «Faults» lleva a la lista de esas faltas (27/11/2026).
-              const irAFaltas = () => {
-                setPestana("dia");
-                setTimeout(() => document.getElementById("faltas-del-dia")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
-              };
-              // Lo que explica cada casilla al tocarla (Alvaro, 28/11/2026: «descríbeme
-              // bien la situación, si no, eso se mira horrible»).
-              const Fila = ({ a, b, tono }: { a: string; b: string; tono?: string }) => (
-                <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
-                  <span className="text-muted-foreground">{a}</span>
-                  <span className={`font-medium tabular-nums ${tono ?? "text-foreground"}`}>{b}</span>
+            );
+            const Nota = ({ children }: { children: ReactNode }) => <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{children}</p>;
+            const detalleDe = (k: string): ReactNode => {
+              if (k === "nota") return <DesgloseNotaContenido dia={dia} atencion={atencion} t={t} compacto />;
+              if (k === "entro") return !debia ? <Nota>{t("hr.exp.pop.sinHorario")}</Nota> : (
+                <div className="divide-y divide-border/40">
+                  <Fila a={t("hr.exp.pop.debia")} b={a12(debia) ?? debia} />
+                  <Fila a={t("hr.exp.pop.llego")} b={a12(entro) ?? t("hr.exp.pop.noLlego")} />
+                  {entro && <Fila a={t("hr.exp.pop.diferencia")} b={tarde != null ? t("hr.exp.pop.tarde", { d: humano(t, tarde) }) : t("hr.exp.pop.aTiempo")} tono={tarde != null ? "text-warning" : "text-success"} />}
                 </div>
               );
-              const Nota = ({ children }: { children: ReactNode }) => <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{children}</p>;
-              const salida = expediente?.horario.salida?.slice(0, 5) ?? null;
-              const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
-              const durTurno = debia && salida ? ((aMin(salida) - aMin(debia) + 1440) % 1440 || 1440) : null;
-              const detalleDe = (k: string): ReactNode => {
-                if (k === "nota") return <DesgloseNotaContenido dia={dia} atencion={atencion} t={t} compacto />;
-                if (k === "entro") return !debia ? <Nota>{t("hr.exp.pop.sinHorario")}</Nota> : (
+              if (k === "horas") return (
+                <>
                   <div className="divide-y divide-border/40">
-                    <Fila a={t("hr.exp.pop.debia")} b={a12(debia) ?? debia} />
-                    <Fila a={t("hr.exp.pop.llego")} b={a12(entro) ?? t("hr.exp.pop.noLlego")} />
-                    {entro && <Fila a={t("hr.exp.pop.diferencia")} b={tarde != null && tarde > 5 ? t("hr.exp.pop.tarde", { d: enHoras(tarde) }) : t("hr.exp.pop.aTiempo")} tono={tarde != null && tarde > 5 ? "text-destructive" : "text-success"} />}
+                    <Fila a={t("hr.exp.pop.conectado")} b={humano(t, dia.horas * 60)} />
+                    {debia && salida && <Fila a={t("hr.exp.pop.turno")} b={`${a12(debia)} – ${a12(salida)}`} />}
+                    {durTurno && <Fila a={t("hr.exp.pop.duracion")} b={humano(t, durTurno)} />}
+                    {durTurno && <Fila a={t("hr.exp.pop.lleva")} b={`${Math.min(100, Math.round((dia.horas * 60 * 100) / durTurno))}%`} />}
                   </div>
-                );
-                if (k === "horas") return (
+                  <Nota>{t("hr.exp.pop.horasExpl")}</Nota>
+                </>
+              );
+              if (k === "foco") return !atencion ? <Nota>{t("hr.exp.pop.focoNada")}</Nota> : (
+                <>
+                  <div className="divide-y divide-border/40">
+                    <Fila a={t("hr.exp.pop.revisadas")} b={String(atencion.n)} />
+                    <Fila a={t("hr.exp.pop.enLoSuyo")} b={String(atencion.ok)} tono="text-success" />
+                    <Fila a={t("hr.exp.pop.fuera")} b={String(fuera)} tono={fuera > 0 ? "text-destructive" : undefined} />
+                  </div>
+                  <Nota>{t("hr.exp.pop.focoExpl")}</Nota>
+                </>
+              );
+              if (k === "sinPantalla") {
+                // De qué hora a qué hora (Alvaro, 28/11/2026: «decir exactamente de qué
+                // hora a qué hora no compartió la pantalla»): los tramos de su turno.
+                const tipos = ["sin_pantalla", "sin_camara", "corte", "pausa"] as const;
+                const piezas = (filaTurno?.franja ?? [])
+                  .filter((x) => (tipos as readonly string[]).includes(x.tipo))
+                  .map((x) => ({ tipo: x.tipo as string, inicio: x.inicio, fin: x.fin }))
+                  .sort((a, b) => a.inicio - b.inicio);
+                const tramos: typeof piezas = [];
+                for (const x of piezas) {
+                  const prev = tramos[tramos.length - 1];
+                  if (prev && prev.tipo === x.tipo && x.inicio - prev.fin < 60_000) { prev.fin = Math.max(prev.fin, x.fin); continue; }
+                  tramos.push({ ...x });
+                }
+                const hora = (ms: number) => a12(new Date(ms).toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false })) ?? "";
+                const dura = (ms: number) => { const sg = Math.max(1, Math.round(ms / 1000)); return sg < 60 ? t("hr.exp.pop.seg", { n: sg }) : humano(t, Math.round(sg / 60)); };
+                return (
                   <>
                     <div className="divide-y divide-border/40">
-                      <Fila a={t("hr.exp.pop.conectado")} b={enHoras(dia.horas * 60)} />
-                      {debia && salida && <Fila a={t("hr.exp.pop.turno")} b={`${a12(debia)} – ${a12(salida)}`} />}
-                      {durTurno && <Fila a={t("hr.exp.pop.duracion")} b={enHoras(durTurno)} />}
-                      {durTurno && <Fila a={t("hr.exp.pop.lleva")} b={`${Math.min(100, Math.round((dia.horas * 60 * 100) / durTurno))} %`} />}
+                      <Fila a={t("hr.exp.pop.permitido")} b={humano(t, permitidoMin)} />
+                      {sinPantallaMin <= permitidoMin
+                        ? <Fila a={t("hr.exp.pop.leQueda")} b={humano(t, permitidoMin - sinPantallaMin)} tono="text-success" />
+                        : <Fila a={t("hr.exp.pop.sePaso")} b={humano(t, sinPantallaMin - permitidoMin)} tono="text-destructive" />}
                     </div>
-                    <Nota>{t("hr.exp.pop.horasExpl")}</Nota>
+                    <p className="mb-1.5 mt-4 text-xs font-medium text-muted-foreground">{t("hr.exp.pop.tramos")}</p>
+                    {tramos.length === 0 ? <p className="text-xs text-muted-foreground">{t("hr.exp.pop.sinTramos")}</p> : (
+                      <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
+                        {tramos.map((x) => (
+                          <li key={`${x.tipo}-${x.inicio}`} className="flex items-baseline gap-3 rounded-lg bg-foreground/[0.03] px-2.5 py-1.5 text-sm">
+                            <span className="shrink-0 tabular-nums text-foreground">{x.fin - x.inicio >= 60_000 ? `${hora(x.inicio)} – ${hora(x.fin)}` : hora(x.inicio)}</span>
+                            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t(`hr.exp.pop.tipo.${x.tipo}` as TranslationKey)}</span>
+                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{dura(x.fin - x.inicio)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <Nota>{t("hr.exp.pop.sinPantallaExpl")}</Nota>
                   </>
                 );
-                if (k === "foco") return !atencion ? <Nota>{t("hr.exp.pop.focoNada")}</Nota> : (
+              }
+              if (k === "faltas") {
+                if (dia.faltas.length === 0) return <Nota>{t("hr.exp.pop.sinFaltas")}</Nota>;
+                const por = new Map<string, number>();
+                for (const f of dia.faltas) { const l = LABEL_FALTA[f.tipo as FaltaTipo]; const n = l ? t(l) : f.tipo; por.set(n, (por.get(n) ?? 0) + 1); }
+                return (
                   <>
+                    <p className="mb-1 text-xs text-muted-foreground">{t("hr.exp.pop.faltasExpl")}</p>
                     <div className="divide-y divide-border/40">
-                      <Fila a={t("hr.exp.pop.revisadas")} b={String(atencion.n)} />
-                      <Fila a={t("hr.exp.pop.enLoSuyo")} b={String(atencion.ok)} tono="text-success" />
-                      <Fila a={t("hr.exp.pop.fuera")} b={String(atencion.n - atencion.ok)} tono={atencion.n - atencion.ok > 0 ? "text-destructive" : undefined} />
+                      {[...por.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, c]) => <Fila key={n} a={n} b={`× ${c}`} />)}
                     </div>
-                    <Nota>{t("hr.exp.pop.focoExpl")}</Nota>
+                    <button type="button" onClick={irAFaltas}
+                      className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-foreground/[0.06]">
+                      {t("hr.exp.verFaltas")} <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
                   </>
                 );
-                if (k === "sinPantalla") {
-                  // De qué hora a qué hora (Alvaro, 28/11/2026: «decir exactamente de qué
-                  // hora a qué hora no compartió la pantalla»): los tramos de su turno.
-                  const tipos = ["sin_pantalla", "sin_camara", "corte", "pausa"] as const;
-                  const piezas = (filaTurno?.franja ?? [])
-                    .filter((x) => (tipos as readonly string[]).includes(x.tipo))
-                    .map((x) => ({ tipo: x.tipo as string, inicio: x.inicio, fin: x.fin }))
-                    .sort((a, b) => a.inicio - b.inicio);
-                  const tramos: typeof piezas = [];
-                  for (const x of piezas) {
-                    const prev = tramos[tramos.length - 1];
-                    if (prev && prev.tipo === x.tipo && x.inicio - prev.fin < 60_000) { prev.fin = Math.max(prev.fin, x.fin); continue; }
-                    tramos.push({ ...x });
-                  }
-                  const hora = (ms: number) => a12(new Date(ms).toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false })) ?? "";
-                  const dura = (ms: number) => { const sg = Math.max(1, Math.round(ms / 1000)); return sg < 60 ? t("hr.exp.pop.seg", { n: sg }) : enHoras(Math.round(sg / 60)); };
-                  return (
-                    <>
-                      <div className="divide-y divide-border/40">
-                        <Fila a={t("hr.exp.pop.permitido")} b={enHoras(permitidoMin)} />
-                        {sinPantallaMin <= permitidoMin
-                          ? <Fila a={t("hr.exp.pop.leQueda")} b={enHoras(permitidoMin - sinPantallaMin)} tono="text-success" />
-                          : <Fila a={t("hr.exp.pop.sePaso")} b={enHoras(sinPantallaMin - permitidoMin)} tono="text-destructive" />}
-                      </div>
-                      <p className="mb-1.5 mt-4 text-xs font-medium text-muted-foreground">{t("hr.exp.pop.tramos")}</p>
-                      {tramos.length === 0 ? <p className="text-xs text-muted-foreground">{t("hr.exp.pop.sinTramos")}</p> : (
-                        <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
-                          {tramos.map((x) => (
-                            <li key={`${x.tipo}-${x.inicio}`} className="flex items-baseline gap-3 rounded-lg bg-foreground/[0.03] px-2.5 py-1.5 text-sm">
-                              <span className="shrink-0 tabular-nums text-foreground">{x.fin - x.inicio >= 60_000 ? `${hora(x.inicio)} – ${hora(x.fin)}` : hora(x.inicio)}</span>
-                              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t(`hr.exp.pop.tipo.${x.tipo}` as TranslationKey)}</span>
-                              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{dura(x.fin - x.inicio)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <Nota>{t("hr.exp.pop.sinPantallaExpl")}</Nota>
-                    </>
-                  );
-                }
-                if (k === "faltas") {
-                  if (dia.faltas.length === 0) return <Nota>{t("hr.exp.pop.sinFaltas")}</Nota>;
-                  const por = new Map<string, number>();
-                  for (const f of dia.faltas) { const l = LABEL_FALTA[f.tipo as FaltaTipo]; const n = l ? t(l) : f.tipo; por.set(n, (por.get(n) ?? 0) + 1); }
-                  return (
-                    <>
-                      <p className="mb-1 text-xs text-muted-foreground">{t("hr.exp.pop.faltasExpl")}</p>
-                      <div className="divide-y divide-border/40">
-                        {[...por.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, c]) => <Fila key={n} a={n} b={`× ${c}`} />)}
-                      </div>
-                      <button type="button" onClick={irAFaltas}
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-foreground/[0.06]">
-                        {t("hr.exp.verFaltas")} <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    </>
-                  );
-                }
-                if (k === "pausas") return (
-                  <>
-                    <Fila a={t("hr.exp.pop.deMas")} b={enHoras(dia.minutosPausaDeMas)} tono={dia.minutosPausaDeMas > 0 ? "text-destructive" : "text-success"} />
-                    <Nota>{t(dia.minutosPausaDeMas > 0 ? "hr.exp.pop.pausasMal" : "hr.exp.pop.pausasBien")}</Nota>
-                  </>
-                );
-                return null;
-              };
-              if (conVivo) {
-                // Franja limpia: la nota primero; cada casilla abre su detalle.
-                const nota = { k: "nota", etq: t("hr.exp.nota"), v: dia.nota.valor != null ? String(dia.nota.valor) : "—",
-                  sub: dia.nota.banda ? t(dia.nota.banda === "bien" ? "hr.exp.banda.bien" : dia.nota.banda === "ojo" ? "hr.exp.banda.ojo" : "hr.exp.banda.mal") : "",
-                  punto: dia.nota.banda ? (PUNTO_BANDA[dia.nota.banda] ?? null) : null };
-                return [nota, ...casillas].map((x) => (
+              }
+              if (k === "pausas") return (
+                <>
+                  <Fila a={t("hr.exp.pop.deMas")} b={humano(t, dia.minutosPausaDeMas)} tono={dia.minutosPausaDeMas > 0 ? "text-destructive" : "text-success"} />
+                  <Nota>{t(dia.minutosPausaDeMas > 0 ? "hr.exp.pop.pausasMal" : "hr.exp.pop.pausasBien")}</Nota>
+                </>
+              );
+              return null;
+            };
+            // La franja se vuelve a dibujar (y sus números suben) solo al cambiar de persona o de día.
+            return (
+              <div key={`${userId}-${diaSel}`} className={`order-2 ${FRANJA_NUMEROS}`}>
+                {casillas.map((x) => (
                   <Popover key={x.k}>
                     <PopoverTrigger asChild>
                       <button type="button"
-                        className={`group flex min-w-0 flex-col items-center gap-1.5 px-2 py-3.5 text-center transition hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] focus-visible:outline-none data-[state=open]:bg-foreground/[0.06] ${x.k === "nota" ? "col-span-3 md:col-span-1" : ""}`}>
-                        <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-muted-foreground">
-                          {x.punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${x.punto}`} aria-hidden />}
-                          {t(`hr.exp.corto.${x.k}` as TranslationKey)}
-                        </span>
-                        <span className="flex items-baseline gap-1 whitespace-nowrap font-display text-lg font-semibold tabular-nums leading-none text-foreground xl:text-xl">
-                          {x.v}{x.k === "nota" && <span className="text-xs font-normal text-muted-foreground">/ 100</span>}
-                        </span>
+                        className={`flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.05] focus-visible:outline-none data-[state=open]:bg-foreground/[0.06] ${x.k === "nota" ? "col-span-3 sm:col-span-1" : ""}`}>
+                        <CasillaNumero etq={x.corto} valor={cargando ? "—" : x.v} unidad={x.unidad} sub={cargando ? "" : x.sub} punto={cargando ? null : x.punto} />
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" sideOffset={8} className="w-80 rounded-2xl p-0">
+                    <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-0">
                       <div className="border-b border-border/50 px-5 pb-4 pt-4">
                         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                           {x.punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${x.punto}`} aria-hidden />}{x.etq}
                         </p>
                         <p className="mt-1.5 font-display text-3xl font-semibold tabular-nums leading-none">
-                          {x.v}{x.k === "nota" && <span className="ml-1 text-sm font-normal text-muted-foreground">/ 100</span>}
+                          {x.v}{x.unidad && <span className="ml-1 text-sm font-normal text-muted-foreground">{x.unidad}</span>}
                         </p>
+                        <p className="mt-1.5 text-xs text-muted-foreground">{x.sub}</p>
                       </div>
                       <div className="px-5 py-4">{detalleDe(x.k)}</div>
                     </PopoverContent>
                   </Popover>
-                ));
-              }
-              return casillas.map((x) => (
-                <div key={x.k}
-                  {...(x.k === "faltas" && dia.faltas.length > 0 ? { role: "button", tabIndex: 0, onClick: irAFaltas, onKeyDown: (e: TeclaReact<HTMLDivElement>) => { if (e.key === "Enter") irAFaltas(); }, title: t("hr.exp.verFaltas") } : {})}
-                  className={`flex h-full min-w-0 flex-col rounded-xl border border-border/60 bg-card/30 ${conVivo ? "px-3 py-2" : "px-3.5 py-2.5"} ${x.k === "faltas" && dia.faltas.length > 0 ? "cursor-pointer transition hover:border-border hover:bg-card/50" : ""}`}>
-                  <p className="flex items-center gap-1.5 truncate text-[11px] font-medium text-muted-foreground">
-                    {x.punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${x.punto}`} aria-hidden />}{x.etq}
-                  </p>
-                  <p className={`mt-0.5 font-display font-semibold tabular-nums leading-tight text-foreground ${conVivo ? "whitespace-nowrap text-base xl:text-lg" : "text-xl"}`}>{x.v}</p>
-                  <p className={`mt-0.5 text-muted-foreground ${conVivo ? "line-clamp-2 text-[10px] leading-snug" : "line-clamp-2 text-[11px] leading-snug"}`} title={x.sub}>{x.sub}</p>
-                </div>
-              ));
-            })()}
-            </div>
-          </div>
-          {/* PRIMERO LOS NÚMEROS, DESPUÉS LOS PANTALLAZOS (Alvaro, 27/11/2026). */}
-          {conVivo && userId && <div className="order-1 min-w-0"><AhoraEnVivo userId={userId} capturas={dia.capturas} junto /></div>}
-          </div>
-          ) : (
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
-            <div className={`rounded-panel border p-2.5 text-center ${c ? c.bg : "border-border/40 bg-card/40"}`}>
-              <div className={`font-display text-lg font-bold tabular-nums ${c?.tx ?? ""}`}>{dia.nota.valor ?? "—"}</div>
-              <div className="text-[10px] text-muted-foreground">{t("hr.exp.nota")}</div>
-            </div>
-            {/* % de atención del día: el sí-o-no con número */}
-            <div className="rounded-panel border border-border/40 bg-card/40 p-2.5 text-center" title={atencion ? t("hr.exp.atencionDetalle", { ok: atencion.ok, n: atencion.n }) : undefined}>
-              <div className={`font-display text-lg font-bold tabular-nums ${tonoAt}`}>{atencion ? `${atencion.pct}%` : "—"}</div>
-              <div className="text-[10px] text-muted-foreground">{t("hr.exp.atencion")}</div>
-            </div>
-            <div className="rounded-panel border border-border/40 bg-card/40 p-2.5 text-center">
-              <div className="font-display text-lg font-bold tabular-nums">{dia.horas.toFixed(1)}h</div>
-              <div className="text-[10px] text-muted-foreground">{t("hr.exp.horas")}</div>
-            </div>
-            <div className="rounded-panel border border-border/40 bg-card/40 p-2.5 text-center">
-              <div className="font-display text-lg font-bold tabular-nums">{dia.faltas.length}</div>
-              <div className="text-[10px] text-muted-foreground">{t("hr.exp.faltas")}</div>
-            </div>
-            <div className="rounded-panel border border-border/40 bg-card/40 p-2.5 text-center">
-              <div className="font-display text-lg font-bold tabular-nums">{Math.round(dia.minutosPausaDeMas)}m</div>
-              <div className="text-[10px] text-muted-foreground">{t("hr.exp.pausas")}</div>
-            </div>
-          </div>
-          )}
-          {filaTurno && (
-            // DOS PESTAÑAS (Alvaro, 28/11/2026): se cae en el RESUMEN (lo que antes era el
-            // desplegable de Shift: el avance y los cinco renglones, todo junto) y al lado
-            // «Lo que pasó en su turno» (la franja y cada cosa, que se abre con su prueba).
-            <div className="mt-5">
-              <div role="tablist" className="mb-3 inline-flex rounded-full border border-border/50 bg-card/30 p-1">
-                {(["resumen", "paso"] as const).map((k) => (
-                  <button key={k} type="button" role="tab" aria-selected={pestanaTurno === k} onClick={() => setPestanaTurno(k)}
-                    className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${pestanaTurno === k ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-                    {t(k === "resumen" ? "hr.exp.turno.resumen" : "hr.exp.turno.paso")}
-                  </button>
                 ))}
               </div>
-              {pestanaTurno === "resumen" ? (
-                <ResumenDelTurno f={filaTurno} t={t} calculadoAt={turno.data?.calculadoAt ?? Date.now()}
-                  hub={hubDia.data?.resumen.find((r) => r.userId === userId)} />
-              ) : (
-                <div className="rounded-2xl border border-border/60 bg-card/30">
-                  <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl} sinTitulo
-                    detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />} />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+            );
+          })()}
+          </div>
 
-      {/* AHORA MISMO, EN VIVO (Alvaro, 18/11/2026: «dice live: la idea es que esté
-          live»): su pantalla y su cámara en video, no en pantallazos. Solo hoy. */}
-      {/* El en vivo va ahora DENTRO de la cabecera, junto a los números (27/11/2026). */}
-
-      {/* LAS PESTAÑAS (27/11/2026): Resumen · Fotos por hora · Lo que hizo · Apps y equipo. */}
-      <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-border/50 bg-background/40 p-1 sm:grid-cols-3 lg:flex">
-        {([
-          ["resumen", "hr.exp.tab.resumen"], ["dia", "hr.exp.tab.dia"],
-          ["pago", "hr.exp.tab.pago"], ["avisos", "hr.exp.tab.avisos"], ["apps", "hr.exp.tab.apps"],
-        ] as const).map(([k, etq]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setPestana(k)}
-            aria-pressed={pestana === k}
-            className={`min-w-0 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition ${pestana === k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            {t(etq)}
-          </button>
-        ))}
+      {/* UNA SOLA FILA DE PESTAÑAS (Alvaro, 29/11/2026: había dos que empezaban con
+          «Resumen»): Resumen (el del turno y, debajo, Argos) · Lo que pasó · Por hora ·
+          Pago · Avisos · Apps. En el teléfono se deslizan de lado. */}
+      <div className="mt-5">
+        <PestanasPersona<Pestana>
+          valor={pestana}
+          onCambio={setPestana}
+          items={[
+            ["resumen", t("hr.exp.tab.resumen")], ["paso", t("hr.persona.tab.paso")], ["dia", t("hr.exp.tab.dia")],
+            ["pago", t("hr.exp.tab.pago")], ["avisos", t("hr.exp.tab.avisos")], ["apps", t("hr.exp.tab.apps")],
+          ]}
+        />
       </div>
 
       {pestana === "resumen" && (
         <>
-      {/* Argos como MANAGER del día: lo PRIMERO, juzga el día con criterio
-          (Alvaro, 09/11). Reemplaza las barras abiertas de pantalla/cámara. */}
-      <TarjetaArgos nombre={nombre} dia={dia} horario={expediente?.horario ?? { entrada: null, salida: null }} />
+      {filaTurno && (
+        <div className="mt-4">
+          <ResumenDelTurno f={filaTurno} t={t} calculadoAt={turno.data?.calculadoAt ?? Date.now()}
+            hub={hubDia.data?.resumen.find((r) => r.userId === userId)} />
+        </div>
+      )}
+      {/* Argos como MANAGER del día (Alvaro, 09/11): juzga el día con criterio. */}
+      <TarjetaArgos nombre={nombre} dia={dia} horario={horario} />
 
         </>
+      )}
+      {pestana === "paso" && (
+        // LO QUE PASÓ EN SU TURNO (la franja y cada cosa, que se abre con su prueba).
+        <div className={`mt-4 ${PANEL}`}>
+          {filaTurno ? (
+            <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl} sinTitulo
+              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />} />
+          ) : (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">{turno.isLoading ? t("hr.persona.cargandoTurno") : t("hr.persona.sinTurno")}</p>
+          )}
+        </div>
       )}
       {pestana === "pago" && (
         <>
@@ -1400,20 +1296,20 @@ function ExpedientePermitido() {
 
       {/* Asistencia + el desglose técnico, ya COLAPSADO: el perfil abre limpio y
           el detalle (pantalla/cámara/atención) se abre solo si se quiere. */}
-      <section className="vidrio sube mt-4 p-4 lg:p-5">
-        <div className="v-cont">
-          {expediente && <AsistenciaDia horario={expediente.horario} dia={dia} userId={userId} nombre={nombre} t={t} />}
+      <section className="tarjeta-ficha mt-4 p-4 lg:p-5">
+        <div>
+          {expediente && <AsistenciaDia horario={horario} dia={dia} userId={userId} nombre={nombre} t={t} />}
 
           <button
             type="button"
             onClick={() => setVerDesglose((v) => !v)}
-            className="mt-3 flex w-full items-center justify-between rounded-2xl border border-border/40 bg-card/20 px-3.5 py-2.5 text-xs font-semibold text-muted-foreground transition hover:bg-card/40"
+            className={`mt-4 flex w-full items-center justify-between px-4 py-2.5 text-xs font-medium text-muted-foreground transition hover:bg-foreground/[0.03] hover:text-foreground ${PANEL}`}
           >
-            <span className="flex items-center gap-2"><Gauge className="h-3.5 w-3.5 text-primary" />{verDesglose ? t("hr.exp.ocultarDesglose") : t("hr.exp.verDesglose")}</span>
+            <span className="flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />{verDesglose ? t("hr.exp.ocultarDesglose") : t("hr.exp.verDesglose")}</span>
             <ChevronDown className={`h-4 w-4 transition-transform ${verDesglose ? "rotate-180" : ""}`} />
           </button>
           {verDesglose && (
-            <div className="mt-2 rounded-2xl border border-border/40 bg-card/20 p-3.5">
+            <div className={`mt-2 p-3.5 ${PANEL}`}>
               <DesgloseNotaContenido dia={dia} atencion={atencion} t={t} compacto />
             </div>
           )}
@@ -1441,9 +1337,9 @@ function ExpedientePermitido() {
       {/* TODAS SUS HORAS, justo debajo del en vivo (Alvaro, 13/11 y 18/11/2026:
           «no puedo ver los pantallazos de todo el día», «necesito ver todas las
           horas», «todas las fotos de la hora»): una fila por hora con todas sus fotos. */}
-      <section id="expediente-todo-el-dia" className="vidrio sube mt-5 scroll-mt-4 p-4 lg:p-5" style={{ animationDelay: "0.05s" }}>
-        <div className="v-cont">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <section id="expediente-todo-el-dia" className="tarjeta-ficha mt-4 scroll-mt-4 p-4 lg:p-5">
+        <div>
+          <p className="mb-3 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
             <ScreenShare className="h-3.5 w-3.5" />{t("hr.exp.todoElDia")}
           </p>
           {error ? (
@@ -1458,13 +1354,13 @@ function ExpedientePermitido() {
           {/* TODAS, no 20 (Alvaro, 27/11/2026: «Faults 25… que se vea cuáles fueron»). */}
           {dia.faltas.length > 0 && (
             <div id="faltas-del-dia" className="mt-5 scroll-mt-4 border-t border-border/40 pt-4">
-              <p className="mb-2 text-xs font-semibold text-muted-foreground">{t("hr.exp.faltas")} · {dia.faltas.length}</p>
-              <div className="flex flex-col gap-1.5">
+              <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">{t("hr.exp.faltas")} · {dia.faltas.length} · {t("hr.persona.sub.enCamara")}</p>
+              <div className={`${PANEL} ${RENGLONES}`}>
                 {dia.faltas.map((f) => {
                   const lbl = LABEL_FALTA[f.tipo as FaltaTipo];
                   return (
-                    <div key={f.id} className="flex items-center gap-2 rounded-xl border border-border/40 bg-card/30 px-2.5 py-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive/80" />
+                    <div key={f.id} className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-foreground/[0.03]">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
                       <span className="min-w-0 flex-1 truncate text-xs">{lbl ? t(lbl) : f.tipo}{f.detalle ? ` · ${f.detalle}` : ""}</span>
                       {f.capturaPath && (
                         <button type="button" onClick={() => abrirPath(f.capturaPath!)} className="shrink-0 text-muted-foreground hover:text-primary" title={t("hr.exp.abrir")}><ImageIcon className="h-3.5 w-3.5" /></button>
@@ -1512,7 +1408,6 @@ function ExpedientePermitido() {
 }
 
 /** El día que pide el link (`?dia=AAAA-MM-DD`), si es válido y no es futuro; si no, hoy. */
-/** Puntito de la nota en el diseño pulido (el mismo del titular de Argos). */
 /** Lo que se abre en cada línea de «Lo que pasó en su turno» (27/11/2026). */
 const PIDE: Record<string, TranslationKey> = {
   camara_apagada: "hr.paso.pide.camara_apagada", sin_pantalla: "hr.paso.pide.sin_pantalla", fuera_cuadro: "hr.paso.pide.fuera_cuadro",
