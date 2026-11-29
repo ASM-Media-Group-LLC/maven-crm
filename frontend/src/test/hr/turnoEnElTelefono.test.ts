@@ -90,8 +90,14 @@ describe("la cabecera de Shift, compacta", () => {
     expect(piezas).toContain('aviso: "bg-destructive"');
     expect(src).toContain("{ color: COLOR_BARRA.aviso, etq: t(\"hr.turno.franja.aviso\"), raya: true }");
     expect(piezas).not.toContain("<svg");
-    expect(piezas).toContain("w-[6.5rem] min-w-0 flex-col items-end");
+    expect(piezas).toContain("w-[6.5rem] shrink-0 flex-col items-end");
+    // Todos los estados con el mismo marcador (pastilla + renglón chico), nunca cortado.
+    for (const k of ["hr.turno.m.empieza", "hr.turno.m.libre", "hr.turno.m.noVino", "hr.turno.m.noLlega", "hr.turno.m.conectado"]) expect(src).toContain(`t("${k}")`);
+    expect(piezas).toContain('neutro: "bg-foreground/[0.07] text-foreground/75"');
     expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");
+    // El nombre siempre se ve: las marcas van como puntitos con explicación, no fichas que lo tapen.
+    expect(src).toContain('<span className="min-w-0 truncate text-sm font-semibold">{f.nombre}</span>');
+    expect(src).toContain('title={t("hr.turno.sinMarcarChip")}');
     expect(src).toContain('md:grid-cols-[minmax(11rem,15rem)_1fr_auto]');
   });
 });

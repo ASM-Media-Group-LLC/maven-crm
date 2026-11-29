@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AvanceFila, COLOR_BARRA, GrupoShift, LeyendaColores } from "@/components/hr/PiezasShift";
+import { AvanceFila, COLOR_BARRA, colorDeParte, GrupoShift, LeyendaColores, PASTILLA } from "@/components/hr/PiezasShift";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift } from "@/components/hr/FiltroShift";
 import { hoyEnBogota } from "@/hooks/useHoyDelEquipo";
@@ -15,6 +15,16 @@ const GRUPOS: Array<{ nombre: string; horas: string; n: number; activos: number;
   { nombre: "PM", horas: "4:00 PM – 12:00 AM", n: 9, activos: 6, horasPct: 43, a: 31, b: 72, filas: [
     ["Thianny Mosquera", "PM · 4:00 PM – 12:00 AM", 0.88, "7", 8], ["Gian Estarita", "PM · 4:00 PM – 12:00 AM", 0.66, "5", 8],
   ] },
+];
+
+const ESTADOS: Array<{ nombre: string; sub: string; chip?: string; parte?: number; tono: string; arriba: string; abajo?: string; sinMarcar?: boolean; revisar?: boolean; gris?: boolean }> = [
+  { nombre: "Alexandra Giraldo", sub: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.94, tono: "", arriba: "94%", abajo: "8 of 8 h" },
+  { nombre: "Erick Mosquera", sub: "4:00 PM – 12:00 AM", chip: "PM", tono: PASTILLA.neutro, arriba: "Connected", abajo: "2 h", sinMarcar: true, revisar: true },
+  { nombre: "Breyner Garzon", sub: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.28, tono: "", arriba: "28%", abajo: "3 of 10 h" },
+  { nombre: "Valentina Restrepo Arango", sub: "10:00 AM – 6:00 PM", tono: PASTILLA.neutro, arriba: "Starts", abajo: "10:00 AM" },
+  { nombre: "Daniel Ospina", sub: "8:00 AM – 4:00 PM", tono: PASTILLA.aviso, arriba: "No-show", abajo: "due 8:00 AM" },
+  { nombre: "Monica Duque", sub: "Day off marked", tono: PASTILLA.neutro, arriba: "Day off" },
+  { nombre: "Alvaro René", sub: "Doesn't clock in", parte: 0.62, tono: "", arriba: "62%", abajo: "5 of 8 h", gris: true },
 ];
 
 const CUENTAS: Partial<Record<Filtro, number>> = { activos: 6, trabajaron: 6, todos: 12, noVinieron: 6 };
@@ -63,17 +73,28 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
               }
             >
               <div className="flex flex-col divide-y divide-border dark:divide-border/30">
-                {GRUPOS.flatMap((g) => g.filas).map(([nombre, sub, parte, a, b]) => (
-                  <div key={nombre} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto]">
+                {ESTADOS.map((e) => (
+                  <div key={e.nombre} className={`grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto] ${e.gris ? "opacity-55" : ""}`}>
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-bold">{nombre.slice(0, 2)}</span>
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{nombre}</p><p className="truncate text-[11px] text-muted-foreground">{sub}</p></div>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold">{e.nombre.slice(0, 2)}</span>
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <p className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 truncate text-sm font-semibold">{e.nombre}</span>
+                          {e.sinMarcar && <span title="Connected, not clocked in" className="h-2 w-2 shrink-0 rounded-full bg-warning" />}
+                          {e.revisar && <span title="1 to review" className="h-2 w-2 shrink-0 rounded-full border-2 border-warning" />}
+                        </p>
+                        <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground">
+                          {e.chip && <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">{e.chip}</span>}
+                          {e.sinMarcar && <span className="min-w-0 shrink truncate text-warning">Connected, not clocked in ·</span>}
+                          <span className="min-w-0 truncate">{e.sub}</span>
+                        </p>
+                      </div>
                     </div>
                     <div className="shift-barra col-span-2 row-start-2 flex h-2.5 overflow-hidden rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
-                      <span className="bg-success dark:bg-success/55" style={{ width: `${parte * 70}%` }} /><span className="bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]" style={{ width: "6%" }} /><span className={COLOR_BARRA.corte} style={{ width: "4%" }} /><span className="bg-success dark:bg-success/55" style={{ width: `${parte * 20}%` }} />
+                      {e.parte != null && <><span className="bg-success dark:bg-success/55" style={{ width: `${e.parte * 70}%` }} /><span className="bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]" style={{ width: "6%" }} /><span className={COLOR_BARRA.corte} style={{ width: "4%" }} /><span className="bg-success dark:bg-success/55" style={{ width: `${e.parte * 20}%` }} /></>}
                     </div>
                     <div className="flex items-center justify-end gap-3">
-                      <AvanceFila parte={parte} arriba={`${Math.round(parte * 100)}%`} abajo={`${a} of ${b} h`} />
+                      <AvanceFila tono={e.parte != null ? colorDeParte(e.parte) : e.tono} arriba={e.arriba} abajo={e.abajo} />
                       <ChevronRight className="hidden h-4 w-4 text-muted-foreground md:block" />
                     </div>
                   </div>

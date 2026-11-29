@@ -35,7 +35,8 @@ export function GrupoShift({ titulo, cifras, leyenda, children }: {
     // los números de arriba, con la misma casilla; la gente, en su panel.
     <div>
       <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
-        <div className={`col-span-3 flex min-w-0 items-center px-5 py-2.5 ${span}`}>{titulo}</div>
+        {/* Como las etiquetas de los números: arriba, del mismo tamaño. */}
+        <div className={`col-span-3 flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>{titulo}</div>
         {cifras.map((c) => (
           <Tooltip key={c.etq} delayDuration={150}>
             <TooltipTrigger asChild>
@@ -73,33 +74,28 @@ export const COLOR_BARRA = {
   corte: "bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.6)_0_3px,hsl(var(--muted-foreground)/0.25)_3px_6px)] dark:bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.5)_0_3px,hsl(var(--muted-foreground)/0.18)_3px_6px)]",
   aviso: "bg-destructive",
 } as const;
-/** La pastilla del marcador: el mismo tono de la barra; en claro, fondo suave y letra
- *  del color (legible); en oscuro, el color de la barra con letra clara. */
-const PASTILLA = {
+/** LAS PASTILLAS DEL MARCADOR: el mismo tono de la barra; en claro, fondo suave y letra
+ *  del color (legible); en oscuro, el color de la barra con letra clara. «neutro» para lo
+ *  que no es bueno ni malo (empieza más tarde, libre, conectado sin horario). */
+export const PASTILLA = {
   trabajo: "bg-success/15 text-success dark:bg-success/55 dark:text-foreground",
   sinCamara: "bg-warning/15 text-warning dark:bg-warning/55 dark:text-foreground",
   // Rojo = el mismo del aviso de Argos.
   aviso: "bg-destructive/15 text-destructive dark:bg-destructive/55 dark:text-foreground",
+  neutro: "bg-foreground/[0.07] text-foreground/75",
 } as const;
 export const colorDeParte = (p: number) =>
   p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.aviso;
 
-/** LO DE LA DERECHA DE CADA FILA, UN «MARCADOR» (Alvaro, 29/11/2026: sin anillos; «como
- *  si hubieras puesto una regla por debajo»): dos renglones, igual que el nombre y la
- *  barra. Arriba «28%» en una pastilla suave del color de cómo va; abajo «3 de 10 h».
- *  Ancho fijo, pegado a la flecha: todas las filas quedan en fila. */
-export function AvanceFila({ parte, arriba, abajo, punto }: { parte?: number | null; arriba: string; abajo?: string | null; punto?: string | null }) {
+/** LO DE LA DERECHA DE CADA FILA, UN «MARCADOR» (Alvaro, 29/11/2026): siempre dos
+ *  renglones y los mismos tamaños, sea cual sea el estado. Arriba una pastilla («28%»,
+ *  «Empieza», «No vino»…), abajo lo pequeño y gris («3 de 10 h», «9:00 AM»). Ancho
+ *  fijo donde cabe «10:00 AM»; nunca se corta. */
+export function AvanceFila({ arriba, abajo, tono }: { arriba: string; abajo?: string | null; tono: string }) {
   return (
-    <span className="flex w-[6.5rem] min-w-0 flex-col items-end gap-1 text-right tabular-nums leading-tight">
-      {parte != null ? (
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${colorDeParte(parte)}`}>{arriba}</span>
-      ) : (
-        <span className="flex max-w-full items-center gap-1.5 text-sm font-medium text-foreground/85">
-          {punto && <span className={`h-2 w-2 shrink-0 rounded-full ${punto}`} aria-hidden />}
-          <span className="truncate">{arriba}</span>
-        </span>
-      )}
-      {abajo && <span className="max-w-full truncate text-[11px] text-muted-foreground">{abajo}</span>}
+    <span className="flex w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums leading-tight">
+      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${tono}`}>{arriba}</span>
+      <span className="h-4 whitespace-nowrap text-[11px] leading-4 text-muted-foreground">{abajo ?? ""}</span>
     </span>
   );
 }

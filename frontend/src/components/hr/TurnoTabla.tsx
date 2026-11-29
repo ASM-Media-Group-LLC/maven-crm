@@ -18,7 +18,7 @@ import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { horaEnTurno, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
 import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
-import { AvanceFila, COLOR_BARRA, GrupoShift, LeyendaColores } from "@/components/hr/PiezasShift";
+import { AvanceFila, COLOR_BARRA, colorDeParte, GrupoShift, LeyendaColores, PASTILLA } from "@/components/hr/PiezasShift";
 import type { TipoHorario } from "@/lib/tipoHorario";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
@@ -843,26 +843,30 @@ export function TurnoTabla() {
                 <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background ${PUNTO[f.nivel]}`} aria-label={t(f.nivel === "rojo" ? "hr.turno.sec.mirar" : "hr.turno.sec.ojo")} role="img" />
               )}
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              {/* EL NOMBRE SIEMPRE SE VE (Alvaro, 29/11/2026: a Erick se le tapaba con las
+                  fichas). Arriba el nombre y, si hace falta, puntitos ámbar con su
+                  explicación; abajo la ficha del horario y la frase. Nada pisa la barra. */}
               <p className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-semibold">{f.nombre}</span>
+                <span className="min-w-0 truncate text-sm font-semibold">{f.nombre}</span>
+                {conectadoSinMarcar(f) && (
+                  <span role="img" title={t("hr.turno.sinMarcarChip")} aria-label={t("hr.turno.sinMarcarChip")} className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                )}
+                {(f.porAprobar ?? 0) > 0 && (
+                  <span role="img" title={t("hr.flex.chip.porRevisar", { n: f.porAprobar ?? 0 })} aria-label={t("hr.flex.chip.porRevisar", { n: f.porAprobar ?? 0 })}
+                    className="h-2 w-2 shrink-0 rounded-full border-2 border-warning" />
+                )}
+              </p>
+              <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-muted-foreground">
                 {/* TIPO DE HORARIO (28/11/2026): Full flexible o el horario que eligió. */}
                 {f.tipoHorario && (
-                  <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 py-px text-[10px] font-medium text-foreground/75">
+                  <span className="shrink-0 rounded-full border border-border/50 bg-foreground/[0.04] px-1.5 text-[10px] font-medium leading-4 text-foreground/75">
                     {f.tipoHorario === "libre" ? t("hr.flex.chip.libre") : f.opcionNombre ?? t("hr.flex.chip.opciones")}
                   </span>
                 )}
-                {/* Conectado en Cowork pero sin marcar entrada: no cuenta como «vino». */}
-                {conectadoSinMarcar(f) && (
-                  <span className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-foreground/90">{t("hr.turno.sinMarcarChip")}</span>
-                )}
-                {(f.porAprobar ?? 0) > 0 && (
-                  <span className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-foreground/90">
-                    {t("hr.flex.chip.porRevisar", { n: f.porAprobar ?? 0 })}
-                  </span>
-                )}
+                {conectadoSinMarcar(f) && <span className="min-w-0 shrink truncate text-warning">{t("hr.turno.sinMarcarChip")} ·</span>}
+                <span className="min-w-0 truncate">{motivo ?? (f.opcionNombre ? horario.replace(`${f.opcionNombre} · `, "") : horario)}</span>
               </p>
-              <p className="truncate text-[11px] text-muted-foreground">{motivo ?? horario}</p>
             </div>
           </div>
           {/* La barra se llena de izquierda a derecha al entrar (index.css → .shift-barra). */}
@@ -872,18 +876,24 @@ export function TurnoTabla() {
               redondas. En curso: «al día» o cuánto va atrás. Columna de ancho fijo. */}
           <div className="flex min-w-0 items-center justify-end gap-3 md:row-start-auto">
             {(() => {
+              // UN SOLO MARCADOR PARA TODOS LOS ESTADOS (29/11/2026): pastilla arriba y lo
+              // pequeño abajo; los mismos tamaños.
               const m = f.enCurso && f.llegada != null ? marcha(f) : null;
-              const pct = parte(f);
               const horasDe = (a: number, b: number) => t("hr.turno.num2.horasDe", { a: horasRedondas(a), b: horasRedondas(b) });
-              if (m) return <AvanceFila punto={colorAvance(m.falta)} arriba={m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")}
-                abajo={minutosTurno(f) != null ? horasDe(minutosTrabajados(f), minutosTurno(f)!) : null} />;
-              if (f.sinHorario && f.llegada != null) return <AvanceFila arriba={t("hr.turno.pill.conectado", { a: `${horasRedondas(f.conectadoMin)} h` })} />;
+              const hEntrada = f.entrada ? a12(f.entrada) ?? "" : "";
+              if (f.diaLibre && f.llegada == null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.libre")} />;
+              if (f.empiezaLuego && f.llegada == null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.empieza")} abajo={hEntrada} />;
+              if (m) return <AvanceFila tono={m.falta > 60 ? PASTILLA.aviso : m.falta > 5 ? PASTILLA.sinCamara : PASTILLA.trabajo}
+                arriba={m.falta > 5 ? t("hr.turno.m.atras", { d: duracion(t, m.falta) }) : t("hr.turno.m.alDia")}
+                abajo={minutosTurno(f) != null ? horasDe(minutosPagados(f), minutosTurno(f)!) : null} />;
+              if (f.sinHorario && f.llegada != null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.conectado")} abajo={`${horasRedondas(f.conectadoMin)} h`} />;
               const av = f.llegada != null ? avanceDeFila(minutosPagados(f), minutosTurno(f)) : null;
-              if (av) return <AvanceFila parte={av.parte} arriba={`${Math.round(av.parte * 100)}%`}
+              if (av) return <AvanceFila tono={colorDeParte(av.parte)} arriba={`${Math.round(av.parte * 100)}%`}
                 abajo={`${horasDe(Math.min(minutosPagados(f), minutosTurno(f)!), minutosTurno(f)!)}${av.deMasMin ? ` · +${horasRedondas(av.deMasMin)} h` : ""}`} />;
-              if (f.llegada != null) return <AvanceFila arriba={`${horasRedondas(minutosTrabajados(f))} h`} />;
-              if (f.noVino && f.entrada) return <AvanceFila arriba={t("hr.turno.debiaEntrar", { h: a12(f.entrada) ?? "" })} />;
-              return <AvanceFila arriba={ll.arriba || "—"} />;
+              if (f.llegada != null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.trabajo")} abajo={`${horasRedondas(minutosPagados(f))} h`} />;
+              if (f.noVino) return <AvanceFila tono={PASTILLA.aviso} arriba={t("hr.turno.m.noVino")} abajo={hEntrada ? t("hr.turno.m.debia", { h: hEntrada }) : null} />;
+              if (f.noLlegaMin != null) return <AvanceFila tono={f.nivelLlegada === "rojo" ? PASTILLA.aviso : PASTILLA.sinCamara} arriba={t("hr.turno.m.noLlega")} abajo={t("hr.turno.haceMin", { d: duracion(t, f.noLlegaMin) })} />;
+              return <AvanceFila tono={PASTILLA.neutro} arriba={ll.arriba || "—"} />;
             })()}
           {f.llegada != null
             ? <ChevronRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:translate-x-0.5 md:block" />
@@ -929,7 +939,7 @@ export function TurnoTabla() {
     const ayuda = (sub: TranslationKey, k: TranslationKey) => `${t(sub)}. ${t(k)}`;
     return (
       <GrupoShift
-        titulo={<span className="text-xs text-muted-foreground">{t("hr.turno.calidad")}</span>}
+        titulo={<span className="text-[11px] font-medium text-muted-foreground">{t("hr.turno.calidad")}</span>}
         cifras={[
           { etq: "hr.turno.g.pantalla", valor: pan, alerta: pan != null && pan < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaPantalla") },
           { etq: "hr.turno.g.camara", valor: cam, alerta: cam != null && cam < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaCamara") },
