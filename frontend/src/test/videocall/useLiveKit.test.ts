@@ -338,3 +338,119 @@ describe("⚠️ la sala que se soltó a otro lado no se retoma sola", () => {
     act(() => { result.current.disconnect(); }); // apaga la re-entrada que quedó esperando
   });
 });
+
+// BOTÓN AL INSTANTE (Alvaro, 28/11/2026): quien entra callado deja el micrófono
+// publicado y SILENCIADO desde la entrada; el botón cambia al tocar; y tras un
+// minuto callado ya no se re-pide el micrófono fuera de Cowork.
+describe("⚠️ el micrófono callado de la entrada y el botón al instante", () => {
+  const armar = (nombre: string) => {
+    const orden: string[] = [];
+    const pubs = new Map<string, Record<string, unknown>>();
+    const pista: Record<string, unknown> = {
+      kind: "audio", isMuted: false,
+      _mediaStreamTrack: { readyState: "live", muted: false },
+      mute: vi.fn(async () => { orden.push("mute"); pista.isMuted = true; }),
+      stop: vi.fn(),
+      restartTrack: vi.fn().mockResolvedValue(undefined),
+      on: vi.fn(),
+      getProcessor: vi.fn(() => undefined),
+    };
+    let soltarPrender: (() => void) | null = null;
+    const lp: Record<string, unknown> = {
+      identity: "user-1", name: "Test User", sid: "sid-local", isSpeaking: false,
+      isMicrophoneEnabled: false, isCameraEnabled: false,
+      audioTrackPublications: pubs, videoTrackPublications: new Map(), trackPublications: new Map(),
+      connectionQuality: 3, permissions: { canPublish: true, canSubscribe: true }, metadata: "{}",
+      createTracks: vi.fn(async () => { orden.push("createTracks"); return [pista]; }),
+      publishTrack: vi.fn(async (t: Record<string, unknown>) => {
+        orden.push(`publish:${t.isMuted ? "callado" : "AL AIRE"}`);
+        pubs.set("mic", { source: "microphone", track: t, isMuted: t.isMuted });
+      }),
+      setMicrophoneEnabled: vi.fn((prender: boolean) => {
+        orden.push(`setMic:${prender}`);
+        if (!prender) { lp.isMicrophoneEnabled = false; return Promise.resolve(); }
+        // Prender queda en espera hasta que la prueba lo suelte.
+        return new Promise<void>((r) => { soltarPrender = () => { lp.isMicrophoneEnabled = true; r(); }; });
+      }),
+      setCameraEnabled: vi.fn().mockResolvedValue(undefined),
+      setScreenShareEnabled: vi.fn().mockResolvedValue(undefined),
+      publishData: vi.fn(),
+      getTrackPublication: vi.fn(() => pubs.get("mic")),
+    };
+    const sala = {
+      connect: vi.fn().mockResolvedValue(undefined), disconnect: vi.fn(),
+      on: vi.fn().mockReturnThis(), once: vi.fn().mockReturnThis(), off: vi.fn().mockReturnThis(),
+      localParticipant: lp, remoteParticipants: new Map(), startAudio: vi.fn().mockResolvedValue(undefined),
+      canPlaybackAudio: true, name: nombre, state: "connected",
+    };
+    // El primer setMicrophoneEnabled(false) de la entrada no espera.
+    return { sala, lp, pista, orden, soltar: () => soltarPrender?.() };
+  };
+
+  beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
+
+  const entrar = async (nombre: string) => {
+    const { Room } = await import("livekit-client");
+    const a = armar(nombre);
+    (Room as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function () { return a.sala; });
+    const { result } = renderHook(() => useLiveKit());
+    await act(async () => {
+      await result.current.connect(nombre, "Test User", false, { initialMicOn: false, initialCamOn: false }).catch(() => {});
+    });
+    return { ...a, result };
+  };
+
+  it("entra callado: pide el micrófono, lo SILENCIA y recién ahí lo publica (nunca al aire)", async () => {
+    const { orden, result } = await entrar("meet_abc");
+    expect(orden.slice(orden.indexOf("createTracks"))).toEqual(["createTracks", "mute", "publish:callado"]);
+    expect(orden).not.toContain("setMic:true");
+    expect(result.current.isMicOn).toBe(false);
+  });
+
+  it("el botón cambia al tocar, antes de que LiveKit termine; al terminar queda prendido", async () => {
+    const { result, soltar } = await entrar("meet_abc");
+    let fin: Promise<void> = Promise.resolve();
+    await act(async () => { fin = result.current.toggleMic(); await Promise.resolve(); });
+    expect(result.current.isMicOn).toBe(true);
+    expect(result.current.micEnCamino).toBe(true);
+    await act(async () => { soltar(); await fin; });
+    expect(result.current.isMicOn).toBe(true);
+    expect(result.current.micEnCamino).toBe(false);
+  });
+
+  it("fuera de Cowork, tras más de un minuto callado, NO re-pide el micrófono", async () => {
+    const { result, pista, soltar } = await entrar("meet_abc");
+    const ahora = Date.now();
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(ahora + 5 * 60_000);
+    let fin: Promise<void> = Promise.resolve();
+    await act(async () => { fin = result.current.toggleMic(); await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => { soltar(); await fin; });
+    expect(pista.restartTrack).not.toHaveBeenCalled();
+    reloj.mockRestore();
+  });
+
+  it("en Cowork, tras la pausa larga, SÍ lo re-pide (la cura de la pausa sigue)", async () => {
+    const { result, pista, soltar } = await entrar("cowork_sala_9");
+    const ahora = Date.now();
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(ahora + 5 * 60_000);
+    let fin: Promise<void> = Promise.resolve();
+    await act(async () => { fin = result.current.toggleMic(); for (let i = 0; i < 5; i++) await Promise.resolve(); });
+    await act(async () => { soltar(); await fin; });
+    expect(pista.restartTrack).toHaveBeenCalledTimes(1);
+    reloj.mockRestore();
+  });
+
+  it("sin permiso de micrófono al entrar: entra igual, callado, como antes", async () => {
+    const { Room } = await import("livekit-client");
+    const a = armar("meet_sin_permiso");
+    (a.lp.createTracks as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error("denegado"), { name: "NotAllowedError" }));
+    (Room as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function () { return a.sala; });
+    const { result } = renderHook(() => useLiveKit());
+    await act(async () => {
+      await result.current.connect("meet_sin_permiso", "Test User", false, { initialMicOn: false, initialCamOn: false });
+    });
+    expect(a.lp.publishTrack).not.toHaveBeenCalled();
+    expect(result.current.isMicOn).toBe(false);
+    expect(result.current.error).toBeNull();
+  });
+});

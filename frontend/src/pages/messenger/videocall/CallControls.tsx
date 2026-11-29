@@ -78,6 +78,11 @@ interface CallControlsProps {
    *  la nota pasa a ser un interruptor (vuelve el 19/11/2026, Alvaro). */
   ncActivada?: boolean;
   onToggleCancelacionRuido?: () => void;
+  /** El micrófono cambió al tocar y LiveKit todavía está terminando
+   *  (lib/microAlInstante.ts): el botón se ve un poco más tenue. */
+  micEnCamino?: boolean;
+  /** Sin fondos ni difuminado (el teléfono, 28/11/2026): no se ofrecen. */
+  sinFondos?: boolean;
   backgroundEffect?: BackgroundEffect;
   onToggleBlurBackground?: () => void;
   /** Elegir el nivel del difuminado («Leve» / «Fuerte»). Lo enciende con ese
@@ -93,6 +98,14 @@ interface CallControlsProps {
 
 const REACTIONS = ["👍", "👏", "❤️", "🎉", "😂", "😮", "🤔", "👋"];
 
+// EL DEDO NECESITA 40 px (28/11/2026). En el teléfono los botones se dibujan a
+// 36 px (y los de los paneles a 32) para que la fila entre en una línea —ver
+// `tactil` arriba—; la zona que recibe el toque se agranda a 40 px por fuera,
+// sin cambiar cómo se ven. En el computador no se agrega nada.
+const ZONA_TACTIL = "relative before:absolute before:-inset-[2px] before:content-['']";
+const ZONA_TACTIL_ANCHA = "relative before:absolute before:-inset-1 before:content-['']";
+const ZONA_TACTIL_ALTA = "relative before:absolute before:-inset-y-[2px] before:inset-x-0 before:content-['']";
+
 function ControlBtn({
   icon: Icon, active, onClick, label, badge, className: extraClass, compact, tactil,
 }: {
@@ -104,7 +117,7 @@ function ControlBtn({
       title={label}
       className={cn(
         "relative rounded-full flex items-center justify-center transition-colors",
-        compact ? (tactil ? "h-9 w-9" : "h-8 w-8") : "h-11 w-11",
+        compact ? (tactil ? cn("h-9 w-9", ZONA_TACTIL) : "h-8 w-8") : "h-11 w-11",
         active === false
           ? "bg-destructive text-white hover:bg-destructive/90"
           : "bg-card text-foreground hover:bg-muted",
@@ -130,7 +143,7 @@ function PanelBtn({
       title={label}
       className={cn(
         "relative rounded-full flex items-center justify-center transition-colors",
-        compact ? (tactil ? "h-8 w-8" : "h-7 w-7") : "h-9 w-9",
+        compact ? (tactil ? cn("h-8 w-8", ZONA_TACTIL_ANCHA) : "h-7 w-7") : "h-9 w-9",
         active
           ? "text-primary bg-primary/15"
           : "text-muted-foreground hover:text-foreground hover:bg-card",
@@ -447,6 +460,7 @@ export default function CallControls({
   onSendReaction, onLeave,
   onAudioInputChange, onAudioOutputChange, onVideoInputChange,
   onOpenVideoSettings, onOpenMetrics, onOpenAdjustView, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, compact, tactil, controlesExtra,
+  micEnCamino, sinFondos,
   backgroundEffect, onToggleBlurBackground, onElegirNivelBlur, flechas, miniaturaDeEscritorio,
 }: CallControlsProps) {
   const { t } = useLanguage();
@@ -477,13 +491,13 @@ export default function CallControls({
     onVideoInputChange(camaras[siguiente].deviceId);
   };
 
-  const btnSize = compact ? (tactil ? "h-9 w-9" : "h-8 w-8") : "h-11 w-11";
+  const btnSize = compact ? (tactil ? cn("h-9 w-9", ZONA_TACTIL) : "h-8 w-8") : "h-11 w-11";
   // Las flechitas de micrófono y cámara (dispositivo y fondo borroso) se ven
   // siempre, también con la barra achicada; solo se esconden en la ventanita
   // flotante y el PiP, que son demasiado chicos (Alvaro, 19/11/2026: «no me
   // salen las flechitas»).
   const conFlechas = flechas ?? !compact;
-  const altoFlecha = compact ? (tactil ? "h-9" : "h-8") : "h-11";
+  const altoFlecha = compact ? (tactil ? cn("h-9", ZONA_TACTIL_ALTA) : "h-8") : "h-11";
   const anchoBoton = compact ? (tactil ? "w-9" : "w-8") : "w-11";
   const iconSize = compact && !tactil ? "h-3.5 w-3.5" : "h-[18px] w-[18px]";
 
@@ -504,7 +518,7 @@ export default function CallControls({
     const LeaveIcon = leaveIcon ?? PhoneOff;
     return (
       <div className="flex shrink-0 items-center justify-center gap-2 bg-background px-2 pb-1.5 pt-1">
-        <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact />
+        <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact className={micEnCamino ? "opacity-80" : undefined} />
         <ControlBtn icon={isCamOn ? VideoIcon : VideoOff} active={isCamOn} onClick={onToggleCam} label={t("messenger.input.camara")} compact />
         {botonDePantalla}
         {!hideLeaveButton && (
@@ -530,8 +544,10 @@ export default function CallControls({
           <button
             onClick={onToggleMic}
             title={t("messenger.call.microfono")}
+            aria-busy={micEnCamino || undefined}
             className={cn(
               btnSize, "rounded-full flex items-center justify-center transition-colors",
+              micEnCamino && "opacity-80",
               isMicOn
                 ? "bg-card text-foreground hover:bg-muted"
                 : "bg-destructive text-white hover:bg-destructive/90"
@@ -565,8 +581,10 @@ export default function CallControls({
             <button
               onClick={onToggleMic}
               title={t("messenger.call.microfono")}
+              aria-busy={micEnCamino || undefined}
               className={cn(
                 altoFlecha, anchoBoton, "rounded-r-lg flex items-center justify-center transition-colors",
+                micEnCamino && "opacity-80",
                 isMicOn
                   ? "bg-card text-foreground hover:bg-muted"
                   : "bg-destructive text-white hover:bg-destructive/90"
@@ -607,6 +625,7 @@ export default function CallControls({
               <PopoverContent side="top" className="z-[200] w-auto p-2.5 bg-background border-border" align="center">
                 <div className="flex items-center gap-2">
                   <DevicePill icon={VideoIcon} tipo="cámara" devices={devices.videoInputs} selectedId={currentVideoInputId || ""} onSelect={onVideoInputChange} onPedirPermiso={() => devices.pedirPermiso("video")} pidiendo={devices.pidiendo} />
+                  {!sinFondos && (<>
                   <button
                     onClick={() => { setVideoPopoverOpen(false); onToggleBlurBackground?.(); }}
                     title={t("messenger.call.difuminarFondo")}
@@ -631,6 +650,7 @@ export default function CallControls({
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>{t("messenger.call.fondosYEfectos")}</span>
                   </button>
+                  </>)}
                 </div>
               </PopoverContent>
             </Popover>
@@ -659,7 +679,7 @@ export default function CallControls({
           <PopoverTrigger asChild>
             <button title={t("messenger.call.reacciones")} className={cn(
               "rounded-full flex items-center justify-center bg-card text-foreground hover:bg-muted transition-colors",
-              compact ? (tactil ? "h-9 w-9" : "h-8 w-8") : "h-11 w-11"
+              compact ? (tactil ? cn("h-9 w-9", ZONA_TACTIL) : "h-8 w-8") : "h-11 w-11"
             )}>
               <Smile className={compact && !tactil ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
             </button>
@@ -686,7 +706,7 @@ export default function CallControls({
               title={leaveLabel || t("messenger.call.colgar")}
               className={cn(
                 "rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors flex items-center justify-center gap-2 font-medium",
-                compact ? (tactil ? "h-9 w-12 text-xs" : "h-8 w-12 text-xs") : "h-11 px-5 text-sm"
+                compact ? (tactil ? cn("h-9 w-12 text-xs", ZONA_TACTIL) : "h-8 w-12 text-xs") : "h-11 px-5 text-sm"
               )}
             >
               <LeaveIcon className={compact && !tactil ? "h-3.5 w-3.5" : "h-4 w-4"} />
@@ -705,7 +725,7 @@ export default function CallControls({
                     title={t("messenger.call.masOpciones")}
                     className={cn(
                       "rounded-full flex items-center justify-center transition-colors",
-                      "h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-card",
+                      "h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-card", ZONA_TACTIL_ANCHA,
                     )}
                   >
                     <MoreVertical className="h-[18px] w-[18px]" />
@@ -732,6 +752,7 @@ export default function CallControls({
                     selectedId={currentAudioOutputId} onSelect={(id) => cerrarY(() => onAudioOutputChange(id))()} />
                   <div className="h-px bg-border my-1" />
                   {estadoNC && <NotaCancelacionRuido estado={estadoNC} activada={ncActivada} onToggle={onToggleCancelacionRuido} className="my-1" />}
+                  {!sinFondos && (<>
                   <FilaMenu icon={Cloud} label={t("messenger.call.difuminarFondo")}
                     activa={esBlur(backgroundEffect)}
                     onClick={cerrarY(onToggleBlurBackground)} />
@@ -739,6 +760,7 @@ export default function CallControls({
                     <NivelesDeBlur backgroundEffect={backgroundEffect} onElegir={onElegirNivelBlur} className="ml-10 mb-1 w-fit" />
                   )}
                   <FilaMenu icon={Sparkles} label={t("messenger.call.fondosYEfectos")} onClick={cerrarY(onOpenVideoSettings)} />
+                  </>)}
                   {onOpenAdjustView && (
                     <FilaMenu icon={LayoutGrid} label={t("messenger.call.ajustarVista")} onClick={cerrarY(onOpenAdjustView)} />
                   )}

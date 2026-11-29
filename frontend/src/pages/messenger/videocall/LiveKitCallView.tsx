@@ -47,6 +47,8 @@ import { proximoIntentoDePantalla } from "@/lib/pantallaSolaEnLaApp";
 import { useHubDelSupervisor } from "@/hooks/useHubDelSupervisor";
 import { columnasDelMosaico, textoDePantallaDelHub, pantallasParaMosaico } from "@/lib/hubComoMeet";
 import { useLanguage } from "@/hooks/useLanguage";
+import { esTelefono } from "@/lib/telefonoEnLlamada";
+import { mantenerPantallaEncendida } from "@/lib/pantallaEncendida";
 
 const DEFAULT_VIEW_SETTINGS: ViewSettings = { layout: "auto", maxTiles: 49, hideNoVideo: false };
 
@@ -290,7 +292,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     // y no con `isMicOn`: si otro la había silenciado, `isMicOn` decía
     // "prendido", la pausa llamaba a toggleMic para apagarlo y toggleMic —que sí
     // sabe que está apagado— lo PRENDÍA durante toda la pausa.
+    // Y si la persona acaba de tocar el botón (cambia al instante, LiveKit
+    // termina después: lib/microAlInstante.ts), vale lo que tocó.
     const micReal = (): boolean => {
+      if (typeof l.micQuerido === "function") return l.micQuerido();
       const lp = l.getRoom()?.localParticipant;
       return typeof lp?.isMicrophoneEnabled === "boolean" ? lp.isMicrophoneEnabled : l.isMicOn;
     };
@@ -318,6 +323,14 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     if (antes.pantalla && !l.isScreenSharing) setPantallaPendiente("pausa");
   }), []);
   useEffect(() => { if (lk.isScreenSharing) setPantallaPendiente(null); }, [lk.isScreenSharing]);
+
+  // La pantalla no se apaga mientras dure la llamada (lib/pantallaEncendida.ts,
+  // 28/11/2026). También en la ventanita flotante: la llamada sigue viva ahí.
+  // Una reconexión corta no la suelta; colgar o caerse del todo, sí.
+  const enLlamada = lk.connectionState === ConnectionState.Connected
+    || lk.connectionState === ConnectionState.Reconnecting
+    || lk.connectionState === ConnectionState.SignalReconnecting;
+  useEffect(() => (enLlamada ? mantenerPantallaEncendida() : undefined), [enLlamada]);
 
   // PiP automático estilo Google Meet: al cambiar de pestaña/ventana, la llamada
   // aparece en la ventanita flotante del navegador (pantalla compartida o hablante).
@@ -382,7 +395,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // esto llegara por un prop que cambia después del primer render, cada lectura
   // de la preferencia reconectaría la llamada entera.
   const [bgEffect, setBgEffect] = useState<BackgroundEffect>(
-    () => (initialBackgroundEffect && initialBackgroundEffect !== "none" ? initialBackgroundEffect : leerFondoGuardado()),
+    // En el teléfono no hay fondos (lib/telefonoEnLlamada.ts, 28/11/2026).
+    () => (esTelefono() ? "none" : initialBackgroundEffect && initialBackgroundEffect !== "none" ? initialBackgroundEffect : leerFondoGuardado()),
   );
   // El fondo que se le pasa a `connect`, siempre el vigente.
   // ⚠️ Va por REF, igual que displayName más abajo: `bgEffect` cambia cada vez
@@ -426,7 +440,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // Se baja de antemano a quien lo va a usar —ya tiene un fondo elegido— o en la
   // app de computador (caché nueva): así el desenfoque se pone al instante.
   useEffect(() => {
-    if (!soportaProcesadorDeFondo()) return;
+    if (!soportaProcesadorDeFondo() || esTelefono()) return;
     if (leerFondoGuardado() === "none" && !escritorio()) return;
     const id = window.setTimeout(() => { void precalentarFondo(); }, 3000);
     return () => window.clearTimeout(id);
@@ -1648,6 +1662,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
 
       <CallControls
         isMicOn={lk.isMicOn}
+        micEnCamino={lk.micEnCamino}
         isCamOn={lk.isCamOn}
         isScreenSharing={lk.isScreenSharing}
         isHandRaised={lk.isHandRaised}
@@ -1683,6 +1698,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         flechas={!compact}
         onOpenAdjustView={() => setAdjustViewOpen(true)}
         backgroundEffect={bgEffect}
+        sinFondos={esTelefono()}
         onToggleBlurBackground={() => handleBgChange(alternarBlur(bgEffect, ultimoBlurRef.current))}
         onElegirNivelBlur={(nivel) => handleBgChange(efectoDeNivel(nivel))}
         controlesExtra={botonGrabar || controlesExtra ? <>{botonGrabar}{controlesExtra}</> : undefined}

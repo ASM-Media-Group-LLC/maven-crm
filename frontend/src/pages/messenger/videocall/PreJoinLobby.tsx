@@ -9,6 +9,7 @@ import { ProcesadorDeFondo, precalentarFondo, soportaProcesadorDeFondo } from "@
 import { UserAvatar } from "@/components/UserAvatar";
 import { cn } from "@/lib/utils";
 import BackgroundSelector from "./BackgroundSelector";
+import { esTelefono } from "@/lib/telefonoEnLlamada";
 import {
   BACKGROUND_TEMPLATES, esBlur, radioDeBlur, isCustomBackground,
   resolverImagenDeFondo, leerFondoGuardado, guardarFondo,
@@ -661,7 +662,8 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
               isOpen={openDropdown === "cam"}
               onToggle={(e) => { e.stopPropagation(); setOpenDropdown(openDropdown === "cam" ? null : "cam"); }}
             />
-            <BackgroundSelector selected={bgEffect} onSelect={setBgEffect} />
+            {/* En el teléfono no hay fondos (lib/telefonoEnLlamada.ts, 28/11/2026). */}
+            {!esTelefono() && <BackgroundSelector selected={bgEffect} onSelect={setBgEffect} />}
           </div>
 
           {bgEffect !== "none" && (

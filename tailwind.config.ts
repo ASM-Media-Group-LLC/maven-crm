@@ -3,6 +3,10 @@ import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
+  // El `hover:` solo donde hay mouse de verdad (28/11/2026). En el iPhone un
+  // toque dejaba el botón «pasado por encima» (el color del hover) pegado
+  // hasta tocar otra cosa: el micrófono parecía no haber cambiado.
+  future: { hoverOnlyWhenSupported: true },
   content: ["./frontend/index.html", "./frontend/src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
