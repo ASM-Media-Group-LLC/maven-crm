@@ -19,6 +19,15 @@ import BancoConexionEquipo from "./bancoConexionEquipo";
 import BancoCostos from "./bancoCostos";
 import BancoGracia from "./bancoGracia";
 import BancoTurno from "./bancoTurno";
+import BancoShift from "./bancoShift";
+import BancoPersona from "./bancoPersona";
+import BancoArgos from "./bancoArgos";
+import BancoAjustes from "./bancoAjustes";
+import BancoCentro from "./bancoCentro";
+import BancoCorreo from "./bancoCorreo";
+import BancoMessenger from "./bancoMessenger";
+import BancoOficina from "./bancoOficina";
+import BancoMeet from "./bancoMeet";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
 import { BancoGuiaApp, BancoAppDelEquipo } from "./bancoGuiaApp";
@@ -153,6 +162,60 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "casos" ? (
     <StrictMode>
       <LanguageProvider><BancoCasos /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=persona[&pestana=paso][&tema=claro] → la ficha de la persona con la estética de Shift (29/11/2026).
+  ver === "persona" ? (
+    <StrictMode>
+      <LanguageProvider><BancoPersona pestana={params.get("pestana")} /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=ajustes&p=empresa|posiciones|personas|permisos|cuenta|notif[&tab=…][&tema=claro] → Ajustes con la estética de Cowork (29/11/2026).
+  ver === "ajustes" ? (
+    <StrictMode>
+      <LanguageProvider><BancoAjustes pagina={params.get("p")} tab={params.get("tab")} /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=argos[&t=donde|ahora|llamadas|revision|flexibles|ajustes][&tema=claro] → todo Argos (29/11/2026).
+  // /harness.html?ver=centro[&tema=claro] → el inicio del dueño con la estética de Cowork y Shift (29/11/2026).
+  // /harness.html?ver=correo[&abrir=1][&tema=claro] → el Correo con la estética de Cowork (29/11/2026).
+  ver === "correo" ? (
+    <StrictMode>
+      <LanguageProvider><BancoCorreo /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=messenger[&c=g1|d1|ninguno][&tema=claro] → el Messenger con la estética de Cowork (29/11/2026).
+  ver === "messenger" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMessenger /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=meet[&estado=vacio|error|cargando][&tema=claro] → la portada de Meet con la estética de Cowork (29/11/2026).
+  ver === "meet" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMeet /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=oficina[&p=docs|hojas|presentaciones|calendario|drive|links|costos|nas][&tema=claro] → la Oficina (29/11/2026).
+  ver === "oficina" ? (
+    <StrictMode>
+      <LanguageProvider><BancoOficina /></LanguageProvider>
+    </StrictMode>
+  ) :
+  ver === "centro" ? (
+    <StrictMode>
+      <LanguageProvider><BancoCentro /></LanguageProvider>
+    </StrictMode>
+  ) :
+  ver === "argos" ? (
+    <StrictMode>
+      <LanguageProvider><BancoArgos pestana={params.get("t")} /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=shift[&dia=AAAA-MM-DD][&tema=claro] → la cabecera compacta de Argos → Shift (28/11/2026).
+  ver === "shift" ? (
+    <StrictMode>
+      <LanguageProvider><BancoShift diaInicial={params.get("dia")} /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=turno[&tema=claro] → marcar entrada / salida (19/11/2026).

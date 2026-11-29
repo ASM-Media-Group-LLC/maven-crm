@@ -1,3 +1,4 @@
+import { BOTON_BARRA, LINEA } from "../estetica";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -164,9 +165,11 @@ export default function ChatHeader({
   };
 
   return (
-    <div className="shrink-0 bg-primary/[0.03]">
-      <div className="flex items-center gap-3 px-3 sm:px-4 py-2.5">
-        <Button variant="ghost" size="icon" aria-label={t("messenger.header.volverALista")} className="md:hidden shrink-0 h-9 w-9 rounded-full hover:bg-primary/8" onClick={onBack}>
+    // Barra del chat: plana, separada de los mensajes con la línea fina (estética de
+    // Cowork, 29/11/2026). Todos los botones miden 36 px.
+    <div className={cn("shrink-0 border-b", LINEA)}>
+      <div className="flex min-h-[60px] items-center gap-3 px-3 sm:px-4 py-2.5">
+        <Button variant="ghost" size="icon" aria-label={t("messenger.header.volverALista")} title={t("messenger.header.volverALista")} className={cn(BOTON_BARRA, "md:hidden")} onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
 
@@ -177,7 +180,7 @@ export default function ChatHeader({
             size="icon"
             aria-label={t("messenger.header.volverA", { name: returnTo.name })}
             title={t("messenger.header.volverA", { name: returnTo.name })}
-            className="shrink-0 h-9 w-9 rounded-full text-primary hover:bg-primary/8"
+            className={cn(BOTON_BARRA, "text-primary hover:text-primary")}
             onClick={returnTo.onBack}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -259,9 +262,9 @@ export default function ChatHeader({
           ) : (
             <div className="flex items-center gap-1.5 min-w-0">
               <p
-                className={cn("font-semibold text-sm text-foreground truncate leading-tight", nameOpensPanel && "cursor-pointer hover:underline")}
+                className={cn("font-display font-semibold text-[15px] text-foreground truncate leading-tight", nameOpensPanel && "cursor-pointer hover:underline")}
                 onClick={nameOpensPanel ? onOpenGroupMembers : undefined}
-                title={nameOpensPanel ? t("messenger.header.verConfigGrupo") : undefined}
+                title={nameOpensPanel ? t("messenger.header.verConfigGrupo") : conversation.displayName}
               >
                 {conversation.displayName}
               </p>
@@ -274,7 +277,7 @@ export default function ChatHeader({
           )}
           {subtitle && (
             <p className={cn(
-              "text-[11px] leading-tight mt-0.5",
+              "text-xs leading-tight mt-0.5 truncate",
               typingNames ? "text-primary animate-pulse" : online ? "text-success" : "text-muted-foreground"
             )}>
               {subtitle}
@@ -282,32 +285,33 @@ export default function ChatHeader({
           )}
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {/* Llamada de voz (sin cámara) y videollamada, como en Skype. */}
           {puedeLlamar && (
             <>
-              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 rounded-full hover:bg-primary/8" onClick={() => onStartVideoCall(conversation, "audio")} title={t("messenger.header.llamadaDeVoz")} aria-label={t("messenger.header.llamadaDeVoz")}>
+              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "audio")} title={t("messenger.header.llamadaDeVoz")} aria-label={t("messenger.header.llamadaDeVoz")}>
                 <Phone className="h-4 w-4" />
               </Button>
-              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 rounded-full hover:bg-primary/8" onClick={() => onStartVideoCall(conversation, "video")} title={t("messenger.header.videollamada")}>
+              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "video")} title={t("messenger.header.videollamada")} aria-label={t("messenger.header.videollamada")}>
                 <Video className="h-4 w-4" />
               </Button>
             </>
           )}
           <Button
-            variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 rounded-full hover:bg-primary/8"
+            variant="ghost" size="icon" className={BOTON_BARRA}
             onClick={onSearchToggle}
             title={t("common.search")}
+            aria-label={t("common.search")}
           >
             <Search className="h-4 w-4" />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t("messenger.header.masOpciones")} className="h-9 w-9 sm:h-8 sm:w-8 rounded-full hover:bg-primary/8">
+              <Button variant="ghost" size="icon" aria-label={t("messenger.header.masOpciones")} title={t("messenger.header.masOpciones")} className={BOTON_BARRA}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="rounded-2xl">
+            <DropdownMenuContent align="end" className="rounded-panel">
               {onTogglePin && (
                 <DropdownMenuItem onClick={onTogglePin}>
                   {isPinned ? <PinOff className="h-3.5 w-3.5 mr-2" /> : <Pin className="h-3.5 w-3.5 mr-2" />}

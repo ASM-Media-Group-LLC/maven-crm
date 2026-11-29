@@ -3,11 +3,13 @@ import { Link as LinkRouter } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { es as esLocale } from "date-fns/locale";
-import { AlertTriangle, ArrowLeft, Check, Copy, Folder, FolderOpen, Link2, Loader2, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, Check, Copy, Folder, FolderOpen, Link2, Loader2, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { CabezaOficina, BOTON_SECUNDARIO, TARJETA } from "@/pages/oficina/PiezasOficina";
+import { CabezaBloque, FalloArgos, VacioArgos } from "@/components/hr/PiezasArgos";
+import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { tamano } from "@/lib/drive/formato";
@@ -69,32 +71,28 @@ export default function LinksDeSubidaPage() {
 
   return (
     <Page>
-      <PageHeader
-        title={t("drive.links.titulo")}
-        subtitle={t("drive.links.subtitulo")}
-        icon={<Link2 />}
-        actions={(
-          <Button asChild variant="outline">
+      {/* LA CABECERA DE COWORK (Alvaro, 29/11/2026) y, debajo, cada bloque en su
+          tarjeta: la cabeza de bloque de Shift (ícono redondo, título, gris). */}
+      <CabezaOficina
+        titulo={t("drive.links.titulo")}
+        sub={t("drive.links.subtitulo")}
+        icono={<Link2 />}
+        acciones={(
+          <Button asChild variant="outline" className={BOTON_SECUNDARIO}>
             <LinkRouter to="/oficina/drive" aria-label={t("drive.links.volver")}>
-              <ArrowLeft className="h-4 w-4 sm:mr-1.5" />
+              <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">{t("drive.links.volver")}</span>
             </LinkRouter>
           </Button>
         )}
       />
-      <div className="flex flex-col gap-8">
-        <section className="flex flex-col gap-3">
-          <div className="px-1">
-            <h2 className="font-display text-lg font-semibold tracking-tight">{t("drive.creadoras.titulo")}</h2>
-            <p className="max-w-3xl text-xs text-muted-foreground">{t("drive.creadoras.desc")}</p>
-          </div>
+      <div className="mt-5 flex flex-col gap-5">
+        <section className={`${TARJETA} flex flex-col gap-4`}>
+          <CabezaBloque icono={<Link2 />} titulo={t("drive.creadoras.titulo")} sub={t("drive.creadoras.desc")} />
           <LinksDeCreadoras />
         </section>
-        <section className="flex flex-col gap-3">
-          <div className="px-1">
-            <h2 className="font-display text-lg font-semibold tracking-tight">{t("drive.links.otros")}</h2>
-            <p className="max-w-3xl text-xs text-muted-foreground">{t("drive.links.otrosDesc")}</p>
-          </div>
+        <section className={`${TARJETA} flex flex-col gap-4`}>
+          <CabezaBloque icono={<Folder />} titulo={t("drive.links.otros")} sub={t("drive.links.otrosDesc")} />
           <LinksDeSubidaVista links={q.data} cargando={q.isLoading} fallo={q.isError} onReintentar={() => void q.refetch()} />
         </section>
       </div>
@@ -117,49 +115,41 @@ export function LinksDeSubidaVista({ links, cargando, fallo, onReintentar }: {
   }
   if (fallo) {
     // Un fallo no es "no hay links": se dice y se ofrece reintentar.
-    return (
-      <div role="alert" className="vidrio flex flex-wrap items-center gap-3 p-4 text-sm">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-        <span className="min-w-0 flex-1">{t("drive.links.fallo")}</span>
-        <Button variant="outline" size="sm" onClick={onReintentar}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("drive.links.reintentar")}
-        </Button>
-      </div>
-    );
+    return <FalloArgos texto={t("drive.links.fallo")} boton={t("drive.links.reintentar")} onReintentar={onReintentar} />;
   }
   if (!links?.length) {
-    return <p className="vidrio p-6 text-sm text-muted-foreground">{t("drive.links.vacio")}</p>;
+    return <VacioArgos>{t("drive.links.vacio")}</VacioArgos>;
   }
 
   const numero = (n: number) => n.toLocaleString(language === "es" ? "es-CO" : "en-US");
   return (
     <div className="flex flex-col gap-3">
-      <div className="vidrio-barra flex flex-wrap items-center gap-2 p-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={t("drive.links.buscar")}
-            aria-label={t("drive.links.buscar")} className="h-9 rounded-xl border-transparent bg-background/40 pl-9 shadow-none" />
+            aria-label={t("drive.links.buscar")} className="h-9 rounded-full border-border/50 bg-transparent pl-9 shadow-none" />
         </div>
         <span className="text-xs text-muted-foreground tabular-nums sm:ml-auto sm:pr-2">{t("drive.links.resumen", { n: links.length, m: nunca })}</span>
       </div>
 
       {vistos.length === 0 ? (
-        <p className="vidrio p-6 text-sm text-muted-foreground">{t("drive.links.sinResultados", { q: busqueda })}</p>
+        <VacioArgos>{t("drive.links.sinResultados", { q: busqueda })}</VacioArgos>
       ) : (
-        <ul className="vidrio overflow-hidden p-1.5">
+        <ul className={`${PANEL} ${RENGLONES}`}>
           {vistos.map((l) => {
             const url = urlDeAportar(l.token);
             const sinNada = l.archivos === 0;
             return (
               <li key={l.token}
-                className="grid gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-primary/[0.05] sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_15.5rem] sm:items-center sm:gap-4">
+                className="grid gap-3 px-3 py-2.5 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_15.5rem] sm:items-center sm:gap-4 sm:px-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
                     <Folder className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" title={nombreDeLaCarpeta(l)}>{nombreDeLaCarpeta(l)}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-sm font-semibold min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:anywhere]" title={nombreDeLaCarpeta(l)}>{nombreDeLaCarpeta(l)}</p>
+                    <p className="truncate text-xs text-muted-foreground min-[1000px]:whitespace-normal">
                       {l.padre ? t("drive.links.en", { padre: l.padre }) : null}
                       {l.padre && l.creado_por ? " · " : null}
                       {l.creado_por ? t("drive.links.creadoPor", { nombre: l.creado_por }) : null}
@@ -168,7 +158,7 @@ export function LinksDeSubidaVista({ links, cargando, fallo, onReintentar }: {
                 </div>
                 <div className="min-w-0 pl-11 text-xs sm:pl-0">
                   {sinNada ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 font-semibold text-warning/90">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-transparent bg-warning/15 px-2 py-0.5 font-medium text-warning dark:bg-warning/45 dark:text-foreground">
                       {t("drive.links.nunca")}
                     </span>
                   ) : (
@@ -179,11 +169,11 @@ export function LinksDeSubidaVista({ links, cargando, fallo, onReintentar }: {
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 pl-11 sm:justify-end sm:pl-0">
-                  <Button size="sm" variant="outline" className="h-8 rounded-lg px-3" onClick={() => void copiar(url)}>
+                  <Button size="sm" variant="outline" className="h-8 rounded-full px-3" onClick={() => void copiar(url)}>
                     {copiado === url ? <Check className="mr-1.5 h-3.5 w-3.5 text-success" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
                     {t(copiado === url ? "drive.links.copiado" : "drive.links.copiar")}
                   </Button>
-                  <Button size="icon" variant="ghost" asChild className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground">
+                  <Button size="icon" variant="ghost" asChild className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground">
                     <LinkRouter to={`/oficina/drive?carpeta=${l.carpeta_id}`} aria-label={t("drive.links.abrir")} title={t("drive.links.abrir")}>
                       <FolderOpen className="h-4 w-4" />
                     </LinkRouter>

@@ -75,9 +75,9 @@ export default function SearchResultsPanel({
   }, [results, t, language]);
 
   return (
-    <div className="absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 z-30 w-full sm:w-[380px] bg-card sm:rounded-l-3xl sm:shadow-xl flex flex-col h-full">
+    <div className="absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 z-30 w-full sm:w-[380px] bg-card sm:border-l sm:border-border/70 sm:dark:border-white/[0.08] sm:shadow-2xl flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/[0.03] shrink-0">
+      <div className="flex min-h-[60px] items-center gap-2 border-b border-border/70 px-3 py-2.5 shrink-0 dark:border-white/[0.08]">
         <Search className="h-4 w-4 text-muted-foreground shrink-0" />
         <Input
           ref={inputRef}

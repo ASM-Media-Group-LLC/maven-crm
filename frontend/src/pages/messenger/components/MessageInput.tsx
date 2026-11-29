@@ -19,6 +19,8 @@ import { StickerPicker } from "@/pages/inbox/StickerPicker";
 import Expresiones from "./Expresiones";
 import SelectorDeEmojis from "@/components/chat/SelectorDeEmojis";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { LINEA } from "../estetica";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { ScriptsButton } from "@/components/chat/ScriptsButton";
 
 import { MAX_FILES, MAX_FILE_SIZE_MB, MAX_FILE_SIZE_BYTES, formatFileSize, uploadFileWithTUS, uploadSmallWithRetry } from "../uploadUtils";
@@ -203,7 +205,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
       onSendMessage("sticker", "image" as ChatMessage["type"], urlData.publicUrl, fileName, replyTo?.id);
       onCancelReply();
     } catch (e) {
-      toast.error(t("messenger.input.noSePudoSticker"), { description: (e as Error).message });
+      toast.error(t("messenger.input.noSePudoSticker"), { description: mensajeAmigable(e) });
     }
   };
 
@@ -314,7 +316,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
           return;
         }
         if (uploadError) {
-          toast.error(t("messenger.input.errorAlSubir", { name: pf.file.name, error: uploadError }));
+          toast.error(t("messenger.input.errorAlSubir", { name: pf.file.name, error: mensajeAmigable(uploadError) }));
           continue;
         }
         const { data: urlData } = supabase.storage.from("chat-files").getPublicUrl(path);
@@ -491,10 +493,12 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
     // queda pegada abajo como en Android y no choca con el gesto (24 pt menos: quedan
     // 10 pt, justo por encima del indicador de inicio, que mide 5 pt a 8 del borde). En Android y
     // escritorio el inset es 0 y esto vale 0.
-    <div className="shrink-0 bg-primary/[0.03] pb-[max(0px,calc(env(safe-area-inset-bottom,0px)-24px))]">
+    // El cajón, separado de los mensajes con la línea fina (estética de Cowork,
+    // 29/11/2026): sin franja de color, el campo es una píldora con su línea.
+    <div className={cn("shrink-0 border-t pb-[max(0px,calc(env(safe-area-inset-bottom,0px)-24px))]", LINEA)}>
       {/* Reply bar */}
       {replyTo && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-primary/5 animate-fade-in">
+        <div className={cn("flex items-center gap-2 border-b px-4 py-2 animate-fade-in", LINEA)}>
           <div className="h-8 w-1 rounded-full bg-primary shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-semibold text-primary">
@@ -504,15 +508,15 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
             </p>
             <p className="text-[11px] text-muted-foreground truncate">{replyTo.content}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCancelReply} aria-label={t("composer.cancelReply")}>
-            <X className="h-3 w-3" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full" onClick={onCancelReply} aria-label={t("composer.cancelReply")} title={t("composer.cancelReply")}>
+            <X className="h-3.5 w-3.5" />
           </Button>
         </div>
       )}
 
       {/* File previews with sizes */}
       {pendingFiles.length > 0 && (
-        <div className="bg-primary/[0.03]">
+        <div className={cn("border-b", LINEA)}>
           <div className="flex items-center justify-between px-4 pt-2 pb-1">
             <span className="text-[11px] text-muted-foreground font-medium">
               {t("messenger.input.adjuntos", { n: pendingFiles.length, max: MAX_FILES })}
@@ -560,7 +564,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
 
       {/* Upload progress with percentage and cancel */}
       {uploading && uploadProgress && (
-        <div className="px-4 py-2 bg-primary/5 space-y-1">
+        <div className={cn("px-4 py-2 border-b space-y-1", LINEA)}>
           <div className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary shrink-0" />
             <span className="text-[11px] text-primary font-medium truncate flex-1">{uploadProgress}</span>
@@ -628,7 +632,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
           <div className="flex items-end gap-1">
             <Button
               variant="ghost" size="icon"
-              className={cn("h-10 shrink-0 rounded-full text-foreground/90 hover:bg-primary/8", compacto ? "w-9" : "w-10")}
+              className={cn("h-10 shrink-0 rounded-full text-foreground/90 hover:bg-primary/[0.08]", compacto ? "w-9" : "w-10")}
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || !puedeAdjuntar}
               title={t("messenger.input.adjuntarArchivo")}
@@ -651,7 +655,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                   escribir: fuera la "A" de formato (queda en teléfono y escritorio) y
                   el hueco de la derecha pasa a ser de un solo botón (Jhon, 15/09). */}
               <div className={cn(
-                "msg-composer-wrap w-full min-w-0 overflow-hidden bg-primary/5 rounded-[22px] py-2.5 focus-within:ring-1 focus-within:ring-primary/30",
+                "msg-composer-wrap w-full min-w-0 overflow-hidden rounded-[22px] border border-border/60 bg-background/50 py-2.5 focus-within:ring-1 focus-within:ring-primary/30",
                 compacto ? "pl-3 pr-11" : "px-4 pr-[76px]",
               )}>
                 <RichComposer
@@ -681,7 +685,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                 <Button
                   variant="ghost" size="icon"
                   className={cn(
-                    "absolute bottom-1.5 right-1.5 h-8 w-8 rounded-full hover:bg-primary/8",
+                    "absolute bottom-1.5 right-1.5 h-8 w-8 rounded-full hover:bg-primary/[0.08]",
                     showToolbar ? "bg-primary/15 text-primary" : "text-foreground/90",
                   )}
                   onClick={() => setShowToolbar((v) => !v)}
@@ -698,7 +702,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
             {!(text.trim() || pendingFiles.length > 0) && (
               <Button
                 variant="ghost" size="icon"
-                className="h-10 w-9 shrink-0 rounded-full text-foreground/90 hover:bg-primary/8"
+                className="h-10 w-9 shrink-0 rounded-full text-foreground/90 hover:bg-primary/[0.08]"
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={uploading}
                 title={t("messenger.input.camara")}
@@ -720,7 +724,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                   onPointerUp={alSoltar}
                   onPointerLeave={alSoltar}
                   onContextMenu={onProgramar ? (e) => e.preventDefault() : undefined}
-                  className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-accent to-primary text-white shadow-sm hover:opacity-90 transition-all"
+                  className="h-10 w-10 shrink-0 rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
                   disabled={uploading}
                   title={t("common.send")}
                   aria-label={t("common.send")}
@@ -743,7 +747,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
             ) : (
               <Button
                 variant="ghost" size="icon"
-                className="h-10 w-9 shrink-0 rounded-full text-foreground/90 hover:bg-primary/8"
+                className="h-10 w-9 shrink-0 rounded-full text-foreground/90 hover:bg-primary/[0.08]"
                 onClick={() => { if (puedeAdjuntar) setIsRecording(true); }}
                 title={t("messenger.input.grabarNotaDeVoz")}
                 aria-label={t("messenger.input.grabarNotaDeVoz")}
@@ -768,7 +772,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                 />
               )}
               <div className={cn(
-                "msg-composer-wrap w-full min-w-0 overflow-hidden bg-primary/5 rounded-2xl px-4 py-2.5 focus-within:ring-1 focus-within:ring-primary/30",
+                "msg-composer-wrap w-full min-w-0 overflow-hidden rounded-[22px] border border-border/60 bg-background/50 px-4 py-2.5 focus-within:ring-1 focus-within:ring-primary/30",
                 onProgramar ? "pr-[4.5rem]" : "pr-12",
               )}>
                 <RichComposer
@@ -786,7 +790,9 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                 // Enviar y su pestañita de «Programar envío», una sola píldora
                 // como en Google Chat: la flecha es parte del botón.
                 <div className={cn(
-                  "absolute bottom-[7px] right-2 flex h-7 overflow-hidden rounded-full bg-gradient-to-br from-accent to-primary text-white shadow-sm",
+                  // Enviar con el color de la marca y SU letra (antes letra blanca: con
+                  // un primario claro, como el skin Negro en oscuro, no se veía).
+                  "absolute bottom-[7px] right-2 flex h-7 overflow-hidden rounded-full bg-primary text-primary-foreground shadow-sm",
                   (uploading || !hayQueMandar) && "opacity-50",
                 )}>
                   <button
@@ -795,7 +801,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                     disabled={uploading || !hayQueMandar}
                     title={t("common.send")}
                     aria-label={t("common.send")}
-                    className="inline-flex w-7 items-center justify-center transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 disabled:pointer-events-none"
+                    className="inline-flex w-7 items-center justify-center transition-colors hover:bg-primary-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground/80 disabled:pointer-events-none"
                   >
                     {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   </button>
@@ -805,7 +811,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                       disabled={uploading || !hayQueMandar}
                       title={t("shared.schedule.title")}
                       aria-label={t("shared.schedule.title")}
-                      className="inline-flex w-5 items-center justify-center border-l border-white/30 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 disabled:pointer-events-none data-[state=open]:bg-white/20"
+                      className="inline-flex w-5 items-center justify-center border-l border-primary-foreground/30 transition-colors hover:bg-primary-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground/80 disabled:pointer-events-none data-[state=open]:bg-primary-foreground/20"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -815,7 +821,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                 <Button
                   size="icon"
                   onClick={handleSend}
-                  className="absolute bottom-[7px] right-2 h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-accent to-primary text-white shadow-sm hover:opacity-90 transition-all"
+                  className="absolute bottom-[7px] right-2 h-7 w-7 shrink-0 rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
                   disabled={uploading || !hayQueMandar}
                   title={t("common.send")}
                 >
@@ -827,25 +833,32 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
               <Button
                 variant="ghost" size="icon"
                 className={cn(
-                  "h-9 w-9 shrink-0 rounded-full hover:bg-primary/8",
+                  "h-9 w-9 shrink-0 rounded-full hover:bg-primary/[0.08]",
                   showToolbar ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
                 onClick={() => setShowToolbar((v) => !v)}
                 title={t("messenger.input.opcionesFormato")}
+                aria-label={t("messenger.input.opcionesFormato")}
+                aria-pressed={showToolbar}
               >
                 <Baseline className="h-5 w-5" />
               </Button>
               <Button
                 variant="ghost" size="icon"
-                className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/8 hover:text-foreground"
+                className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/[0.08] hover:text-foreground"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
                 title={t("messenger.input.adjuntarArchivo")}
+                aria-label={t("messenger.input.adjuntarArchivo")}
               >
                 {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
               </Button>
-              <GifPicker onPick={sendGifUrl} disabled={uploading} />
-              <StickerPicker onPick={sendStickerUrl} disabled={uploading} />
+              {/* GIF y stickers vienen de la bandeja (botón con línea de 40 px): aquí se
+                  igualan a los demás de la barra (redondos, sin línea, 36 px). */}
+              <span className="contents [&>button]:h-9 [&>button]:w-9 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-transparent [&>button]:text-muted-foreground [&>button:hover]:bg-foreground/[0.06] [&>button:hover]:text-foreground">
+                <GifPicker onPick={sendGifUrl} disabled={uploading} />
+                <StickerPicker onPick={sendStickerUrl} disabled={uploading} />
+              </span>
               <ScriptsButton
                 surface="messenger"
                 disabled={uploading}
@@ -856,9 +869,10 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
               />
               <Button
                 variant="ghost" size="icon"
-                className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/8 hover:text-foreground"
+                className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/[0.08] hover:text-foreground"
                 onClick={() => { if (puedeAdjuntar) setIsRecording(true); }}
                 title={t("messenger.input.grabarNotaDeVoz")}
+                aria-label={t("messenger.input.grabarNotaDeVoz")}
               >
                 <Mic className="h-5 w-5" />
               </Button>

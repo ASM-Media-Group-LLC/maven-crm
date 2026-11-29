@@ -130,7 +130,7 @@ export default function StatusPicker() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-xs rounded-full bg-primary/5 hover:bg-primary/8 max-w-[180px]">
+          <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-xs rounded-full bg-primary/5 hover:bg-primary/[0.08] max-w-[180px]">
             {myStatusColor && COLORES_ESTADO[myStatusColor] ? (
               <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", COLORES_ESTADO[myStatusColor])} />
             ) : (

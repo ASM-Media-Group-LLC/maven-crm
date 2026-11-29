@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Bell, Smartphone, Mail, Minus } from "lucide-react";
@@ -79,11 +79,11 @@ const EventosTab = () => {
 
   if (modulos.length === 0) {
     return (
-      <Card>
+      <section className="tarjeta-ficha">
         <CardContent className="py-12 text-center text-muted-foreground text-sm">
           {t("settings.notif.ev.noModules")}
         </CardContent>
-      </Card>
+      </section>
     );
   }
 
@@ -92,10 +92,10 @@ const EventosTab = () => {
 
   return (
     <div className="space-y-4" data-cargando={isLoading || undefined}>
-      <Card className="border-border">
+      <section className="tarjeta-ficha">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">{t("settings.notif.ev.title")}</CardTitle>
-          <CardDescription className="text-xs space-y-1">
+          <CardTitle className="font-display text-[15px] font-semibold">{t("settings.notif.ev.title")}</CardTitle>
+          <CardDescription className="space-y-1 text-sm">
             <span className="block">
               <Bell className="inline h-3 w-3 mr-1 -mt-0.5" />
               <strong>{t("settings.notif.ev.inMaven")}</strong>: {t("settings.notif.ev.inMavenLong")}
@@ -130,15 +130,15 @@ const EventosTab = () => {
             )}
           </CardDescription>
         </CardHeader>
-      </Card>
+      </section>
 
       {modulos.map((m) => (
-        <Card key={m.modulo} className="border-border">
+        <section key={m.modulo} className="tarjeta-ficha">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <CardTitle className="text-base">{nombreDe(m.modulo)}</CardTitle>
-                <CardDescription className="text-xs">
+                <CardTitle className="font-display text-[15px] font-semibold">{nombreDe(m.modulo)}</CardTitle>
+                <CardDescription className="text-sm">
                   {m.eventos.length === 1 ? t("settings.notif.ev.oneEvent") : t("settings.notif.ev.nEvents", { n: m.eventos.length })}
                 </CardDescription>
               </div>
@@ -171,7 +171,7 @@ const EventosTab = () => {
               {m.eventos.map((e) => (
                 <div
                   key={e.type}
-                  className={`${COLUMNAS} rounded-md px-2 py-2 hover:bg-muted/50 transition-colors`}
+                  className={`${COLUMNAS} rounded-panel px-2 py-2 hover:bg-foreground/[0.03] transition-colors`}
                 >
                   <div className="min-w-0">
                     <span className="block text-sm font-medium leading-tight">{e.label}</span>
@@ -204,7 +204,7 @@ const EventosTab = () => {
               ))}
             </div>
           </CardContent>
-        </Card>
+        </section>
       ))}
     </div>
   );

@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,16 +26,16 @@ const ResumenesTab = () => {
   };
 
   return (
-    <Card className="border-border">
+    <section className="tarjeta-ficha">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{t("settings.notif.dig.title")}</CardTitle>
-        <CardDescription className="text-xs">
+        <CardTitle className="font-display text-[15px] font-semibold">{t("settings.notif.dig.title")}</CardTitle>
+        <CardDescription className="text-sm">
           {t("settings.notif.dig.desc")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {/* Toggle */}
-        <div className="flex items-center justify-between rounded-md px-3 py-3 hover:bg-muted/50 transition-colors">
+        <div className="flex items-center justify-between rounded-panel px-3 py-3 hover:bg-foreground/[0.03] transition-colors">
           <div>
             <Label className="text-sm font-medium">{t("settings.notif.dig.enable")}</Label>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -97,7 +97,7 @@ const ResumenesTab = () => {
 
         </p>
       </CardContent>
-    </Card>
+    </section>
   );
 };
 

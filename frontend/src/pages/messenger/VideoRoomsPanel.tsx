@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useNavigate } from "react-router-dom";
 import { Video, Plus, Link2, X, Users2, KeyRound, Copy, PhoneOff, Loader2 } from "lucide-react";
@@ -54,7 +55,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
       await navigator.clipboard.writeText(shareLink(room)).catch(() => { /* sin portapapeles */ });
       toast.success(t("messenger.rooms.creada", { codigo: room.code }), { description: t("messenger.rooms.linkCopiado") });
     } catch (e: any) {
-      toast.error(e.message || t("messenger.rooms.noSePudoCrear"));
+      toast.error(mensajeAmigable(e, t("messenger.rooms.noSePudoCrear")));
     } finally {
       setCreating(false);
     }
@@ -71,7 +72,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
       setJoinInput("");
       openCall(room);
     } catch (e: any) {
-      toast.error(e.message || t("messenger.rooms.noSePudoEntrar"));
+      toast.error(mensajeAmigable(e, t("messenger.rooms.noSePudoEntrar")));
     } finally {
       setJoining(false);
     }
@@ -83,7 +84,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
       await endRoom(room.id);
       toast.success(t("messenger.rooms.terminada"));
     } catch (e: any) {
-      toast.error(e.message || t("messenger.rooms.noSePudoTerminar"));
+      toast.error(mensajeAmigable(e, t("messenger.rooms.noSePudoTerminar")));
     }
   };
 

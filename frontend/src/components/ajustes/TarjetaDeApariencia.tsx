@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { Check, Monitor, Moon, Palette, Sun, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { PANEL, RENGLONES, TarjetaAjuste } from "@/components/ajustes/PiezasAjustes";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -62,10 +62,10 @@ const ToggleRow = ({
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
 }) => (
-  <div className="flex items-center justify-between gap-4">
+  <div className="flex items-center justify-between gap-4 px-4 py-3.5">
     <div className="min-w-0">
-      <div className="text-sm">{label}</div>
-      <p className="text-[11px] text-muted-foreground">{description}</p>
+      <div className="text-sm font-medium">{label}</div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
     </div>
     <Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
   </div>
@@ -157,24 +157,13 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
   ] as const;
 
   return (
-    <Card>
-      <CardContent className="p-6 space-y-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <Palette className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">{t("settings.appearanceTitle")}</div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {t("settings.appearanceDesc")}
-            </p>
-          </div>
-        </div>
+    <TarjetaAjuste icono={<Palette />} titulo={t("settings.appearanceTitle")} sub={t("settings.appearanceDesc")}>
+      <div className="flex flex-col gap-5">
 
         {/* Fila Tema — control segmentado de 3 opciones. */}
         <div className="space-y-2">
           <Label className="text-xs">{t("settings.themeLabel")}</Label>
-          <div className="flex w-fit rounded-lg border border-border bg-muted/40 p-1">
+          <div className="inline-flex h-9 w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
             {themeOptions.map(({ value, label, icon: Icon }) => {
               const isActive = theme === value;
               return (
@@ -183,9 +172,9 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
                   type="button"
                   onClick={() => setTheme(value)}
                   aria-pressed={isActive}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isActive
-                      ? "bg-background font-medium text-foreground shadow-sm"
+                      ? "bg-foreground/90 text-background shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -280,13 +269,13 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
               distinta del color guardado. Guardar persiste (local + perfil,
               te sigue entre dispositivos); Descartar vuelve al actual. */}
           {hayCambios && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-panel border border-primary/30 bg-primary/5 px-3 py-2">
               <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">{t("settings.skinPreview")}</span>
-              <Button type="button" size="sm" variant="ghost" className="h-8" onClick={descartar}>
+              <Button type="button" size="sm" variant="outline" className="h-9 rounded-full px-4" onClick={descartar}>
                 <Undo2 className="mr-1 h-3.5 w-3.5" />
                 {t("settings.skinDiscard")}
               </Button>
-              <Button type="button" size="sm" className="h-8" onClick={guardar}>
+              <Button type="button" size="sm" className="h-9 rounded-full px-4" onClick={guardar}>
                 <Check className="mr-1 h-3.5 w-3.5" />
                 {t("settings.skinSave")}
               </Button>
@@ -296,7 +285,7 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
 
         {/* Toggles: OLED / alto contraste / temporada (esta última solo
             cuando hay una temporada en curso). */}
-        <div className="space-y-3 border-t border-border pt-4">
+        <div className={`${PANEL} ${RENGLONES}`}>
           <ToggleRow
             label={t("settings.oledLabel")}
             description={t("settings.oledDesc")}
@@ -334,7 +323,7 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
             />
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </TarjetaAjuste>
   );
 }

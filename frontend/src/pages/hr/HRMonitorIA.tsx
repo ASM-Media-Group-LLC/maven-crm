@@ -12,13 +12,14 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMonitorConfig } from "@/hooks/useMonitorConfig";
 import { DondeEstaPanel } from "@/components/hr/DondeEstaPanel";
+import { PestanasPersona, TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { CabezaBloque, MarcoArgos } from "@/components/hr/PiezasArgos";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { TurnoTabla } from "@/components/hr/TurnoTabla";
 import { useFuncionesCasos } from "@/hooks/useCasosArgos";
 import { veRevision } from "@/lib/casosArgos";
@@ -97,44 +98,50 @@ function PanelAjustes({ t }: { t: Tr }) {
       if (error) throw error;
       toast({ title: t("hr.monia.guardado") });
     } catch (err) {
-      toast({ title: t("hr.monia.errorGuardar"), description: (err as Error).message, variant: "destructive" });
+      toast({ title: t("hr.monia.errorGuardar"), description: mensajeAmigable(err), variant: "destructive" });
     } finally {
       setGuardando(false);
     }
   };
 
   return (
-    <Card className="border-border/60">
-      <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:gap-6">
-        <div className="flex items-center gap-3">
-          <Switch checked={activo} onCheckedChange={setActivo} id="monia-activo" />
-          <Label htmlFor="monia-activo" className="cursor-pointer text-sm">{t("hr.monia.cfg.activo")}</Label>
-        </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-3">
-            <Switch checked={avisarCaptura} onCheckedChange={setAvisarCaptura} id="monia-aviso-cap" />
-            <Label htmlFor="monia-aviso-cap" className="cursor-pointer text-sm font-medium">{t("hr.monia.cfg.avisarCaptura")}</Label>
+    <MarcoArgos>
+      <CabezaBloque icono={<Eye />} titulo={t("hr.monia.cfg.titulo")} sub={t("hr.monia.cfg.sub")} />
+      {/* Cada ajuste en su renglón, en el panel de adentro (como la gente en Shift). */}
+      <div className="overflow-hidden rounded-panel border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20">
+        <div className="flex flex-col divide-y divide-border dark:divide-border/30">
+          <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <Label htmlFor="monia-activo" className="cursor-pointer text-sm font-medium">{t("hr.monia.cfg.activo")}</Label>
+            <Switch checked={activo} onCheckedChange={setActivo} id="monia-activo" />
           </div>
-          <p className="max-w-xs text-[11px] text-muted-foreground">{t("hr.monia.cfg.avisarCapturaHint")}</p>
+          <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <div className="min-w-0">
+              <Label htmlFor="monia-aviso-cap" className="cursor-pointer text-sm font-medium">{t("hr.monia.cfg.avisarCaptura")}</Label>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{t("hr.monia.cfg.avisarCapturaHint")}</p>
+            </div>
+            <Switch checked={avisarCaptura} onCheckedChange={setAvisarCaptura} id="monia-aviso-cap" />
+          </div>
+          <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <Label htmlFor="monia-int" className="text-sm font-medium">{t("hr.monia.cfg.intervalo")}</Label>
+            <Input
+              id="monia-int"
+              type="number"
+              min={30}
+              max={900}
+              value={intervalo}
+              onChange={(ev) => setIntervalo(Number(ev.target.value))}
+              className="h-8 w-24 shrink-0 rounded-full text-center tabular-nums"
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="monia-int" className="text-xs text-muted-foreground">{t("hr.monia.cfg.intervalo")}</Label>
-          <Input
-            id="monia-int"
-            type="number"
-            min={30}
-            max={900}
-            value={intervalo}
-            onChange={(ev) => setIntervalo(Number(ev.target.value))}
-            className="w-28"
-          />
-        </div>
-        <Button onClick={guardar} disabled={guardando} size="sm" className="sm:ml-auto">
-          {guardando && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+      </div>
+      <div className="flex justify-end">
+        <Button onClick={guardar} disabled={guardando} className="h-9 gap-2 rounded-full px-5">
+          {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
           {t("hr.monia.guardar")}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </MarcoArgos>
   );
 }
 
@@ -163,7 +170,7 @@ export default function HRMonitorIA() {
     const hasta = yyyyMmDd(hoy);
     exportar.mutate({ desde, hasta }, {
       onSuccess: ({ id }) => window.open(`/hoja/${id}`, "_blank"),
-      onError: (e) => toast({ title: t("hr.monia.exportError"), description: (e as Error).message, variant: "destructive" }),
+      onError: (e) => toast({ title: t("hr.monia.exportError"), description: mensajeAmigable(e), variant: "destructive" }),
     });
   };
   const { config } = useMonitorConfig(true);
@@ -227,61 +234,62 @@ export default function HRMonitorIA() {
 
   return (
     <Page>
-      <PageHeader
-        title={t("hr.monia.title")}
-        subtitle={t("hr.monia.subtitle")}
-        icon={<Eye className="h-5 w-5" />}
-        actions={
-          <>
-            {/* Horarios del equipo (19/11/2026): solo si tiene a alguien a cargo. */}
-            {(horariosEq.data?.length ?? 0) > 0 && (
-              <Button asChild variant="outline" size="sm" className="rounded-full">
-                <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">{t("hr.horEq.abrir")}</span></Link>
-              </Button>
-            )}
-            {vistaCompleta && (
-              <Button variant="outline" size="sm" className="rounded-full" onClick={exportarHoras} disabled={exportar.isPending}>
-                {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin sm:mr-1.5" /> : <FileSpreadsheet className="h-4 w-4 sm:mr-1.5" />}
-                <span className="hidden sm:inline">{t("hr.monia.exportarHoras")}</span>
-              </Button>
-            )}
-            <Badge
-              variant="outline"
-              className={`gap-1.5 px-3 py-1.5 text-xs font-medium ${monitorOff ? "border-warning/50 bg-warning/10 text-warning" : "border-success/50 bg-success/10 text-success"}`}
-            >
-              <Eye className="h-3 w-3" />
-              {monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
-            </Badge>
-          </>
-        }
-      />
-
-      {/* Pestañas de Argos (3) */}
-      {(() => {
-        const tabs: Array<{ k: TabArgos; label: string }> = [
-          { k: "turno", label: t("hr.monia.tab.turno") },
-          { k: "donde", label: t("hr.monia.tab.donde") },
-          { k: "ahora", label: t("hr.monia.tab.ahora") },
-          { k: "llamadas", label: t("hr.monia.tab.llamadas") },
-          ...(veCasos ? [{ k: "revision" as TabArgos, label: t("hr.monia.tab.revision") }] : []),
-          ...(revisaFlexibles ? [{ k: "flexibles" as TabArgos, label: t("hr.flex.bandeja.tab") }] : []),
-          ...(ajustaArgos ? [{ k: "ajustes" as TabArgos, label: t("hr.monia.tab.ajustes") }] : []),
-        ];
-        return (
-          <div className="mt-4 flex gap-1 overflow-x-auto rounded-2xl border border-border/50 bg-background/40 p-1">
-            {tabs.filter(x => tabPermitida(x.k)).map((x) => (
-              <button
-                key={x.k}
-                type="button"
-                onClick={() => setTab(x.k)}
-                className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === x.k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+      {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
+          plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
+          y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
+          la misma píldora de Shift. Un solo bloque arriba, sin cajas dentro de cajas. */}
+      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+        <PageHeader
+          title={t("hr.monia.title")}
+          subtitle={t("hr.monia.subtitle")}
+          icon={<Eye className="h-5 w-5" />}
+          iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+          actions={
+            <>
+              {/* Horarios del equipo (19/11/2026): solo si tiene a alguien a cargo. */}
+              {(horariosEq.data?.length ?? 0) > 0 && (
+                <Button asChild variant="outline" className="h-9 gap-2 rounded-full px-4" title={t("hr.horEq.abrir")}>
+                  <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" /><span className="hidden sm:inline">{t("hr.horEq.abrir")}</span></Link>
+                </Button>
+              )}
+              {vistaCompleta && (
+                <Button className="h-9 gap-2 rounded-full px-5 shadow-md" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
+                  {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+                  <span className="hidden sm:inline">{t("hr.monia.exportarHoras")}</span>
+                </Button>
+              )}
+              {/* El estado del monitor, como pastilla (verde prendido, ámbar apagado). En
+                  el teléfono queda el puntito; el texto, para el lector de pantalla. */}
+              <span
+                role="status"
+                title={monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
               >
-                {x.label}
-              </button>
-            ))}
-          </div>
-        );
-      })()}
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${monitorOff ? "bg-warning" : "bg-success"}`} aria-hidden />
+                <span className="hidden sm:inline">{monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}</span>
+                <span className="sr-only sm:hidden">{monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}</span>
+              </span>
+            </>
+          }
+        />
+
+        {/* Las pestañas, tras la línea fina (como «Entrar con el código» en Cowork). */}
+        <div className="mt-5 border-t border-border/40 pt-4">
+          <PestanasPersona
+            items={([
+              ["turno", t("hr.monia.tab.turno")],
+              ["donde", t("hr.monia.tab.donde")],
+              ["ahora", t("hr.monia.tab.ahora")],
+              ["llamadas", t("hr.monia.tab.llamadas")],
+              ...(veCasos ? [["revision", t("hr.monia.tab.revision")]] : []),
+              ...(revisaFlexibles ? [["flexibles", t("hr.flex.bandeja.tab")]] : []),
+              ...(ajustaArgos ? [["ajustes", t("hr.monia.tab.ajustes")]] : []),
+            ] as Array<[TabArgos, string]>).filter(([k]) => tabPermitida(k))}
+            valor={tab}
+            onCambio={setTab}
+          />
+        </div>
+      </section>
 
       {/* TURNO — una fila por persona: llegada, comida, baño, avisos y conexión. */}
       {tab === "turno" && (
@@ -340,11 +348,11 @@ export default function HRMonitorIA() {
           eventos, ranking) se jubiló: esos números viven en Resumen del día y
           Atención ahora (Alvaro, 02/11). */}
       {tab === "ajustes" && ajustaArgos && (
-        <div className="mt-5 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-5">
           {/* El Centro de control de Argos: voz (Javi), las 15 situaciones y la
               mezcla. Reemplaza el panel viejo del selector de voz para que haya
               un solo lugar, sin confusión con Mario ni la robótica de Jhon. */}
-          <ArgosAjustesContenido />
+          <ArgosAjustesContenido enPestana />
           {/* Argos general (prender/apagar el monitor) */}
           <PanelAjustes t={t} />
           {/* El contexto de la empresa */}

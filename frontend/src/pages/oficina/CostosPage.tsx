@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { CabezaOficina, BOTON_SECUNDARIO, LISTA_PILDORA, PESTANA_PILDORA } from "@/pages/oficina/PiezasOficina";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -42,25 +42,27 @@ export default function CostosPage() {
   const vista = vistaDe(params.get("vista"));
   return (
     <Page>
-      <PageHeader
-        title={t("oficina.costos.titulo")}
-        subtitle={t("oficina.costos.intro")}
-        icon={<Wallet />}
-        actions={(
-          <Button asChild variant="outline">
+      {/* LA CABECERA DE COWORK (Alvaro, 29/11/2026): ícono redondo, título y gris,
+          «Volver» en píldora con borde. */}
+      <CabezaOficina
+        titulo={t("oficina.costos.titulo")}
+        sub={t("oficina.costos.intro")}
+        icono={<Wallet />}
+        acciones={(
+          <Button asChild variant="outline" className={BOTON_SECUNDARIO}>
             <Link to="/dashboard" aria-label={t("oficina.costos.volver")}>
-              <ArrowLeft className="h-4 w-4 sm:mr-1.5" />
+              <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">{t("oficina.costos.volver")}</span>
             </Link>
           </Button>
         )}
       />
-      <div className="mb-4"><TableroGasto /></div>
+      <div className="my-5"><TableroGasto /></div>
       <Tabs value={vista} onValueChange={(v) => setParams({ vista: v }, { replace: true })} className="flex min-w-0 flex-col gap-4">
-        {/* En el teléfono las tres pestañas caben a lo ancho (el texto puede ir en dos líneas). */}
-        <TabsList className="h-auto w-full sm:w-auto sm:self-start">
+        {/* La píldora de Shift. En el teléfono las tres caben a lo ancho (el texto puede ir en dos líneas). */}
+        <TabsList className={`${LISTA_PILDORA} h-auto min-h-8 w-full sm:w-auto sm:self-start`}>
           {VISTAS.map((v) => (
-            <TabsTrigger key={v} value={v} className="flex-1 whitespace-normal px-2 text-xs leading-tight sm:flex-none sm:whitespace-nowrap sm:px-3 sm:text-sm">
+            <TabsTrigger key={v} value={v} className={`${PESTANA_PILDORA} h-auto min-h-7 flex-1 whitespace-normal leading-tight sm:flex-none sm:whitespace-nowrap`}>
               {t(NOMBRE_VISTA[v])}
             </TabsTrigger>
           ))}

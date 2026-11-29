@@ -14,6 +14,8 @@ interface PageHeaderProps {
   /** Acciones a la derecha (botones, filtros). Bajan a otra fila si no entran. */
   actions?: React.ReactNode;
   className?: string;
+  /** Para cambiar el cuadro del ícono (p. ej. redondo, como en Cowork). */
+  iconClassName?: string;
 }
 
 // Encabezado de página CANÓNICO de Maven. Escala de título única (text-2xl font-semibold),
@@ -55,7 +57,7 @@ function muestraTextoEnMovil(nodo: React.ReactNode): boolean {
   });
 }
 
-export function PageHeader({ title, subtitle, icon, actions, className }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, icon, actions, className, iconClassName }: PageHeaderProps) {
   const isMobile = useIsMobile();
   const t = useTSiHay();
   const lista = React.useMemo(() => aplanar(actions), [actions]);
@@ -73,7 +75,7 @@ export function PageHeader({ title, subtitle, icon, actions, className }: PageHe
           tres puntos quede en su misma fila, arriba a la derecha. */}
       <div className={plegar ? "flex min-w-0 flex-1 items-start gap-3" : "flex max-w-full shrink-0 items-start gap-3"}>
         {icon != null && (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:h-5 [&_svg]:w-5">
+          <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:h-5 [&_svg]:w-5", iconClassName)}>
             {icon}
           </div>
         )}

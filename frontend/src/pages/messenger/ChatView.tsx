@@ -253,7 +253,7 @@ export default function ChatView({
 
   return (
     <div
-      className="flex flex-col h-full bg-background relative"
+      className="flex flex-col h-full relative"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -333,7 +333,7 @@ export default function ChatView({
       />
 
       {announcementLocked ? (
-        <div className="shrink-0 px-4 py-3.5 border-t border-border bg-muted/20">
+        <div className="shrink-0 px-4 py-3.5 border-t border-border/70 dark:border-white/[0.08]">
           <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
             <Megaphone className="h-3.5 w-3.5 shrink-0" /> {t("messenger.chat.soloAdminsEscriben")}
           </p>
@@ -422,7 +422,7 @@ export default function ChatView({
       )}
 
       {showNotifSettings && (
-        <div className="absolute right-4 top-16 z-50 w-72 bg-card rounded-3xl shadow-lg">
+        <div className="absolute right-3 top-16 z-50 w-72 max-w-[calc(100%-1.5rem)] rounded-panel border border-border/70 bg-card shadow-xl dark:border-white/[0.08]">
           <NotificationSettings
             conversation={conversation}
             onClose={() => setShowNotifSettings(false)}

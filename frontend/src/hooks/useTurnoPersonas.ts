@@ -21,6 +21,8 @@ export interface PersonaTurno {
   pantallaPct: number | null;
   camaraPct: number | null;
   atencionPct: number | null;
+  /** Cuántas pantallas revisó Argos (el peso de su atención en un promedio de grupo). */
+  atencionN?: number;
   /** Horas de TRABAJO dentro del turno (activo+sin_pantalla+sin_cámara+fuera_cámara). */
   horasTurno: number;
   /** Primera hora que se conectó dentro del rango del turno, HH:MM; null si no hay datos. */
@@ -236,6 +238,7 @@ export function useTurnoPersonas(dia: string, hDesde: number, hHasta: number, ha
           llamados: llamados.n,
           minFuera: (minFueraPor.get(f.user_id) ?? 0) + minSalioAntes,
           atencionPct: atencionPct == null ? null : Math.round(atencionPct * 100),
+          atencionN: juz,
           horasTurno: segTrabajoTurno / 3600,
           entroHHMM: h ? a12(hhmmBogota(h.primero)) : null,
           salioHHMM: h ? a12(hhmmBogota(h.ultimo)) : null,

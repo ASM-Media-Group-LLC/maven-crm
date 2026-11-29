@@ -1,9 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { FalloArgos, FranjaNumeros, VacioArgos } from "@/components/hr/PiezasArgos";
+import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Link as LinkRouter } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { es as esLocale } from "date-fns/locale";
-import { AlertTriangle, Check, Copy, Folder, FolderOpen, FolderPlus, Link2, Loader2, MessageCircle, RefreshCw, Search } from "lucide-react";
+import { Check, Copy, Folder, FolderOpen, FolderPlus, Link2, Loader2, MessageCircle, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/button";
@@ -108,7 +111,7 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
       await accion();
       onReintentar();
     } catch (e) {
-      setError(t("drive.creadoras.falloAccion", { m: (e as Error).message }));
+      setError(t("drive.creadoras.falloAccion", { m: mensajeAmigable(e) }));
     } finally {
       setHaciendo(null);
     }
@@ -128,15 +131,9 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
     return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
   if (fallo) {
-    return (
-      <div role="alert" className="vidrio flex flex-wrap items-center gap-3 p-4 text-sm">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-        <span className="min-w-0 flex-1">{t("drive.creadoras.fallo")}</span>
-        <Button variant="outline" size="sm" onClick={onReintentar}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t("drive.links.reintentar")}</Button>
-      </div>
-    );
+    return <FalloArgos texto={t("drive.creadoras.fallo")} boton={t("drive.links.reintentar")} onReintentar={onReintentar} />;
   }
-  if (!todas.length) return <p className="vidrio p-6 text-sm text-muted-foreground">{t("drive.creadoras.vacio")}</p>;
+  if (!todas.length) return <VacioArgos>{t("drive.creadoras.vacio")}</VacioArgos>;
 
   const mandaron = todas.filter((f) => f.archivos > 0).length;
   const numero = (n: number) => n.toLocaleString(language === "es" ? "es-CO" : "en-US");
@@ -144,26 +141,28 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
   return (
     <TooltipProvider delayDuration={250}>
     <div className="flex flex-col gap-3">
-      {/* Barra: buscador + números en fichas (no una frase larga). */}
-      <div className="vidrio-barra flex flex-wrap items-center gap-2 p-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={t("drive.creadoras.buscar")}
-            aria-label={t("drive.creadoras.buscar")} className="h-9 rounded-xl border-transparent bg-background/40 pl-9 shadow-none" />
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
-          <Ficha valor={numero(todas.length)} texto={t("drive.creadoras.fichaTotal")} />
-          <Ficha valor={numero(conLink)} texto={t("drive.creadoras.fichaConLink")} />
-          <Ficha valor={numero(mandaron)} texto={t("drive.creadoras.fichaMandaron")} />
-          {sinCarpeta > 0 && <Ficha valor={numero(sinCarpeta)} texto={t("drive.creadoras.fichaSinCarpeta")} aviso />}
-        </div>
+      {/* Los números en la franja de Shift (antes fichas sueltas) y, debajo, el buscador. */}
+      <FranjaNumeros
+        etiqueta={t("drive.creadoras.titulo")}
+        casillas={[
+          { k: "total", etq: t("drive.creadoras.fichaTotal"), valor: numero(todas.length) },
+          { k: "link", etq: t("drive.creadoras.fichaConLink"), valor: numero(conLink) },
+          { k: "mandaron", etq: t("drive.creadoras.fichaMandaron"), valor: numero(mandaron) },
+          // El aviso sigue saliendo solo si hay alguna sin carpeta, con el puntito ámbar.
+          ...(sinCarpeta > 0 ? [{ k: "sin", etq: t("drive.creadoras.fichaSinCarpeta"), valor: numero(sinCarpeta), punto: "bg-warning" }] : []),
+        ]}
+      />
+      <div className="relative min-w-0 sm:max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={t("drive.creadoras.buscar")}
+          aria-label={t("drive.creadoras.buscar")} className="h-9 rounded-full border-border/50 bg-transparent pl-9 shadow-none" />
       </div>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
       {vistas.length === 0 ? (
-        <p className="vidrio p-6 text-sm text-muted-foreground">{t("drive.links.sinResultados", { q: busqueda })}</p>
+        <VacioArgos>{t("drive.links.sinResultados", { q: busqueda })}</VacioArgos>
       ) : (
-        <ul className="vidrio overflow-hidden p-1.5">
+        <ul className={`${PANEL} ${RENGLONES}`}>
           {vistas.map((f) => {
             const nombre = nombreDeCreadora(f);
             const url = f.token ? urlDeAportar(f.token) : null;
@@ -173,15 +172,15 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
             const sinCarpetaAun = !f.carpeta_id;
             return (
               <li key={f.creator_id}
-                className="grid gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-primary/[0.05] sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_15.5rem] sm:items-center sm:gap-4">
+                className="grid gap-3 px-3 py-2.5 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_15.5rem] sm:items-center sm:gap-4 sm:px-4">
                 {/* Quién: avatar + nombre + dónde está su carpeta. */}
                 <div className="flex min-w-0 items-center gap-3">
                   <UserAvatar name={nombre} size="sm" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{nombre}</p>
+                    <p className="truncate text-sm font-semibold min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:anywhere]">{nombre}</p>
                     <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
                       <Folder className="h-3 w-3 shrink-0 opacity-70" />
-                      <span className="truncate">{f.carpeta ? (f.raiz ? `${f.raiz} › ${f.carpeta}` : f.carpeta) : t("drive.creadoras.sinCarpeta")}</span>
+                      <span className="truncate min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:anywhere]">{f.carpeta ? (f.raiz ? `${f.raiz} › ${f.carpeta}` : f.carpeta) : t("drive.creadoras.sinCarpeta")}</span>
                     </p>
                   </div>
                 </div>
@@ -210,13 +209,13 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
                   {url ? (
                     <>
                       {wa ? (
-                        <Button size="sm" variant="outline" asChild className="h-8 rounded-lg px-3">
+                        <Button size="sm" variant="outline" asChild className="h-8 rounded-full px-3">
                           <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={t("drive.creadoras.whatsapp")}>
                             <MessageCircle className="mr-1.5 h-3.5 w-3.5" />{t("drive.creadoras.whatsappCorto")}
                           </a>
                         </Button>
                       ) : (
-                        <Button size="sm" variant="outline" className="h-8 rounded-lg px-3" onClick={() => void copiar(mensaje)}>
+                        <Button size="sm" variant="outline" className="h-8 rounded-full px-3" onClick={() => void copiar(mensaje)}>
                           {copiado === mensaje ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
                           {t(copiado === mensaje ? "drive.creadoras.mensajeCopiado" : "drive.creadoras.copiarMensaje")}
                         </Button>
@@ -232,13 +231,13 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
                       </Icono>
                     </>
                   ) : f.carpeta_id ? (
-                    <Button size="sm" className="h-8 rounded-lg px-3" onClick={() => void crearLink(f)} disabled={ocupada}>
+                    <Button size="sm" className="h-8 rounded-full px-3" onClick={() => void crearLink(f)} disabled={ocupada}>
                       {ocupada ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1.5 h-3.5 w-3.5" />}
                       {t("drive.creadoras.crearLink")}
                     </Button>
                   ) : (
                     raices.map((r) => (
-                      <Button key={r.id} size="sm" variant="outline" className="h-8 rounded-lg px-3" onClick={() => void crearCarpeta(f, r.id)} disabled={ocupada}>
+                      <Button key={r.id} size="sm" variant="outline" className="h-auto min-h-8 max-w-full whitespace-normal rounded-full px-3 py-1 text-left" onClick={() => void crearCarpeta(f, r.id)} disabled={ocupada}>
                         {ocupada ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="mr-1.5 h-3.5 w-3.5" />}
                         {t("drive.creadoras.crearEn", { c: r.nombre })}
                       </Button>
@@ -260,19 +259,9 @@ export function LinksDeCreadorasVista({ filas, cargando, fallo, onReintentar }: 
   );
 }
 
-/** Un número con su etiqueta, en ficha (regla del sistema: números en tile). */
-function Ficha({ valor, texto, aviso = false }: { valor: string; texto: string; aviso?: boolean }) {
-  return (
-    <span className={`inline-flex items-baseline gap-1 rounded-lg border px-2.5 py-1 text-xs ${aviso ? "border-warning/30 bg-warning/10 text-warning" : "border-border/60 bg-background/30 text-muted-foreground"}`}>
-      <span className={`font-display text-sm font-semibold tabular-nums ${aviso ? "" : "text-foreground"}`}>{valor}</span>
-      {texto}
-    </span>
-  );
-}
-
 /** Botón de solo ícono, con su nombre para el lector de pantalla y el tooltip. */
 function Icono({ etiqueta, onClick, a, children }: { etiqueta: string; onClick?: () => void; a?: string; children: ReactNode }) {
-  const clase = "h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground";
+  const clase = "h-8 w-8 rounded-full text-muted-foreground hover:text-foreground";
   return (
     <Tooltip>
       <TooltipTrigger asChild>

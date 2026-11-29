@@ -56,10 +56,10 @@ export default function VistaDeSemana({ dias, eventos, onAbrirEvento, onNuevoEn 
   }, []);
 
   return (
-    <div className="hidden overflow-hidden rounded-panel border border-border/60 sm:block">
+    <div className="hidden overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20 sm:block">
       {/* Encabezado: los días. La columna vacía de la izquierda alinea con la
           canaleta de las horas de abajo. */}
-      <div className="grid border-b border-border/60 bg-muted/40" style={{ gridTemplateColumns: `56px repeat(7, minmax(0, 1fr))` }}>
+      <div className="grid border-b border-border dark:border-border/30" style={{ gridTemplateColumns: `56px repeat(7, minmax(0, 1fr))` }}>
         <div className="border-r border-border/40" />
         {dias.map((d) => (
           <div key={claveDeDia(d)} className="flex flex-col items-center gap-0.5 border-r border-border/40 px-1 py-2">
@@ -157,7 +157,7 @@ export default function VistaDeSemana({ dias, eventos, onAbrirEvento, onNuevoEn 
                         ? "border-border bg-muted text-muted-foreground line-through"
                         : ev.visibility === "equipo"
                           ? "border-primary/30 bg-primary/15 text-primary"
-                          : "border-accent/30 bg-accent/15 text-accent-foreground",
+                          : "border-accent/30 bg-accent/15 text-foreground",
                     )}
                     style={{
                       top: (trozo.desde / 60) * ALTO_HORA,

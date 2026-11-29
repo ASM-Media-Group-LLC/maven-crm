@@ -1,21 +1,103 @@
 import { describe, expect, it } from "vitest";
 
-// 28/11/2026: Argos → Shift en el teléfono (375 px). El título quedaba una
-// palabra por renglón al lado del buscador y los días se encimaban
-// («Mon23Tue24…»). En el computador se ve igual que antes.
+// 28/11/2026: Argos → Shift. Primero en el teléfono (375 px): el título quedaba una
+// palabra por renglón y los días se encimaban. Luego, la cabecera compacta en 3
+// líneas (Alvaro: «porfa estética»): título y día · los números · las vistas.
 const src = Object.values(import.meta.glob("../../components/hr/TurnoTabla.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+const cabeza = Object.values(import.meta.glob("../../components/hr/CabezaShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+const piezas = Object.values(import.meta.glob("../../components/hr/PiezasShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+const filtro = Object.values(import.meta.glob("../../components/hr/FiltroShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
 
-describe("Shift en el teléfono", () => {
-  it("el buscador va debajo del título en pantallas chicas y a la derecha desde sm", () => {
-    expect(src).toContain('className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"');
-    expect(src).toContain('className="relative w-full sm:w-56 sm:shrink-0"');
-    expect(src).not.toContain('className="relative w-40 shrink-0 sm:w-56"');
+describe("la cabecera de Shift, compacta", () => {
+  it("TurnoTabla usa la cabecera con el día, el buscador, el turno y el filtro", () => {
+    expect(src).toContain("<CabezaShift");
+    expect(src).toContain("dia={dia} hoy={hoy} irA={irA}");
+    expect(src).toContain("buscar={buscar} onBuscar={setBuscar}");
+    expect(src).toContain("onTurno={(j) => { setTurnoElegido(true); setTurno(j); }}");
+    expect(src).toContain("filtroBoton={<FiltroShift");
+    // «Activos ahora» mirando otro día lleva a hoy.
+    expect(src).toContain('if (k === "activos" && !esHoy) irA(hoy); setFiltro(k);');
   });
 
-  it("la tira de días se desliza de lado, cada día de 44 px como mínimo y el elegido a la vista", () => {
-    expect(src).toContain('ref={tiraDias} className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto"');
-    expect(src).toContain("min-w-[44px] shrink-0 flex-1 flex-col");
-    expect(src).toContain("data-dia={d}");
-    expect(src).toMatch(/tira\.scrollLeft = boton\.offsetLeft/);
+  it("línea 1: en el teléfono el título va solo y los controles debajo; desde sm, en un renglón", () => {
+    expect(cabeza).toContain('className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
+    // La fila 2 (buscador y píldora) va aparte, con aire.
+    expect(cabeza).toContain('className="mt-4 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
+  });
+
+  it("el día va de uno en uno, sin pasar de hoy, con «Hoy»/«Ayer» y el calendario", () => {
+    expect(cabeza).toContain("irA(sumarDias(dia, -1))");
+    expect(cabeza).toMatch(/disabled=\{esHoy\} onClick=\{\(\) => \{ const d = sumarDias\(dia, 1\); irA\(d > hoy \? hoy : d\); \}\}/);
+    expect(cabeza).toContain('t("hr.turno.ayer")');
+    expect(cabeza).toContain("disabled={(d) => d > new Date(`${hoy}T23:59:59`)}");
+    expect(cabeza).toContain("onClick={() => irA(hoy)}");
+  });
+
+  it("el buscador es un campo de verdad en la fila 2: «/» lo enfoca y Escape lo vacía o lo suelta", () => {
+    expect(cabeza).toContain('if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;');
+    expect(cabeza).toContain("caja.current?.focus();");
+    expect(cabeza).toContain('if (e.key === "Escape") { if (buscar) onBuscar(""); else e.currentTarget.blur(); }');
+    expect(cabeza).toContain('placeholder={t("hr.turno.buscarPersona")}');
+    expect(cabeza).toContain('<div className="relative w-full sm:w-72">');
+  });
+
+  it("los números son las vistas: Todos, Activos ahora, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
+    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7");
+    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
+      expect(cabeza).toContain(k);
+    }
+    expect(cabeza).toContain('onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}');
+    expect(cabeza).toContain('const elegida = !!k && (filtro === k || (k === "trabajaron" && orden));');
+    expect(cabeza).toContain('"hr.turno.num2.horasDe", { a: Math.round(numeros.horas / 60), b: Math.round(numeros.horasTurno / 60) }');
+    // Ya no hay fila de pestañas aparte.
+    expect(cabeza).not.toContain("PESTANAS");
+  });
+
+  it("los turnos («Todos» + los de la empresa) y el filtro van en una sola píldora oscura", () => {
+    expect(cabeza).toMatch(/rounded-full bg-foreground\/\[0\.07\] p-0\.5 dark:bg-black\/30[\s\S]*\[\[null, t\("hr\.turno\.jornada\.todas"\)\], \.\.\.opcionesTurno\][\s\S]*\{filtroBoton\}/);
+    expect(cabeza).toContain("onClick={() => onTurno(j)} aria-pressed={turno === j}");
+    expect(src).toContain("<FiltroShift pegado");
+    expect(cabeza).toContain('t("hr.turno.control")');
+    expect(cabeza).not.toContain("bg-card/25");
+  });
+
+  it("el orden vive en el filtro; el número del botón cuenta filtros y el orden; en el teléfono, hoja de abajo", () => {
+    expect(src).toContain('orden={filtro === "mejores" || filtro === "peores" ? filtro : "atencion"}');
+    expect(filtro).toContain('const n = cuantosFiltros(valor) + (orden !== "atencion" ? 1 : 0);');
+    expect(filtro).toContain('n > 0 && <span className="rounded-full bg-primary');
+    expect(filtro).toContain('<SheetContent side="bottom"');
+    expect(filtro).toContain('w-[22rem]');
+    // «Quitar filtros» también vuelve al orden de siempre.
+    expect(filtro).toContain('onCambio(SIN_FILTROS); onOrden?.("atencion");');
+  });
+
+  it("las barras se llenan al entrar, escalonados, solo en cambios de la persona y sin animar con menos movimiento", () => {
+    // Las animaciones (y su «nada» con prefers-reduced-motion) viven en index.css: .shift-barra y .shift-anillo.
+    expect(src).toContain('className="shift-barra');
+    expect(src).toContain('"--retraso": `${Math.min(i * 30, 400)}ms`');
+    // El refresco de cada minuto no cambia la clave; elegir día, turno, vista o filtro sí.
+    expect(src).toContain("key={`${dia}|${turno}|${filtro}|${JSON.stringify(filtros)}`}");
+  });
+
+  it("a la derecha, un marcador de dos renglones (sin anillo): «28%» en pastilla del color de cómo va y «3 de 10 h»", () => {
+    // Los mismos colores que la barra (la misma constante).
+    expect(piezas).toContain('p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.aviso');
+    expect(piezas).toContain('trabajo: "bg-success/15 text-success dark:bg-success/55 dark:text-foreground"');
+    expect(src).toContain("trabajo: COLOR_BARRA.trabajo,");
+    expect(src).toContain("corte: COLOR_BARRA.corte,");
+    // Sin internet ≠ aviso de Argos: gris rayado contra rojo (29/11/2026).
+    expect(piezas).toMatch(/corte: "bg-\[repeating-linear-gradient/);
+    expect(piezas).toContain('aviso: "bg-destructive"');
+    expect(src).toContain("{ color: COLOR_BARRA.aviso, etq: t(\"hr.turno.franja.aviso\"), raya: true }");
+    expect(piezas).not.toContain("<svg");
+    expect(piezas).toContain("w-[6.5rem] shrink-0 flex-col items-end");
+    // Todos los estados con el mismo marcador (pastilla + renglón chico), nunca cortado.
+    for (const k of ["hr.turno.m.empieza", "hr.turno.m.libre", "hr.turno.m.noVino", "hr.turno.m.noLlega", "hr.turno.m.conectado"]) expect(src).toContain(`t("${k}")`);
+    expect(piezas).toContain('neutro: "bg-foreground/[0.07] text-foreground/75"');
+    expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");
+    // El nombre siempre se ve: las marcas van como puntitos con explicación, no fichas que lo tapen.
+    expect(src).toContain('<span className="min-w-0 truncate text-sm font-semibold">{f.nombre}</span>');
+    expect(src).toContain('title={t("hr.turno.sinMarcarChip")}');
+    expect(src).toContain('md:grid-cols-[minmax(11rem,15rem)_1fr_auto]');
   });
 });

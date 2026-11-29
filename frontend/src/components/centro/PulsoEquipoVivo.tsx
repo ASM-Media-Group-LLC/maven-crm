@@ -6,7 +6,8 @@ import { Activity, AlertTriangle, CheckCircle2, ChevronRight, Loader2, ShieldAle
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TarjetaKpi } from "@/components/ui/TarjetaKpi";
-import { ListaDeNumeros, type FilaNumero } from "@/components/ui/ListaDeNumeros";
+import type { FilaNumero } from "@/components/ui/ListaDeNumeros";
+import { NumerosEnFranja } from "@/components/centro/NumerosEnFranja";
 import { usePulsoEquipo } from "@/hooks/usePulsoEquipo";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { useVigilancia } from "@/hooks/useVigilancia";
@@ -150,15 +151,19 @@ export function NumerosDelInicio({ coworkConectados, extra = [] }: { coworkConec
         ? { icono: Users, tono: "success", etiqueta: t("dashboard.pulso.conectadosAhora"), valor: pulso.conectados, detalle: t("dashboard.pulso.deTotal", { total: pulso.total }), href: rutaDeCifra("en-cowork") }
         : { icono: Users, tono: "success", etiqueta: t("dashboard.pulso.enCowork"), valor: coworkConectados == null ? "–" : coworkConectados, detalle: t("dashboard.pulso.conApp", { n: pulso.conectados }), href: rutaDeCifra("en-cowork") },
       { icono: Gauge, tono: tonoBanda(pulso.notaViva ?? null).tono, etiqueta: t("dashboard.pulso.notaViva"), valor: pulso.notaViva ?? "—",
-        detalle: pulso.conectados === 0 ? t("dashboard.pulso.sinConectados") : t("dashboard.pulso.trabajandoProblema", { trabajando: pulso.trabajando, problema: pulso.conProblema }), href: rutaDeCifra("nota-equipo") },
+        detalle: pulso.conectados === 0 ? t("dashboard.pulso.sinConectados") : t("dashboard.centro.corto.notaViva", { trabajando: pulso.trabajando, problema: pulso.conProblema }), href: rutaDeCifra("nota-equipo") },
       // Sin el «última ronda hace N s» (20/11/2026): cambiaba cada segundo, a veces
       // hacia atrás, y hacía parpadear la lista entera.
       { icono: CheckCircle2, tono: "success", etiqueta: t("dashboard.pulso.trabajando"), valor: pulso.trabajando, detalle: t("dashboard.pulso.enVivoDetalle"), href: rutaDeCifra("trabajando") },
       { icono: AlertTriangle, tono: pulso.conProblema > 0 ? "danger" : "success", etiqueta: t("dashboard.pulso.conProblema"), valor: pulso.conProblema,
-        detalle: pulso.conProblema === 0 ? t("dashboard.pulso.todoEnOrden") : t("dashboard.pulso.hazClicProblema"), href: rutaDeCifra("con-problemas") },
+        detalle: pulso.conProblema === 0 ? t("dashboard.pulso.todoEnOrden") : t("dashboard.centro.corto.conProblema"), href: rutaDeCifra("con-problemas") },
     );
   }
-  return <ListaDeNumeros titulo={t("dashboard.centro.numeros")} icono={Gauge} filas={[...atajos, ...filas, ...extra]} />;
+  // Lo de Cowork y Messenger (lo acumulado del día) va en su propia franja, no con
+  // «Ahora mismo» (29/11/2026: siete casillas en una fila se cortaban).
+  if (filas.length > 0 && extra.length > 0) filas[filas.length - 1] = { ...filas[filas.length - 1], separarCon: t("dashboard.centro.grupoCowork") };
+  // Como la franja de números de Shift (29/11/2026), en la cabecera del inicio.
+  return <NumerosEnFranja titulo={t("dashboard.centro.numeros")} filas={[...atajos, ...filas, ...extra]} />;
 }
 
 export default function PulsoEquipoVivo({ coworkConectados, conEquipo = false, conNumeros = true, conCabecera = true }: {

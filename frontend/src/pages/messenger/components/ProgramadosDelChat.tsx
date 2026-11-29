@@ -5,6 +5,7 @@
 // sale el próximo y, al tocarla, los muestra con «Enviar ahora», «Editar» y
 // «Eliminar». No toca el cajón ni su barra de envío rápido (innegociable).
 
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useState } from "react";
 import { CalendarClock, Loader2, Paperclip } from "lucide-react";
 import { toast } from "sonner";
@@ -34,7 +35,7 @@ export function useProgramarEnChat(conversationId: string) {
       return true;
     } catch (e) {
       // El motivo lo dice la base, en palabras («ya no estás en esta conversación»).
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
       return false;
     }
   };
@@ -71,7 +72,7 @@ export function ProgramadosDelChat({ conversationId, onEnviar, onEditar, compact
       luego(mensajes);
       if (filas.length === 1) setAbierto(false);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 
