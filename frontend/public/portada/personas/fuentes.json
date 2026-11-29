@@ -1,0 +1,56 @@
+{
+  "license": "https://www.pexels.com/license/",
+  "author": "KATRIN BOLOVTSOVA",
+  "clips": [
+    {
+      "file": "persona-1.mp4",
+      "url": "https://www.pexels.com/video/man-in-front-of-a-laptop-4052826/",
+      "trim": "14–24s"
+    },
+    {
+      "file": "persona-2.mp4",
+      "url": "https://www.pexels.com/video/a-woman-in-a-video-call-while-staying-at-home-4053048/",
+      "trim": "0.5–6.5s"
+    },
+    {
+      "file": "persona-3.mp4",
+      "url": "https://www.pexels.com/video/man-looking-at-the-camera-while-talking-8048247/",
+      "author": "Antoni Shkraba",
+      "trim": "2–10s"
+    },
+    {
+      "file": "persona-4.mp4",
+      "url": "https://www.pexels.com/video/woman-talking-and-looking-at-the-camera-8048241/",
+      "author": "Antoni Shkraba",
+      "trim": "8–14s"
+    },
+    {
+      "file": "persona-5.mp4",
+      "url": "https://www.pexels.com/video/a-woman-talking-on-a-video-call-using-laptop-9198475/",
+      "author": "Mikhail Nilov",
+      "trim": "12–20s",
+      "usage": "Plano de trabajo para el hero; no simula una webcam."
+    },
+    {
+      "file": "persona-7.mp4",
+      "url": "https://www.pexels.com/video/a-man-in-a-video-call-using-his-laptop-5197240/",
+      "author": "Tima Miroshnichenko",
+      "trim": "4–12s",
+      "usage": "Encuadre de videollamada para Alex; toma completa en el hero."
+    }
+  ],
+  "use": "Escenas ilustrativas de comunicación. No son testimonios ni clientes. No se usan rostros en casos de Argos.",
+  "hero": {
+    "file": "../hero.mp4",
+    "duration_seconds": 24,
+    "sequence": [
+      "original-opening",
+      "persona-3",
+      "persona-5",
+      "persona-7",
+      "persona-1",
+      "persona-2"
+    ],
+    "source": "Apertura original de Maven y fuentes de video indicadas en clips."
+  }
+}

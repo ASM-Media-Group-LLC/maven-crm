@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { MarcaMaven } from "@/components/MarcaM";
 import {
-  ArrowRight, Check, CheckSquare, ChevronDown, Eye, FileText, HardDrive, Laptop, Mail, MessageSquare, Monitor, MonitorUp, UserCheck, Video,
+  ArrowRight, Check, ChevronDown, Laptop, Monitor,
   type LucideIcon,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,6 +14,7 @@ import "./portada.css";
 import "./reinventada.css";
 
 import PedirDemo from "./secciones/PedirDemo";
+import Plataforma from "./secciones/Plataforma";
 import { SUPABASE_URL_KASH } from "@/lib/conexionSupabase";
 
 // LA PORTADA DE MAVEN · rutas públicas /en, /es, /de, /fr, /it, /pt (y `/`,
@@ -70,18 +71,6 @@ const PASOS: [K, K][] = [
   ["portada.paso1", "portada.paso1Texto"],
   ["portada.paso2", "portada.paso2Texto"],
   ["portada.paso3", "portada.paso3Texto"],
-];
-
-const FUNCIONES: { Icono: LucideIcon; nombre: K; texto: K }[] = [
-  { Icono: Video, nombre: "portada.f.cowork", texto: "portada.f.coworkTexto" },
-  { Icono: MonitorUp, nombre: "portada.f.reuniones", texto: "portada.f.reunionesTexto" },
-  { Icono: Eye, nombre: "portada.f.argos", texto: "portada.f.argosTexto" },
-  { Icono: MessageSquare, nombre: "portada.f.mensajeria", texto: "portada.f.mensajeriaTexto" },
-  { Icono: Mail, nombre: "portada.f.correo", texto: "portada.f.correoTexto" },
-  { Icono: FileText, nombre: "portada.f.documentos", texto: "portada.f.documentosTexto" },
-  { Icono: CheckSquare, nombre: "portada.f.tareas", texto: "portada.f.tareasTexto" },
-  { Icono: HardDrive, nombre: "portada.f.almacenamiento", texto: "portada.f.almacenamientoTexto" },
-  { Icono: UserCheck, nombre: "portada.f.accesos", texto: "portada.f.accesosTexto" },
 ];
 
 const EQUIPOS: K[] = [
@@ -465,23 +454,7 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
         </div>
       </section>
 
-      <section className="pr-sec" id="funciones">
-        <div className="pr-caja">
-          <div className="pr-cabeza pr-aparece">
-            <p className="pr-ceja">{t("portada.funciones.ceja")}</p>
-            <h2>{t("portada.funciones.titulo")}</h2>
-          </div>
-          <div className="pr-funciones">
-            {FUNCIONES.map(({ Icono, nombre, texto }) => (
-              <article className="pr-tarjeta pr-funcion pr-aparece" key={nombre}>
-                <span className="pr-icono"><Icono strokeWidth={1.6} aria-hidden="true" /></span>
-                <h3>{t(nombre)}</h3>
-                <p>{t(texto)}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Plataforma />
 
       <section className="pr-sec pr-equipos" id="empresas">
         <div className="pr-caja">
