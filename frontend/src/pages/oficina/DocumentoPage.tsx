@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, FileText, FolderOpen, Loader2, Share2, WifiOff } from "lucide-react";
 import { Page } from "@/components/ui/page";
@@ -110,8 +111,7 @@ function DocumentoAbierto({ id, solo = false }: { id: string | undefined; solo?:
         <div className="mx-auto max-w-lg py-10 text-center">
           <p className="text-sm font-medium">{t("oficina.doc.openError")}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {(doc.error as Error)?.message ||
-              t("oficina.doc.openErrorHint")}
+            {doc.error ? mensajeAmigable(doc.error, t("oficina.doc.openErrorHint")) : t("oficina.doc.openErrorHint")}
           </p>
           <Button variant="outline" size="sm" className="mt-4 rounded-full"
             onClick={() => navigate("/oficina")}>
@@ -122,7 +122,7 @@ function DocumentoAbierto({ id, solo = false }: { id: string | undefined; solo?:
     );
   }
 
-  const fallo = error || (abrir.error as Error | undefined)?.message;
+  const fallo = error || (abrir.error ? mensajeAmigable(abrir.error) : undefined);
   // «Abrir» filtra por el tipo de este documento, como en Google.
   const seccion = (SECCIONES.includes(cargado.extension) ? cargado.extension : "docx") as DestinoDeOficina;
 
@@ -143,7 +143,7 @@ function DocumentoAbierto({ id, solo = false }: { id: string | undefined; solo?:
               onGuardar={(title) => renombrar.mutateAsync({ id: cargado.id, title }).catch((e: Error) => {
                 toast.error(e.message === SIN_PERMISO_DOCUMENTO
                   ? t("oficina.rename.sinPermiso")
-                  : `${t("oficina.rename.error")}: ${e.message}`);
+                  : `${t("oficina.rename.error")}: ${mensajeAmigable(e)}`);
                 throw e;
               })}
             />

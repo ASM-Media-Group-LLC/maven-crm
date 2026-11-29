@@ -34,6 +34,12 @@ interface Props {
   showArchive?: boolean;
 }
 
+// Archivar / Borrar (28/11/2026): con mouse aparecen al pasar por encima; en
+// táctil (sin hover) se ven siempre y miden 36 px para el dedo. Antes eran
+// invisibles en el teléfono pero se podían tocar sin querer.
+const ACCION_NOTIF =
+  "h-6 w-6 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:h-9 [@media(hover:none)]:w-9";
+
 export default function NotificationItem({ notification: n, onClickNotification, onArchive, onDelete, showArchive }: Props) {
   const f = useFormato();
   const { t, language } = useLanguage();
@@ -55,7 +61,7 @@ export default function NotificationItem({ notification: n, onClickNotification,
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                className={ACCION_NOTIF}
                 aria-label={t("shared.notif.archive")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -74,7 +80,7 @@ export default function NotificationItem({ notification: n, onClickNotification,
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
+                className={`${ACCION_NOTIF} text-destructive hover:text-destructive`}
                 aria-label={t("common.delete")}
                 onClick={(e) => {
                   e.stopPropagation();

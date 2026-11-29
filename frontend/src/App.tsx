@@ -4,7 +4,8 @@ import AvisoMudanzaDominio from "@/components/AvisoMudanzaDominio";
 import AvisoRelojDesfasado from "@/components/AvisoRelojDesfasado";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { avisarSiNadieAviso } from "@/lib/avisoDeRespaldo";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -187,11 +188,8 @@ const HRAttendance = lazy(() => import("./pages/hr/HRAttendance"));
 const HRVacations = lazy(() => import("./pages/hr/HRVacations"));
 const HRPermisos = lazy(() => import("./pages/hr/HRPermisos"));
 const HRPermisoNew = lazy(() => import("./pages/hr/HRPermisoNew"));
-const HRSchedules = lazy(() => import("./pages/hr/HRSchedules"));
-const HRStaffSchedules = lazy(() => import("./pages/hr/HRStaffSchedules"));
 const HROvertimeDetail = lazy(() => import("./pages/hr/HROvertimeDetail"));
 const HRHourBank = lazy(() => import("./pages/hr/HRHourBank"));
-const HRChatterSchedules = lazy(() => import("./pages/hr/HRChatterSchedules"));
 const HRIncidentNew = lazy(() => import("./pages/hr/HRIncidentNew"));
 const HRApplicantNew = lazy(() => import("./pages/hr/HRApplicantNew"));
 const HROnboarding = lazy(() => import("./pages/hr/HROnboarding"));
@@ -239,6 +237,11 @@ const CollectionsPage = lazy(() => import("./pages/finanzas/collections/Collecti
 const HorasVariablesPage = lazy(() => import("./pages/finanzas/horas-variables/HorasVariablesPage"));
 
 const queryClient = new QueryClient({
+  // Si una mutación falla y nadie lo dice (sin onError propio ni aviso en su
+  // catch), sale un aviso con el mensaje amigable (lib/avisoDeRespaldo.ts).
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => avisarSiNadieAviso(error, mutation),
+  }),
   defaultOptions: {
     queries: {
       // Bumped from 60s to 5min: most app data (user profile, permissions,
@@ -545,11 +548,14 @@ const App = () => (
                 <Route path="/hr/vacaciones" element={<PermissionRoute module="HR" submodule="Vacaciones"><HRLayout><HRVacations /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/permisos" element={<PermissionRoute module="HR" submodule="Permisos"><HRLayout><HRPermisos /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/permisos/nuevo" element={<PermissionRoute module="HR" submodule="Permisos"><HRLayout><HRPermisoNew /></HRLayout></PermissionRoute>} />
-                <Route path="/hr/horarios" element={<PermissionRoute module="HR" submodule="Horarios"><HRLayout><HRSchedules /></HRLayout></PermissionRoute>} />
-                <Route path="/hr/horarios-personal" element={<PermissionRoute module="HR" submodule="Horarios"><HRLayout><HRStaffSchedules /></HRLayout></PermissionRoute>} />
+                {/* Los horarios viejos (work_schedules) ya no son los que usa Argos: los
+                    tres caminos llevan a Horarios del equipo (horario_semanal, 28/11/2026).
+                    Las páginas viejas siguen en pages/hr/ por si hay que consultarlas. */}
+                <Route path="/hr/horarios" element={<Navigate to="/hr/horarios-equipo" replace />} />
+                <Route path="/hr/horarios-personal" element={<Navigate to="/hr/horarios-equipo" replace />} />
                 <Route path="/hr/horarios/horas-extras" element={<PermissionRoute module="HR" submodule="Horas Extra"><HRLayout><HROvertimeDetail /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/horarios/banco-horas" element={<PermissionRoute module="HR" submodule="Banco de Horas"><HRLayout><HRHourBank /></HRLayout></PermissionRoute>} />
-                <Route path="/hr/horarios-chatters" element={<PermissionRoute module="HR" submodule="Horarios Chatters"><HRLayout><HRChatterSchedules /></HRLayout></PermissionRoute>} />
+                <Route path="/hr/horarios-chatters" element={<Navigate to="/hr/horarios-equipo" replace />} />
                 <Route path="/hr/monitoreo" element={<PermissionRoute module="HR" submodule="Monitoreo"><HRLayout><HRMonitoring /></HRLayout></PermissionRoute>} />
                 {/* Argos: dueño, admins, RR. HH. y supervisores (ve_argos); la RLS filtra a quién ve cada uno. Ajustes, solo el dueño. */}
                 <Route path="/hr/monitor-ia" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HRMonitorIA /></HRLayout></PermissionRoute>} />

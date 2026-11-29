@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { copiarConAviso } from "@/lib/copiarConAviso";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { copiarTexto } from "@/lib/copiarTexto";
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,14 +78,16 @@ export default function MeetPage() {
     try {
       const room = await createRoom();
       openCall(room);
-      await navigator.clipboard
-        .writeText(await linkParaCompartir(room))
-        .catch(() => { /* sin permiso de portapapeles: el link igual está en la lista */ });
+      // «Link copiado» solo si de verdad se copió; si no, el link va en el aviso
+      // para copiarlo a mano (28/11/2026).
+      const link = await linkParaCompartir(room);
+      const copiado = await copiarTexto(link);
       toast.success(t("meet.created", { code: room.code }), {
-        description: t("meet.createdDesc"),
+        description: copiado ? t("meet.createdDesc") : `${t("common.copiarAMano")} ${link}`,
+        duration: copiado ? undefined : 20_000,
       });
     } catch (e: any) {
-      toast.error(e.message || t("meet.createError"));
+      toast.error(mensajeAmigable(e, t("meet.createError")));
     } finally {
       setCreating(false);
     }
@@ -99,20 +104,18 @@ export default function MeetPage() {
       setJoinInput("");
       openCall(room);
     } catch (e: any) {
-      toast.error(e.message || t("meet.joinError"));
+      toast.error(mensajeAmigable(e, t("meet.joinError")));
     } finally {
       setJoining(false);
     }
   };
 
   const copyLink = async (room: MeetRoom) => {
-    await navigator.clipboard.writeText(await linkParaCompartir(room)).catch(() => {});
-    toast.success(t("meet.linkCopied"));
+    await copiarConAviso(await linkParaCompartir(room), t("meet.linkCopied"));
   };
 
   const copyCode = (room: MeetRoom) => {
-    navigator.clipboard.writeText(room.code);
-    toast.success(t("meet.codeCopied", { code: room.code }));
+    void copiarConAviso(room.code, t("meet.codeCopied", { code: room.code }));
   };
 
   const doRename = async () => {
@@ -123,7 +126,7 @@ export default function MeetPage() {
       setRenameTarget(null);
       toast.success(t("meet.renamed"));
     } catch (e: any) {
-      toast.error(e.message || t("meet.renameError"));
+      toast.error(mensajeAmigable(e, t("meet.renameError")));
     } finally {
       setRenaming(false);
     }
@@ -133,7 +136,7 @@ export default function MeetPage() {
     try {
       await setPinned(room.id, !room.pinned);
     } catch (e: any) {
-      toast.error(e.message || t("meet.pinError"));
+      toast.error(mensajeAmigable(e, t("meet.pinError")));
     }
   };
 
@@ -158,7 +161,7 @@ export default function MeetPage() {
       await endRoom(room.id);
       toast.success(t("meet.ended"));
     } catch (e: any) {
-      toast.error(e.message || t("meet.endError"));
+      toast.error(mensajeAmigable(e, t("meet.endError")));
     }
   };
 

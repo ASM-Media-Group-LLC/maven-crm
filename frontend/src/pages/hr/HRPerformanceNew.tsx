@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, Users, BarChart3, MessageSquare, Target, Plus, X, Star } from "lucide-react";
@@ -115,7 +116,7 @@ export default function HRPerformanceNew() {
       const { error } = await supabase.from("performance_evaluations").insert({
         employee_id: employeeId,
         period: periodString || null,
-        evaluation_date: new Date().toISOString().split("T")[0],
+        evaluation_date: hoyBogota(),
         punctuality_score: scores.punctuality,
         quality_score: scores.quality,
         teamwork_score: scores.teamwork,

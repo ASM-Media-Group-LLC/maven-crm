@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -128,7 +129,7 @@ export function useMutacionesHorarios() {
     qc.invalidateQueries({ queryKey: ["horarios-creadoras"] });
     qc.invalidateQueries({ queryKey: ["horarios-descansos"] });
   };
-  const hoy = () => new Date().toISOString().slice(0, 10);
+  const hoy = () => hoyBogota();
 
   // Descanso de una persona en una semana: se reemplaza (una persona descansa
   // una vez por semana), así mover el día es un solo paso.

@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, Ban, CalendarClock, Check, FileText, Hammer, Image as ImageIcon, Loader2, Upload } from "lucide-react";
@@ -142,7 +143,7 @@ function TarjetaDePedido({ pedido: p, resaltado }: { pedido: PedidoDelPortal; re
     ? new Intl.NumberFormat(f.intl(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(p.precio_usd)
     : null;
   const abierto = ["solicitado", "aprobado", "en_produccion"].includes(p.estado);
-  const vencido = abierto && !!p.para_el && p.para_el < new Date().toISOString().slice(0, 10);
+  const vencido = abierto && !!p.para_el && p.para_el < hoyBogota();
   const subiendo = subidas.subidas.filter((s) => s.pedido === p.id && ["esperando", "subiendo", "reintentando", "sin_internet"].includes(s.estado));
   // Un estado que esta pantalla no conoce (uno nuevo de la base) no la rompe.
   const estado = ESTADO[p.estado] ?? ESTADO.denegado;

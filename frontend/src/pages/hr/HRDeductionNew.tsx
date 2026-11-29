@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Wallet, AlertTriangle } from "lucide-react";
@@ -33,7 +34,7 @@ const initialForm: FormState = {
   deduction_type: "",
   category: "",
   amount: "",
-  date: new Date().toISOString().split("T")[0],
+  date: hoyBogota(),
   description: "",
 };
 
@@ -65,7 +66,7 @@ export default function HRDeductionNew() {
         description = `[${form.category}]${form.description ? ` ${form.description}` : ""}`;
       }
 
-      const monthYear = form.date ? form.date.substring(0, 7) : new Date().toISOString().substring(0, 7);
+      const monthYear = form.date ? form.date.substring(0, 7) : hoyBogota().slice(0, 7);
 
       const { error } = await supabase.from("employee_deductions").insert({
         employee_id: form.employee_id,
