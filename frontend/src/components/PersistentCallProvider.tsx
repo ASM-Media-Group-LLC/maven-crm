@@ -9,6 +9,7 @@ import { usePipWindow, docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useLanguageSiHay } from "@/hooks/useLanguage";
 import { traducir } from "@/lib/i18n";
 import { TAMANOS_FLOTANTE, acotarTamano, siguienteTamano } from "@/lib/ventanitaFlotante";
+import { instalarLlamadaSiempreClicable } from "@/lib/llamadaSiempreClicable";
 
 // Llamada que SOBREVIVE a cambiar de página.
 //
@@ -237,6 +238,9 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
 
   // La ventana del sistema se cierra si la llamada terminó.
   useEffect(() => { if (!config) closePip(); }, [config, closePip]);
+  // Con una ventana o menú abierto, la ventanita sigue respondiendo (colgar,
+  // silenciar…) y tocarla no cierra esa ventana (28/11/2026).
+  useEffect(() => { if (config) instalarLlamadaSiempreClicable(); }, [config]);
 
   // Arrastre de la ventanita, con la posición recordada entre sesiones.
   const onDragStart = useCallback((e: React.PointerEvent) => {
@@ -404,7 +408,8 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
       {config && enFlotante && (
         <div
           ref={setFloatEl}
-          className="sin-arrastre fixed z-[150] rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
+          data-llamada-flotante
+          className="sin-arrastre pointer-events-auto fixed z-[150] rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
           style={{ left: pos.x, top: pos.y, width: anchoFlotante, height: altoFlotante }}
         >
           <div
