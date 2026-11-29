@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { invocarMeetRoom } from "@/lib/meetLinkInvitado";
 import { useLanguage } from "@/hooks/useLanguage";
+import { arreglarAmPm, usaReloj24 } from "@/lib/formatoHora";
 
 // «Invitar de afuera» dentro de una llamada: Meet (meet_…) o llamada del
 // Messenger (call-…). Pide a la edge meet-room el link directo de invitado y lo
@@ -63,7 +64,9 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
   };
 
   const cuando = vence
-    ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(vence))
+    ? arreglarAmPm(new Date(vence).toLocaleString(language, {
+        weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: !usaReloj24(),
+      }))
     : null;
 
   return (
@@ -80,8 +83,8 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
           <span className="hidden md:inline">{t("meet.invite.button")}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="vidrio w-80 rounded-2xl p-4">
-        <p className="text-sm font-semibold text-foreground">{t("meet.invite.title")}</p>
+      <PopoverContent align="end" className="vidrio w-80 max-w-[calc(100vw-2rem)] rounded-card p-4">
+        <p className="font-display text-[15px] font-semibold text-foreground">{t("meet.invite.title")}</p>
         <p className="mt-1 text-xs text-muted-foreground">{t("meet.invite.hint")}</p>
 
         {cargando && (
@@ -101,25 +104,25 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
 
         {url && !cargando && (
           <div className="mt-3 space-y-2">
-            <div className="truncate rounded-xl border border-border bg-background/60 px-3 py-2 font-mono text-[11px] text-foreground" title={url}>
+            <div className="break-all rounded-panel border border-border/60 bg-background/60 px-3 py-2 font-mono text-[11px] text-foreground">
               {url}
             </div>
             {cuando && <p className="text-[11px] text-muted-foreground">{t("meet.invite.expires", { when: cuando })}</p>}
             <div className="grid grid-cols-1 gap-1.5">
-              <button type="button" onClick={() => void copiar()} className="flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90">
+              <button type="button" onClick={() => void copiar()} className="flex items-center justify-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-md hover:opacity-90">
                 <Copy className="h-3.5 w-3.5" /> {t("meet.invite.copy")}
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs text-foreground hover:bg-card"
+                className="flex items-center justify-center gap-2 rounded-full border border-border/70 bg-card/40 px-3 py-2 text-xs text-foreground hover:bg-card"
               >
                 <MessageCircle className="h-3.5 w-3.5" /> {t("meet.invite.whatsapp")}
               </a>
               <a
                 href={`mailto:?subject=${encodeURIComponent(t("meet.invite.subject"))}&body=${encodeURIComponent(mensaje)}`}
-                className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs text-foreground hover:bg-card"
+                className="flex items-center justify-center gap-2 rounded-full border border-border/70 bg-card/40 px-3 py-2 text-xs text-foreground hover:bg-card"
               >
                 <Mail className="h-3.5 w-3.5" /> {t("meet.invite.email")}
               </a>

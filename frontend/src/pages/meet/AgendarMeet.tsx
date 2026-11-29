@@ -2,7 +2,7 @@ import { useState } from "react";
 import { copiarConAviso } from "@/lib/copiarConAviso";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { copiarTexto } from "@/lib/copiarTexto";
-import { CalendarPlus, Copy, Loader2 } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { invocarMeetRoom } from "@/lib/meetLinkInvitado";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useFormato } from "@/hooks/useFormato";
+import { arreglarAmPm, usaReloj24 } from "@/lib/formatoHora";
+import { BOTON_SECUNDARIO } from "./PiezasMeet";
 
 // «Agendar un Meet para una hora con invitación por correo con el link»
 // (Alvaro, 17/11/2026). La edge meet-room (acción schedule) crea la reunión,
@@ -19,16 +22,21 @@ import { useLanguage } from "@/hooks/useLanguage";
 // Si el correo no está configurado, la reunión igual queda y el link se copia.
 export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void }) {
   const { t } = useLanguage();
+  const formato = useFormato();
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState("");
   const [cuando, setCuando] = useState("");
   const [correos, setCorreos] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState<string | null>(null);
+  // Si el enlace ya quedó copiado solo, se dice en la tarjeta (antes se copiaba
+  // en silencio y nadie sabía si tenía que copiarlo o no).
+  const [copiadoSolo, setCopiadoSolo] = useState(false);
+  const [paraCuando, setParaCuando] = useState<string | null>(null);
 
   const cerrar = (v: boolean) => {
     setAbierto(v);
-    if (!v) { setListo(null); setNombre(""); setCuando(""); setCorreos(""); }
+    if (!v) { setListo(null); setNombre(""); setCuando(""); setCorreos(""); setCopiadoSolo(false); setParaCuando(null); }
   };
 
   const agendar = async () => {
@@ -44,8 +52,12 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
       });
       const url = `${getPublicBaseUrl()}/unirse/${r.link}`;
       setListo(url);
-      // Se intenta copiar de una vez (sin aviso: el link queda a la vista con su botón).
-      await copiarTexto(url);
+      // La hora a la vista, en palabras y con el reloj de la empresa (AM/PM o militar).
+      setParaCuando(arreglarAmPm(fecha.toLocaleString(formato.intl("es-CO"), {
+        weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: !usaReloj24(),
+      })));
+      // Se intenta copiar de una vez; la tarjeta dice si se copió o no.
+      setCopiadoSolo(await copiarTexto(url));
       const c = r.correo ?? {};
       if (c.pedidos && !c.configurado) toast.warning(t("meet.schedule.noMail"));
       else if (c.enviados) toast.success(t("meet.schedule.sent", { n: c.enviados }));
@@ -61,8 +73,8 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
 
   return (
     <>
-      <Button variant="outline" size="lg" className="w-full gap-2 rounded-full px-6 md:w-auto" onClick={() => setAbierto(true)}>
-        <CalendarPlus className="h-5 w-5" />
+      <Button variant="outline" className={`${BOTON_SECUNDARIO} bg-card/40`} onClick={() => setAbierto(true)}>
+        <CalendarPlus className="h-4 w-4" />
         {t("meet.schedule.button")}
       </Button>
       <Dialog open={abierto} onOpenChange={cerrar}>
@@ -70,8 +82,18 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
           <DialogHeader><DialogTitle>{t("meet.schedule.title")}</DialogTitle></DialogHeader>
           {listo ? (
             <div className="space-y-3 py-1">
-              <p className="text-sm text-foreground">{t("meet.schedule.done")}</p>
-              <div className="truncate rounded-xl border border-border bg-background/60 px-3 py-2 font-mono text-[11px]" title={listo}>{listo}</div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20">
+                  <CalendarCheck className="h-5 w-5 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-[15px] font-semibold text-foreground">{t("meet.schedule.done")}</p>
+                  {paraCuando && <p className="text-xs text-muted-foreground">{t("meet.schedule.forWhen", { when: paraCuando })}</p>}
+                </div>
+              </div>
+              {/* El enlace entero (envuelve), no cortado con «…». */}
+              <div className="break-all rounded-panel border border-border/60 bg-background/60 px-3 py-2 font-mono text-[11px] text-foreground">{listo}</div>
+              <p className="text-xs text-muted-foreground">{copiadoSolo ? t("meet.schedule.copiedAuto") : t("meet.schedule.copyHint")}</p>
               <Button
                 className="w-full gap-2 rounded-full"
                 onClick={() => void copiarConAviso(listo, t("meet.invite.copied"))}
@@ -98,8 +120,8 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
           )}
           {!listo && (
             <DialogFooter>
-              <Button variant="ghost" onClick={() => cerrar(false)}>{t("common.cancel")}</Button>
-              <Button onClick={() => void agendar()} disabled={enviando || !cuando} className="gap-2">
+              <Button variant="ghost" className="rounded-full" onClick={() => cerrar(false)}>{t("common.cancel")}</Button>
+              <Button onClick={() => void agendar()} disabled={enviando || !cuando} className="gap-2 rounded-full">
                 {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t("meet.schedule.submit")}
               </Button>
