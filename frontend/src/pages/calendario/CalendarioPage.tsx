@@ -4,7 +4,10 @@ import type { Locale } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { CabezaOficina, BOTON_PRINCIPAL } from "@/pages/oficina/PiezasOficina";
+import { BOTON_ICONO, FalloArgos, Pildora as PildoraVistas } from "@/components/hr/PiezasArgos";
+import { PANEL } from "@/components/hr/PiezasPersona";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -42,17 +45,19 @@ function Pildora({ ev, onAbrir }: { ev: EventoDelCalendario; onAbrir: () => void
       }}
       title={ev.title}
       className={cn(
-        "flex w-full items-center gap-1 truncate rounded-control px-1.5 py-0.5 text-[11px] leading-tight",
+        "flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-control px-1.5 py-0.5 text-[11px] leading-tight min-[1000px]:flex-wrap",
         ev.estado === "cancelado"
           ? "bg-muted text-muted-foreground line-through"
           : ev.visibility === "equipo"
             ? "bg-primary/15 text-primary"
-            : "bg-accent/15 text-accent-foreground",
+            // text-accent-foreground es blanco en el tema claro: no se leía.
+            : "bg-accent/15 text-foreground",
       )}
     >
       {ev.url && <Video className="h-3 w-3 shrink-0" />}
       {hora && <span className="shrink-0 tabular-nums opacity-70">{hora}</span>}
-      <span className="truncate">{ev.title}</span>
+      {/* Desde 1000 px el título entero (en dos líneas si hace falta), sin «…». */}
+      <span className="min-w-0 truncate min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:break-word]">{ev.title}</span>
     </span>
   );
 }
@@ -116,56 +121,52 @@ export default function CalendarioPage() {
   return (
     <Page>
       <div className="flex w-full flex-col gap-5">
-        <PageHeader
-          title={t("nav.office.calendar")}
-          subtitle={t("cal.subtitulo")}
-          icon={<CalendarDays />}
-          actions={
-            <Button onClick={() => setDialogo({ dia: new Date() })} className="rounded-full">
-              <Plus className="mr-2 h-4 w-4" />
+        {/* LA CABECERA DE COWORK (Alvaro, 29/11/2026): ícono redondo, título y gris,
+            «Nuevo evento» en píldora y, tras la línea fina, el mes con sus flechas y
+            la vista (Mes · Semana) en la píldora de Shift. */}
+        <CabezaOficina
+          titulo={t("nav.office.calendar")}
+          sub={t("cal.subtitulo")}
+          icono={<CalendarDays />}
+          acciones={
+            <Button onClick={() => setDialogo({ dia: new Date() })} className={BOTON_PRINCIPAL}>
+              <Plus className="h-4 w-4" />
               {t("cal.nuevo")}
             </Button>
           }
-        />
+        >
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+            <button type="button" className={BOTON_ICONO}
+              aria-label={t(esSemana ? "cal.semanaAnterior" : "cal.mesAnterior")}
+              onClick={() => mover(false)}>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button type="button" className={BOTON_ICONO}
+              aria-label={t(esSemana ? "cal.semanaSiguiente" : "cal.mesSiguiente")}
+              onClick={() => mover(true)}>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs"
+              onClick={() => setAncla(new Date())}>
+              {t("cal.hoy")}
+            </Button>
+            <p className="ml-1 font-display text-base font-bold capitalize tracking-tight sm:text-lg">{rotulo}</p>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="icon" variant="outline" className="h-9 w-9 rounded-full"
-            aria-label={t(esSemana ? "cal.semanaAnterior" : "cal.mesAnterior")}
-            onClick={() => mover(false)}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button size="icon" variant="outline" className="h-9 w-9 rounded-full"
-            aria-label={t(esSemana ? "cal.semanaSiguiente" : "cal.mesSiguiente")}
-            onClick={() => mover(true)}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button size="sm" variant="outline" className="rounded-full"
-            onClick={() => setAncla(new Date())}>
-            {t("cal.hoy")}
-          </Button>
-          <p className="ml-2 text-lg font-semibold capitalize">{rotulo}</p>
-
-          <div className="ml-auto flex gap-1 rounded-full bg-muted/60 p-1">
-            {(["mes", "semana"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setVista(v)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                  vista === v
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(v === "mes" ? "cal.vistaMes" : "cal.vistaSemana")}
-              </button>
-            ))}
+            <div className="ml-auto">
+              <PildoraVistas
+                fichas={(["mes", "semana"] as const).map((v) => ({ k: v, etq: t(v === "mes" ? "cal.vistaMes" : "cal.vistaSemana") }))}
+                valor={vista}
+                onCambio={(v) => setVista(v)}
+              />
+            </div>
           </div>
-        </div>
+        </CabezaOficina>
 
         {eventos.isPending ? (
           <Skeleton className="h-[560px] w-full rounded-panel" />
+        ) : eventos.isError ? (
+          // Un fallo no es «no hay eventos»: se dice y se ofrece reintentar.
+          <FalloArgos texto={mensajeAmigable(eventos.error, t("cal.errorCargar"))} boton={t("common.retry")} onReintentar={() => void eventos.refetch()} />
         ) : esSemana ? (
           <>
             <VistaDeSemana
@@ -177,7 +178,7 @@ export default function CalendarioPage() {
             {/* La grilla horaria no entra en un teléfono: 7 columnas de ~50 px
                 con bloques posicionados al minuto son ilegibles. Debajo de `sm`
                 se reusa la misma agenda de la vista de mes. */}
-            <div className="overflow-hidden rounded-panel border border-border/60 sm:hidden">
+            <div className={`${PANEL} sm:hidden`}>
               <AgendaDelTelefono
                 dias={diasConAlgo}
                 locale={locale}
@@ -188,7 +189,7 @@ export default function CalendarioPage() {
             </div>
           </>
         ) : (
-          <div className="overflow-hidden rounded-panel border border-border/60">
+          <div className={PANEL}>
             {/* ⚠️ En un teléfono, 7 columnas dan celdas de ~50 px donde las
                 píldoras quedan ilegibles. Debajo de `sm` va una AGENDA: solo
                 los días que tienen algo, uno debajo del otro. Es lo que hacen
@@ -204,7 +205,7 @@ export default function CalendarioPage() {
               />
             </div>
 
-            <div className="hidden sm:grid sm:grid-cols-7 border-b border-border/60 bg-muted/40">
+            <div className="hidden border-b border-border dark:border-border/30 sm:grid sm:grid-cols-7">
               {encabezados.map((d, i) => (
                 <div key={i} className="px-2 py-2 text-center text-xs font-medium capitalize text-muted-foreground">
                   {d}
@@ -223,10 +224,10 @@ export default function CalendarioPage() {
                     type="button"
                     onClick={() => setDialogo({ dia })}
                     className={cn(
-                      "flex min-h-[104px] flex-col gap-1 border-b border-r border-border/40 p-1.5 text-left transition-colors hover:bg-muted/40",
+                      "flex min-h-[104px] min-w-0 flex-col gap-1 border-b border-r border-border/70 p-1.5 text-left transition-colors hover:bg-foreground/[0.03] dark:border-border/30 [&:nth-child(7n)]:border-r-0",
                       // Los días de los meses vecinos se atenúan en vez de
                       // ocultarse: dan contexto de dónde cae la semana.
-                      !delMes && "bg-muted/20 text-muted-foreground",
+                      !delMes && "bg-foreground/[0.02] text-muted-foreground",
                     )}
                   >
                     <span
@@ -254,9 +255,9 @@ export default function CalendarioPage() {
           </div>
         )}
 
-        {!eventos.isPending && !hayAlgo && (
-          <div className="rounded-panel border border-dashed border-border py-10 text-center">
-            <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" />
+        {!eventos.isPending && !eventos.isError && !hayAlgo && (
+          <div className="rounded-card border border-dashed border-border/50 py-10 text-center">
+            <CalendarDays className="mx-auto h-6 w-6 text-muted-foreground opacity-40" />
             <p className="mt-3 text-sm font-medium">
               {t(esSemana ? "cal.sinEventosSemana" : "cal.sinEventos")}
             </p>
@@ -294,13 +295,13 @@ function AgendaDelTelefono({ dias, locale, vacio, onAbrirDia, onAbrirEvento }: P
     return <p className="px-4 py-8 text-center text-sm text-muted-foreground">{vacio}</p>;
   }
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-border dark:divide-border/30">
       {dias.map(({ dia, clave, eventos: delDia }) => (
         <button
           key={clave}
           type="button"
           onClick={() => onAbrirDia(dia)}
-          className="flex gap-3 p-3 text-left transition-colors hover:bg-muted/40"
+          className="flex gap-3 p-3 text-left transition-colors hover:bg-foreground/[0.03]"
         >
           <span className="flex w-10 shrink-0 flex-col items-center">
             <span className="text-[11px] capitalize text-muted-foreground">

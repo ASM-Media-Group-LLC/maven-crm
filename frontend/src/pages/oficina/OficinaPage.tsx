@@ -5,7 +5,10 @@ import {
   Trash2, RotateCcw, Loader2, X, MoreVertical, Pencil, Share2, ExternalLink,
 } from "lucide-react";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { CabezaOficina, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/pages/oficina/PiezasOficina";
+import { Pildora, VacioArgos } from "@/components/hr/PiezasArgos";
+import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +20,6 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import {
   useDocumentos, usePapelera, useBorrarDocumento, useRenombrarDocumento, useDocumentosQuePuedoEditar,
@@ -94,7 +96,7 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
       // La hoja/doc nuevo abre en su PROPIA ventana (Alvaro, 08/11), como Google
       // Sheets. La pestaña actual se queda en la lista.
       onSuccess: ({ id }) => window.open(`/hoja/${id}`, "_blank"),
-      onError: (e) => toast.error((e as Error).message || t("oficina.createError")),
+      onError: (e) => toast.error(mensajeAmigable(e, t("oficina.createError"))),
     });
   };
 
@@ -108,7 +110,7 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
             action: { label: t("drive.mover.deshacer"), onClick: () => mover(d, false) },
           })
           : toast.success(t("oficina.restored"))),
-        onError: (e) => toast.error((e as Error).message || t("oficina.moveError")),
+        onError: (e) => toast.error(mensajeAmigable(e, t("oficina.moveError"))),
       },
     );
   };
@@ -118,7 +120,7 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
       onSuccess: () => setRenombrando(null),
       onError: (e) => toast.error((e as Error).message === SIN_PERMISO_DOCUMENTO
         ? t("oficina.rename.sinPermiso")
-        : `${t("oficina.rename.error")}: ${(e as Error).message}`),
+        : mensajeAmigable(e, t("oficina.rename.error"))),
     });
 
   const lista = docs.data ?? [];
@@ -129,85 +131,79 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
     // ocupa la pantalla en vez de quedar en una columna perdida en el vacío.
     <Page>
       <div className="flex w-full flex-col gap-5">
-        <PageHeader
-          title={t(cfg.titulo)}
-          subtitle={t("oficina.subtitle")}
-          icon={<cfg.icono />}
-          actions={
+        {/* LA CABECERA DE COWORK (Alvaro, 29/11/2026): una sola tarjeta con el ícono
+            redondo, el título y el gris; los botones en píldora; tras la línea fina,
+            el buscador y las vistas en la píldora de Shift. */}
+        <CabezaOficina
+          titulo={t(cfg.titulo)}
+          sub={t("oficina.subtitle")}
+          icono={<cfg.icono />}
+          acciones={
             <>
               {/* Como Archivo › Abrir de Google: para el Excel que alguien
                   bajó y quiere seguir en Maven. */}
               <Button
                 variant="outline"
                 onClick={() => setAbriendoArchivo(true)}
-                className="rounded-full"
+                className={BOTON_SECUNDARIO}
                 title={t("oficina.abrir.botonAyuda", { atajo: atajoDeAbrir() })}
               >
-                <FolderOpen className="mr-2 h-4 w-4" />
+                <FolderOpen className="h-4 w-4" />
                 {t("oficina.abrir.boton")}
               </Button>
-              <Button onClick={nuevo} disabled={crear.isPending} className="rounded-full">
+              <Button onClick={nuevo} disabled={crear.isPending} className={BOTON_PRINCIPAL}>
                 {crear.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Plus className="mr-2 h-4 w-4" />
+                  <Plus className="h-4 w-4" />
                 )}
                 {t(cfg.nuevo)}
               </Button>
             </>
           }
-        />
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t("oficina.searchPlaceholder")}
-              className="rounded-full pl-9 pr-9"
-            />
-            {q && (
-              <button
-                type="button"
-                onClick={() => setQ("")}
-                aria-label={t("common.clearSearch")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1 sm:max-w-xl">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t("oficina.searchPlaceholder")}
+                className="h-9 rounded-full border-border/50 bg-transparent pl-9 pr-9"
+              />
+              {q && (
+                <button
+                  type="button"
+                  onClick={() => setQ("")}
+                  aria-label={t("common.clearSearch")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="sm:ml-auto">
+              <Pildora
+                fichas={VISTAS.map((v) => ({ k: v.id, etq: t(v.label) }))}
+                valor={vista}
+                onCambio={(v) => setVista(v)}
+              />
+            </div>
           </div>
-          <div className="flex shrink-0 gap-1 rounded-full bg-muted/60 p-1">
-            {VISTAS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setVista(v.id)}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                  vista === v.id
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(v.label)}
-              </button>
-            ))}
-          </div>
-        </div>
+        </CabezaOficina>
 
         {docs.isPending ? (
           <div className="flex flex-col gap-2">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-16 w-full rounded-panel" />
+              <Skeleton key={i} className="h-14 w-full rounded-panel" />
             ))}
           </div>
         ) : docs.isError ? (
-          <div className="rounded-panel border border-destructive/40 bg-destructive/5 p-6 text-center">
+          <div role="alert" className="rounded-card border border-destructive/30 bg-destructive/5 p-6 text-center">
             <p className="text-sm font-medium">{t("oficina.loadError")}</p>
+            {/* El error crudo («PGRST…», «JWT…») no le dice nada a nadie. */}
             <p className="mt-1 text-xs text-muted-foreground">
-              {(docs.error as Error)?.message}
+              {mensajeAmigable(docs.error)}
             </p>
             <Button variant="outline" size="sm" className="mt-3 rounded-full"
               onClick={() => void docs.refetch()}>
@@ -215,24 +211,23 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
             </Button>
           </div>
         ) : lista.length === 0 ? (
-          <div className="rounded-panel border border-dashed border-border py-16 text-center">
-            <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-            <p className="mt-3 text-sm font-medium">
+          <VacioArgos icono={<cfg.icono />}>
+            <span className="block text-sm font-medium text-foreground">
               {q
                 ? t("oficina.noMatch")
                 : vista === "papelera"
                   ? t("oficina.trashEmpty")
                   : t(cfg.vacio)}
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+            </span>
+            <span className="mx-auto mt-1 block max-w-sm text-xs text-muted-foreground">
               {q
                 ? t("oficina.noMatchHint")
                 : vista === "papelera"
                   ? t("oficina.trashEmptyHint")
                   : t(cfg.ayuda)}
-            </p>
+            </span>
             {!q && vista !== "papelera" && (
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <span className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button onClick={nuevo} variant="outline" size="sm" className="rounded-full">
                   <Plus className="mr-2 h-4 w-4" />
                   {t(cfg.nuevo)}
@@ -241,31 +236,30 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
                   <FolderOpen className="mr-2 h-4 w-4" />
                   {t("oficina.abrir.titulo")}
                 </Button>
-              </div>
+              </span>
             )}
-          </div>
+          </VacioArgos>
         ) : (
-          <ul className="flex flex-col gap-1.5">
+          // La lista en el panel de adentro, con líneas finas (como las de Shift).
+          <ul className={`${PANEL} ${RENGLONES}`}>
             {lista.map((d) => {
               const esMio = d.owner_id === user?.id;
               const enPapelera = !!d.deleted_at;
               return (
                 <li key={d.id}>
-                  <div
-                    className={cn(
-                      "group flex items-center gap-3 rounded-panel border border-border/60 bg-card px-3 py-2.5",
-                      "transition-colors hover:border-border hover:bg-muted/40",
-                    )}
-                  >
+                  <div className="group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-foreground/[0.03] sm:px-4">
                     <button
                       type="button"
                       onClick={() => !enPapelera && window.open(`/hoja/${d.id}`, "_blank")}
                       disabled={enPapelera}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
                     >
-                      <cfg.icono className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
+                        <cfg.icono className="h-4 w-4" />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
+                        {/* En el teléfono se corta con «…»; desde 1000 px el nombre entero. */}
+                        <span className="block truncate text-sm font-medium min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:anywhere]">
                           {d.title || t("oficina.untitled")}
                         </span>
                         <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -402,7 +396,7 @@ export default function OficinaPage({ formato = "docx" }: { formato?: FormatoDeO
                 if (!d) return;
                 borrar.mutate(d.id, {
                   onSuccess: () => toast.success(t("oficina.deleted")),
-                  onError: (e) => toast.error((e as Error).message || t("common.couldNotDelete")),
+                  onError: (e) => toast.error(mensajeAmigable(e, t("common.couldNotDelete"))),
                 });
               }}
             >

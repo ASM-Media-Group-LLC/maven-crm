@@ -26,7 +26,7 @@ export function BarraDeUso() {
   // SIN TOPE (27/11/2026): por su puesto o por persona. Solo se dice cuánto usa.
   if (cupo === null) {
     return (
-      <div className="flex w-full flex-col gap-2 rounded-panel border border-border/60 bg-card/60 px-4 py-3 sm:w-80" data-testid="barra-uso-drive">
+      <div className="flex w-full flex-col gap-2 sm:w-72" data-testid="barra-uso-drive">
         <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <HardDrive className="h-3.5 w-3.5 text-muted-foreground" />
           {t("drive.uso.titulo")}
@@ -39,7 +39,7 @@ export function BarraDeUso() {
   const casiLleno = pct >= 90;
   return (
     <div
-      className="flex w-full flex-col gap-2 rounded-panel border border-border/60 bg-card/60 px-4 py-3 sm:w-80"
+      className="flex w-full flex-col gap-2 sm:w-72"
       data-testid="barra-uso-drive"
     >
       <div className="flex items-center justify-between gap-3 text-xs">
@@ -82,7 +82,7 @@ export function BarraDeUsoAgencia() {
     : t("drive.usoAgencia.barra", { usado: tamano(usado), cupo: tamano(cupo) });
   return (
     <div
-      className="flex w-full flex-col gap-2 rounded-panel border border-border/60 bg-card/60 px-4 py-3 sm:w-80"
+      className="flex w-full flex-col gap-2 sm:w-72"
       data-testid="barra-uso-agencia"
     >
       <div className="flex items-center justify-between gap-3 text-xs">
