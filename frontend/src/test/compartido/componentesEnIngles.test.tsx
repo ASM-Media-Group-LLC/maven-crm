@@ -321,7 +321,7 @@ describe("la ventanita de la llamada en inglés", () => {
 });
 
 describe("la campana de notificaciones en inglés", () => {
-  it("el panel: acciones, fecha relativa y el módulo de origen", async () => {
+  it("el panel: acciones, fecha humana y el módulo de origen", async () => {
     montar(<NotificationBell />);
     fireEvent.click(screen.getByTitle("Notifications"));
     expect(await screen.findByText("Mark all as read")).toBeTruthy();
@@ -334,7 +334,8 @@ describe("la campana de notificaciones en inglés", () => {
     expect(screen.getByText("Chatter evaluator").className).not.toMatch(/\bcapitalize\b/);
     expect(screen.getByText("Creators").className).not.toMatch(/\bcapitalize\b/);
     expect(screen.getByText("closers").className).toMatch(/\bcapitalize\b/);
-    expect(screen.getAllByText(/ago$/).length).toBeGreaterThan(0);
+    // La fecha en palabras de persona (lib/cuandoAviso), en el idioma de la app.
+    expect(screen.getByText("just now")).toBeTruthy();
     expect(enEspanol()).toEqual([]);
     // El tooltip de archivar solo existe mientras tiene el foco.
     const archivar = screen.getAllByRole("button", { name: "Archive" })[0];
@@ -343,13 +344,15 @@ describe("la campana de notificaciones en inglés", () => {
     expect(enEspanol()).toEqual([]);
   });
 
-  it("en español el chip sigue mostrando el valor guardado, igual que antes", async () => {
+  it("en español el módulo también sale del diccionario (29/11/2026) y la fecha es humana", async () => {
     localStorage.setItem("app-language", "es");
     montar(<NotificationBell />);
     fireEvent.click(screen.getByTitle("Notificaciones"));
-    expect(await screen.findByText("creadores")).toBeTruthy();
-    expect(screen.getByText("chatter-evaluator").className).toMatch(/\bcapitalize\b/);
-    expect(screen.getByText("Marcar todas")).toBeTruthy();
+    expect(await screen.findByText("Creadoras")).toBeTruthy();
+    expect(screen.getByText("Evaluador de chatters").className).not.toMatch(/\bcapitalize\b/);
+    expect(screen.getByText("closers").className).toMatch(/\bcapitalize\b/);
+    expect(screen.getByText("Marcar todo como leído")).toBeTruthy();
+    expect(screen.getByText("ahora")).toBeTruthy();
   });
 });
 

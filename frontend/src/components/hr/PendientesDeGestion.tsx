@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Lightbulb } from "lucide-react";
+import { AlertTriangle, ChevronDown, Lightbulb } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -52,39 +52,68 @@ export function usePendientesDeGestion() {
   return { visibles, despues };
 }
 
-/** La lista dentro de la campanita. `ir` navega y cierra la campanita. */
+/** La lista dentro de la campanita. `ir` navega y cierra la campanita.
+ *
+ *  29/11/2026 (Alvaro, foto de la campana: «la estética está mal»): eran bloques
+ *  grises grandes con píldoras blancas que se comían el panel. Ahora es un tramo
+ *  plegable «Pendientes del equipo · 2» con filas finas: el ícono con su color, el
+ *  texto en pocas líneas y las acciones como píldoras pequeñas a la derecha. */
 export function PendientesEnCampana({ visibles, despues, ir }: {
   visibles: ItemPendiente[];
   despues: (clave: string) => void;
   ir: (ruta: string) => void;
 }) {
   const { t } = useLanguage();
+  const [abierto, setAbierto] = useState(() => {
+    try { return window.localStorage.getItem(CLAVE_PLEGADO) !== "1"; } catch { return true; }
+  });
   if (visibles.length === 0) return null;
+  const alternar = () => {
+    const nuevo = !abierto;
+    setAbierto(nuevo);
+    try { window.localStorage.setItem(CLAVE_PLEGADO, nuevo ? "0" : "1"); } catch { /* sin storage */ }
+  };
+  const hayPendiente = visibles.some((it) => it.tipo === "pendiente");
   return (
-    <section aria-label={t("hr.pendientes.titulo")} className="border-b p-2">
-      <p className="px-1 pb-1.5 text-xs text-muted-foreground">{t("hr.pendientes.titulo")}</p>
-      <ul className="grid gap-1.5">
-        {visibles.map((it) => (
-          <li key={it.clave} className={cn("flex items-start gap-2 rounded-xl px-2.5 py-2", it.tipo === "pendiente" ? "bg-warning/10" : "bg-white/5")}>
-            {it.tipo === "pendiente"
-              ? <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
-              : <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground/70" aria-hidden />}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs leading-snug text-foreground">{t(TEXTO[it.clave], { n: it.n })}</p>
-              <div className="mt-1.5 flex items-center gap-3">
-                <button type="button" onClick={() => ir(it.ruta)} className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3 text-[11px] font-semibold text-background hover:bg-foreground/90">
-                  {t(it.tipo === "pendiente" ? "hr.pendientes.resolver" : "hr.pendientes.verComo")}<ArrowRight className="h-3 w-3" aria-hidden />
+    <section aria-label={t("hr.pendientes.titulo")} className="border-b border-border/70 dark:border-white/[0.07]">
+      <button type="button" onClick={alternar} aria-expanded={abierto}
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [@media(hover:none)]:min-h-[44px]">
+        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", hayPendiente ? "bg-warning" : "bg-primary/70")} aria-hidden />
+        <span className="truncate">{t("hr.pendientes.titulo")}</span>
+        <span className="tabular-nums opacity-70">· {visibles.length}</span>
+        <ChevronDown className={cn("ml-auto h-3.5 w-3.5 shrink-0 transition-transform", abierto ? "" : "-rotate-90")} aria-hidden />
+      </button>
+      {abierto && (
+        <ul className="flex flex-col pb-1.5">
+          {visibles.map((it) => (
+            <li key={it.clave} className="flex items-center gap-2.5 px-3 py-1.5">
+              <span aria-hidden className={cn("ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
+                it.tipo === "pendiente" ? "bg-warning/[0.14] text-warning" : "bg-primary/[0.12] text-primary")}>
+                {it.tipo === "pendiente" ? <AlertTriangle className="h-3.5 w-3.5" /> : <Lightbulb className="h-3.5 w-3.5" />}
+              </span>
+              <p className="min-w-0 flex-1 text-xs leading-snug text-foreground/85">{t(TEXTO[it.clave], { n: it.n })}</p>
+              <div className="flex shrink-0 flex-col items-stretch gap-1">
+                <button type="button" onClick={() => ir(it.ruta)} className={PILDORA_ACCION}>
+                  {t(it.tipo === "pendiente" ? "hr.pendientes.resolver" : "hr.pendientes.verComo")}
                 </button>
                 {it.tipo === "sugerencia" && (
-                  <button type="button" onClick={() => despues(it.clave)} className="h-8 rounded-full px-2 text-[11px] text-foreground/70 hover:bg-white/10 hover:text-foreground">
+                  <button type="button" onClick={() => despues(it.clave)} className={PILDORA_SUAVE}>
                     {t("hr.pendientes.ahoraNo")}
                   </button>
                 )}
               </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
+
+// Plegado o abierto: se recuerda en este navegador (solo comodidad).
+const CLAVE_PLEGADO = "maven.campana.pendientesPlegados";
+
+/** Las acciones: píldoras pequeñas; en táctil, del alto del dedo. */
+const PILDORA_BASE = "inline-flex h-7 items-center justify-center whitespace-nowrap rounded-full px-3 text-[11px] font-medium transition-colors [@media(hover:none)]:h-9";
+const PILDORA_ACCION = `${PILDORA_BASE} bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.13]`;
+const PILDORA_SUAVE = `${PILDORA_BASE} text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground`;

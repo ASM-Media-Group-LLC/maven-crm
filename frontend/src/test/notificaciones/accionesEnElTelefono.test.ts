@@ -8,11 +8,11 @@ const fuentes = import.meta.glob(["../../components/notifications/NotificationIt
 const de = (fin: string) => Object.entries(fuentes).find(([k]) => k.endsWith(fin))![1];
 
 describe("acciones visibles en táctil", () => {
-  it("la campana: solo se esconden con mouse y en táctil miden 36 px", () => {
+  it("la campana: solo se esconden con mouse y en táctil miden 44 px", () => {
     const src = de("NotificationItem.tsx");
     expect(src).not.toMatch(/"[^"]*\bopacity-0 group-hover:opacity-100/);
     expect(src).toContain("[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100");
-    expect(src).toContain("[@media(hover:none)]:h-9 [@media(hover:none)]:w-9");
+    expect(src).toContain("[@media(hover:none)]:h-11 [@media(hover:none)]:w-11");
     expect(src.match(/className=\{(`\$\{)?ACCION_NOTIF/g)?.length).toBe(2);
   });
 
