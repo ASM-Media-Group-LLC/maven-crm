@@ -113,8 +113,8 @@ const PISTA = "relative h-2 overflow-hidden rounded-full bg-foreground/[0.06]";
 const COLOR_FRANJA: Record<TipoFranja, string> = {
   // Un poco menos de brillo (Alvaro, 27/11/2026: «bájale un poquito el brillo»).
   trabajo: COLOR_BARRA.trabajo,
-  comida: "bg-[hsl(var(--chart-1)/0.65)]",
-  bano: "bg-[hsl(var(--chart-5)/0.65)]",
+  comida: "bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]",
+  bano: "bg-[hsl(var(--chart-5))] dark:bg-[hsl(var(--chart-5)/0.65)]",
   pausa: "bg-muted-foreground/20",
   sin_camara: COLOR_BARRA.sinCamara,
   sin_pantalla: COLOR_BARRA.sinCamara,
@@ -859,14 +859,14 @@ export function TurnoTabla() {
     const puedeLibre = q.data?.diaLibreListo && (f.noVino || f.diaLibre) && !f.inactivo;
     const ll = celdaLlegada(t, f);
     return (
-      <div key={f.userId} className={`flex flex-col rounded-2xl transition ${abierta ? "bg-foreground/[0.04]" : ""} ${cuentaEnShift(f) ? "" : "opacity-55"}`}>
+      <div key={f.userId} className={`flex flex-col transition ${abierta ? "bg-foreground/[0.04]" : ""} ${cuentaEnShift(f) ? "" : "opacity-55"}`}>
         <button
           type="button"
           // Si vino, tocarla lleva directo a su ficha de ese día (Alvaro, 28/11/2026: «ya no
           // hace un drop»); si no vino, se abre para marcar el día libre.
           onClick={() => (f.llegada != null ? abrir(f) : setAbiertoId(abierta ? null : f.userId))}
           aria-expanded={f.llegada != null ? undefined : abierta}
-          className="group grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-2xl px-3 py-3.5 text-left transition hover:bg-foreground/[0.04] md:grid-cols-[minmax(11rem,15rem)_1fr_auto]"
+          className="group grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition hover:bg-foreground/[0.03] md:grid-cols-[minmax(11rem,15rem)_1fr_auto]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="relative shrink-0">
@@ -1039,7 +1039,7 @@ export function TurnoTabla() {
                   return (
                     <div key={id ?? "sin"} className={gi === 0 ? "mt-3" : "mt-6"}>
                       {grupo(nombre, horas, gente, gi === 0,
-                        <div className="flex flex-col gap-1.5 md:divide-y md:divide-border/30 md:gap-0">{gente.map(fila)}</div>)}
+                        <div className="flex flex-col divide-y divide-border dark:divide-border/30">{gente.map(fila)}</div>)}
                     </div>
                   );
                 })
@@ -1047,7 +1047,7 @@ export function TurnoTabla() {
                 // Con un turno elegido, la lista va dentro del marco de ese turno.
                 (() => {
                   const lista = (filtro === "mejores" || filtro === "peores" || filtro === "noVinieron" || filtro === "activos") ? (
-                <div className="mt-2 flex flex-col gap-1 md:divide-y md:divide-border/30">
+                <div className="flex flex-col divide-y divide-border dark:divide-border/30">
                   {vistas.map(fila)}
                 </div>
               ) : (<>

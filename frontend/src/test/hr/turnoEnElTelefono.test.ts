@@ -42,7 +42,7 @@ describe("la cabecera de Shift, compacta", () => {
   });
 
   it("los números son las vistas: Todos, Activos ahora, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
-    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/40 sm:grid-cols-7");
+    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7");
     for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
       expect(cabeza).toContain(k);
     }
@@ -81,7 +81,8 @@ describe("la cabecera de Shift, compacta", () => {
 
   it("a la derecha, un marcador de dos renglones (sin anillo): «28%» en pastilla del color de cómo va y «3 de 10 h»", () => {
     // Los mismos colores que la barra (la misma constante).
-    expect(piezas).toContain('p >= 0.9 ? COLOR_BARRA.trabajo : p >= 0.6 ? COLOR_BARRA.sinCamara : COLOR_BARRA.corte');
+    expect(piezas).toContain('p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.corte');
+    expect(piezas).toContain('trabajo: "bg-success/15 text-success dark:bg-success/55 dark:text-foreground"');
     expect(src).toContain("trabajo: COLOR_BARRA.trabajo,");
     expect(src).toContain("corte: COLOR_BARRA.corte,");
     expect(piezas).not.toContain("<svg");
