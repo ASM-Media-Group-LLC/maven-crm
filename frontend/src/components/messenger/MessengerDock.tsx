@@ -81,7 +81,7 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
     const raiz = document.documentElement;
     if (hayMuelle) raiz.style.setProperty("--muelle-hueco", "4.5rem");
     else raiz.style.removeProperty("--muelle-hueco");
-    return () => raiz.style.removeProperty("--muelle-hueco");
+    return () => { raiz.style.removeProperty("--muelle-hueco"); };
   }, [hayMuelle]);
 
   const abrirChat = useCallback((id: string) => {
