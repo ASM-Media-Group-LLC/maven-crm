@@ -8,6 +8,7 @@ export const calendario = {
   // Oficina · Calendario
   "cal.subtitulo": { es: "Tus reuniones y las del equipo", en: "Your meetings and the team\u2019s" },
   "cal.hoy": { es: "Hoy", en: "Today" },
+  "cal.errorCargar": { es: "No se pudo cargar el calendario.", en: "Couldn't load the calendar." },
   "cal.mesAnterior": { es: "Mes anterior", en: "Previous month" },
   "cal.mesSiguiente": { es: "Mes siguiente", en: "Next month" },
   "cal.nuevo": { es: "Evento nuevo", en: "New event" },

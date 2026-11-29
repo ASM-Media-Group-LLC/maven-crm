@@ -13,8 +13,10 @@ import { useRoleTier } from "@/hooks/useRoleTier";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { toast } from "sonner";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
-import { SubtabNav, SubtabNavItem } from "@/components/ui/subtab-nav";
+import { CabezaOficina, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from "@/pages/oficina/PiezasOficina";
+import { PANEL } from "@/components/hr/PiezasPersona";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { SubtabNav } from "@/components/ui/subtab-nav";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -393,7 +395,7 @@ export default function DrivePage() {
   const bajar = async (de: DriveItem[]) => {
     const listos = de.filter((i) => i.estado === "listo");
     if (listos.length === 1 && listos[0].tipo === "archivo") {
-      return abrirArchivo(listos[0].id, true).catch((e) => toast.error((e as Error).message));
+      return abrirArchivo(listos[0].id, true).catch((e) => toast.error(mensajeAmigable(e)));
     }
     if (!listos.length) return;
     const z = await bajarZip(listos.map((i) => i.id));
@@ -425,7 +427,7 @@ export default function DrivePage() {
               onSuccess: (r) => (r.fallidos.length
                 ? toast.error(t("drive.papelera.restaurarAlgunosNo", { n: r.fallidos.length }))
                 : toast.success(t("drive.mover.deshecho"))),
-              onError: (e) => toast.error((e as Error).message),
+              onError: (e) => toast.error(mensajeAmigable(e)),
             }),
           },
         } : undefined);
@@ -437,14 +439,14 @@ export default function DrivePage() {
           : (solo ? t("drive.papelera.restaurarNo", { name: solo }) : t("drive.papelera.restaurarAlgunosNo", { n: fallidos.length })));
       }
     },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e) => toast.error(mensajeAmigable(e)),
   });
 
   const borrarVarios = async (de: DriveItem[]) => {
     let hechos = 0;
     const errores: string[] = [];
     for (const i of de) {
-      try { await borrar.mutateAsync(i.id); hechos++; } catch (e) { errores.push((e as Error).message); }
+      try { await borrar.mutateAsync(i.id); hechos++; } catch (e) { errores.push(mensajeAmigable(e)); }
     }
     if (hechos) { soltarSeleccion(); toast.success(t("drive.borradoVarios", { n: hechos })); }
     if (errores.length) toast.error(t("drive.borrar.algunosNo", { n: errores.length, motivo: errores[0] }));
@@ -593,7 +595,7 @@ export default function DrivePage() {
         onDragEnd={terminarArrastre}
         {...(recibe ? recibeArrastre(i.id, i.id, i.nombre) : {})}
         className={cn(
-          "group grid items-center gap-3 border-b border-border/40 px-4 py-1.5 last:border-b-0 hover:bg-muted/40",
+          "group grid items-center gap-3 border-b border-border px-4 py-1.5 last:border-b-0 hover:bg-foreground/[0.03] dark:border-border/30",
           columnasDeLista,
           elegida && "bg-primary/10 hover:bg-primary/15",
           sobre === i.id && "bg-primary/15 ring-2 ring-inset ring-primary/50",
@@ -632,7 +634,7 @@ export default function DrivePage() {
         >
           <Icono className={cn("h-5 w-5 shrink-0", i.tipo === "carpeta" ? "text-primary" : "text-muted-foreground")} />
           <span className="min-w-0">
-            <span className="block truncate">{i.nombre}</span>
+            <span className="block truncate min-[1000px]:whitespace-normal min-[1000px]:[overflow-wrap:anywhere]">{i.nombre}</span>
             {/* En el teléfono no entran las columnas: tamaño y fecha, abajo.
                 aria-hidden: el nombre del botón sigue siendo el del archivo. */}
             <span aria-hidden="true" className="block truncate text-xs text-muted-foreground md:hidden">{pieDe(i)}</span>
@@ -713,39 +715,44 @@ export default function DrivePage() {
 
   return (
     <Page>
-      <PageHeader
-        title={t("drive.titulo")}
-        actions={sePuedeSubir || isAdmin || puedeLinks ? (
+      {/* LA CABECERA DE COWORK (Alvaro, 29/11/2026): una sola tarjeta con el ícono
+          redondo, el título y el gris, los botones en píldora y, tras la línea fina,
+          las vistas del Drive y el espacio usado. */}
+      <CabezaOficina
+        titulo={t("drive.titulo")}
+        sub={t("drive.subtitulo")}
+        icono={<HardDrive />}
+        acciones={sePuedeSubir || isAdmin || puedeLinks ? (
           <>
           {/* Dentro de una carpeta: el link para que la modelo suba ahí, sin cuenta. */}
           {puedeLinks && carpeta && !enPapelera && (
             <BotonLinkParaLaModelo carpetaId={carpeta} carpetaNombre={nombreCarpeta} />
           )}
           {puedeLinks && (
-            <Button variant="outline" asChild>
+            <Button variant="outline" asChild className={BOTON_SECUNDARIO}>
               <LinkRouter to="/oficina/links-de-subida" aria-label={t("drive.links.botonLista")}>
-                <Link2 className="h-4 w-4 sm:mr-1.5" />
+                <Link2 className="h-4 w-4" />
                 <span className="hidden sm:inline">{t("drive.links.botonLista")}</span>
               </LinkRouter>
             </Button>
           )}
           {sePuedeCrearUnidad && (
-            <Button onClick={() => setCreandoUnidad(true)}>
-              <Plus className="mr-1.5 h-4 w-4" />
+            <Button variant="outline" onClick={() => setCreandoUnidad(true)} className={BOTON_SECUNDARIO}>
+              <Plus className="h-4 w-4" />
               {t("drive.unidad.nueva")}
             </Button>
           )}
           {isAdmin && (
-            <Button variant="outline" onClick={() => setViendoCupos(true)} aria-label={t("drive.cupos.boton")}>
-              <HardDrive className="h-4 w-4 sm:mr-1.5" />
+            <Button variant="outline" onClick={() => setViendoCupos(true)} aria-label={t("drive.cupos.boton")} className={BOTON_SECUNDARIO}>
+              <HardDrive className="h-4 w-4" />
               <span className="hidden sm:inline">{t("drive.cupos.boton")}</span>
             </Button>
           )}
           {sePuedeSubir && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button>
-                <Plus className="mr-1.5 h-4 w-4" />
+              <Button className={BOTON_PRINCIPAL}>
+                <Plus className="h-4 w-4" />
                 {t("drive.nuevo")}
               </Button>
             </DropdownMenuTrigger>
@@ -763,7 +770,31 @@ export default function DrivePage() {
           )}
           </>
         ) : undefined}
-      />
+      >
+        {/* Pestañas a la izquierda; el espacio usado, a la derecha. */}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* Las vistas en la píldora de Shift (la elegida, clara y rellena). En el
+              teléfono se deslizan de lado, sin mover la página. */}
+          <SubtabNav className="h-9 gap-0.5 rounded-full border-0 bg-foreground/[0.07] p-0.5 [scrollbar-width:none] dark:bg-black/30 [&::-webkit-scrollbar]:hidden">
+            {VISTAS.map(({ id, clave, icono: Icono }) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => ir(id)}
+                aria-current={vista === id ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition",
+                  vista === id ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icono className="h-3.5 w-3.5" />
+                {t(clave)}
+              </button>
+            ))}
+          </SubtabNav>
+          {vista === "unidades" ? <BarraDeUsoAgencia /> : <BarraDeUso />}
+        </div>
+      </CabezaOficina>
       <input
         ref={inputArchivos}
         type="file"
@@ -777,26 +808,6 @@ export default function DrivePage() {
       />
 
       <div className="mt-5 flex flex-col gap-5">
-        {/* Pestañas a la izquierda; el espacio usado, a la derecha. */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* Las vistas, con las mismas pestañas que el resto del CRM. */}
-          <SubtabNav>
-            {VISTAS.map(({ id, clave, icono: Icono }) => (
-              <SubtabNavItem
-                key={id}
-                active={vista === id}
-                onClick={() => ir(id)}
-                aria-current={vista === id ? "page" : undefined}
-                className="gap-1.5"
-              >
-                <Icono className="h-4 w-4" />
-                {t(clave)}
-              </SubtabNavItem>
-            ))}
-          </SubtabNav>
-          {vista === "unidades" ? <BarraDeUsoAgencia /> : <BarraDeUso />}
-        </div>
-
         {/* El buscador a la izquierda (Jhon, 06/10: «donde te marco en rojo»);
             cómo se ve (Lista · Cuadrícula · Galería), «Agrupar por fecha» y ⓘ a
             la derecha. Dentro de una carpeta, las migas van en su línea, debajo. */}
@@ -875,7 +886,10 @@ export default function DrivePage() {
           onDragLeave={() => setArrastrando(false)}
           onDrop={soltar}
           className={cn(
-            "relative min-h-[16rem] min-w-0 flex-1 rounded-panel border border-border/60",
+            // La lista en el panel de adentro, con líneas finas (como las de Shift).
+            "relative min-h-[16rem] min-w-0 flex-1",
+            PANEL,
+            "overflow-visible",
             arrastrando && "border-primary ring-2 ring-primary/30",
           )}
         >
@@ -889,7 +903,7 @@ export default function DrivePage() {
               elegido, la barra de acciones ocupa su lugar (como en Google) y
               se queda arriba al bajar por una carpeta larga. */}
           <div className={cn(
-            "sticky top-0 z-[5] grid min-h-[2.75rem] items-center gap-3 rounded-t-panel border-b border-border/60 bg-background px-4 py-1 text-xs font-medium text-muted-foreground",
+            "sticky top-0 z-[5] grid min-h-[2.75rem] items-center gap-3 rounded-t-xl border-b border-border bg-background px-4 py-1 text-xs font-medium text-muted-foreground dark:border-border/30",
             enLista ? columnasDeLista : "grid-cols-[1.25rem_minmax(0,1fr)]",
             haySeleccion && "bg-primary/5",
           )}>
@@ -923,8 +937,8 @@ export default function DrivePage() {
           {carpeta && enlace.error ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
               <AlertTriangle className="h-10 w-10 text-destructive/70" />
-              <p className="text-sm text-destructive">{t("drive.enlace.error")}: {(enlace.error as Error).message}</p>
-              <Button size="sm" variant="secondary" onClick={() => void enlace.refetch()}>{t("drive.reintentar")}</Button>
+              <p className="text-sm text-destructive">{t("drive.enlace.error")}: {mensajeAmigable(enlace.error)}</p>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={() => void enlace.refetch()}>{t("drive.reintentar")}</Button>
             </div>
           ) : carpeta && (enlace.data === "sin_acceso" || enlace.data === "papelera") ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
@@ -935,14 +949,18 @@ export default function DrivePage() {
               <p className="max-w-md text-sm text-muted-foreground">
                 {t(enlace.data === "papelera" ? "drive.enlace.papelera.texto" : "drive.enlace.sinAcceso.texto")}
               </p>
-              <Button size="sm" variant="secondary" onClick={() => ir("mia")}>{t("drive.enlace.irAMiUnidad")}</Button>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={() => ir("mia")}>{t("drive.enlace.irAMiUnidad")}</Button>
             </div>
           ) : items.isLoading || (carpeta && enlace.isLoading) ? (
             <div className="space-y-2 p-4">
               {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-full" />)}
             </div>
           ) : items.error ? (
-            <p className="p-6 text-sm text-destructive">{t("drive.error")}: {(items.error as Error).message}</p>
+            <div role="alert" className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+              <AlertTriangle className="h-8 w-8 text-destructive/70" />
+              <p className="text-sm text-destructive">{t("drive.error")}: {mensajeAmigable(items.error)}</p>
+              <Button size="sm" variant="outline" className="rounded-full" onClick={() => void items.refetch()}>{t("drive.reintentar")}</Button>
+            </div>
           ) : lista.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
               <HardDrive className="h-10 w-10 text-muted-foreground/50" />
@@ -953,7 +971,7 @@ export default function DrivePage() {
               {secciones.map((s) => (
                 <Fragment key={s.clave}>
                   {s.titulo && (
-                    <li role="presentation" className="border-b border-border/40 bg-muted/20 px-4 pb-1.5 pt-3 text-xs font-medium text-muted-foreground">
+                    <li role="presentation" className="border-b border-border px-4 pb-1.5 pt-3 text-xs font-medium text-muted-foreground dark:border-border/30">
                       {s.titulo}
                     </li>
                   )}
@@ -968,7 +986,7 @@ export default function DrivePage() {
           {hayMas && <div ref={centinela} aria-hidden className="h-8" />}
         </div>
         {detallesAbiertos && panelAlCostado && (
-          <aside className="sticky top-0 flex max-h-[calc(100dvh-6rem)] w-80 shrink-0 flex-col overflow-hidden rounded-panel border border-border/60 bg-card">
+          <aside className="sticky top-0 flex max-h-[calc(100dvh-6rem)] w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card dark:border-border/30">
             <PanelDeDetalles {...propsDelPanel} onCerrar={cerrarDetalles} />
           </aside>
         )}
@@ -995,7 +1013,7 @@ export default function DrivePage() {
           onCerrar={() => setCreando(false)}
           onGuardar={(nombre) => crear.mutate({ nombre, parentId: carpeta }, {
             onSuccess: () => setCreando(false),
-            onError: (e) => toast.error((e as Error).message),
+            onError: (e) => toast.error(mensajeAmigable(e)),
           })}
         />
       )}
@@ -1009,7 +1027,7 @@ export default function DrivePage() {
           onCerrar={() => setCreandoUnidad(false)}
           onGuardar={(nombre) => crearUnidad.mutate(nombre, {
             onSuccess: () => { setCreandoUnidad(false); toast.success(t("drive.unidad.creada")); },
-            onError: (e) => toast.error((e as Error).message),
+            onError: (e) => toast.error(mensajeAmigable(e)),
           })}
         />
       )}
@@ -1028,7 +1046,7 @@ export default function DrivePage() {
             onSuccess: () => setRenombrando(null),
             onError: (e) => toast.error((e as Error).message === SIN_PERMISO_DRIVE
               ? t("drive.renombrar.sinPermiso")
-              : (e as Error).message),
+              : mensajeAmigable(e)),
           })}
         />
       )}
@@ -1045,7 +1063,7 @@ export default function DrivePage() {
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => borrar.mutate(borrando.id, {
                   onSuccess: () => toast.success(t("drive.borrado")),
-                  onError: (e) => toast.error((e as Error).message),
+                  onError: (e) => toast.error(mensajeAmigable(e)),
                 })}
               >
                 {t("drive.accion.borrar")}

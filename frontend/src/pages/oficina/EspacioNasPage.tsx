@@ -11,7 +11,7 @@ import { MasPesadosNasVista, PorTipoNasVista } from "@/components/nas/QueHayNas"
 import { Fila, Seccion, useRpcNas, type EstadoDe } from "@/components/nas/comun";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
+import { CabezaOficina, BOTON_SECUNDARIO, LISTA_PILDORA, PESTANA_PILDORA } from "@/pages/oficina/PiezasOficina";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -49,23 +49,26 @@ const CLAVE_VISTA = {
   copia: "dashboard.centro.nas.vista.copia",
 } as const;
 
-/** El encabezado estándar de Maven, con «Volver al inicio». */
-function Encabezado() {
+/** LA CABECERA DE COWORK (Alvaro, 29/11/2026), con «Volver al inicio» en píldora y,
+ *  tras la línea fina, las pestañas (si las hay) en la píldora de Shift. */
+function Encabezado({ children }: { children?: ReactNode }) {
   const { t } = useLanguage();
   return (
-    <PageHeader
-      title={t("dashboard.centro.nas.pagina.titulo")}
-      subtitle={t("dashboard.centro.nas.pagina.intro")}
-      icon={<HardDrive />}
-      actions={(
-        <Button asChild variant="outline">
+    <CabezaOficina
+      titulo={t("dashboard.centro.nas.pagina.titulo")}
+      sub={t("dashboard.centro.nas.pagina.intro")}
+      icono={<HardDrive />}
+      acciones={(
+        <Button asChild variant="outline" className={BOTON_SECUNDARIO}>
           <Link to="/dashboard" aria-label={t("dashboard.centro.nas.pagina.volver")}>
-            <ArrowLeft className="h-4 w-4 sm:mr-1.5" />
+            <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">{t("dashboard.centro.nas.pagina.volver")}</span>
           </Link>
         </Button>
       )}
-    />
+    >
+      {children}
+    </CabezaOficina>
   );
 }
 
@@ -98,16 +101,21 @@ export default function EspacioNasPage() {
   // <Page> trae el scroll propio: el AppShell recorta lo que se pasa de la pantalla.
   return (
     <Page>
-      <Encabezado />
       {!puede ? (
-        <p className="vidrio p-4 text-sm text-muted-foreground">{t("dashboard.centro.nas.pagina.soloAdmins")}</p>
+        <>
+          <Encabezado />
+          <p className="mt-5 rounded-card border border-dashed border-border/50 p-4 text-sm text-muted-foreground">{t("dashboard.centro.nas.pagina.soloAdmins")}</p>
+        </>
       ) : (
-        <Tabs value={vista} onValueChange={(v) => ir(v as Vista)} className="flex flex-col gap-4">
-          <div className="overflow-x-auto">
-            <TabsList>
-              {VISTAS.map((v) => <TabsTrigger key={v} value={v}>{t(CLAVE_VISTA[v])}</TabsTrigger>)}
-            </TabsList>
-          </div>
+        <Tabs value={vista} onValueChange={(v) => ir(v as Vista)} className="flex flex-col gap-5">
+          <Encabezado>
+            {/* En el teléfono las seis se deslizan de lado, sin mover la página. */}
+            <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsList className={LISTA_PILDORA}>
+                {VISTAS.map((v) => <TabsTrigger key={v} value={v} className={PESTANA_PILDORA}>{t(CLAVE_VISTA[v])}</TabsTrigger>)}
+              </TabsList>
+            </div>
+          </Encabezado>
           <TabsContent value="resumen" className="mt-0">
             <ResumenNasVista bloque={<EspacioNasBloque conEnlace={false} compacto />} resumen={resumenQ.data} ficha={ficha}
               onIr={(v) => ir(v)} />
