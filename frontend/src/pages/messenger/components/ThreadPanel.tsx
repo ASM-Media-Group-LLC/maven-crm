@@ -428,16 +428,18 @@ export default function ThreadPanel({
               </span>
               {msg.is_edited && <span className="text-[10px] text-muted-foreground">({t("messenger.bubble.editado")})</span>}
 
-              {/* Hover actions */}
+              {/* Acciones: con mouse al pasar por encima; en táctil (sin hover)
+                  siempre a la vista y de 32 px para el dedo (28/11/2026: en el
+                  teléfono eran invisibles pero se podían tocar). */}
               {!isParent && !msg.is_deleted && (
-                <div className="ml-auto opacity-0 group-hover/msg:opacity-100 transition-opacity flex items-center gap-0.5">
+                <div className="ml-auto flex items-center gap-0.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/msg:opacity-100 focus-within:opacity-100">
                   <ReactionPicker
                     onSelect={(emoji) => onToggleReaction(msg.id, emoji)}
-                    className="h-5 w-5"
+                    className="h-5 w-5 [@media(hover:none)]:h-8 [@media(hover:none)]:w-8"
                   />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-5 w-5 rounded-full">
+                      <Button variant="ghost" size="icon" className="h-5 w-5 rounded-full [@media(hover:none)]:h-8 [@media(hover:none)]:w-8">
                         <MoreVertical className="h-3 w-3" />
                       </Button>
                     </DropdownMenuTrigger>
