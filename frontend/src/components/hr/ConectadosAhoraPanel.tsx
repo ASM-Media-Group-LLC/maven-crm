@@ -1,28 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Radio, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
+import { Radio, Loader2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useCapturasVivo } from "@/hooks/useCapturasVivo";
 import { useSemaforos, PUNTO_SEM, type Semaforo } from "@/hooks/useSemaforos";
-
-// Sin el verde prendido (Alvaro, 12/11/2026: «está muy prendido el color
-// verde»): el anillo de cada cara es neutro y el estado va en gris; el color
-// queda SOLO en el puntito del semáforo. Lo malo se lee en blanco, no en rojo.
-const ANILLO_SEM: Record<Semaforo, string> = {
-  verde: "ring-border/70",
-  amarillo: "ring-border/70",
-  naranja: "ring-border/70",
-  rojo: "ring-border/70",
-  gris: "ring-border/50",
-};
-const TONO_SEM: Record<Semaforo, string> = {
-  verde: "text-muted-foreground",
-  amarillo: "text-foreground/85",
-  naranja: "text-foreground/85",
-  rojo: "text-foreground/85",
-  gris: "text-muted-foreground",
-};
+import { horaUI } from "@/lib/formatoHora";
+import { PANEL } from "@/components/hr/PiezasPersona";
+import { BOTON_ICONO, CARGANDO, CabezaBloque, type Casilla, FalloArgos, FranjaNumeros, MarcoArgos, VacioArgos } from "@/components/hr/PiezasArgos";
 
 // CONECTADOS AHORA — el TABLERO DE PERSONAL de Argos (Álvaro, 02/11). NO es la
 // muralla de fotos (eso es "Pantallazos en vivo"): aquí es QUIÉN está trabajando
@@ -67,111 +52,78 @@ export function ConectadosAhoraPanel() {
         .sort((a, b) => (Number(b.fueraDeLugar) - Number(a.fueraDeLugar)) || (a.ultima < b.ultima ? 1 : -1)),
     [personas, filtro, semPorPersona],
   );
-  const horaDe = (iso: string) => new Date(iso).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+  // La hora como la eligió el dueño (AM/PM por defecto), no fija en español (29/11/2026).
+  const horaDe = (iso: string) => horaUI(iso);
+
+  const casillas: Casilla[] = ([
+    { k: "todos", etq: t("hr.conectados.filtroTodos"), n: personas.length },
+    { k: "rojo", etq: labelSem.rojo, n: conteo.rojo },
+    { k: "naranja", etq: labelSem.naranja, n: conteo.naranja },
+    { k: "amarillo", etq: labelSem.amarillo, n: conteo.amarillo },
+    { k: "verde", etq: labelSem.verde, n: conteo.verde },
+    { k: "gris", etq: labelSem.gris, n: conteo.gris },
+  ] as Array<{ k: Semaforo | "todos"; etq: string; n: number }>).map((x) => ({
+    k: x.k, etq: x.etq, valor: String(x.n),
+    punto: x.k !== "todos" && x.n > 0 ? PUNTO_SEM[x.k] : null,
+    elegida: filtro === x.k,
+    onClick: () => setFiltro(filtro === x.k && x.k !== "todos" ? "todos" : x.k),
+  }));
 
   return (
-    <section className="vidrio sube p-4 lg:p-5">
-      <div className="v-cont">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/75">
-            <Radio className="h-[18px] w-[18px]" />
-            {personas.length > 0 && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success/80" />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-bold leading-tight tracking-tight">{t("hr.conectados.title")}</h2>
-            <p className="text-xs text-muted-foreground">
-              {personas.length > 0 ? t("hr.conectados.contando", { n: personas.length }) : t("hr.conectados.sub")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refrescar()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-            title={t("hr.pantallazos.reintentar")}
-            aria-label={t("hr.pantallazos.reintentar")}
-          >
+    <MarcoArgos>
+      <CabezaBloque
+        icono={<Radio />}
+        punto={personas.length > 0}
+        titulo={t("hr.conectados.title")}
+        sub={personas.length > 0 ? t("hr.conectados.contando", { n: personas.length }) : t("hr.conectados.sub")}
+        derecha={
+          <button type="button" onClick={() => void refrescar()} className={BOTON_ICONO} title={t("hr.pantallazos.reintentar")} aria-label={t("hr.pantallazos.reintentar")}>
             <RefreshCw className={`h-4 w-4 ${cargando ? "animate-spin" : ""}`} />
           </button>
-        </div>
+        }
+      />
 
-        {/* Filtros por color del semáforo: guiarse de un vistazo (p.ej. solo rojos) */}
-        {personas.length > 0 && !error && (
-          <div className="mb-3 flex flex-wrap gap-1.5">
-            {([
-              { k: "todos", label: t("hr.conectados.filtroTodos"), n: personas.length, punto: "" },
-              { k: "rojo", label: labelSem.rojo, n: conteo.rojo, punto: PUNTO_SEM.rojo },
-              { k: "naranja", label: labelSem.naranja, n: conteo.naranja, punto: PUNTO_SEM.naranja },
-              { k: "amarillo", label: labelSem.amarillo, n: conteo.amarillo, punto: PUNTO_SEM.amarillo },
-              { k: "verde", label: labelSem.verde, n: conteo.verde, punto: PUNTO_SEM.verde },
-              { k: "gris", label: labelSem.gris, n: conteo.gris, punto: PUNTO_SEM.gris },
-            ] as const).map((f) => {
-              const activo = filtro === f.k;
-              return (
-                <button
-                  key={f.k}
-                  type="button"
-                  onClick={() => setFiltro(f.k)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                    activo ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border/40 bg-card/30 text-muted-foreground hover:bg-card/50"
-                  }`}
-                >
-                  {f.punto && <span className={`h-1.5 w-1.5 rounded-full ${f.punto}`} />}
-                  {f.label}
-                  <span className="tabular-nums opacity-70">{f.n}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+      {/* LOS NÚMEROS SON LOS FILTROS (como en Shift): cada color del semáforo, con cuántos. */}
+      {personas.length > 0 && !error && <FranjaNumeros casillas={casillas} etiqueta={t("hr.conectados.title")} />}
 
-        {error ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <AlertTriangle className="h-7 w-7 text-destructive/70" />
-            <p className="text-sm">{t("hr.pantallazos.error")}</p>
-          </div>
-        ) : cargando && personas.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
-        ) : personas.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <Radio className="h-7 w-7 opacity-40" />
-            <p className="text-sm">{t("hr.conectados.vacio")}</p>
-          </div>
-        ) : orden.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <Radio className="h-7 w-7 opacity-40" />
-            <p className="text-sm">{t("hr.conectados.sinEnFiltro")}</p>
-          </div>
-        ) : (
-          /* MURALLA DE CARAS (Alvaro, 04/11): una rejilla de caras con ANILLO de
-             color = su semáforo, para leer el piso de un vistazo como una pared
-             de monitoreo. Los rojos (anillo rojo) saltan. Clic → su día. */
+      {error ? (
+        <FalloArgos texto={t("hr.pantallazos.error")} boton={t("hr.pantallazos.reintentar")} onReintentar={() => void refrescar()} />
+      ) : cargando && personas.length === 0 ? (
+        <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>
+      ) : personas.length === 0 ? (
+        <VacioArgos icono={<Radio />}>{t("hr.conectados.vacio")}</VacioArgos>
+      ) : orden.length === 0 ? (
+        <VacioArgos icono={<Radio />}>{t("hr.conectados.sinEnFiltro")}</VacioArgos>
+      ) : (
+        /* MURALLA DE CARAS (Alvaro, 04/11): una rejilla de caras, cada una con el punto
+           de su semáforo, dentro del panel de adentro (el de la gente en Shift). Clic → su día. */
+        <div className={`${PANEL} p-3`}>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
             {orden.map((p) => {
               const nombre = p.nombre || t("hr.noName");
               const sem = semPorPersona.get(p.userId) ?? "gris";
-              const estado = sem === "verde" ? t("hr.sem.trabajando") : sem === "amarillo" ? t("hr.sem.pausa") : sem === "naranja" ? t("hr.sem.sinPantalla") : sem === "rojo" ? t("hr.sem.problema") : t("hr.sem.esperando");
               return (
                 <button
                   key={p.userId}
                   type="button"
                   onClick={() => navigate(`/hr/expediente/${p.userId}`, { state: { volverA: "/hr/monitor-ia?t=ahora" } })}
-                  title={`${nombre} · ${estado}`}
-                  className={`group flex flex-col items-center gap-1.5 rounded-2xl border bg-card/20 px-2 py-3 text-center transition-colors hover:bg-card/40 border-border/40 hover:border-foreground/25`}
+                  title={`${nombre} · ${labelSem[sem]}`}
+                  className="group flex min-w-0 flex-col items-center gap-1.5 rounded-panel px-2 py-3 text-center transition-colors hover:bg-foreground/[0.04]"
                 >
-                  {/* La cara con su anillo de color + el punto del semáforo */}
-                  <span className={`relative rounded-full p-0.5 ring-2 ${ANILLO_SEM[sem]}`}>
+                  {/* La cara + el punto del semáforo */}
+                  <span className="relative rounded-full p-0.5 ring-2 ring-border/60">
                     <UserAvatar name={nombre} src={p.avatarUrl} seed={p.avatarSeed} size="lg" />
-                    <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background ${PUNTO_SEM[sem]}`} title={labelSem[sem]} aria-label={labelSem[sem]} />
+                    <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background ${PUNTO_SEM[sem]}`} aria-label={labelSem[sem]} role="img" />
                   </span>
                   <span className="w-full truncate text-xs font-semibold">{nombre}</span>
-                  <span className={`truncate text-[10px] font-medium ${TONO_SEM[sem]}`}>{estado}</span>
-                  <span className="text-[9px] tabular-nums text-muted-foreground/70">{horaDe(p.ultima)}</span>
+                  <span className="w-full truncate text-[11px] text-muted-foreground">{labelSem[sem]}</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground/80">{horaDe(p.ultima)}</span>
                 </button>
               );
             })}
           </div>
-        )}
-      </div>
-    </section>
+        </div>
+      )}
+    </MarcoArgos>
   );
 }

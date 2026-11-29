@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -75,7 +75,8 @@ describe("la pantalla", () => {
     const nombres = screen.getAllByText(/^(Ana|Beto)$/).map((e) => e.textContent);
     expect(nombres).toEqual(["Ana", "Beto"]);
     expect(screen.getByText("hr.calidad.audio.mic_mudo")).toBeInTheDocument();
-    expect(screen.getAllByRole("tab")).toHaveLength(7);
+    // Una casilla por métrica, en la franja de números (como Shift).
+    expect(within(screen.getByRole("group", { name: "hr.calidad.metricas" })).getAllByRole("button")).toHaveLength(7);
     expect(screen.getByText(/hr\.calidad\.cambio\.mejor/)).toBeInTheDocument();
     // 7 días pide la otra ventana.
     fireEvent.click(screen.getByText("hr.calidad.semana"));

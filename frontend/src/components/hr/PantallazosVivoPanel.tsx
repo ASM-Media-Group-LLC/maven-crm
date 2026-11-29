@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MonitorPlay, Loader2, AlertTriangle, RefreshCw, LayoutGrid, Grid3x3, X, FileClock } from "lucide-react";
+import { MonitorPlay, Loader2, AlertTriangle, RefreshCw, LayoutGrid, Grid3x3, X, FileClock, ArrowRight, ChevronDown } from "lucide-react";
+import { horaUI } from "@/lib/formatoHora";
+import { PANEL } from "@/components/hr/PiezasPersona";
+import { BOTON_ICONO, CAMPO_PILDORA, CARGANDO, CabezaBloque, FalloArgos, MarcoArgos, VacioArgos } from "@/components/hr/PiezasArgos";
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -42,7 +45,8 @@ export function PantallazosVivoPanel() {
   const elegir = (m: Modo) => { setModo(m); try { localStorage.setItem(MODO_KEY, m); } catch { /* sin storage */ } };
   const irA = (userId: string) => navigate(`/hr/expediente/${userId}`, { state: { volverA: "/hr/monitor-ia?t=ahora" } });
   // El minuto exacto del pantallazo (no "ahora"): Argos captura cada ~2 min.
-  const hace = (iso: string) => new Date(iso).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+  // En la hora que eligió el dueño (AM/PM por defecto), no fija en español (29/11/2026).
+  const hace = (iso: string) => horaUI(iso);
 
   const vistas: Array<{ m: Modo; icon: typeof LayoutGrid; k: string }> = [
     { m: "muralla", icon: LayoutGrid, k: "hr.pantallazos.modo.muralla" },
@@ -50,35 +54,32 @@ export function PantallazosVivoPanel() {
   ];
 
   return (
-    <section className="vidrio sube p-4 lg:p-5">
-      <div className="v-cont">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-panel bg-primary/10 text-primary">
-            <MonitorPlay className="h-[18px] w-[18px]" />
-            {personas.length > 0 && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success shadow-[0_0_6px_hsl(var(--success))]" />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-bold leading-tight tracking-tight">{t("hr.pantallazos.title")}</h2>
-            <p className="text-xs text-muted-foreground">
-              {personas.length > 0 ? t("hr.pantallazos.contando", { n: personas.length }) : t("hr.pantallazos.sub")}
-            </p>
-          </div>
-          {/* Filtro por empleado */}
+    <MarcoArgos>
+      <CabezaBloque
+        icono={<MonitorPlay />}
+        punto={personas.length > 0}
+        titulo={t("hr.pantallazos.title")}
+        sub={personas.length > 0 ? t("hr.pantallazos.contando", { n: personas.length }) : t("hr.pantallazos.sub")}
+        derecha={<>
+          {/* Filtro por empleado, en la píldora fina del buscador de Shift */}
           {personas.length > 0 && (
-            <select
-              value={persona}
-              onChange={(e) => setPersona(e.target.value)}
-              aria-label={t("hr.pantallazos.filtroPersona")}
-              className="h-8 max-w-[10rem] rounded-lg border border-border/50 bg-background/40 px-2 text-xs text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="todos">{t("hr.conectados.filtroTodos")}</option>
-              {personas.map((p) => (
-                <option key={p.userId} value={p.userId}>{p.nombre || t("hr.noName")}</option>
-              ))}
-            </select>
+            <div className="relative min-w-[10rem] flex-1 sm:w-48 sm:flex-none">
+              <select
+                value={persona}
+                onChange={(e) => setPersona(e.target.value)}
+                aria-label={t("hr.pantallazos.filtroPersona")}
+                className={`${CAMPO_PILDORA} appearance-none pr-8 text-foreground`}
+              >
+                <option value="todos">{t("hr.conectados.filtroTodos")}</option>
+                {personas.map((p) => (
+                  <option key={p.userId} value={p.userId}>{p.nombre || t("hr.noName")}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            </div>
           )}
-          {/* Selector de vista */}
-          <div className="inline-flex gap-0.5 rounded-xl border border-border/50 bg-background/40 p-0.5">
+          {/* Selector de vista: la misma píldora de Shift */}
+          <div role="group" aria-label={t("hr.pantallazos.title")} className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
             {vistas.map((v) => {
               const Icono = v.icon;
               return (
@@ -86,49 +87,40 @@ export function PantallazosVivoPanel() {
                   key={v.m}
                   type="button"
                   onClick={() => elegir(v.m)}
+                  aria-pressed={modo === v.m}
                   title={t(v.k as Parameters<typeof t>[0])}
                   aria-label={t(v.k as Parameters<typeof t>[0])}
-                  className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${modo === v.m ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${modo === v.m ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  <Icono className="h-4 w-4" />
+                  <Icono className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{t(v.k as Parameters<typeof t>[0])}</span>
                 </button>
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={() => void refrescar()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
-            title={t("hr.pantallazos.reintentar")}
-            aria-label={t("hr.pantallazos.reintentar")}
-          >
+          <button type="button" onClick={() => void refrescar()} className={BOTON_ICONO} title={t("hr.pantallazos.reintentar")} aria-label={t("hr.pantallazos.reintentar")}>
             <RefreshCw className={`h-4 w-4 ${cargando ? "animate-spin" : ""}`} />
           </button>
-        </div>
+        </>}
+      />
 
-        {error ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <AlertTriangle className="h-7 w-7 text-destructive/70" />
-            <p className="text-sm">{t("hr.pantallazos.error")}</p>
-          </div>
-        ) : cargando && personas.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
-        ) : personas.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <MonitorPlay className="h-7 w-7 opacity-40" />
-            <p className="text-sm">{t("hr.pantallazos.vacio")}</p>
-          </div>
-        ) : modo === "muralla" ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {lista.map((p) => <CardMuralla key={p.userId} p={p} t={t} hace={hace} sem={semaforoDe(p.userId, p.fueraDeLugar, p.veredicto, p.tienePantalla)} onClick={() => setVerPantallazo(p)} />)}
-          </div>
-        ) : (
+      {error ? (
+        <FalloArgos texto={t("hr.pantallazos.error")} boton={t("hr.pantallazos.reintentar")} onReintentar={() => void refrescar()} />
+      ) : cargando && personas.length === 0 ? (
+        <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>
+      ) : personas.length === 0 ? (
+        <VacioArgos icono={<MonitorPlay />}>{t("hr.pantallazos.vacio")}</VacioArgos>
+      ) : modo === "muralla" ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {lista.map((p) => <CardMuralla key={p.userId} p={p} t={t} hace={hace} sem={semaforoDe(p.userId, p.fueraDeLugar, p.veredicto, p.tienePantalla)} onClick={() => setVerPantallazo(p)} />)}
+        </div>
+      ) : (
+        <div className={`${PANEL} p-2`}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
             {lista.map((p) => <CeldaCuadricula key={p.userId} p={p} t={t} sem={semaforoDe(p.userId, p.fueraDeLugar, p.veredicto, p.tienePantalla)} onClick={() => setVerPantallazo(p)} />)}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {verPantallazo && (
         <VisorVivo
@@ -139,7 +131,7 @@ export function PantallazosVivoPanel() {
           onExpediente={() => { const id = verPantallazo.userId; setVerPantallazo(null); irA(id); }}
         />
       )}
-    </section>
+    </MarcoArgos>
   );
 }
 
@@ -160,7 +152,7 @@ function VisorVivo({ p, t, hace, onClose, onExpediente }: {
             <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
           )}
           {p.camaraUrl && (
-            <img src={p.camaraUrl} alt={nombre} className="absolute bottom-2 right-2 h-24 w-32 rounded-lg border-2 border-background/80 object-cover shadow-lg" />
+            <img src={p.camaraUrl} alt={nombre} className="absolute bottom-2 right-2 h-24 w-32 rounded-control border-2 border-background/80 object-cover shadow-lg" />
           )}
           <button type="button" onClick={onClose} aria-label={t("common.close")} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75"><X className="h-4 w-4" /></button>
         </div>
@@ -170,7 +162,7 @@ function VisorVivo({ p, t, hace, onClose, onExpediente }: {
             <div className="truncate text-sm font-semibold">{nombre}</div>
             <div className="truncate text-xs text-muted-foreground">{hace(p.ultima)} · {p.veredicto || t("hr.pantallazos.analizando")}</div>
           </div>
-          <button type="button" onClick={onExpediente} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20">
+          <button type="button" onClick={onExpediente} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-4 text-xs font-medium text-foreground transition hover:bg-foreground/[0.05]">
             <FileClock className="h-3.5 w-3.5" />{t("hr.pantallazos.verExpedienteBtn")}
           </button>
         </div>
@@ -190,7 +182,7 @@ const MSG_SEM: Record<Semaforo, string> = {
 // y el mensaje en gris; el color queda en el puntito.
 const BORDE_SEM: Record<Semaforo, string> = {
   verde: "border-border/40 hover:border-foreground/25",
-  amarillo: "border-warning/40 hover:border-warning/70",
+  amarillo: "border-border/40 hover:border-foreground/25",
   naranja: "border-warning/40 hover:border-warning/70",
   rojo: "border-destructive/50 hover:border-destructive/80",
   gris: "border-border/40 hover:border-foreground/25",
@@ -232,11 +224,13 @@ function CardMuralla({ p, t, hace, sem, onClick }: { p: PersonaVivo; t: Tr; hace
       type="button"
       onClick={onClick}
       title={`${nombre}${p.veredicto ? ` · ${p.veredicto}` : ""}`}
-      className={`group relative flex w-full flex-col overflow-hidden rounded-[14px] border bg-background/60 text-left shadow-[0_1px_2px_rgba(0,0,0,0.10),0_12px_28px_-16px_rgba(0,0,0,0.55)] transition-colors ${malo ? "border-destructive ring-1 ring-destructive/50" : "border-border/50 hover:border-foreground/25"}`}
+      // LA TARJETA DE COWORK (29/11/2026): el mismo relleno, borde y sombra; lo malo, con
+      // un filo rojo fino.
+      className={`tarjeta-sesion group relative flex w-full flex-col overflow-hidden text-left outline-none ${malo ? "ring-1 ring-destructive/60" : ""}`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted/40">
+      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border/40 bg-muted/40">
         {p.principalUrl ? (
-          <img src={p.principalUrl} alt={nombre} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+          <img src={p.principalUrl} alt={nombre} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
         )}
@@ -244,27 +238,34 @@ function CardMuralla({ p, t, hace, sem, onClick }: { p: PersonaVivo; t: Tr; hace
         <div className="pointer-events-none absolute inset-0 bg-black/20 transition-opacity duration-300 group-hover:opacity-0" aria-hidden />
         <span className="absolute left-2 top-2"><SelloEstado p={p} t={t} sem={sem} /></span>
         {p.camaraUrl && p.tienePantalla && (
-          <img src={p.camaraUrl} alt="" loading="lazy" className="absolute bottom-2 right-2 h-14 w-20 rounded-[8px] border border-white/40 object-cover shadow-md" />
+          <img src={p.camaraUrl} alt="" loading="lazy" className="absolute bottom-2 right-2 h-14 w-20 rounded-control border border-white/40 object-cover shadow-md" />
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-2.5 px-3.5 pb-3.5 pt-3">
-        {/* La persona y la hora. */}
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        {/* La persona y, en gris debajo, su estado (rojo si algo anda mal); la hora a la derecha. */}
+        <div className="flex min-w-0 items-center gap-2.5">
           <UserAvatar name={nombre} src={p.avatarUrl} seed={p.avatarSeed} size="sm" />
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-foreground">{nombre}</span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{hace(p.ultima)}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-[15px] font-semibold leading-snug text-foreground">{nombre}</p>
+            <p className={`mt-0.5 flex min-w-0 items-center gap-1.5 text-xs ${malo ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${malo ? "bg-destructive" : PUNTO_SEM[sem]}`} aria-hidden />
+              <span className="truncate">{t((malo ? MSG_SEM.rojo : MSG_SEM[sem]) as Parameters<typeof t>[0])}</span>
+            </p>
+          </div>
+          <span className="shrink-0 self-start text-[11px] tabular-nums text-muted-foreground">{hace(p.ultima)}</span>
         </div>
-        {/* El estado, en una línea: rojo si algo anda mal; si no, gris con su puntito. */}
-        <p className={`flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${malo ? "text-destructive" : "text-muted-foreground"}`}>
-          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${malo ? "bg-destructive" : PUNTO_SEM[sem]}`} aria-hidden />
-          {t((malo ? MSG_SEM.rojo : MSG_SEM[sem]) as Parameters<typeof t>[0])}
-        </p>
         {/* Lo que vio Argos: la app en su pastilla y la frase. */}
         <div className="flex flex-col items-start gap-1.5">
           {app && (
             <span className="max-w-full truncate rounded-full border border-border/60 bg-foreground/[0.04] px-2 py-0.5 text-[11px] font-medium text-foreground/80">{app}</span>
           )}
           <p className="line-clamp-3 text-[13px] leading-snug text-foreground/70">{que || p.veredicto || t("hr.pantallazos.analizando")}</p>
+        </div>
+        {/* Tras la línea fina, la acción abajo a la derecha (como en Cowork). */}
+        <div className="mt-auto flex items-center justify-end border-t border-border/40 pt-2.5">
+          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
+            {t("hr.pantallazos.verGrande")}<ArrowRight className="h-3.5 w-3.5" />
+          </span>
         </div>
       </div>
     </button>
@@ -279,7 +280,7 @@ function CeldaCuadricula({ p, t, sem, onClick }: { p: PersonaVivo; t: Tr; sem: S
       type="button"
       onClick={onClick}
       title={`${nombre} · ${t(MSG_SEM[sem] as Parameters<typeof t>[0])}${p.veredicto ? ` · ${p.veredicto}` : ""}`}
-      className={`group relative block w-full overflow-hidden rounded-xl border bg-background/60 text-left transition-colors ${sem === "rojo" || p.fueraDeLugar === true ? "border-destructive ring-1 ring-destructive/50" : BORDE_SEM[sem]}`}
+      className={`group relative block w-full overflow-hidden rounded-panel border bg-background/60 text-left transition-colors ${sem === "rojo" || p.fueraDeLugar === true ? "border-destructive ring-1 ring-destructive/50" : BORDE_SEM[sem]}`}
     >
       <div className="relative aspect-[16/10] w-full bg-muted/40">
         {p.principalUrl ? (
@@ -288,7 +289,7 @@ function CeldaCuadricula({ p, t, sem, onClick }: { p: PersonaVivo; t: Tr; sem: S
           <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /></div>
         )}
         {p.camaraUrl && p.tienePantalla && (
-          <img src={p.camaraUrl} alt="" loading="lazy" className="absolute bottom-1 right-1 h-8 w-12 rounded border border-background/80 object-cover shadow" />
+          <img src={p.camaraUrl} alt="" loading="lazy" className="absolute bottom-1 right-1 h-8 w-12 rounded-control border border-background/80 object-cover shadow" />
         )}
         {/* El estado, el mismo sello que la muralla (rojo sólido si algo anda mal). */}
         <span className="absolute left-1 top-1"><SelloEstado p={p} t={t} sem={sem} chico /></span>

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
-import { Check, Clock, History, Loader2, Pencil, ShieldAlert, Video } from "lucide-react";
+import { ArrowRight, Check, Clock, History, Loader2, Pencil, ShieldAlert, Video } from "lucide-react";
+import { humano } from "@/components/hr/PiezasPersona";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -30,7 +31,7 @@ function BotonVeredicto({ v, activo, onClick }: { v: Veredicto; activo: boolean;
       type="button"
       onClick={onClick}
       aria-pressed={activo}
-      className={`flex-1 rounded-control border px-3 py-2 text-sm font-semibold transition ${activo ? `${tono.caja} ${tono.texto} ring-1 ring-current/30` : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground"}`}
+      className={`h-9 flex-1 rounded-full border px-3 text-sm font-medium transition ${activo ? `${tono.caja} ${tono.texto} ring-1 ring-current/30` : "border-border/60 bg-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"}`}
     >
       {t(ETIQUETA_VEREDICTO[v])}
     </button>
@@ -64,13 +65,13 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
   };
 
   return (
-    <article className={`vidrio flex flex-col gap-3 overflow-hidden p-4 ${caso.veredicto ? "" : caso.gravedad === 3 ? "ring-1 ring-destructive/20" : ""}`}>
+    <article className={`tarjeta-ficha flex flex-col gap-3 overflow-hidden p-5 ${caso.veredicto ? "" : caso.gravedad === 3 ? "ring-1 ring-destructive/20" : ""}`}>
       {/* Quién */}
       <header className="flex items-start gap-3">
         <UserAvatar name={caso.nombre ?? "?"} src={caso.avatar_url ?? undefined} size="md" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="truncate text-sm font-semibold text-foreground">{caso.nombre ?? t("hr.casos.sinNombre")}</h3>
+            <h3 className="truncate font-display text-[15px] font-semibold leading-snug text-foreground">{caso.nombre ?? t("hr.casos.sinNombre")}</h3>
             {caso.gravedad === 3 && !caso.veredicto && (
               <span className="inline-flex items-center gap-1 rounded-full border border-destructive/25 bg-destructive/[0.08] px-2 py-0.5 text-[11px] font-semibold text-destructive">
                 <ShieldAlert className="h-3 w-3" />{t("hr.casos.grave")}
@@ -126,16 +127,22 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
 
       {/* Enlaces */}
       {!compacto && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <Link to={`/hr/expediente/${caso.user_id}?dia=${caso.dia}`} className="font-medium text-primary hover:underline">{t("hr.casos.verDia")}</Link>
-          {(caso.resumen.videos_n ?? 0) > 0 && (
-            <span className="inline-flex items-center gap-1 text-muted-foreground"><Video className="h-3.5 w-3.5" />{t("hr.casos.videos", { n: caso.resumen.videos_n ?? 0 })}</span>
-          )}
-          {(caso.resumen.actividad?.top_ajenas?.length ?? 0) > 1 && (
-            <span className="truncate text-muted-foreground">
-              {t("hr.casos.otrasApps", { lista: (caso.resumen.actividad?.top_ajenas ?? []).map((a) => `${a.nombre} ${a.min} min`).join(" · ") })}
-            </span>
-          )}
+        // Como el pie de la tarjeta de Cowork: lo gris a la izquierda y, tras la línea fina,
+        // la acción abajo a la derecha.
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/40 pt-2.5 text-xs">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            {(caso.resumen.videos_n ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 text-muted-foreground"><Video className="h-3.5 w-3.5" />{t("hr.casos.videos", { n: caso.resumen.videos_n ?? 0 })}</span>
+            )}
+            {(caso.resumen.actividad?.top_ajenas?.length ?? 0) > 1 && (
+              <span className="truncate text-muted-foreground">
+                {t("hr.casos.otrasApps", { lista: (caso.resumen.actividad?.top_ajenas ?? []).map((a) => `${a.nombre} ${humano(t, a.min)}`).join(" · ") })}
+              </span>
+            )}
+          </span>
+          <Link to={`/hr/expediente/${caso.user_id}?dia=${caso.dia}`} className="group ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-primary">
+            {t("hr.casos.verDia")}<ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+          </Link>
         </div>
       )}
 
@@ -159,7 +166,7 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
           )}
           {caso.puede_corregir && !compacto && (
             <div>
-              <Button variant="ghost" size="sm" className="h-7 rounded-control px-2 text-xs"
+              <Button variant="ghost" size="sm" className="h-7 rounded-full px-2.5 text-xs"
                 onClick={() => { setEditando(true); setEleccion(caso.veredicto); setFrase(""); }}>
                 <Pencil className="mr-1 h-3 w-3" />{t("hr.casos.corregir")}
               </Button>
@@ -174,7 +181,7 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
 
       {/* Juzgar (o corregir) */}
       {abierto && !compacto && (
-        <div className="flex flex-col gap-2 rounded-control border border-border/60 bg-background/40 p-3">
+        <div className="flex flex-col gap-2 rounded-panel border border-border bg-muted/40 p-3 dark:border-border/30 dark:bg-black/20">
           <div className="flex gap-1.5">
             {OPCIONES.map((v) => <BotonVeredicto key={v} v={v} activo={eleccion === v} onClick={() => setEleccion(v)} />)}
           </div>
@@ -190,11 +197,11 @@ export function CasoTarjeta({ caso, compacto = false }: { caso: CasoArgos; compa
             <span className="text-[11px] text-muted-foreground">{t("hr.casos.fraseObligatoria")}</span>
             <div className="flex gap-1.5">
               {editando && (
-                <Button variant="ghost" size="sm" className="rounded-control" onClick={() => { setEditando(false); setEleccion(null); setFrase(""); }}>
+                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => { setEditando(false); setEleccion(null); setFrase(""); }}>
                   {t("common.cancel")}
                 </Button>
               )}
-              <Button size="sm" className="rounded-control" disabled={!listo || juzgar.isPending} onClick={guardar}>
+              <Button size="sm" className="rounded-full px-4" disabled={!listo || juzgar.isPending} onClick={guardar}>
                 {juzgar.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1 h-3.5 w-3.5" />}
                 {t("hr.casos.guardar")}
               </Button>

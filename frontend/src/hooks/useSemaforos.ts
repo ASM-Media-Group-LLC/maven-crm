@@ -19,12 +19,15 @@ export type Semaforo = "verde" | "amarillo" | "naranja" | "rojo" | "gris";
 const OCIO = new Set<TipoAlerta>(["fuera_de_lugar", "celular", "no_mira", "distraido"]);
 const COBERTURA = new Set<TipoAlerta>(["sin_pantalla", "sin_senal", "camara_apagada", "camara_tapada", "cara_incompleta", "se_fue"]);
 
-// Clases de color del punto, compartidas por los paneles.
+// Clases de color del punto, compartidas por los paneles. Con los colores de la leyenda
+// de Shift y sin parecidos (Alvaro, 29/11/2026: antes amarillo y naranja casi iguales):
+// trabajando verde, en pausa el azul de la comida, sin pantalla ámbar (el de «sin cámara
+// o pantalla»), fuera de lugar el rojo del aviso de Argos y gris mientras no se juzga.
 export const PUNTO_SEM: Record<Semaforo, string> = {
-  verde: "bg-success shadow-[0_0_6px_hsl(var(--success))]",
-  amarillo: "bg-warning shadow-[0_0_6px_hsl(var(--warning))]",
-  naranja: "bg-orange-500 shadow-[0_0_6px_#f97316]",
-  rojo: "bg-destructive shadow-[0_0_6px_hsl(var(--destructive))] animate-pulse",
+  verde: "bg-success",
+  amarillo: "bg-[hsl(var(--chart-1))]",
+  naranja: "bg-warning",
+  rojo: "bg-destructive",
   gris: "bg-muted-foreground/40",
 };
 
