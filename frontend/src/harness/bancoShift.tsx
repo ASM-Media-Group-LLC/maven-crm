@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AvanceFila, GrupoShift, LeyendaColores } from "@/components/hr/PiezasShift";
+import { AvanceFila, COLOR_BARRA, GrupoShift, LeyendaColores } from "@/components/hr/PiezasShift";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift } from "@/components/hr/FiltroShift";
 import { hoyEnBogota } from "@/hooks/useHoyDelEquipo";
@@ -60,8 +60,8 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
                   <div className="px-2 pt-3 md:grid md:grid-cols-[minmax(11rem,15rem)_1fr_8.25rem] md:gap-x-4 md:px-4">
                     <div className="md:col-span-2 md:col-start-1">
                       <LeyendaColores items={[
-                        { color: "bg-success", etq: "Working" }, { color: "bg-primary", etq: "Lunch" }, { color: "bg-violet-500", etq: "Restroom" },
-                        { color: "bg-warning", etq: "No camera or screen" }, { color: "bg-destructive", etq: "No internet" }, { color: "bg-destructive", etq: "Argos warning", raya: true },
+                        { color: COLOR_BARRA.trabajo, etq: "Working" }, { color: "bg-primary", etq: "Lunch" }, { color: "bg-violet-500", etq: "Restroom" },
+                        { color: COLOR_BARRA.sinCamara, etq: "No camera or screen" }, { color: COLOR_BARRA.corte, etq: "No internet" }, { color: COLOR_BARRA.aviso, etq: "Argos warning", raya: true },
                       ]} />
                     </div>
                   </div>
@@ -75,7 +75,7 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
                       <div className="min-w-0"><p className="truncate text-sm font-semibold">{nombre}</p><p className="truncate text-[11px] text-muted-foreground">{sub}</p></div>
                     </div>
                     <div className="shift-barra col-span-2 row-start-2 flex h-2.5 overflow-hidden rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
-                      <span className="bg-success dark:bg-success/55" style={{ width: `${parte * 70}%` }} /><span className="bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]" style={{ width: "6%" }} /><span className="bg-success dark:bg-success/55" style={{ width: `${parte * 20}%` }} />
+                      <span className="bg-success dark:bg-success/55" style={{ width: `${parte * 70}%` }} /><span className="bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]" style={{ width: "6%" }} /><span className={COLOR_BARRA.corte} style={{ width: "4%" }} /><span className="bg-success dark:bg-success/55" style={{ width: `${parte * 20}%` }} />
                     </div>
                     <div className="flex items-center justify-end gap-3">
                       <AvanceFila parte={parte} arriba={`${Math.round(parte * 100)}%`} abajo={`${a} of ${b} h`} />

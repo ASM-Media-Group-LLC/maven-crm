@@ -81,10 +81,14 @@ describe("la cabecera de Shift, compacta", () => {
 
   it("a la derecha, un marcador de dos renglones (sin anillo): «28%» en pastilla del color de cómo va y «3 de 10 h»", () => {
     // Los mismos colores que la barra (la misma constante).
-    expect(piezas).toContain('p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.corte');
+    expect(piezas).toContain('p >= 0.9 ? PASTILLA.trabajo : p >= 0.6 ? PASTILLA.sinCamara : PASTILLA.aviso');
     expect(piezas).toContain('trabajo: "bg-success/15 text-success dark:bg-success/55 dark:text-foreground"');
     expect(src).toContain("trabajo: COLOR_BARRA.trabajo,");
     expect(src).toContain("corte: COLOR_BARRA.corte,");
+    // Sin internet ≠ aviso de Argos: gris rayado contra rojo (29/11/2026).
+    expect(piezas).toMatch(/corte: "bg-\[repeating-linear-gradient/);
+    expect(piezas).toContain('aviso: "bg-destructive"');
+    expect(src).toContain("{ color: COLOR_BARRA.aviso, etq: t(\"hr.turno.franja.aviso\"), raya: true }");
     expect(piezas).not.toContain("<svg");
     expect(piezas).toContain("w-[6.5rem] min-w-0 flex-col items-end");
     expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");

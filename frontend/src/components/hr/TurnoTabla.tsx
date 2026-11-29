@@ -351,7 +351,7 @@ function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
         {avisos.map((a, i) => {
           const texto = [`${motivoAviso(t, a)} · ${hora(a.at)}`, corrigioAviso(t, a, f.enCurso)].filter(Boolean).join(" · ");
           return <div key={`a${i}`} onMouseEnter={() => mostrar(pos(a.at), texto)}
-            className="absolute -inset-y-0.5 w-1.5 rounded-full bg-destructive" style={{ left: pos(a.at) }} />;
+            className={`absolute -inset-y-0.5 w-1 rounded-full ${COLOR_BARRA.aviso}`} style={{ left: pos(a.at) }} />;
         })}
         {/* Lo que falta del turno, más tenue, y la marca de «ahora» (27/11/2026). */}
         {f.enCurso && ahora < hasta && (
@@ -380,7 +380,7 @@ export interface Evento { tipo: TipoEvento; inicio: number; fin: number; aviso?:
 
 const COLOR_EVENTO: Record<TipoEvento, string> = {
   comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, pausa: "bg-muted-foreground/40",
-  sin_camara: COLOR_FRANJA.sin_camara, corte: COLOR_FRANJA.corte, aviso: "bg-destructive", hub: "bg-[hsl(var(--chart-2)/0.85)]",
+  sin_camara: COLOR_FRANJA.sin_camara, corte: COLOR_FRANJA.corte, aviso: COLOR_BARRA.aviso, hub: "bg-[hsl(var(--chart-2)/0.85)]",
 };
 const ETIQUETA_EVENTO: Record<TipoEvento, TranslationKey> = {
   comida: "hr.turno.franja.comida", bano: "hr.turno.franja.bano", pausa: "hr.turno.franja.pausa",
@@ -945,7 +945,7 @@ export function TurnoTabla() {
       <div className="md:col-span-2 md:col-start-1">
         <LeyendaColores items={[
           ...ORDEN_LEYENDA.map(([k, etq]) => ({ color: COLOR_FRANJA[k], etq: t(etq) })),
-          { color: "bg-destructive", etq: t("hr.turno.franja.aviso"), raya: true },
+          { color: COLOR_BARRA.aviso, etq: t("hr.turno.franja.aviso"), raya: true },
         ]} />
       </div>
     </div>

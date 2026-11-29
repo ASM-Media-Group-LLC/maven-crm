@@ -224,7 +224,8 @@ export function CabezaShift({
                     {/* «27 /47» es una fracción: al lado. Las horas, debajo (29/11/2026). */}
                     {extra && k && <span className="text-xs font-normal text-muted-foreground">{extra}</span>}
                   </span>
-                  {extra && !k && <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{extra}</span>}
+                  {/* Segundo renglón reservado en todas: etiquetas y valores en línea (29/11/2026). */}
+                  <span className="h-4 whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground">{extra && !k ? extra : ""}</span>
                 </button>
               );
             })}
