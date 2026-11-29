@@ -40,6 +40,8 @@ import { LoQuePaso, ResumenDelTurno, useHubDelDia, type Evento } from "@/compone
 import { claveDeCausaDeEvento } from "@/lib/historialHub";
 import { PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
+import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
+import { numerosDeLaFila } from "@/lib/turnoTabla";
 import { CronologiaDelDia } from "@/components/hr/CronologiaDelDia";
 import { Mail } from "lucide-react";
 
@@ -921,7 +923,6 @@ function ExpedientePermitido() {
     return { fecha: diaSel, horas: 0, faltas: [], minutosPausaDeMas: 0, capturas: [], nota: { valor: null, banda: null, factores: [] } };
   }, [diaSel, expediente]);
 
-  const nombre = expediente?.nombre || t("hr.noName");
   const conVivo = !!userId && canFunction("N:argos.presencia", true) && !cargando && !error && esHoy;
   // LO QUE PASÓ EN SU TURNO (Alvaro, 27/11/2026: «no hace correlación»): la misma
   // raya y la misma lista que en Shift, para que lo de aquí cuadre con lo de allá.
@@ -932,6 +933,26 @@ function ExpedientePermitido() {
   // día» y en Shift 9:00 AM – 7:00 PM): el de su fila de Shift (que ya sabe el tipo de
   // horario y el que eligió); si no sale en Shift, el de ESE día (no el de hoy).
   const filaDelDia = turno.data?.filas.find((f) => f.userId === userId) ?? null;
+  // EL NOMBRE Y LA FOTO NO ESPERAN AL MES (Alvaro, 29/11/2026: arriba «No name» y un
+  // ícono mientras el resumen ya tenía sus datos): primero el expediente; si aún no
+  // llega, su fila de Shift (nombre y foto); si tampoco, su perfil.
+  const fotoShift = userId ? turno.fotos[userId] : undefined;
+  const perfil = useQuery({
+    enabled: !!userId && !expediente?.nombre && !filaDelDia?.nombre,
+    queryKey: ["perfil-ficha", userId],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("full_name, avatar_url, avatar_seed").eq("id", userId!).maybeSingle();
+      if (error) throw error;
+      return data as { full_name: string | null; avatar_url: string | null; avatar_seed: string | null } | null;
+    },
+  });
+  const nombre = expediente?.nombre || filaDelDia?.nombre || perfil.data?.full_name?.trim() || t("hr.noName");
+  const foto = expediente
+    ? { src: expediente.avatarUrl, seed: expediente.avatarSeed }
+    : fotoShift ? { src: fotoShift.foto ?? null, seed: fotoShift.seed ?? null }
+      : perfil.data ? { src: perfil.data.avatar_url, seed: perfil.data.avatar_seed } : null;
+  const hayPersona = !!expediente || !!filaDelDia || !!perfil.data;
   const horarioDelDia = useQuery({
     enabled: !!userId && !filaDelDia,
     queryKey: ["horario-del-dia", userId, diaSel],
@@ -962,6 +983,22 @@ function ExpedientePermitido() {
   // La misma cuenta que el vigía (argos_sin_pantalla_seg): con la cámara apagada el
   // reloj ya no ve la pantalla, así que también cuenta (13/11/2026).
   const sinPantallaMin = Math.round(((dia.segSinPantalla ?? 0) + (dia.segSinCamara ?? 0) + (dia.segPausa ?? 0) + (dia.segSinConexion ?? 0)) / 60 + (dia.minFueraCowork ?? 0));
+  // HOY, LOS NÚMEROS DE ARRIBA = LOS DEL RESUMEN (Alvaro, 29/11/2026): con su fila de
+  // Shift (hoy, o si el mes todavía no llega), lo conectado, sin pantalla y lo que se
+  // pasó salen de ahí; la revisión de Argos, de la misma cuenta de Shift. «—» solo
+  // cuando de verdad no hay dato.
+  const vivo = filaTurno && (esHoy || !expediente) ? numerosDeLaFila(filaTurno) : null;
+  const horasMin = vivo ? vivo.conectadoMin : expediente ? Math.round(dia.horas * 60) : null;
+  const sinPantallaVer = vivo ? vivo.sinPantallaMin : expediente ? sinPantallaMin : null;
+  const pausasDeMas = vivo ? vivo.pausasDeMasMin : expediente ? dia.minutosPausaDeMas : null;
+  const personasDia = useTurnoPersonas(diaSel, 0, 24, !!userId && !expediente);
+  const atencionVer = useMemo(() => {
+    if (expediente || atencion) return atencion;
+    const p = personasDia.personas.find((x) => x.userId === userId);
+    if (!p || p.atencionPct == null || !p.atencionN) return null;
+    const pct = Math.round(p.atencionPct);
+    return { pct, n: p.atencionN, ok: Math.round((p.atencionN * pct) / 100) };
+  }, [expediente, atencion, personasDia.personas, userId]);
   const diaTexto = esHoy ? t("hr.exp.hoy") : format(new Date(diaSel + "T12:00:00"), "EEEE d 'de' MMMM", { locale: es });
 
   // Celdas del mes para el calendario opcional (lunes primero).
@@ -999,7 +1036,7 @@ function ExpedientePermitido() {
               de la tarjeta grande como la de Cowork: foto redonda, nombre y el gris debajo. */}
           <PageHeader
             className="mb-0"
-            icon={expediente ? <UserAvatar name={nombre} src={expediente.avatarUrl} seed={expediente.avatarSeed} size="lg" /> : <Gauge className="h-5 w-5" />}
+            icon={hayPersona ? <UserAvatar name={nombre} src={foto?.src ?? undefined} seed={foto?.seed ?? undefined} size="lg" /> : <Gauge className="h-5 w-5" />}
             title={nombre}
             subtitle={[t("hr.exp.title"), horario.entrada && horario.salida
               ? [filaDelDia?.opcionNombre, rango12(horario.entrada, horario.salida)].filter(Boolean).join(" · ")
@@ -1091,23 +1128,24 @@ function ExpedientePermitido() {
             const tardeCalc = debia && entro ? aMin(entro) - aMin(debia) : null;
             const tarde = filaDelDia ? filaDelDia.tardeMin : tardeCalc != null && tardeCalc > 5 ? tardeCalc : null;
             const durTurno = debia && salida ? ((aMin(salida) - aMin(debia) + 1440) % 1440 || 1440) : null;
-            const fuera = atencion ? atencion.n - atencion.ok : 0;
+            const fuera = atencionVer ? atencionVer.n - atencionVer.ok : 0;
+            const mins = (m: number | null) => (m == null ? "—" : humano(t, m));
             const casillas: Array<{ k: string; etq: string; corto: string; v: string; unidad?: string; sub: string; punto: string | null }> = [
               { k: "nota", etq: t("hr.exp.nota"), corto: t("hr.exp.nota"), v: dia.nota.valor != null ? String(dia.nota.valor) : "—", unidad: "/ 100",
-                sub: dia.nota.banda ? t(dia.nota.banda === "bien" ? "hr.exp.banda.bien" : dia.nota.banda === "ojo" ? "hr.exp.banda.ojo" : "hr.exp.banda.mal") : t("hr.persona.sub.sinNota"),
+                sub: !expediente ? "" : dia.nota.banda ? t(dia.nota.banda === "bien" ? "hr.exp.banda.bien" : dia.nota.banda === "ojo" ? "hr.exp.banda.ojo" : "hr.exp.banda.mal") : t("hr.persona.sub.sinNota"),
                 punto: dia.nota.banda && dia.nota.banda !== "bien" ? (PUNTO_BANDA[dia.nota.banda] ?? null) : null },
               { k: "entro", etq: t("hr.exp.c.entro"), corto: t("hr.persona.c.entro"), v: a12(entro) ?? "—",
                 sub: !debia ? t("hr.persona.sub.sinHorario") : !entro ? t("hr.persona.sub.debia", { h: a12(debia) ?? debia }) : tarde != null ? t("hr.persona.sub.tarde", { d: humano(t, tarde) }) : t("hr.persona.sub.aTiempo"),
                 punto: tarde != null ? "bg-warning" : debia && !entro && !esHoy ? "bg-destructive" : null },
-              { k: "horas", etq: t("hr.exp.c.horas"), corto: t("hr.exp.corto.horas"), v: humano(t, dia.horas * 60),
-                sub: durTurno ? t("hr.persona.sub.deTurno", { b: humano(t, durTurno) }) : t("hr.persona.sub.enCowork"), punto: null },
-              { k: "foco", etq: t("hr.persona.c.revision"), corto: t("hr.persona.c.revision"), v: atencion ? `${atencion.pct}%` : "—",
-                sub: !atencion ? t("hr.persona.sub.sinRevisar") : fuera > 0 ? t("hr.persona.sub.fuera", { n: fuera }) : t("hr.persona.sub.revisadas", { n: atencion.n }),
-                punto: atencion == null ? null : atencion.pct < 60 || fuera > 0 ? "bg-destructive" : atencion.pct < 80 ? "bg-warning" : null },
-              { k: "sinPantalla", etq: t("hr.exp.c.sinPantalla"), corto: t("hr.exp.corto.sinPantalla"), v: humano(t, sinPantallaMin), sub: t("hr.persona.sub.permitido", { n: humano(t, permitidoMin) }),
-                punto: sinPantallaMin > permitidoMin ? "bg-destructive" : sinPantallaMin > permitidoMin * 0.8 ? "bg-warning" : null },
-              { k: "faltas", etq: t("hr.exp.c.faltas"), corto: t("hr.exp.corto.faltas"), v: String(dia.faltas.length), sub: t("hr.persona.sub.enCamara"), punto: dia.faltas.length > 0 ? "bg-warning" : null },
-              { k: "pausas", etq: t("hr.exp.c.pausas"), corto: t("hr.exp.corto.pausas"), v: humano(t, dia.minutosPausaDeMas), sub: t("hr.persona.sub.comidaBano"), punto: dia.minutosPausaDeMas > 0 ? "bg-warning" : null },
+              { k: "horas", etq: t("hr.exp.c.horas"), corto: t("hr.exp.corto.horas"), v: mins(horasMin),
+                sub: horasMin == null ? "" : durTurno ? t("hr.persona.sub.deTurno", { b: humano(t, durTurno) }) : t("hr.persona.sub.enCowork"), punto: null },
+              { k: "foco", etq: t("hr.persona.c.revision"), corto: t("hr.persona.c.revision"), v: atencionVer ? `${atencionVer.pct}%` : "—",
+                sub: !atencionVer ? (cargando ? "" : t("hr.persona.sub.sinRevisar")) : fuera > 0 ? t("hr.persona.sub.fuera", { n: fuera }) : t("hr.persona.sub.revisadas", { n: atencionVer.n }),
+                punto: atencionVer == null ? null : atencionVer.pct < 60 || fuera > 0 ? "bg-destructive" : atencionVer.pct < 80 ? "bg-warning" : null },
+              { k: "sinPantalla", etq: t("hr.exp.c.sinPantalla"), corto: t("hr.exp.corto.sinPantalla"), v: mins(sinPantallaVer), sub: sinPantallaVer == null ? "" : t("hr.persona.sub.permitido", { n: humano(t, permitidoMin) }),
+                punto: sinPantallaVer == null ? null : sinPantallaVer > permitidoMin ? "bg-destructive" : sinPantallaVer > permitidoMin * 0.8 ? "bg-warning" : null },
+              { k: "faltas", etq: t("hr.exp.c.faltas"), corto: t("hr.exp.corto.faltas"), v: expediente ? String(dia.faltas.length) : "—", sub: expediente ? t("hr.persona.sub.enCamara") : "", punto: expediente && dia.faltas.length > 0 ? "bg-warning" : null },
+              { k: "pausas", etq: t("hr.exp.c.pausas"), corto: t("hr.exp.corto.pausas"), v: mins(pausasDeMas), sub: pausasDeMas == null ? "" : t("hr.persona.sub.comidaBano"), punto: pausasDeMas ? "bg-warning" : null },
             ];
             // «Faltas» lleva a la lista de esas faltas (27/11/2026).
             const irAFaltas = () => {
@@ -1135,19 +1173,19 @@ function ExpedientePermitido() {
               if (k === "horas") return (
                 <>
                   <div className="divide-y divide-border/40">
-                    <Fila a={t("hr.exp.pop.conectado")} b={humano(t, dia.horas * 60)} />
+                    <Fila a={t("hr.exp.pop.conectado")} b={mins(horasMin)} />
                     {debia && salida && <Fila a={t("hr.exp.pop.turno")} b={`${a12(debia)} – ${a12(salida)}`} />}
                     {durTurno && <Fila a={t("hr.exp.pop.duracion")} b={humano(t, durTurno)} />}
-                    {durTurno && <Fila a={t("hr.exp.pop.lleva")} b={`${Math.min(100, Math.round((dia.horas * 60 * 100) / durTurno))}%`} />}
+                    {durTurno && horasMin != null && <Fila a={t("hr.exp.pop.lleva")} b={`${Math.min(100, Math.round((horasMin * 100) / durTurno))}%`} />}
                   </div>
                   <Nota>{t("hr.exp.pop.horasExpl")}</Nota>
                 </>
               );
-              if (k === "foco") return !atencion ? <Nota>{t("hr.exp.pop.focoNada")}</Nota> : (
+              if (k === "foco") return !atencionVer ? <Nota>{t("hr.exp.pop.focoNada")}</Nota> : (
                 <>
                   <div className="divide-y divide-border/40">
-                    <Fila a={t("hr.exp.pop.revisadas")} b={String(atencion.n)} />
-                    <Fila a={t("hr.exp.pop.enLoSuyo")} b={String(atencion.ok)} tono="text-success" />
+                    <Fila a={t("hr.exp.pop.revisadas")} b={String(atencionVer.n)} />
+                    <Fila a={t("hr.exp.pop.enLoSuyo")} b={String(atencionVer.ok)} tono="text-success" />
                     <Fila a={t("hr.exp.pop.fuera")} b={String(fuera)} tono={fuera > 0 ? "text-destructive" : undefined} />
                   </div>
                   <Nota>{t("hr.exp.pop.focoExpl")}</Nota>
@@ -1173,9 +1211,9 @@ function ExpedientePermitido() {
                   <>
                     <div className="divide-y divide-border/40">
                       <Fila a={t("hr.exp.pop.permitido")} b={humano(t, permitidoMin)} />
-                      {sinPantallaMin <= permitidoMin
-                        ? <Fila a={t("hr.exp.pop.leQueda")} b={humano(t, permitidoMin - sinPantallaMin)} tono="text-success" />
-                        : <Fila a={t("hr.exp.pop.sePaso")} b={humano(t, sinPantallaMin - permitidoMin)} tono="text-destructive" />}
+                      {sinPantallaVer == null ? null : sinPantallaVer <= permitidoMin
+                        ? <Fila a={t("hr.exp.pop.leQueda")} b={humano(t, permitidoMin - sinPantallaVer)} tono="text-success" />
+                        : <Fila a={t("hr.exp.pop.sePaso")} b={humano(t, sinPantallaVer - permitidoMin)} tono="text-destructive" />}
                     </div>
                     <p className="mb-1.5 mt-4 text-xs font-medium text-muted-foreground">{t("hr.exp.pop.tramos")}</p>
                     {tramos.length === 0 ? <p className="text-xs text-muted-foreground">{t("hr.exp.pop.sinTramos")}</p> : (
@@ -1212,8 +1250,8 @@ function ExpedientePermitido() {
               }
               if (k === "pausas") return (
                 <>
-                  <Fila a={t("hr.exp.pop.deMas")} b={humano(t, dia.minutosPausaDeMas)} tono={dia.minutosPausaDeMas > 0 ? "text-destructive" : "text-success"} />
-                  <Nota>{t(dia.minutosPausaDeMas > 0 ? "hr.exp.pop.pausasMal" : "hr.exp.pop.pausasBien")}</Nota>
+                  <Fila a={t("hr.exp.pop.deMas")} b={mins(pausasDeMas)} tono={pausasDeMas ? "text-destructive" : "text-success"} />
+                  <Nota>{t(pausasDeMas ? "hr.exp.pop.pausasMal" : "hr.exp.pop.pausasBien")}</Nota>
                 </>
               );
               return null;
@@ -1226,7 +1264,7 @@ function ExpedientePermitido() {
                     <PopoverTrigger asChild>
                       <button type="button"
                         className={`flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.05] focus-visible:outline-none data-[state=open]:bg-foreground/[0.06] ${x.k === "nota" ? "col-span-3 sm:col-span-1" : ""}`}>
-                        <CasillaNumero etq={x.corto} valor={cargando ? "—" : x.v} unidad={x.unidad} sub={cargando ? "" : x.sub} punto={cargando ? null : x.punto} />
+                        <CasillaNumero etq={x.corto} valor={x.v} unidad={x.unidad} sub={x.sub} punto={x.punto} />
                       </button>
                     </PopoverTrigger>
                     <PopoverContent align="start" sideOffset={8} className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-0">

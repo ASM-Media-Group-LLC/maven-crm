@@ -18,13 +18,13 @@ import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { horaEnTurno, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
 import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
-import { AvanceFila, COLOR_BARRA, colorDeParte, GrupoShift, LeyendaColores, PASTILLA } from "@/components/hr/PiezasShift";
+import { AvanceFila, BARRA_AVANCE, COLOR_BARRA, COLOR_FRANJA, colorDeParte, GrupoShift, LEYENDA_FRANJA, LeyendaColores, nivelDeFalta, nivelDeParte, PASTILLA, PASTILLA_AVANCE } from "@/components/hr/PiezasShift";
 import type { TipoHorario } from "@/lib/tipoHorario";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
-  horasRedondas, avanceDeFila, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, SITUACIONES,
+  horasRedondas, avanceDeFila, listaDeSalidas, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, SITUACIONES,
   type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type TipoFranja,
 } from "@/lib/turnoTabla";
 
@@ -110,19 +110,11 @@ function Celda({ arriba, abajo, nivel = "ok", tenue = false, completo = false }:
 /** UNA SOLA BARRA para todo Shift (Alvaro, 27/11/2026: «todas estas líneas tienen
  *  que tener la misma estética»): mismo alto, bordes, pista y colores. */
 const PISTA = "relative h-2 overflow-hidden rounded-full bg-foreground/[0.06]";
-const COLOR_FRANJA: Record<TipoFranja, string> = {
-  // Un poco menos de brillo (Alvaro, 27/11/2026: «bájale un poquito el brillo»).
-  trabajo: COLOR_BARRA.trabajo,
-  comida: "bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]",
-  bano: "bg-[hsl(var(--chart-5))] dark:bg-[hsl(var(--chart-5)/0.65)]",
-  pausa: "bg-muted-foreground/20",
-  sin_camara: COLOR_BARRA.sinCamara,
-  sin_pantalla: COLOR_BARRA.sinCamara,
-  corte: COLOR_BARRA.corte,
-};
+// Los colores de cada pedazo (COLOR_FRANJA) y su leyenda viven juntos en PiezasShift.
 
 /** Color del avance de hoy: los mismos de la franja (verde al día, ámbar atrás, rojo más de 1 h). */
-const colorAvance = (falta: number) => (falta > 60 ? COLOR_FRANJA.corte : falta > 5 ? COLOR_FRANJA.sin_camara : COLOR_FRANJA.trabajo);
+// Rojo más de 1 h atrás: el mismo rojo de la pastilla (antes salía el gris de «Sin internet»).
+const colorAvance = (falta: number) => BARRA_AVANCE[nivelDeFalta(falta)];
 
 /** Fila cerrada (Alvaro, 27/11/2026: «¿para qué 2 líneas afuera?»): solo texto junto a la
  *  franja del día; la barra de avance vive adentro, al abrir a la persona. */
@@ -147,7 +139,7 @@ function Avance({ lleva, deberia, falta, problemas, t }: { lleva: number; deberi
   // Los MISMOS tonos de la franja de la izquierda (Alvaro, 27/11/2026: «tiene que ir
   // a la misma tonalidad»): verde de «Trabajando», ámbar de «Sin cámara o
   // pantalla» y rojo de «Sin internet», tomados de COLOR_FRANJA.
-  const color = falta > 60 ? COLOR_FRANJA.corte : atras ? COLOR_FRANJA.sin_camara : COLOR_FRANJA.trabajo;
+  const color = colorAvance(falta);
   // Misma forma que la franja del centro (Alvaro, 27/11/2026: «a la misma altura»):
   // la barra arriba, a la par de la franja, y debajo una sola línea con los datos.
   return (
@@ -210,33 +202,46 @@ function celdaLlegada(t: Tr, f: FilaTurno): { arriba: string; abajo: string; niv
   return { arriba, abajo, nivel, tenue: false };
 }
 
-function celdaComida(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boolean } {
+type Celda = { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boolean;
+  /** Una línea por salida («12:31 PM – 1:02 PM (31 min)»), en vez de `arriba`. */
+  lista?: string[] };
+
+/** LAS SALIDAS CON SU HORA (Alvaro, 29/11/2026): «12:31 PM – 1:02 PM (31 min)» o, si
+ *  las dos horas son de la misma mitad del día, «10:05 – 10:14 AM (9 min)». La que sigue
+ *  abierta, «10:05 AM – ahora (9 min)». Las primeras 4 y «y N más». */
+function lineasSalidas(t: Tr, tramos: FilaTurno["comida"] | undefined, ahora: number): string[] {
+  const { items, mas } = listaDeSalidas(tramos, ahora);
+  const lineas = items.map((x) => {
+    const a = hora(x.inicio);
+    const rango = x.fin == null ? t("hr.turno.rangoAhora", { h: a })
+      : a.slice(-2) === hora(x.fin).slice(-2) ? `${horaCorta(x.inicio)} – ${hora(x.fin)}` : `${a} – ${hora(x.fin)}`;
+    return `${rango} (${duracion(t, x.min)})`;
+  });
+  if (mas > 0) lineas.push(t("hr.turno.yMas", { n: mas }));
+  return lineas;
+}
+
+function celdaComida(t: Tr, f: FilaTurno, ahora: number): Celda {
   const tope = t("hr.turno.deTope", { a: duracion(t, f.comidaMin), b: duracion(t, f.comidaTope) });
-  if (f.comidaAhora != null) {
-    return { arriba: t("hr.turno.fueraDesde", { h: hora(f.comidaAhora) }), abajo: tope, nivel: f.nivelComida === "ok" ? "ahora" : f.nivelComida, tenue: false };
-  }
   if (!f.comida.length) {
     if (f.empiezaLuego) return { arriba: "", abajo: "", nivel: "ok", tenue: true };
     if (f.comidaTope === 0) return { arriba: t("hr.turno.sinPlanComida"), abajo: "", nivel: "ok", tenue: true };
     return { arriba: f.enCurso ? t("hr.turno.aunNo") : t("hr.turno.sinRegistro"), abajo: "", nivel: "ok", tenue: true };
   }
-  const rangos = f.comida.map((c) => `${horaCorta(c.inicio)}–${c.fin != null ? hora(c.fin) : "…"}`);
-  const arriba = rangos.length <= 2 ? rangos.join(", ") : `${horaCorta(f.comida[0].inicio)} … ${hora(f.comida[f.comida.length - 1].fin ?? f.comida[f.comida.length - 1].inicio)}`;
   const fuera = f.comidaFueraHoraMin ? ` · ${t("hr.turno.fueraDeHora", { d: duracion(t, f.comidaFueraHoraMin) })}` : "";
-  const abajo = (rangos.length > 2 ? `${t("hr.turno.salidas", { n: rangos.length })} · ${tope}` : tope) + fuera;
-  return { arriba, abajo, nivel: f.comidaFueraHoraMin ? peor(f.nivelComida, "ambar") : f.nivelComida, tenue: false };
+  const nivel: Nivel | "ahora" = f.comidaAhora != null && f.nivelComida === "ok" ? "ahora" : f.comidaFueraHoraMin ? peor(f.nivelComida, "ambar") : f.nivelComida;
+  return { arriba: "", lista: lineasSalidas(t, f.comida, ahora), abajo: tope + fuera, nivel, tenue: false };
 }
 
-function celdaBano(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boolean } {
+function celdaBano(t: Tr, f: FilaTurno, ahora: number): Celda {
   if (f.empiezaLuego) return { arriba: "", abajo: "", nivel: "ok", tenue: true };
-  if (f.banoAhora != null) return { arriba: t("hr.turno.enBano"), abajo: t("hr.turno.deTope", { a: duracion(t, f.banoMin), b: duracion(t, f.banoTope) }), nivel: f.nivelBano === "ok" ? "ahora" : f.nivelBano, tenue: false };
-  if (!f.banos) return { arriba: "0", abajo: "", nivel: "ok", tenue: true };
-  return {
-    arriba: t(f.banos === 1 ? "hr.turno.idas1" : "hr.turno.idas", { n: f.banos }),
-    abajo: t("hr.turno.deTope", { a: duracion(t, f.banoMin), b: duracion(t, f.banoTope) }),
-    nivel: f.nivelBano,
-    tenue: false,
-  };
+  const tope = t("hr.turno.deTope", { a: duracion(t, f.banoMin), b: duracion(t, f.banoTope) });
+  const nivel: Nivel | "ahora" = f.banoAhora != null && f.nivelBano === "ok" ? "ahora" : f.nivelBano;
+  if (f.banoTramos?.length) return { arriba: "", lista: lineasSalidas(t, f.banoTramos, ahora), abajo: tope, nivel, tenue: false };
+  if (f.banoAhora != null) return { arriba: t("hr.turno.enBano"), abajo: tope, nivel, tenue: false };
+  // Sin idas: «Aún no» mientras corre el turno; si ya acabó, «Sin registro» (antes, «0»).
+  if (!f.banos) return { arriba: f.enCurso ? t("hr.turno.aunNo") : t("hr.turno.sinRegistro"), abajo: "", nivel: "ok", tenue: true };
+  return { arriba: t(f.banos === 1 ? "hr.turno.idas1" : "hr.turno.idas", { n: f.banos }), abajo: tope, nivel, tenue: false };
 }
 
 /** POR QUÉ FUE EL AVISO (Alvaro, 27/11/2026: «la parte roja, ¿por qué fue?»). */
@@ -302,13 +307,17 @@ function celdaConexion(t: Tr, f: FilaTurno): { arriba: string; abajo: string; ni
 
 // ── La pantalla ───────────────────────────────────────────────────────────────
 
+/** La calidad que se puede elegir en Shift: su nombre corto en la fila y qué mide. */
+type Metrica = "pantalla" | "camara" | "atencion";
+const METRICA: Record<Metrica, { corto: TranslationKey; ayuda: TranslationKey }> = {
+  pantalla: { corto: "hr.turno.g.corto.pantalla", ayuda: "hr.turno.g.filaPantalla" },
+  camara: { corto: "hr.turno.g.corto.camara", ayuda: "hr.turno.g.filaCamara" },
+  atencion: { corto: "hr.turno.g.corto.atencion", ayuda: "hr.turno.g.filaAtencion" },
+};
+
 // ── La franja del día (27/11/2026) ───────────────────────────────────────────
 // Los colores son los de Maven: trabajo en gris claro, comida y baño en el color
 // principal, sin cámara o pantalla en ámbar y los cortes de internet en rojo.
-const ORDEN_LEYENDA: Array<[TipoFranja, TranslationKey]> = [
-  ["trabajo", "hr.turno.franja.trabajo"], ["comida", "hr.turno.franja.comida"], ["bano", "hr.turno.franja.bano"],
-  ["sin_camara", "hr.turno.franja.sinCamara"], ["corte", "hr.turno.franja.corte"],
-];
 
 const ETIQUETA_FRANJA: Record<TipoFranja, TranslationKey> = {
   trabajo: "hr.turno.franja.trabajo", comida: "hr.turno.franja.comida", bano: "hr.turno.franja.bano",
@@ -379,7 +388,7 @@ type TipoEvento = Exclude<TipoFranja, "trabajo" | "sin_pantalla"> | "aviso" | "h
 export interface Evento { tipo: TipoEvento; inicio: number; fin: number; aviso?: Aviso; hub?: EventoHub }
 
 const COLOR_EVENTO: Record<TipoEvento, string> = {
-  comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, pausa: "bg-muted-foreground/40",
+  comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, pausa: COLOR_FRANJA.pausa,
   sin_camara: COLOR_FRANJA.sin_camara, corte: COLOR_FRANJA.corte, aviso: COLOR_BARRA.aviso, hub: "bg-[hsl(var(--chart-2)/0.85)]",
 };
 const ETIQUETA_EVENTO: Record<TipoEvento, TranslationKey> = {
@@ -577,6 +586,9 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
   const pct = m ? (m.deberia > 0 ? Math.min(1, m.lleva / m.deberia) : 1) : Math.min(1, mt ? minutosTrabajados(f) / mt : 0);
   const lleva = m ? m.lleva : minutosTrabajados(f);
   const de = m ? m.deberia : (mt ?? 0);
+  // La barra y la pastilla, del MISMO nivel y color (Alvaro, 29/11/2026): ámbar = el de
+  // «Sin cámara o pantalla», verde = el de «Trabajando».
+  const nivel = m ? nivelDeFalta(m.falta) : nivelDeParte(pct);
   // LA MISMA ESTÉTICA DE LAS FILAS DE SHIFT (Alvaro, 29/11/2026): el panel de la gente
   // (otra superficie y líneas finas), el avance con el marcador de Shift (la pastilla
   // del color de cómo va) y la barra que se llena al entrar.
@@ -591,29 +603,36 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
               </p>
             </div>
             <div className={`col-span-2 row-start-2 md:col-span-1 md:row-start-auto ${PISTA}`}>
-              <div className={`shift-barra h-full rounded-full ${m ? colorAvance(m.falta) : COLOR_FRANJA.trabajo}`} style={{ width: `${pct * 100}%` }} />
+              <div className={`shift-barra h-full rounded-full ${BARRA_AVANCE[nivel]}`} style={{ width: `${pct * 100}%` }} />
             </div>
             <div className="flex justify-end">
-              <AvanceFila tono={m ? (m.falta > 60 ? PASTILLA.aviso : m.falta > 5 ? PASTILLA.sinCamara : PASTILLA.trabajo) : colorDeParte(pct)} arriba={`${Math.round(pct * 100)}%`}
+              <AvanceFila tono={PASTILLA_AVANCE[nivel]} arriba={`${Math.round(pct * 100)}%`}
                 abajo={m ? (m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")) : t("hr.turno.num2.horasDe", { a: horasRedondas(lleva), b: horasRedondas(de) })} />
             </div>
           </div>
           {/* «Lo que pasó» completo vive en su pestaña; aquí, los renglones del resumen. */}
           {([
             [Clock, t("hr.turno.col.llegada"), ll],
-            [UtensilsCrossed, t("hr.turno.col.comida"), celdaComida(t, f)],
-            [DoorOpen, t("hr.turno.col.bano"), celdaBano(t, f)],
+            [UtensilsCrossed, t("hr.turno.col.comida"), celdaComida(t, f, calculadoAt)],
+            [DoorOpen, t("hr.turno.col.bano"), celdaBano(t, f, calculadoAt)],
             [Bell, t("hr.turno.col.avisos"), celdaAvisos(t, f)],
             [Wifi, t("hr.turno.col.conexion"), celdaConexion(t, f)],
             ...(hub ? [[MonitorUp, t("hr.turno.col.hub"), celdaHub(t, hub)] as [typeof Clock, string, ReturnType<typeof celdaLlegada>]] : []),
-          ] as Array<[typeof Clock, string, ReturnType<typeof celdaLlegada>]>).map(([Icono, etq, x]) => (
+          ] as Array<[typeof Clock, string, Celda]>).map(([Icono, etq, x]) => (
             <div key={etq} className="grid grid-cols-1 gap-y-0.5 px-4 py-3 transition hover:bg-foreground/[0.03] sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-x-4 md:grid-cols-[15rem_1fr]">
               <span className="flex items-center gap-2.5 text-sm text-muted-foreground">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75 dark:border-border/40"><Icono className="h-3.5 w-3.5" /></span>
                 {etq}
               </span>
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pl-[2.375rem] sm:pl-0">
-                <span className={`text-sm font-medium tabular-nums ${x.tenue ? "text-muted-foreground" : "text-foreground"}`}>{x.arriba || "—"}</span>
+                {x.lista?.length ? (
+                  // Cada salida en su renglón; debajo, cuánto lleva del tope.
+                  <span className="flex basis-full flex-col gap-0.5">
+                    {x.lista.map((l) => <span key={l} className="text-sm font-medium tabular-nums text-foreground">{l}</span>)}
+                  </span>
+                ) : (
+                  <span className={`text-sm font-medium tabular-nums ${x.tenue ? "text-muted-foreground" : "text-foreground"}`}>{x.arriba || "—"}</span>
+                )}
                 {x.abajo && (
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Punto nivel={x.nivel} />{x.abajo}
@@ -666,6 +685,10 @@ export function TurnoTabla() {
   const [turno, setTurno] = useState<string | null>(null);
   const [buscar, setBuscar] = useState("");
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
+  // LA CALIDAD TAMBIÉN SE ELIGE (Alvaro, 29/11/2026: «no sirven todos igual»): Pantalla,
+  // Cámara o Atención ordena la lista de peor a mejor y cada fila muestra ese número.
+  // Tocarla otra vez, o cualquier número de arriba, vuelve a lo de antes.
+  const [metrica, setMetrica] = useState<Metrica | null>(null);
 
 
   const filas = useMemo(() => q.data?.filas ?? [], [q.data]);
@@ -764,16 +787,32 @@ export function TurnoTabla() {
     return { deberia, lleva, falta: Math.max(0, deberia - lleva), problemas: f.avisos + f.cortes + sinCamPant + pasado };
   };
   const texto = buscar.trim().toLocaleLowerCase();
+  /** El número de la calidad elegida para una persona (0–100), o null si no hay. */
+  const valorMetrica = (f: FilaTurno, k: Metrica): number | null => {
+    const p = medidaDe.get(f.userId);
+    if (!p || p.sinNota) return null;
+    const v = k === "pantalla" ? p.pantallaPct : k === "camara" ? p.camaraPct : p.atencionPct;
+    return v == null ? null : Math.round(v);
+  };
   const vistas = useMemo(
     () => {
       const xs = delTurno.filter((f) => pasa(f, filtro) && (!texto || f.nombre.toLocaleLowerCase().includes(texto)));
+      if (metrica) {
+        // De peor a mejor; quien no tiene ese dato, al final.
+        return [...xs].sort((a, b) => {
+          const va = valorMetrica(a, metrica), vb = valorMetrica(b, metrica);
+          if (va == null || vb == null) return va == null && vb == null ? a.nombre.localeCompare(b.nombre) : va == null ? 1 : -1;
+          return va - vb || a.nombre.localeCompare(b.nombre);
+        });
+      }
       if (filtro === "mejores" || filtro === "peores") {
         const signo = filtro === "mejores" ? -1 : 1;
         return [...xs].sort((a, b) => signo * ((parte(a) ?? 0) - (parte(b) ?? 0)));
       }
       return ordenarPorAtencion(xs);
     },
-    [delTurno, filtro, texto],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [delTurno, filtro, texto, metrica, medidaDe],
   );
   // LOS NÚMEROS DEL DÍA (Alvaro, 27/11/2026: «solo números»).
   // Las cuentas (29/11/2026): vinieron = marcaron; horas = pagadas sobre las del turno;
@@ -881,9 +920,19 @@ export function TurnoTabla() {
               const m = f.enCurso && f.llegada != null ? marcha(f) : null;
               const horasDe = (a: number, b: number) => t("hr.turno.num2.horasDe", { a: horasRedondas(a), b: horasRedondas(b) });
               const hEntrada = f.entrada ? a12(f.entrada) ?? "" : "";
+              // Con una calidad elegida, quien vino muestra ese número («Pantalla 82%»).
+              if (metrica && f.llegada != null) {
+                const v = valorMetrica(f, metrica);
+                const p = medidaDe.get(f.userId);
+                const abajo = v == null ? t("hr.turno.g.sinDato")
+                  : metrica === "atencion" ? t("hr.turno.g.revisadasN", { n: p?.atencionN ?? 0 })
+                    : t("hr.turno.g.deHoras", { h: horasRedondas((p?.horasTurno ?? 0) * 60) });
+                return <AvanceFila tono={v == null ? PASTILLA.neutro : colorDeParte(v / 100)} arriba={`${t(METRICA[metrica].corto)} ${v != null ? `${v}%` : "—"}`}
+                  abajo={abajo} ayuda={t(METRICA[metrica].ayuda)} />;
+              }
               if (f.diaLibre && f.llegada == null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.libre")} />;
               if (f.empiezaLuego && f.llegada == null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.empieza")} abajo={hEntrada} />;
-              if (m) return <AvanceFila tono={m.falta > 60 ? PASTILLA.aviso : m.falta > 5 ? PASTILLA.sinCamara : PASTILLA.trabajo}
+              if (m) return <AvanceFila tono={PASTILLA_AVANCE[nivelDeFalta(m.falta)]}
                 arriba={m.falta > 5 ? t("hr.turno.m.atras", { d: duracion(t, m.falta) }) : t("hr.turno.m.alDia")}
                 abajo={minutosTurno(f) != null ? horasDe(minutosPagados(f), minutosTurno(f)!) : null} />;
               if (f.sinHorario && f.llegada != null) return <AvanceFila tono={PASTILLA.neutro} arriba={t("hr.turno.m.conectado")} abajo={`${horasRedondas(f.conectadoMin)} h`} />;
@@ -922,8 +971,7 @@ export function TurnoTabla() {
     // A la derecha, pegada al borde (Alvaro, 29/11/2026).
     <div className="flex justify-end pt-3">
         <LeyendaColores items={[
-          ...ORDEN_LEYENDA.map(([k, etq]) => ({ color: COLOR_FRANJA[k], etq: t(etq) })),
-          { color: COLOR_BARRA.aviso, etq: t("hr.turno.franja.aviso"), raya: true },
+          ...LEYENDA_FRANJA.map((x) => ({ color: x.color, etq: t(x.etq), raya: x.raya })),
         ]} />
     </div>
   );
@@ -937,13 +985,15 @@ export function TurnoTabla() {
     const ate = promedioDe(gente, (p) => p.atencionPct, (p) => p.atencionN ?? 1);
     // Lo que mide cada una, en su explicación (pantalla y cámara: del tiempo conectado).
     const ayuda = (sub: TranslationKey, k: TranslationKey) => `${t(sub)}. ${t(k)}`;
+    // Como las casillas de arriba: tocarla la elige; tocarla otra vez, vuelve.
+    const elegir = (k: Metrica) => ({ elegida: metrica === k, onClick: () => setMetrica((m) => (m === k ? null : k)) });
     return (
       <GrupoShift
         titulo={<span className="text-[11px] font-medium text-muted-foreground">{t("hr.turno.calidad")}</span>}
         cifras={[
-          { etq: "hr.turno.g.pantalla", valor: pan, alerta: pan != null && pan < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaPantalla") },
-          { etq: "hr.turno.g.camara", valor: cam, alerta: cam != null && cam < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaCamara") },
-          { etq: "hr.turno.g.atencion", valor: ate, alerta: ate != null && ate < 80, ayuda: ayuda("hr.turno.g.deRevisadas", "hr.turno.g.ayudaAtencion") },
+          { etq: "hr.turno.g.pantalla", valor: pan, alerta: pan != null && pan < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaPantalla"), ...elegir("pantalla") },
+          { etq: "hr.turno.g.camara", valor: cam, alerta: cam != null && cam < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaCamara"), ...elegir("camara") },
+          { etq: "hr.turno.g.atencion", valor: ate, alerta: ate != null && ate < 80, ayuda: ayuda("hr.turno.g.deRevisadas", "hr.turno.g.ayudaAtencion"), ...elegir("atencion") },
         ]}
         leyenda={leyenda}
       >{filas}</GrupoShift>
@@ -961,7 +1011,7 @@ export function TurnoTabla() {
           numeros={numeros}
           filtro={filtro}
           // «Activos ahora» siempre visible (Alvaro, 27/11/2026); mirando otro día, lleva a hoy.
-          onFiltro={(k) => { if (k === "activos" && !esHoy) irA(hoy); setFiltro(k); }}
+          onFiltro={(k) => { if (k === "activos" && !esHoy) irA(hoy); setFiltro(k); setMetrica(null); }}
           // CUÁNTOS (27/11/2026): Mejores y Peores son un orden, no un grupo; y «Activos ahora» solo cuenta hoy.
           cuenta={(k) => (k !== "mejores" && k !== "peores" && (k !== "activos" || esHoy) && q.data ? delTurno.filter((f) => pasa(f, k)).length : null)}
           turno={turno} opcionesTurno={opcionesTurno}
@@ -993,7 +1043,7 @@ export function TurnoTabla() {
             )}
             {/* LA TABLA. La clave cambia con lo que elige la persona (día, turno, vista,
                 filtros, buscador): ahí se vuelve a animar; el refresco de cada minuto no. */}
-            <div key={`${dia}|${turno}|${filtro}|${JSON.stringify(filtros)}`} className="flex flex-col gap-1">
+            <div key={`${dia}|${turno}|${filtro}|${metrica}|${JSON.stringify(filtros)}`} className="flex flex-col gap-1">
               {!vistas.length && (
                 <p className="rounded-2xl border border-dashed border-border/50 p-5 text-center text-sm text-muted-foreground">{t("hr.turno.nadieAsi")}</p>
               )}
