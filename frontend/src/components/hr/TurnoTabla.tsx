@@ -18,11 +18,13 @@ import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { horaEnTurno, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
 import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
+import { AvanceFila, GrupoShift, LeyendaColores } from "@/components/hr/PiezasShift";
+import type { TipoHorario } from "@/lib/tipoHorario";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
-  jornadaDe, JORNADAS, minutosTrabajados, ordenarPorAtencion, peor, seccionDe, SITUACIONES,
+  horasRedondas, jornadaDe, JORNADAS, minutosTrabajados, promedioPesado, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, seccionDe, SITUACIONES,
   type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type Seccion, type TipoFranja,
 } from "@/lib/turnoTabla";
 
@@ -684,12 +686,9 @@ export function TurnoTabla() {
   const opcionesTurno: Array<[string, string]> = catalogo.length
     ? catalogo.map((x) => [x.id, x.nombre])
     : JORNADAS.map((j): [string, string] => [j, t(j === "am" ? "hr.turno.jornada.am" : j === "pm" ? "hr.turno.jornada.pm" : "hr.turno.jornada.madrugada")]);
-  const turnoDe = useMemo(() => (f: FilaTurno): string | null => {
-    if (!catalogo.length) return jornadaDe(f.entrada);
-    const suyo = turnosGente.data?.get(f.userId)?.turno_id;
-    if (suyo && catalogo.some((x) => x.id === suyo)) return suyo;
-    return f.entrada ? catalogo.find((x) => horaEnTurno(f.entrada!, x))?.id ?? null : null;
-  }, [catalogo, turnosGente.data]);
+  // Quien elige entre varios horarios va en el que eligió ese día (lib/turnoTabla → turnoDeLaFila).
+  const turnoDe = useMemo(() => (f: FilaTurno): string | null =>
+    turnoDeLaFila(f, catalogo, turnosGente.data?.get(f.userId)?.turno_id), [catalogo, turnosGente.data]);
   const soloTurno = useMemo(() => filas.filter((f) => !turno || turnoDe(f) === turno), [filas, turno, turnoDe]);
   // EL FILTRO (Alvaro, 28/11/2026): situación de ahora (solo hoy), área y posición.
   // Dentro de un grupo suma; entre grupos se cruza. Quien tiene dos posiciones sale en las dos.
@@ -702,14 +701,18 @@ export function TurnoTabla() {
       const suyas = pos?.get(f.userId) ?? [];
       if (filtros.posiciones.length && !suyas.some((x) => filtros.posiciones.includes(x.posicion_id))) return false;
       if (filtros.areas.length && !suyas.some((x) => x.area_id && filtros.areas.includes(x.area_id))) return false;
+      if (filtros.tipos?.length && !filtros.tipos.includes(f.tipoHorario ?? "fijo")) return false;
       return true;
     });
   }, [soloTurno, filtros, posGente.data, esHoy]);
   const opcionesFiltro = useMemo(() => {
     const pos = new Map<string, OpcionFiltro>(), areas = new Map<string, OpcionFiltro>();
     const sit = Object.fromEntries(SITUACIONES.map((x) => [x, 0])) as Record<Situacion, number>;
+    const tipos: Partial<Record<TipoHorario, number>> = {};
     for (const f of soloTurno) {
       sit[f.situacion]++;
+      const tp = f.tipoHorario ?? "fijo";
+      tipos[tp] = (tipos[tp] ?? 0) + 1;
       const vistas = new Set<string>();
       for (const x of posGente.data?.get(f.userId) ?? []) {
         pos.set(x.posicion_id, { id: x.posicion_id, nombre: x.posicion, n: (pos.get(x.posicion_id)?.n ?? 0) + 1 });
@@ -720,31 +723,29 @@ export function TurnoTabla() {
       }
     }
     const porNombre = (a: OpcionFiltro, b: OpcionFiltro) => a.nombre.localeCompare(b.nombre);
-    return { sit, pos: [...pos.values()].sort(porNombre), areas: [...areas.values()].sort(porNombre) };
+    return { sit, tipos, pos: [...pos.values()].sort(porNombre), areas: [...areas.values()].sort(porNombre) };
   }, [soloTurno, posGente.data]);
   // ARRANCA EN EL TURNO QUE CORRE AHORA (Alvaro, 27/11/2026: «que te desplegara el
-  // PM by default o en la hora que estés»). Solo hoy y una sola vez: si la persona
-  // cambia el filtro, se respeta.
+  // PM by default o en la hora que estés»), y en «Activos ahora». Solo hoy (29/11/2026:
+  // en un día pasado arranca en «Todos»; si el turno de ahora está vacío y otros no,
+  // también «Todos»: lib/turnoTabla → turnoPorDefecto). Si la persona elige un turno, se respeta.
   const [turnoElegido, setTurnoElegido] = useState(false);
   useEffect(() => {
-    // Espera a saber la lista de la empresa (si no, elegiría «pm» y luego no casa con sus turnos).
-    // Arranca en el turno de ahora y en «Activos ahora» (Alvaro, 27/11/2026: «entrar by
-    // default en el horario que está… y en Active Now»). Para ver a la gente conectada
-    // de otros turnos, «Todos».
-    if (turnoElegido || !esHoy || turno != null || turnosEmp.isLoading) return;
+    // Espera a saber la lista de la empresa (si no, elegiría «pm» y luego no casa con sus turnos) y la gente.
+    if (turnoElegido || turnosEmp.isLoading || q.isLoading) return;
     const ahora = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false });
     const actual = catalogo.length ? catalogo.find((x) => horaEnTurno(ahora, x))?.id : jornadaDe(ahora);
-    if (actual) { setTurno(actual); setTurnoElegido(true); }
-  }, [catalogo, esHoy, turno, turnoElegido, turnosEmp.isLoading]);
+    setTurno(turnoPorDefecto(esHoy, actual, filas.filter((f) => turnoDe(f) === actual).length, filas.length));
+  }, [catalogo, esHoy, turnoElegido, turnosEmp.isLoading, q.isLoading, filas, turnoDe]);
   // PANTALLA · CÁMARA · FOCO POR TURNO (Alvaro, 27/11/2026: Workday se va y lo útil
   // pasa aquí): los mismos números que tenía Workday (useTurnoPersonas, el día entero).
   const { personas: medidas } = useTurnoPersonas(dia, 0, 24, true);
   // EL HUB DE LOS SUPERVISORES (27/11/2026: la pestaña «Hub history» pasa aquí).
   const medidaDe = useMemo(() => new Map(medidas.map((p) => [p.userId, p])), [medidas]);
-  const promedioDe = (gente: FilaTurno[], f: (p: PersonaTurno) => number | null) => {
-    const v = gente.map((g) => medidaDe.get(g.userId)).filter((p): p is PersonaTurno => !!p && !p.sinNota).map(f).filter((x): x is number => x != null);
-    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
-  };
+  // PESADO POR TIEMPO (29/11/2026): quien estuvo conectado 32 min no pesa como quien
+  // estuvo 8 h (pantalla y cámara, por sus horas conectado; atención, por sus pantallas revisadas).
+  const promedioDe = (gente: FilaTurno[], f: (p: PersonaTurno) => number | null, peso: (p: PersonaTurno) => number) =>
+    promedioPesado(gente.map((g) => medidaDe.get(g.userId)).filter((p): p is PersonaTurno => !!p && !p.sinNota).map((p) => ({ v: f(p), peso: peso(p) })));
   /** Los grupos por turno, en el orden de la empresa (y «sin turno» al final). */
   const gruposTurno = useMemo(() => {
     const orden: Array<[string | null, string, string | null]> = [
@@ -830,7 +831,7 @@ export function TurnoTabla() {
   };
 
   const abrir = (f: FilaTurno) =>
-    navegar(`/hr/expediente/${f.userId}?dia=${dia}`, { state: { volverA: `/hr/monitor-ia?t=turno${esHoy ? "" : `&dia=${dia}`}` } });
+    navegar(`/hr/expediente/${f.userId}?dia=${f.deAyer ?? dia}`, { state: { volverA: `/hr/monitor-ia?t=turno${esHoy ? "" : `&dia=${dia}`}` } });
 
 
 
@@ -844,7 +845,11 @@ export function TurnoTabla() {
     const foto = q.fotos[f.userId];
     const frases = [...(f.motivos[0] ? [frase(t, f.motivos[0])] : []), ...contraLoNormal(f)];
     const motivo = f.diaLibre ? t("hr.turno.libre.marcado") : frases.length ? frases.join(" · ") : null;
-    const horario = f.entrada && f.salida ? `${a12(f.entrada)} – ${a12(f.salida)}` : t("hr.turno.sinHorario");
+    // Quien elige entre varios: «PM · 4:00 PM – 12:00 AM» (el que eligió ese día).
+    const horas = f.entrada && f.salida ? `${a12(f.entrada)} – ${a12(f.salida)}` : null;
+    const horario0 = horas ? (f.opcionNombre ? `${f.opcionNombre} · ${horas}` : horas) : t("hr.turno.sinHorario");
+    // Sigue en el turno de ayer (pasada la medianoche): se dice.
+    const horario = f.deAyer ? `${t("hr.turno.deAyer")} · ${horario0}` : horario0;
     const puedeLibre = q.data?.diaLibreListo && (f.noVino || f.diaLibre) && !f.inactivo;
     const ll = celdaLlegada(t, f);
     return (
@@ -883,30 +888,21 @@ export function TurnoTabla() {
             </div>
           </div>
           <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">{f.llegada != null && <Franja f={f} t={t} ahora={q.data?.calculadoAt ?? Date.now()} />}</div>
-          {/* UNA PASTILLA CLARA (Alvaro, 27/11/2026): lo importante y nada más; las horas
-              exactas van adentro. */}
+          {/* LO DE LA DERECHA, SIN CAJA (Alvaro, 29/11/2026: la pastilla «Worked 2 h 49 min
+              / of 10 h» pesaba): un anillo con «28 %» y debajo «3 de 10 h», en horas
+              redondas. En curso: «al día» o cuánto va atrás. Columna de ancho fijo. */}
           <div className="flex min-w-0 justify-end md:row-start-auto">
             {(() => {
               const m = f.enCurso && f.llegada != null ? marcha(f) : null;
               const pct = parte(f);
-              // Dos renglones cuando es largo (Alvaro, 27/11/2026: «se monta encima de la
-              // barra»): la columna es de ancho fijo y el texto nunca la pasa.
-              const [punto, texto, abajo]: [string | null, string, string | null] = (filtro === "mejores" || filtro === "peores") && pct != null
-                ? [COLOR_FRANJA.trabajo, t("hr.turno.pill.pct", { n: Math.round(pct * 100) }), null]
-                : m ? [colorAvance(m.falta), m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia"), null]
-                : f.sinHorario && f.llegada != null ? [null, t("hr.turno.pill.conectado", { a: duracion(t, f.conectadoMin) }), null]
-                : f.llegada != null ? [null, t("hr.turno.pill.trabajoArriba", { a: duracion(t, minutosTrabajados(f)) }), minutosTurno(f) != null ? t("hr.turno.pill.trabajoAbajo", { b: duracion(t, minutosTurno(f)!) }) : null]
-                : f.noVino && f.entrada ? [null, t("hr.turno.debiaEntrar", { h: a12(f.entrada) ?? "" }), null]
-                : [null, ll.arriba || "—", null];
-              return (
-                <span className={`inline-flex max-w-full items-center gap-2 border border-border/50 bg-foreground/[0.04] px-3 py-1.5 text-xs font-medium tabular-nums text-foreground/85 ${abajo ? "rounded-2xl" : "rounded-full"}`}>
-                  {punto && <span className={`h-2 w-2 shrink-0 rounded-full ${punto}`} aria-hidden />}
-                  <span className="min-w-0 text-right leading-tight">
-                    <span className="block truncate">{texto}</span>
-                    {abajo && <span className="block truncate text-[11px] font-normal text-muted-foreground">{abajo}</span>}
-                  </span>
-                </span>
-              );
+              const horasDe = (a: number, b: number) => t("hr.turno.num2.horasDe", { a: horasRedondas(a), b: horasRedondas(b) });
+              if (m) return <AvanceFila punto={colorAvance(m.falta)} arriba={m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")}
+                abajo={minutosTurno(f) != null ? horasDe(minutosTrabajados(f), minutosTurno(f)!) : null} />;
+              if (f.sinHorario && f.llegada != null) return <AvanceFila arriba={t("hr.turno.pill.conectado", { a: `${horasRedondas(f.conectadoMin)} h` })} />;
+              if (f.llegada != null && pct != null) return <AvanceFila parte={pct} arriba={`${Math.round(pct * 100)} %`} abajo={horasDe(minutosTrabajados(f), minutosTurno(f) ?? 0)} />;
+              if (f.llegada != null) return <AvanceFila arriba={`${horasRedondas(minutosTrabajados(f))} h`} />;
+              if (f.noVino && f.entrada) return <AvanceFila arriba={t("hr.turno.debiaEntrar", { h: a12(f.entrada) ?? "" })} />;
+              return <AvanceFila arriba={ll.arriba || "—"} />;
             })()}
           </div>
           {f.llegada != null
@@ -929,6 +925,53 @@ export function TurnoTabla() {
     );
   };
 
+  /** LA LEYENDA, una sola vez, justo encima de la primera barra: su borde derecho con el
+   *  de la columna de las barras (Alvaro, 29/11/2026). */
+  const leyenda = (
+    <div className="px-2 pt-3 md:grid md:grid-cols-[minmax(11rem,15rem)_1fr_10.5rem_1rem] md:gap-x-4 md:px-4">
+      <div className="md:col-span-2 md:col-start-1">
+        <LeyendaColores items={[
+          ...ORDEN_LEYENDA.map(([k, etq]) => ({ color: COLOR_FRANJA[k], etq: t(etq) })),
+          { color: "bg-destructive", etq: t("hr.turno.franja.aviso"), raya: true },
+        ]} />
+      </div>
+    </div>
+  );
+
+  /** LA TARJETA DE CADA GRUPO (Alvaro, 29/11/2026: «necesita su propio espacio… que tome
+   *  el valor»): nombre y horas, cuántos y cuántos activos; a la derecha, horas trabajadas,
+   *  pantalla, cámara y atención, cada una con lo que mide de verdad. */
+  const grupo = (nombre: string, horas: string | null, gente: FilaTurno[], conLeyenda: boolean, filas: ReactNode) => {
+    const activosG = gente.filter((f) => f.activoAhora).length;
+    const atrasG = gente.filter((f) => { const m = f.enCurso ? marcha(f) : null; return !!m && m.falta > 5; }).length;
+    const debian = gente.filter((f) => f.turnoInicio != null && !f.empiezaLuego && !f.inactivo && !f.diaLibre);
+    const hechas = gente.reduce((x, f) => x + minutosTrabajados(f), 0);
+    const tocan = debian.reduce((x, f) => x + (minutosTurno(f) ?? 0), 0);
+    const pctHoras = tocan ? Math.round((hechas / tocan) * 100) : null;
+    const pan = promedioDe(gente, (p) => p.pantallaPct, (p) => p.horasTurno);
+    const cam = promedioDe(gente, (p) => p.camaraPct, (p) => p.horasTurno);
+    const ate = promedioDe(gente, (p) => p.atencionPct, (p) => p.atencionN ?? 1);
+    // Lo que mide cada una, en su explicación (pantalla y cámara: del tiempo conectado).
+    const ayuda = (sub: TranslationKey, k: TranslationKey) => `${t(sub)}. ${t(k)}`;
+    return (
+      <GrupoShift
+        nombre={nombre} horas={horas}
+        resumen={<>
+          <span>{t("hr.turno.grupo.personas", { n: gente.length })}</span>
+          {esHoy && activosG > 0 && <><span aria-hidden>·</span><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /><span>{t("hr.turno.grupo.activos", { n: activosG })}</span></>}
+          {atrasG > 0 && <><span aria-hidden>·</span><span>{t("hr.turno.grupo.atras", { n: atrasG })}</span></>}
+        </>}
+        cifras={[
+          { etq: "hr.turno.num2.horas", valor: pctHoras, alerta: pctHoras != null && pctHoras < 80,
+            extra: tocan ? t("hr.turno.num2.horasDe", { a: horasRedondas(hechas), b: horasRedondas(tocan) }) : null, ayuda: t("hr.turno.g.ayudaHoras") },
+          { etq: "hr.turno.g.pantalla", valor: pan, alerta: pan != null && pan < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaPantalla") },
+          { etq: "hr.turno.g.camara", valor: cam, alerta: cam != null && cam < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaCamara") },
+          { etq: "hr.turno.g.atencion", valor: ate, alerta: ate != null && ate < 80, ayuda: ayuda("hr.turno.g.deRevisadas", "hr.turno.g.ayudaAtencion") },
+        ]}
+        leyenda={conLeyenda ? leyenda : null}
+      >{filas}</GrupoShift>
+    );
+  };
   return (
     <section className="vidrio sube p-4 lg:p-5">
       <div className="v-cont flex flex-col gap-4">
@@ -947,7 +990,10 @@ export function TurnoTabla() {
           turno={turno} opcionesTurno={opcionesTurno}
           // LA JORNADA (27/11/2026): un menú, no la lista de horarios.
           onTurno={(j) => { setTurnoElegido(true); setTurno(j); }}
-          filtroBoton={<FiltroShift valor={filtros} onCambio={setFiltros} esHoy={esHoy}
+          filtroBoton={<FiltroShift pegado valor={filtros} onCambio={setFiltros} esHoy={esHoy} tiposN={opcionesFiltro.tipos}
+            // EL ORDEN, DENTRO DEL FILTRO (29/11/2026): Mejores y Peores son «Trabajaron» ordenados.
+            orden={filtro === "mejores" || filtro === "peores" ? filtro : "atencion"}
+            onOrden={(o) => setFiltro(o === "atencion" ? (filtro === "mejores" || filtro === "peores" ? "trabajaron" : filtro) : o)}
             situacionesN={opcionesFiltro.sit} areas={opcionesFiltro.areas} posiciones={opcionesFiltro.pos} />}
         />
 
@@ -963,62 +1009,39 @@ export function TurnoTabla() {
           <p className="rounded-2xl border border-dashed border-border/50 p-6 text-center text-sm text-muted-foreground">{t("hr.turno.vacio")}</p>
         ) : (
           <>
+            {q.data?.tiposFallo && (
+              <p role="alert" className="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground/85">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />{t("hr.turno.tiposFallo")}
+              </p>
+            )}
             {/* LA TABLA */}
             <div className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground/70 md:px-3">
-                {ORDEN_LEYENDA.map(([k, etq]) => (
-                  <span key={k} className="flex items-center gap-1"><span className={`inline-block h-1.5 w-2.5 rounded-sm opacity-80 ${COLOR_FRANJA[k]}`} />{t(etq)}</span>
-                ))}
-                <span className="flex items-center gap-1"><span className="inline-block h-2 w-0.5 bg-destructive/80" />{t("hr.turno.franja.aviso")}</span>
-              </div>
               {!vistas.length && (
                 <p className="rounded-2xl border border-dashed border-border/50 p-5 text-center text-sm text-muted-foreground">{t("hr.turno.nadieAsi")}</p>
               )}
               {/* POR GRUPOS DE TURNO (Alvaro, 27/11/2026: «que luego te lo pusiera por
                   grupos»): con «Todos», un bloque por turno con su resumen arriba. */}
               {turno == null && vistas.length > 0 ? (
-                gruposTurno.map(([id, nombre, horas]) => {
+                gruposTurno.filter(([id]) => vistas.some((f) => turnoDe(f) === id)).map(([id, nombre, horas], gi) => {
                   const gente = vistas.filter((f) => turnoDe(f) === id);
-                  if (!gente.length) return null;
-                  const activosG = gente.filter((f) => f.activoAhora).length;
-                  const atrasG = gente.filter((f) => { const m = f.enCurso ? marcha(f) : null; return !!m && m.falta > 5; }).length;
                   return (
-                    <div key={id ?? "sin"} className="mt-3 flex flex-col gap-1.5 md:gap-0">
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl bg-foreground/[0.035] px-3 py-2">
-                        <span className="text-sm font-semibold text-foreground">{nombre}</span>
-                        {horas && <span className="text-xs tabular-nums text-muted-foreground">{horas}</span>}
-                        <span className="text-xs text-muted-foreground">
-                          {t("hr.turno.grupo.personas", { n: gente.length })}
-                          {esHoy && activosG > 0 && <> · <span className="inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-success" aria-hidden /> {t("hr.turno.grupo.activos", { n: activosG })}</>}
-                          {atrasG > 0 && <> · {t("hr.turno.grupo.atras", { n: atrasG })}</>}
-                        </span>
-                        {(() => {
-                          const pan = promedioDe(gente, (p) => p.pantallaPct), cam = promedioDe(gente, (p) => p.camaraPct), foco = promedioDe(gente, (p) => p.atencionPct);
-                          if (pan == null && cam == null && foco == null) return null;
-                          const dato = (etq: TranslationKey, v: number | null) => v == null ? null : (
-                            <span className="whitespace-nowrap">{t(etq)} <span className={`font-semibold tabular-nums ${v < 80 ? "text-warning" : "text-foreground/85"}`}>{v}%</span></span>
-                          );
-                          return (
-                            <span className="ml-auto flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                              {dato("hr.turno.grupo.pantalla", pan)}{dato("hr.turno.grupo.camara", cam)}{dato("hr.turno.grupo.foco", foco)}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      <div className="flex flex-col gap-1.5 md:divide-y md:divide-border/30 md:gap-0">
-                        {gente.map(fila)}
-                      </div>
+                    <div key={id ?? "sin"} className={gi === 0 ? "mt-3" : "mt-6"}>
+                      {grupo(nombre, horas, gente, gi === 0,
+                        <div className="flex flex-col gap-1.5 md:divide-y md:divide-border/30 md:gap-0">{gente.map(fila)}</div>)}
                     </div>
                   );
                 })
-              ) : (filtro === "mejores" || filtro === "peores" || filtro === "noVinieron" || filtro === "activos") ? (
+              ) : vistas.length > 0 ? (
+                // Con un turno elegido, la lista va dentro del marco de ese turno.
+                (() => {
+                  const lista = (filtro === "mejores" || filtro === "peores" || filtro === "noVinieron" || filtro === "activos") ? (
                 <div className="mt-2 flex flex-col gap-1 md:divide-y md:divide-border/30">
                   {vistas.map(fila)}
                 </div>
               ) : (<>
               {(["mirar", "ojo", "bien"] as Seccion[]).map((s) => secciones[s].length > 0 && (
                 <div key={s} className="flex flex-col gap-1.5 md:gap-0">
-                  <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground md:px-3">
+                  <p className="mt-2 flex items-center gap-1.5 px-1 text-xs font-semibold text-muted-foreground md:px-3">
                     {s !== "bien" && <Punto nivel={s === "mirar" ? "rojo" : "ambar"} />}
                     {t(TITULO_SECCION[s])} · {secciones[s].length}
                   </p>
@@ -1029,7 +1052,7 @@ export function TurnoTabla() {
               ))}
               {secciones.noVinieron.length > 0 && (
                 <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
                     {t(TITULO_SECCION.noVinieron)} · {secciones.noVinieron.length}
                   </summary>
                   <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
@@ -1039,7 +1062,7 @@ export function TurnoTabla() {
               )}
               {secciones.luego.length > 0 && (
                 <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
                     {t(TITULO_SECCION.luego)} · {secciones.luego.length}
                   </summary>
                   <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
@@ -1049,7 +1072,7 @@ export function TurnoTabla() {
               )}
               {secciones.inactivos.length > 0 && (
                 <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
                     {t(TITULO_SECCION.inactivos)} · {secciones.inactivos.length}
                   </summary>
                   <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
@@ -1059,7 +1082,7 @@ export function TurnoTabla() {
               )}
               {secciones.libres.length > 0 && (
                 <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
                     {t(TITULO_SECCION.libres)} · {secciones.libres.length}
                   </summary>
                   <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
@@ -1067,7 +1090,12 @@ export function TurnoTabla() {
                   </div>
                 </details>
               )}
-              </>)}
+              </>);
+                  if (turno == null) return lista;
+                  const g = gruposTurno.find(([id]) => id === turno);
+                  return <div className="mt-3">{grupo(g?.[1] ?? "", g?.[2] ?? null, vistas, true, <div className="flex flex-col pb-1">{lista}</div>)}</div>;
+                })()
+              ) : null}
             </div>
 
             <p className="text-[11px] text-muted-foreground">

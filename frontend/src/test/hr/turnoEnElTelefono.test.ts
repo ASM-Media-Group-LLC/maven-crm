@@ -19,7 +19,9 @@ describe("la cabecera de Shift, compacta", () => {
   });
 
   it("línea 1: en el teléfono el título va solo y los controles debajo; desde sm, en un renglón", () => {
-    expect(cabeza).toContain('className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
+    expect(cabeza).toContain('className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
+    // La fila 2 (buscador y píldora) va aparte, con aire.
+    expect(cabeza).toContain('className="mt-4 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
   });
 
   it("el día va de uno en uno, sin pasar de hoy, con «Hoy»/«Ayer» y el calendario", () => {
@@ -30,22 +32,41 @@ describe("la cabecera de Shift, compacta", () => {
     expect(cabeza).toContain("onClick={() => irA(hoy)}");
   });
 
-  it("la lupa se abre con un toque o con «/», y Escape la cierra si está vacía", () => {
+  it("el buscador es un campo de verdad en la fila 2: «/» lo enfoca y Escape lo vacía o lo suelta", () => {
     expect(cabeza).toContain('if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;');
-    expect(cabeza).toMatch(/e\.key === "Escape"\) \{ if \(buscar\) onBuscar\(""\); else \{ setBuscando\(false\)/);
+    expect(cabeza).toContain("caja.current?.focus();");
+    expect(cabeza).toContain('if (e.key === "Escape") { if (buscar) onBuscar(""); else e.currentTarget.blur(); }');
+    expect(cabeza).toContain('placeholder={t("hr.turno.buscarPersona")}');
+    expect(cabeza).toContain('<div className="relative w-full sm:w-72">');
   });
 
-  it("línea 2: los cinco números en una franja; de a tres en el teléfono", () => {
-    expect(cabeza).toContain("grid grid-cols-3 border-t border-border/40 sm:grid-cols-5");
-    expect(cabeza).toContain('onClick={() => k && onFiltro(filtro === k ? "todos" : k)}');
+  it("los números son las vistas: Todos, Activos ahora, Vinieron (x / todos), Tarde, No vinieron, Avisos; Horas no filtra", () => {
+    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/40 sm:grid-cols-7");
+    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(cuenta("trabajaron")', '["tarde",', '["noVinieron",', '["ignoro",']) {
+      expect(cabeza).toContain(k);
+    }
+    expect(cabeza).toContain('onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}');
+    expect(cabeza).toContain('const elegida = !!k && (filtro === k || (k === "trabajaron" && orden));');
     expect(cabeza).toContain('"hr.turno.num2.horasDe", { a: Math.round(numeros.horas / 60), b: Math.round(numeros.horasTurno / 60) }');
+    // Ya no hay fila de pestañas aparte.
+    expect(cabeza).not.toContain("PESTANAS");
   });
 
-  it("línea 3: las pestañas se deslizan sin barra; turno y orden en un menú; filtro con su número", () => {
-    expect(cabeza).toContain("scrollbar-hide flex min-w-0 flex-1 items-stretch overflow-x-auto");
-    expect(cabeza).toContain('[[null, t("hr.turno.jornada.todas")], ...opcionesTurno]');
-    expect(cabeza).toContain('k === "mejores" || k === "peores"');
+  it("los turnos («Todos» + los de la empresa) y el filtro van en una sola píldora oscura", () => {
+    expect(cabeza).toMatch(/rounded-full bg-foreground\/\[0\.07\] p-0\.5 dark:bg-black\/30[\s\S]*\[\[null, t\("hr\.turno\.jornada\.todas"\)\], \.\.\.opcionesTurno\][\s\S]*\{filtroBoton\}/);
+    expect(cabeza).toContain("onClick={() => onTurno(j)} aria-pressed={turno === j}");
+    expect(src).toContain("<FiltroShift pegado");
+    expect(cabeza).toContain('t("hr.turno.control")');
+    expect(cabeza).not.toContain("bg-card/25");
+  });
+
+  it("el orden vive en el filtro; el número del botón cuenta filtros y el orden; en el teléfono, hoja de abajo", () => {
+    expect(src).toContain('orden={filtro === "mejores" || filtro === "peores" ? filtro : "atencion"}');
+    expect(filtro).toContain('const n = cuantosFiltros(valor) + (orden !== "atencion" ? 1 : 0);');
     expect(filtro).toContain('n > 0 && <span className="rounded-full bg-primary');
-    expect(filtro).toContain('<span className="hidden sm:inline">{t("hr.filtro.boton")}</span>');
+    expect(filtro).toContain('<SheetContent side="bottom"');
+    expect(filtro).toContain('w-[22rem]');
+    // «Quitar filtros» también vuelve al orden de siempre.
+    expect(filtro).toContain('onCambio(SIN_FILTROS); onOrden?.("atencion");');
   });
 });

@@ -13,7 +13,7 @@
 // hooks/useTurnoTabla.ts de tablas que ya existen: cowork_tiempo_segmentos,
 // cowork_breaks, argos_nudges, turno_marcas y el horario de cada persona.
 
-import { hhmmBogota, opcionQueCuenta, ultimaOpcionDelDia, type OpcionHorario, type TipoHorario } from "@/lib/tipoHorario";
+import { hhmmBogota, opcionQueCuenta, ultimaOpcionDelDia, ventanasDelDia, type OpcionHorario, type TipoHorario } from "@/lib/tipoHorario";
 
 export type Nivel = "ok" | "ambar" | "rojo";
 export type NivelFila = Nivel;
@@ -79,7 +79,7 @@ export interface EntradaPersona {
   avisos: Aviso[];
   marcas: Marca[];
   /** Tipo de horario (28/11/2026). Sin esto, o «fijo», todo es igual que antes. */
-  tipoHorario?: { tipo: TipoHorario; opciones: OpcionHorario[]; minutosAntes: number } | null;
+  tipoHorario?: { tipo: TipoHorario; opciones: OpcionHorario[]; minutosAntes: number; toleranciaMin?: number } | null;
 }
 
 /** Instante (ms) de «AAAA-MM-DD» + «HH:MM» en Bogotá (UTC−5 todo el año). */
@@ -132,6 +132,9 @@ export interface Costumbre {
 export interface FilaTurno {
   userId: string;
   nombre: string;
+  /** Sigue conectado pasada la medianoche en el turno de AYER (29/11/2026): la fila es
+   *  la de ese turno (su llegada, sus horas) y su ficha se abre en ese día. */
+  deAyer?: string;
   /** Horario del día «HH:MM» (o null sin turno). */
   entrada: string | null;
   salida: string | null;
@@ -439,7 +442,13 @@ export function horarioEfectivo(dia: string, p: EntradaPersona): { horario: Hora
   if (!th || th.tipo === "fijo") return { horario: p.horario, opcionNombre: null };
   if (th.tipo === "libre") return { horario: { ...p.horario, entrada: null, salida: null }, opcionNombre: null };
   if (!th.opciones.length) return { horario: p.horario, opcionNombre: null };
-  const delDia = (x: number) => opcionQueCuenta(x, th.opciones, th.minutosAntes)?.dia === dia;
+  // LA COLA DEL TURNO DE AYER (29/11/2026): quien sigue conectado pasada la medianoche
+  // de un horario que acabó a las 12:00 AM no está llegando al de la mañana. Sin esto,
+  // ese rato de las 12:01 AM elegía el horario de las 8 y el día salía «8 h tarde».
+  const ayer = ventanasDelDia(sumarDias(dia, -1), th.opciones);
+  const primeroHoy = ventanasDelDia(dia, th.opciones)[0]?.inicio ?? Infinity;
+  const colaDeAyer = (x: number) => x < primeroHoy - th.minutosAntes * 60_000 && ayer.some((w) => x >= w.fin && x < w.fin + 3 * 3_600_000);
+  const delDia = (x: number) => !colaDeAyer(x) && opcionQueCuenta(x, th.opciones, th.minutosAntes)?.dia === dia;
   const marcas = p.marcas.map((m) => m.inicio).filter(delDia);
   const trabajo = p.segmentos.filter((s) => !SIN_CONEXION.has(s.estado)).map((s) => s.inicio).filter(delDia);
   const primeras = marcas.length ? marcas : trabajo;
@@ -447,7 +456,11 @@ export function horarioEfectivo(dia: string, p: EntradaPersona): { horario: Hora
     ? opcionQueCuenta(Math.min(...primeras), th.opciones, th.minutosAntes)
     : ultimaOpcionDelDia(dia, th.opciones);
   if (!w) return { horario: { ...p.horario, entrada: null, salida: null }, opcionNombre: null };
-  return { horario: { ...p.horario, entrada: hhmmBogota(w.inicio), salida: hhmmBogota(w.fin), confirmado: true }, opcionNombre: w.nombre };
+  // Tolerancia: la del tipo (rol → empresa → 5), si la base la dijo.
+  return {
+    horario: { ...p.horario, entrada: hhmmBogota(w.inicio), salida: hhmmBogota(w.fin), confirmado: true, toleranciaMin: th.toleranciaMin ?? p.horario.toleranciaMin },
+    opcionNombre: w.nombre,
+  };
 }
 
 /** ¿Sale en la tabla? Quien tenía turno ese día o quien trabajó aunque no le tocara. */
@@ -527,4 +540,66 @@ export function situacionAhora(x: {
   }
   if (x.estado && SIN_CONEXION.has(x.estado) && x.cortaReciente) return "sinInternet";
   return x.salio ? "yaSalio" : "desconectado";
+}
+
+/** «HH:MM» dentro de un turno de la empresa (la salida no cuenta; cruza la medianoche). */
+function horaDentro(hhmm: string, x: { entrada: string; salida: string }): boolean {
+  const m = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const h = m(hhmm), e = m(x.entrada), s = m(x.salida);
+  return e < s ? h >= e && h < s : h >= e || h < s;
+}
+
+/**
+ * EN QUÉ TURNO DE LA EMPRESA VA LA FILA (grupos y fichas «Todos · AM · PM…»).
+ * Fijo: el suyo, el de su puesto o el que contiene su entrada (como siempre).
+ * Elige entre varios (29/11/2026): el horario que eligió ese día, nunca el turno fijo
+ * que tenga anotado (Thianny entró a las 4 PM → PM, no AM): el turno de la empresa con
+ * la misma entrada, o el que contiene su entrada. Sin lista de la empresa: AM/PM/Madrugada.
+ */
+export function turnoDeLaFila(
+  f: Pick<FilaTurno, "entrada" | "tipoHorario">,
+  catalogo: Array<{ id: string; entrada: string; salida: string }>,
+  suyo: string | null | undefined,
+): string | null {
+  if (!catalogo.length) return jornadaDe(f.entrada);
+  const flexible = f.tipoHorario === "opciones" || f.tipoHorario === "libre";
+  if (!flexible && suyo && catalogo.some((x) => x.id === suyo)) return suyo;
+  if (!f.entrada) return null;
+  const e = f.entrada.slice(0, 5);
+  return (catalogo.find((x) => x.entrada.slice(0, 5) === e) ?? catalogo.find((x) => horaDentro(e, x)))?.id ?? null;
+}
+
+/**
+ * EL TURNO CON QUE ARRANCA SHIFT (29/11/2026). Hoy, el que corre ahora; pero si en
+ * ese turno no hay nadie y en otros sí, «Todos» (después de medianoche salía
+ * «Madrugada» con la página vacía). Otro día: «Todos» (la hora de ahora no dice nada
+ * de un día pasado). null = Todos.
+ */
+export function turnoPorDefecto(esHoy: boolean, actual: string | null | undefined, enActual: number, total: number): string | null {
+  if (!esHoy || !actual) return null;
+  if (enActual === 0 && total > 0) return null;
+  return actual;
+}
+
+/** ¿La fila de AYER es la que vale ahora? Llegó, sigue conectado y su turno acabó hace
+ *  menos de 3 h (o sigue): 12:22 AM con PM 4 PM – 12 AM. (29/11/2026) */
+export function esColaDeAyer(f: Pick<FilaTurno, "llegada" | "turnoInicio" | "turnoFin" | "activoAhora">, ahora: number): boolean {
+  return f.llegada != null && f.turnoInicio != null && f.turnoFin != null && f.activoAhora && ahora < f.turnoFin + 3 * 3_600_000;
+}
+
+/** PROMEDIO PESADO (29/11/2026): el % de un grupo pesa a cada uno por su tiempo (o
+ *  sus capturas revisadas): quien estuvo 32 min no pesa como quien estuvo 8 h.
+ *  null si nadie tiene dato o el peso total es 0. */
+export function promedioPesado(xs: Array<{ v: number | null; peso: number }>): number | null {
+  const con = xs.filter((x) => x.v != null && x.peso > 0);
+  const total = con.reduce((s, x) => s + x.peso, 0);
+  return total > 0 ? Math.round(con.reduce((s, x) => s + (x.v as number) * x.peso, 0) / total) : null;
+}
+
+/** Horas para mostrar (Alvaro: «nunca 2 h 49 min»): «0», «<1», «½» o la hora redonda. */
+export function horasRedondas(minutos: number): string {
+  if (minutos <= 0) return "0";
+  if (minutos < 20) return "<1";
+  if (minutos < 45) return "½";
+  return String(Math.round(minutos / 60));
 }

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { cargarHorarios } from "@/lib/horarioEmpleado";
+import { cargarHorarios, type HorarioResuelto } from "@/lib/horarioEmpleado";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
 import { cargarRarosDe, cargarTiposDeHorario } from "@/hooks/useTiposHorario";
 import {
-  armarFila, apareceEnElDia, peor, situacionAhora, sumarDias,
+  armarFila, apareceEnElDia, esColaDeAyer, peor, situacionAhora, sumarDias,
   type Aviso, type EntradaPersona, type FilaTurno, type Marca, type Pausa, type Segmento,
 } from "@/lib/turnoTabla";
 
@@ -43,6 +43,40 @@ async function todas<T>(armar: (desde: number, hasta: number) => PromiseLike<{ d
 const iso = (ms: number) => new Date(ms).toISOString();
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
 
+type FilaSeg = { user_id: string; estado: string; started_at: string; ended_at: string | null; last_seen_at: string | null };
+type FilaPausa = { user_id: string; kind: string; started_at: string; ended_at: string | null; auto_closed: boolean | null };
+type FilaAviso = { user_id: string; tipo: string; mensaje: string | null; avisado_at: string; escalado_at: string | null; cerrado_at: string | null; frases?: string[] | null };
+type FilaMarca = { user_id: string; inicio: string; fin: string | null; cierre: string | null };
+
+const porPersona = <T extends { user_id: string }>(xs: T[]) => {
+  const m = new Map<string, T[]>();
+  for (const x of xs) { const a = m.get(x.user_id) ?? []; a.push(x); m.set(x.user_id, a); }
+  return m;
+};
+
+/** Ratos en Cowork, pausas, avisos y marcas de esa gente, en una sola ventana: desde
+ *  una hora antes del día hasta el mediodía siguiente (turnos que cruzan la medianoche). */
+async function leerActividad(gente: string[], dia: string) {
+  const desde = iso(Date.parse(`${dia}T00:00:00-05:00`) - 60 * 60_000);
+  const hasta = iso(Date.parse(`${sumarDias(dia, 1)}T12:00:00-05:00`));
+  const [segs, pausas, avisos, marcas] = await Promise.all([
+    todas<FilaSeg>((a, b) =>
+      db.from("cowork_tiempo_segmentos").select("user_id, estado, started_at, ended_at, last_seen_at")
+        .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
+    todas<FilaPausa>((a, b) =>
+      db.from("cowork_breaks").select("user_id, kind, started_at, ended_at, auto_closed")
+        .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
+    // «*»: las frases (27/11/2026) llegan solas cuando la columna exista.
+    todas<FilaAviso>((a, b) =>
+      db.from("argos_nudges").select("*")
+        .in("user_id", gente).gte("avisado_at", desde).lt("avisado_at", hasta).order("avisado_at").range(a, b)),
+    todas<FilaMarca>((a, b) =>
+      db.from("turno_marcas").select("user_id, inicio, fin, cierre")
+        .in("user_id", gente).gte("inicio", desde).lt("inicio", hasta).order("inicio").range(a, b)),
+  ]);
+  return { segsDe: porPersona(segs), pausasDe: porPersona(pausas), avisosDe: porPersona(avisos), marcasDe: porPersona(marcas) };
+}
+
 export interface DatosTurno {
   dia: string;
   filas: FilaTurno[];
@@ -50,6 +84,8 @@ export interface DatosTurno {
   calculadoAt: number;
   /** ¿Se pudo leer la tabla de días libres? (false = todavía no existe en la base). */
   diaLibreListo?: boolean;
+  /** No se pudo leer el tipo de horario: los flexibles se ven con su horario fijo. */
+  tiposFallo?: boolean;
 }
 
 export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
@@ -75,7 +111,9 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         // conexión. Si la función no está, todos se ven como antes.
         db.rpc("argos_sin_cowork_de", { _ids: ids }),
         // TIPOS DE HORARIO (28/11/2026): si no carga, todos se ven como Fijo (como antes).
-        cargarTiposDeHorario(ids).catch(() => null),
+        // Un tropiezo de red no debe volver «Fijo» a nadie: se intenta dos veces y, si
+        // aun así falla, la tabla lo dice (tiposFallo) en vez de juzgar con el horario fijo.
+        cargarTiposDeHorario(ids).catch(() => null).then((r) => r ?? cargarTiposDeHorario(ids).catch(() => null)),
       ]);
       const sinHorario = new Set<string>(sinCowork.error ? [] : ((sinCowork.data ?? []) as Array<{ user_id: string }>).map((r) => r.user_id));
       if (perfiles.error) throw new Error(perfiles.error.message);
@@ -89,40 +127,18 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
 
       // 3) Una sola ventana para todos: desde una hora antes del día hasta el
       //    mediodía siguiente (turnos que cruzan la medianoche).
-      const desde = iso(Date.parse(`${dia}T00:00:00-05:00`) - 60 * 60_000);
-      const hasta = iso(Date.parse(`${sumarDias(dia, 1)}T12:00:00-05:00`));
       const gente = [...nombres.keys()];
-
-      const [segs, pausas, avisos, marcas] = await Promise.all([
-        todas<{ user_id: string; estado: string; started_at: string; ended_at: string | null; last_seen_at: string | null }>((a, b) =>
-          db.from("cowork_tiempo_segmentos").select("user_id, estado, started_at, ended_at, last_seen_at")
-            .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
-        todas<{ user_id: string; kind: string; started_at: string; ended_at: string | null; auto_closed: boolean | null }>((a, b) =>
-          db.from("cowork_breaks").select("user_id, kind, started_at, ended_at, auto_closed")
-            .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
-        // «*»: las frases (27/11/2026) llegan solas cuando la columna exista.
-        todas<{ user_id: string; tipo: string; mensaje: string | null; avisado_at: string; escalado_at: string | null; cerrado_at: string | null; frases?: string[] | null }>((a, b) =>
-          db.from("argos_nudges").select("*")
-            .in("user_id", gente).gte("avisado_at", desde).lt("avisado_at", hasta).order("avisado_at").range(a, b)),
-        todas<{ user_id: string; inicio: string; fin: string | null; cierre: string | null }>((a, b) =>
-          db.from("turno_marcas").select("user_id, inicio, fin, cierre")
-            .in("user_id", gente).gte("inicio", desde).lt("inicio", hasta).order("inicio").range(a, b)),
-      ]);
-
-      const porPersona = <T extends { user_id: string }>(xs: T[]) => {
-        const m = new Map<string, T[]>();
-        for (const x of xs) { const a = m.get(x.user_id) ?? []; a.push(x); m.set(x.user_id, a); }
-        return m;
-      };
-      const segsDe = porPersona(segs), pausasDe = porPersona(pausas), avisosDe = porPersona(avisos), marcasDe = porPersona(marcas);
+      const { segsDe, pausasDe, avisosDe, marcasDe } = await leerActividad(gente, dia);
       const ahora = Date.now();
 
-      const filas: FilaTurno[] = [];
-      for (const id of gente) {
-        const hBase = horarios.get(id);
+      const libreDeHorario = (id: string, horarios: Map<string, HorarioResuelto>) => sinHorario.has(id) && !horarios.get(id)?.confirmado;
+      /** Lo de una persona para armarFila (horario del día, ratos, pausas, avisos y marcas). */
+      const armarEntrada = (
+        id: string, horarios: Map<string, HorarioResuelto>,
+        segsDe: Map<string, FilaSeg[]>, pausasDe: Map<string, FilaPausa[]>, avisosDe: Map<string, FilaAviso[]>, marcasDe: Map<string, FilaMarca[]>,
+      ): EntradaPersona => {
         // Sin Cowork y sin horario confirmado: sin turno (no hay tarde, ni «atrás»).
-        const libreDeHorario = sinHorario.has(id) && !hBase?.confirmado;
-        const h = libreDeHorario ? undefined : hBase;
+        const h = libreDeHorario(id, horarios) ? undefined : horarios.get(id);
         const pl = plan.get(id);
         const entrada: EntradaPersona = {
           userId: id,
@@ -151,9 +167,16 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
           })),
           tipoHorario: (() => {
             const th = tipos?.get(id);
-            return th && th.tipo !== "fijo" ? { tipo: th.tipo, opciones: th.opciones, minutosAntes: th.minutosAntes } : null;
+            return th && th.tipo !== "fijo" ? { tipo: th.tipo, opciones: th.opciones, minutosAntes: th.minutosAntes, toleranciaMin: th.toleranciaMin } : null;
           })(),
         };
+        return entrada;
+      };
+      const filas: FilaTurno[] = [];
+      // Quien sigue conectado pasada la medianoche de un turno de ayer (se arma con ese día abajo).
+      const deAyerCandidatos: string[] = [];
+      for (const id of gente) {
+        const entrada = armarEntrada(id, horarios, segsDe, pausasDe, avisosDe, marcasDe);
         // Lo de otro día no entra: armarFila mira a cada persona solo dentro de su ventana.
         const fila = armarFila(dia, entrada, ahora);
         // CONECTADO AHORA, AUNQUE SEA FUERA DE SU VENTANA (Alvaro, 27/11/2026: «hay
@@ -174,6 +197,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
             // Si llegó fuera de su ventana, su llegada es su primera conexión del día:
             // nunca «no vino» estando conectado (Daison, 27/11/2026).
             if (fila.llegada == null) {
+              deAyerCandidatos.push(id);
               const primeros = entrada.segmentos.filter((x) => x.estado !== "sin_conexion" && x.estado !== "sin_conexion_larga");
               if (primeros.length) {
                 fila.llegada = Math.min(...primeros.map((x) => x.inicio));
@@ -185,8 +209,29 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
           }
         }
         // Full flexible: como quien no tiene horario (primera y última conexión, sin juzgar).
-        if (libreDeHorario || fila.tipoHorario === "libre") fila.sinHorario = true;
+        if (libreDeHorario(id, horarios) || fila.tipoHorario === "libre") fila.sinHorario = true;
         if (apareceEnElDia(fila)) filas.push(fila);
+      }
+      // SIGUE EN EL TURNO DE AYER (29/11/2026, 12:22 AM: «Active now 2» pero «Showed up
+      // 0/0» y «0 min of 8 h»): quien está conectado pasada la medianoche en un turno
+      // que empezó ayer (PM 4 PM – 12 AM) se muestra con la fila de ESE turno: su
+      // llegada, sus horas y su tarde. Solo si ese turno acabó hace menos de 3 h.
+      if (deAyerCandidatos.length) {
+        const ayer = sumarDias(dia, -1);
+        const [horariosAyer, actAyer] = await Promise.all([
+          cargarHorarios(deAyerCandidatos, ayer).catch(() => null),
+          leerActividad(deAyerCandidatos, ayer).catch(() => null),
+        ]);
+        if (horariosAyer && actAyer) {
+          for (const id of deAyerCandidatos) {
+            const f = armarFila(ayer, armarEntrada(id, horariosAyer, actAyer.segsDe, actAyer.pausasDe, actAyer.avisosDe, actAyer.marcasDe), ahora);
+            if (!esColaDeAyer(f, ahora)) continue;
+            f.deAyer = ayer;
+            if (libreDeHorario(id, horariosAyer) || f.tipoHorario === "libre") f.sinHorario = true;
+            const i = filas.findIndex((x) => x.userId === id);
+            if (i >= 0) filas[i] = f; else filas.push(f);
+          }
+        }
       }
       // Quien «no vino» y tampoco entró a Cowork en los 14 días anteriores va aparte
       // (Alvaro, 26/11/2026): son cuentas sin uso o días libres mal puestos.
@@ -255,7 +300,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
           conectadoPromedio: hs?.length ? Math.round(hs.reduce((x, y) => x + y, 0) / hs.length) : null,
         };
       }
-      return { dia, filas, calculadoAt: ahora, diaLibreListo: !libres.error };
+      return { dia, filas, calculadoAt: ahora, diaLibreListo: !libres.error, tiposFallo: tipos == null };
     },
   });
 
