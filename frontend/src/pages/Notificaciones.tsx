@@ -126,8 +126,10 @@ const Notificaciones = () => {
         </div>
 
         {/* Scrollable List */}
-        <div className="flex-1 overflow-auto">
-          <div className="border-b-0 bg-card divide-y">
+        {/* Los avisos en una tarjeta con filas planas y líneas finas, iguales a los
+            de la campana (29/11/2026). */}
+        <div className="flex-1 overflow-auto px-3 py-4 md:px-6">
+          <div className="tarjeta-ficha mx-auto flex max-w-3xl flex-col divide-y divide-border/70 overflow-hidden dark:divide-white/[0.07]">
             {isLoading ? (
               <div className="p-8 text-center text-sm text-muted-foreground">{t("page.notif.loading")}</div>
             ) : notifications.length === 0 ? (
