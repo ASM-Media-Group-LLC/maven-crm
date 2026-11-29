@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ const CreateAnnouncementModal = ({ open, onOpenChange }: Props) => {
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
   // Step 2 - Scheduling
-  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 10));
+  const [startsAt, setStartsAt] = useState(hoyBogota());
   const [startsTime, setStartsTime] = useState("08:00");
   const [expiresAt, setExpiresAt] = useState("");
   const [expiresTime, setExpiresTime] = useState("23:59");
@@ -60,7 +61,7 @@ const CreateAnnouncementModal = ({ open, onOpenChange }: Props) => {
     setStep(0);
     setTitle(""); setContent(""); setType("general"); setPriority("normal");
     setRelatedModule(""); setImageFile(null); setAttachmentFile(null);
-    setStartsAt(new Date().toISOString().slice(0, 10)); setStartsTime("08:00");
+    setStartsAt(hoyBogota()); setStartsTime("08:00");
     setExpiresAt(""); setExpiresTime("23:59");
     setRecurrence("none"); setRecurrenceEnd(""); setPublishAs("scheduled");
     setVisibility("global");

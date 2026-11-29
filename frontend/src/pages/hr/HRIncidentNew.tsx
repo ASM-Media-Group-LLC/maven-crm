@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, ClipboardList, ShieldCheck, FileText, Settings, Upload } from "lucide-react";
@@ -47,7 +48,7 @@ const initialForm: FormState = {
   employee_id: "",
   incident_type: "",
   category: "",
-  incident_date: new Date().toISOString().split("T")[0],
+  incident_date: hoyBogota(),
   severity: "",
   impact: "",
   title: "",

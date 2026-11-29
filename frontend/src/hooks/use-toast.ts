@@ -183,4 +183,7 @@ function useToast() {
   };
 }
 
-export { useToast, toast };
+/** Cuántos avisos se han creado (lo usa el aviso de respaldo de App.tsx para no repetir). */
+const avisosCreados = () => count;
+
+export { useToast, toast, avisosCreados };

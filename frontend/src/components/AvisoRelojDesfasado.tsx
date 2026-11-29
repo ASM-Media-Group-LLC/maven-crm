@@ -94,6 +94,7 @@ export default function AvisoRelojDesfasado() {
   return (
     <div
       role="alert"
+      data-aviso-flotante
       className="fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-lg rounded-2xl border border-warning/40 bg-card p-4 text-card-foreground shadow-lg"
     >
       <div className="flex items-start gap-3">

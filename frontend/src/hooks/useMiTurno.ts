@@ -7,7 +7,10 @@ import { calcularEnTurno, marcarEnTurno } from "@/lib/turnoActivo";
 // MI TURNO (Marcar entrada / Pausa / Salida, 19/11/2026): lo que dice la base
 // (mi_turno) y las acciones. Un fallo de red no apaga nada: se queda como estaba.
 
-type RpcDb = { rpc: (f: string, a?: unknown) => Promise<{ data: unknown; error: { message: string } | null }> };
+type ErrorRpc = { message: string; code?: string };
+type RpcDb = { rpc: (f: string, a?: unknown) => Promise<{ data: unknown; error: ErrorRpc | null }> };
+// El error con su código (42501, P0001…) para que mensajeAmigable lo traduzca.
+const errorDe = (e: ErrorRpc) => Object.assign(new Error(e.message), { code: e.code });
 const db = supabase as unknown as RpcDb;
 
 export interface MiTurno {
@@ -42,7 +45,7 @@ export function useMiTurno() {
     retry: 1,
     queryFn: async () => {
       const { data, error } = await db.rpc("mi_turno");
-      if (error) throw new Error(error.message);
+      if (error) throw errorDe(error);
       const fila = (Array.isArray(data) ? data[0] : data) as MiTurno | undefined;
       return fila ?? null;
     },
@@ -69,24 +72,25 @@ export function useAccionesTurno() {
     mutationFn: async ({ aceptarTerminos }: { aceptarTerminos: boolean }) => {
       if (aceptarTerminos) {
         const r = await db.rpc("turno_aceptar_terminos", { _version: VERSION_TERMINOS });
-        if (r.error) throw new Error(r.error.message);
+        if (r.error) throw errorDe(r.error);
       }
       const { error } = await db.rpc("turno_entrar");
-      if (error) throw new Error(error.message.replace(/^turno_entrar: /, ""));
+      // «turno_entrar: …» lo limpia mensajeAmigable (el texto es para la persona).
+      if (error) throw errorDe(error);
     },
     onSuccess: () => { marcarEnTurno(true); refrescar(); },
   });
   const salir = useMutation({
     mutationFn: async (cierre: "manual" | "olvido" = "manual") => {
       const { error } = await db.rpc("turno_salir", { _cierre: cierre });
-      if (error) throw new Error(error.message);
+      if (error) throw errorDe(error);
     },
     onSuccess: refrescar,
   });
   const sigo = useMutation({
     mutationFn: async () => {
       const { error } = await db.rpc("turno_sigo");
-      if (error) throw new Error(error.message);
+      if (error) throw errorDe(error);
     },
     onSuccess: refrescar,
   });

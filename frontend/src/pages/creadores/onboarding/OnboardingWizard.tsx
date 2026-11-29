@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Check, Loader2, ArrowLeft, Info, CheckCircle2 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
@@ -427,7 +428,7 @@ export default function OnboardingWizard({ onCancel, initialStep, editCreatorId 
     return {
       creator: creatorPayload,
       business: {
-        start_date: new Date().toISOString().split("T")[0],
+        start_date: hoyBogota(),
         monthly_sales_target: step4.monthlyGoal ? Number(step4.monthlyGoal) : null,
       },
       documents: documents.length > 0 ? documents : undefined,

@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { vibrarMientrasSuena } from "@/lib/tonosDeLlamada";
 import { RUTA_DESCARGAR_CON_GUIA } from "@/lib/guiaApp";
+import { instalarLlamadaSiempreClicable } from "@/lib/llamadaSiempreClicable";
 
 /** La foto de quien llama (si no se puede leer, quedan sus iniciales). */
 function useFotoDe(uid: string | null | undefined) {
@@ -40,6 +41,9 @@ export default function IncomingCallModal({ call, onAccept, onDecline, enLaApp =
   const perfil = useFotoDe(call.caller_id);
   // En el teléfono además vibra mientras suena (el timbre lo pone CallProvider).
   useEffect(() => vibrarMientrasSuena(), []);
+  // Con una ventana o menú abierto (Radix apaga los toques del body), la llamada
+  // igual se contesta y tocarla no cierra esa ventana (28/11/2026).
+  useEffect(() => { instalarLlamadaSiempreClicable(); }, []);
 
   // Tarjeta arriba a la derecha (Alvaro, 26/11/2026): avisa con foto, nombre y
   // timbre SIN tapar lo que estás haciendo. Antes era un velo oscuro en toda la
@@ -50,7 +54,7 @@ export default function IncomingCallModal({ call, onAccept, onDecline, enLaApp =
       aria-live="assertive"
       aria-label={call.caller_name ?? t("messenger.incoming.desconocido")}
       data-llamada-entrante
-      className="vidrio vidrio-glow sube fixed inset-x-2 top-2 z-[200] rounded-2xl border border-border/60 p-3 shadow-2xl sm:inset-x-auto sm:right-4 sm:top-4 sm:w-[340px]"
+      className="vidrio vidrio-glow sube pointer-events-auto fixed inset-x-2 top-2 z-[200] rounded-2xl border border-border/60 p-3 shadow-2xl sm:inset-x-auto sm:right-4 sm:top-4 sm:w-[340px]"
     >
       <div className="flex items-center gap-3">
         {/* Quién llama: su foto, con las ondas del timbre y el tipo de llamada. */}

@@ -1,3 +1,4 @@
+import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -144,7 +145,7 @@ export const useCloserCreators = () => {
       // BUG-FIX 2026-05-16: setear passed_date al pasar a "Asignada"
       // — sin esto el reporte contaba 0 asignadas (idéntico al fix en
       // useCloserLeads).
-      if (stage === "Asignada") updates.passed_date = new Date().toISOString().slice(0, 10);
+      if (stage === "Asignada") updates.passed_date = hoyBogota();
       if (stage === "Confirmada") updates.confirmed_date = new Date().toISOString();
       if (stage === "Completada") updates.completed_date = new Date().toISOString();
       // No interesada también es transición — espejo del fix en

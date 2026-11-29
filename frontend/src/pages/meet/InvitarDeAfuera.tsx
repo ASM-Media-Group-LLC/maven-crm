@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { copiarConAviso } from "@/lib/copiarConAviso";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { Copy, Mail, MessageCircle, Ban, Loader2, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -29,7 +31,7 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
       setUrl(`${getPublicBaseUrl()}/unirse/${r.link}`);
       setVence(r.expiresAt ?? null);
     } catch (e) {
-      setError((e as Error).message || t("meet.invite.error"));
+      setError(mensajeAmigable(e, t("meet.invite.error")));
     } finally {
       setCargando(false);
     }
@@ -42,8 +44,7 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
 
   const copiar = async () => {
     if (!url) return;
-    await navigator.clipboard.writeText(url).catch(() => {});
-    toast.success(t("meet.invite.copied"));
+    await copiarConAviso(url, t("meet.invite.copied"));
   };
 
   const mensaje = url ? t("meet.invite.message", { url }) : "";
@@ -57,7 +58,7 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
       setAbierto(false);
       toast.success(t("meet.invite.revoked"));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(mensajeAmigable(e));
     }
   };
 

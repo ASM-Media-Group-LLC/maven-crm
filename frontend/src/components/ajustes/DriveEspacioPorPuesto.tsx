@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { HardDrive, Loader2, RefreshCw } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -51,7 +52,7 @@ function FilaPuesto({ p, porDefecto, puede }: { p: PuestoDrive; porDefecto: numb
   const { t } = useLanguage();
   const guardar = useGuardarEspacioPuesto();
   const [gb, setGb] = useState(p.gb == null ? "" : String(p.gb));
-  const alFallar = (e: unknown) => toast.error((e as Error).message);
+  const alFallar = (e: unknown) => toast.error(mensajeAmigable(e));
   const listo = () => toast.success(t("drive.espPuesto.guardado"));
   const enviarGb = () => {
     const limpio = gb.trim();
