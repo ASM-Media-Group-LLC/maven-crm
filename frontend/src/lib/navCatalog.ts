@@ -128,9 +128,8 @@ export const NAV_CATALOG: NavCatalogEntry[] = [
   { title: "RRHH · Empleados Activos", i18nKey: "nav.cat.hrActiveEmployees", url: "/hr/directorio", icon: Users, module: "HR", submodule: "Empleados Activos", section: "RRHH", keywords: ["directorio"] },
   { title: "RRHH · Offboarding", i18nKey: "nav.cat.hrOffboarding", url: "/hr/offboarding", icon: ClipboardCheck, module: "HR", submodule: "Offboarding", section: "RRHH" },
   { title: "RRHH · Asistencia", i18nKey: "nav.cat.hrAttendance", url: "/hr/asistencia", icon: Clock, module: "HR", submodule: "Asistencia", section: "RRHH" },
-  { title: "RRHH · Horarios y Turnos", i18nKey: "nav.cat.hrSchedules", url: "/hr/horarios", icon: CalendarDays, module: "HR", submodule: "Horarios", section: "RRHH" },
-  { title: "RRHH · Horario del personal", i18nKey: "nav.cat.hrStaffSchedule", url: "/hr/horarios-personal", icon: CalendarDays, module: "HR", submodule: "Horarios", section: "RRHH" },
-  { title: "RRHH · Horarios Chatters", i18nKey: "nav.cat.hrChatterSchedules", url: "/hr/horarios-chatters", icon: CalendarDays, module: "HR", submodule: "Horarios Chatters", section: "RRHH" },
+  // Los horarios de Argos (horario_semanal); los viejos redirigen aquí (28/11/2026).
+  { title: "RRHH · Horarios y Turnos", i18nKey: "nav.cat.hrSchedules", url: "/hr/horarios-equipo", icon: CalendarDays, module: "HR", submodule: "Monitor IA", section: "RRHH", keywords: ["horario del personal", "horarios chatters", "turnos"] },
   { title: "RRHH · Horas Extra", i18nKey: "nav.cat.hrOvertime", url: "/hr/horarios/horas-extras", icon: Clock, module: "HR", submodule: "Horas Extra", section: "RRHH" },
   { title: "RRHH · Banco de Horas", i18nKey: "nav.cat.hrHoursBank", url: "/hr/horarios/banco-horas", icon: Clock, module: "HR", submodule: "Banco de Horas", section: "RRHH" },
   { title: "RRHH · Vacaciones", i18nKey: "nav.cat.hrVacations", url: "/hr/vacaciones", icon: CalendarDays, module: "HR", submodule: "Vacaciones", section: "RRHH", keywords: ["ausencias"] },
