@@ -20,6 +20,7 @@ import BancoCostos from "./bancoCostos";
 import BancoGracia from "./bancoGracia";
 import BancoTurno from "./bancoTurno";
 import BancoShift from "./bancoShift";
+import BancoPersona from "./bancoPersona";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
 import { BancoGuiaApp, BancoAppDelEquipo } from "./bancoGuiaApp";
@@ -147,6 +148,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "casos" ? (
     <StrictMode>
       <LanguageProvider><BancoCasos /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=persona[&pestana=paso][&tema=claro] → la ficha de la persona con la estética de Shift (29/11/2026).
+  ver === "persona" ? (
+    <StrictMode>
+      <LanguageProvider><BancoPersona pestana={params.get("pestana")} /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=shift[&dia=AAAA-MM-DD][&tema=claro] → la cabecera compacta de Argos → Shift (28/11/2026).

@@ -11,6 +11,7 @@ import { urlCaptura, urlsDeNas } from "@/hooks/useMonitorEventos";
 import type { CapturaDia, DiaExpediente } from "@/hooks/useExpedienteEmpleado";
 import type { TranslationKey } from "@/lib/i18n";
 import { FotoConZoom } from "@/components/hr/FotoConZoom";
+import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 
 // Argos como MANAGER del día, estilo FICHA CON EVIDENCIA (Alvaro, 09/11, v2).
 // Antes era un párrafo rojo que DECÍA lo que encontró pero no dejaba verlo. Ahora
@@ -67,7 +68,7 @@ function minDif(hAsig: string | null, hReal: string | null): number | null {
 const claveFoto = (c: CapturaDia | null): string | null => (c ? (c.enNas ? c.nasPath : c.path) : null);
 
 /** Las pastillas, todas iguales: vidrio sutil, filo fino, texto blanco. */
-const PASTILLA = "inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-foreground/[0.04] px-3 py-1 text-xs text-foreground/90 backdrop-blur-sm";
+const PASTILLA = `inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs ${TONO_CHIP.neutro}`;
 /** Lo malo se marca solo con un puntito dentro de la pastilla. */
 const PUNTITO: Record<"rojo" | "ambar", string> = { rojo: "bg-destructive", ambar: "bg-warning" };
 
@@ -76,7 +77,7 @@ function conNumero(texto: string, valores: Array<string | number> | undefined) {
   const n = (valores ?? []).map(String).find((v) => v && texto.includes(v));
   if (!n) return texto;
   const i = texto.indexOf(n);
-  return <>{texto.slice(0, i)}<span className="font-semibold tabular-nums text-foreground">{n}</span>{texto.slice(i + n.length)}</>;
+  return <>{texto.slice(0, i)}<span className="font-semibold tabular-nums">{n}</span>{texto.slice(i + n.length)}</>;
 }
 
 /** «Instagram Reels · Navegando en…» → la app y lo que hacía. */
@@ -402,10 +403,13 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
   const miniCamara = (e: Evidencia) => (e.camara ? urls[claveFoto(e.camara)!] : undefined);
 
   return (
-    <section className="vidrio sube mt-4 p-5 lg:p-6">
+    // LA TARJETA DE COWORK Y LOS COLORES DE SHIFT (Alvaro, 29/11/2026): el marco de la
+    // ficha, el título con su ícono redondo, las pastillas del color de la leyenda de la
+    // barra (rojo = fuera de lugar, ámbar = tarde / se fue antes / pantalla o cámara).
+    <section className="tarjeta-ficha mt-4 p-5 lg:p-6">
       <div className="v-cont">
         <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/80"><Bot className="h-4 w-4" /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary"><Bot className="h-4 w-4" /></span>
           <p className="text-xs font-medium text-muted-foreground">{t("hr.exp.mgr.titulo")}</p>
         </div>
 
@@ -428,7 +432,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
                     if (h.detalle === "fuera") { malasRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
                     setDetalle(abierto ? null : h.detalle);
                   }}
-                  className={`${PASTILLA} cursor-pointer transition-colors hover:border-foreground/30 hover:bg-foreground/[0.08] ${abierto ? "border-foreground/40 bg-foreground/10" : ""}`}
+                  className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition hover:brightness-110 ${TONO_CHIP[h.tono]} ${abierto ? "ring-2 ring-foreground/25" : ""}`}
                 >
                   {h.tono !== "neutro" && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTITO[h.tono]}`} aria-hidden />}
                   <span>{conNumero(t(h.k, h.p), h.p ? Object.values(h.p) : undefined)}</span>
@@ -450,7 +454,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
                 const frase = fraseCorta(que);
                 return (
                   <button key={e.id} type="button" onClick={() => setVisor(e)}
-                    className={`group relative block overflow-hidden rounded-[12px] border bg-card/50 text-left shadow-[0_1px_2px_rgba(0,0,0,0.10),0_10px_24px_-14px_rgba(0,0,0,0.45)] transition-colors ${e.fueraDeLugar ? "border-destructive/80" : "border-border/60 hover:border-foreground/25"}`}>
+                    className={`group relative block overflow-hidden rounded-xl border bg-card/50 text-left shadow-[0_1px_2px_rgba(0,0,0,0.08),0_10px_24px_-16px_rgba(0,0,0,0.35)] transition hover:-translate-y-0.5 motion-reduce:transform-none ${e.fueraDeLugar ? "border-destructive ring-1 ring-destructive/40" : "border-border hover:border-primary/40 dark:border-border/50"}`}>
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted/40">
                       {e.pantalla ? (up ? (
                         <img src={up} alt={hora} loading="lazy" onError={() => reFirmar(e.pantalla)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -488,8 +492,8 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
           return (
             <>
               {detalle && detalle !== "fuera" && (
-                <div className="sube mt-4 overflow-hidden rounded-[14px] border border-border/60 bg-foreground/[0.03]" role="region" aria-label={t(TITULO_DETALLE[detalle])}>
-                  <div className="flex items-center gap-3 border-b border-border/50 px-4 py-3">
+                <div className="mt-4 overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20" role="region" aria-label={t(TITULO_DETALLE[detalle])}>
+                  <div className="flex items-center gap-3 border-b border-border px-4 py-3 dark:border-border/30">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-foreground">{t(TITULO_DETALLE[detalle])}</p>
                       <p className="text-[11px] text-muted-foreground">{t(SUB_DETALLE[detalle])}</p>
@@ -536,7 +540,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
               )}
               {r.malas.length > 0 && (
                 <div className="mt-6 scroll-mt-4" ref={malasRef}>
-                  <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-foreground/85">
+                  <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-foreground/85">
                     <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden />{t("hr.exp.mgr.loMalo", { n: r.malas.length })}
                   </p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">{r.malas.map(tarjeta)}</div>
