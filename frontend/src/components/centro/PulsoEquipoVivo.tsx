@@ -151,12 +151,12 @@ export function NumerosDelInicio({ coworkConectados, extra = [] }: { coworkConec
         ? { icono: Users, tono: "success", etiqueta: t("dashboard.pulso.conectadosAhora"), valor: pulso.conectados, detalle: t("dashboard.pulso.deTotal", { total: pulso.total }), href: rutaDeCifra("en-cowork") }
         : { icono: Users, tono: "success", etiqueta: t("dashboard.pulso.enCowork"), valor: coworkConectados == null ? "–" : coworkConectados, detalle: t("dashboard.pulso.conApp", { n: pulso.conectados }), href: rutaDeCifra("en-cowork") },
       { icono: Gauge, tono: tonoBanda(pulso.notaViva ?? null).tono, etiqueta: t("dashboard.pulso.notaViva"), valor: pulso.notaViva ?? "—",
-        detalle: pulso.conectados === 0 ? t("dashboard.pulso.sinConectados") : t("dashboard.pulso.trabajandoProblema", { trabajando: pulso.trabajando, problema: pulso.conProblema }), href: rutaDeCifra("nota-equipo") },
+        detalle: pulso.conectados === 0 ? t("dashboard.pulso.sinConectados") : t("dashboard.centro.corto.notaViva", { trabajando: pulso.trabajando, problema: pulso.conProblema }), href: rutaDeCifra("nota-equipo") },
       // Sin el «última ronda hace N s» (20/11/2026): cambiaba cada segundo, a veces
       // hacia atrás, y hacía parpadear la lista entera.
       { icono: CheckCircle2, tono: "success", etiqueta: t("dashboard.pulso.trabajando"), valor: pulso.trabajando, detalle: t("dashboard.pulso.enVivoDetalle"), href: rutaDeCifra("trabajando") },
       { icono: AlertTriangle, tono: pulso.conProblema > 0 ? "danger" : "success", etiqueta: t("dashboard.pulso.conProblema"), valor: pulso.conProblema,
-        detalle: pulso.conProblema === 0 ? t("dashboard.pulso.todoEnOrden") : t("dashboard.pulso.hazClicProblema"), href: rutaDeCifra("con-problemas") },
+        detalle: pulso.conProblema === 0 ? t("dashboard.pulso.todoEnOrden") : t("dashboard.centro.corto.conProblema"), href: rutaDeCifra("con-problemas") },
     );
   }
   // Lo de Cowork y Messenger (lo acumulado del día) va en su propia franja, no con

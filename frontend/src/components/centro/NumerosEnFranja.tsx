@@ -47,7 +47,7 @@ export function NumerosEnFranja({ titulo, filas }: { titulo: string; filas: Fila
       {llenos.map((g, gi) => (
         <div key={g.rotulo} className="flex flex-col gap-2">
           <p className="px-1 text-xs font-medium text-muted-foreground">{g.rotulo}</p>
-          <FranjaNumeros etiqueta={g.rotulo} casillas={g.filas.map((f, i) => aCasilla(f, gi * 100 + i))} />
+          <FranjaNumeros dosLineas etiqueta={g.rotulo} casillas={g.filas.map((f, i) => aCasilla(f, gi * 100 + i))} />
         </div>
       ))}
     </div>

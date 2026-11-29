@@ -396,6 +396,17 @@ export const dashboard = {
   "dashboard.centro.salasSubSinDato": { es: "Quién está en cada sala, ahora", en: "Who is in each room, right now" },
   "dashboard.centro.equipoHoySub": { es: "{n} personas · {h} entre todos", en: "{n} people · {h} in total" },
   "dashboard.centro.cuantoTarde": { es: "+{d}", en: "+{d}" },
+  // Los segundos renglones de la franja del inicio, cortos para que quepan enteros (29/11/2026).
+  "dashboard.centro.corto.tarde": { es: "más de 5 min tarde", en: "5+ min late" },
+  "dashboard.centro.corto.tardeYFaltan": { es: "y {n} sin llegar", en: "and {n} not in yet" },
+  "dashboard.centro.corto.llegaron": { es: "de los que debían", en: "of those expected" },
+  "dashboard.centro.corto.horarios": { es: "entradas de hoy", en: "today's start times" },
+  "dashboard.centro.corto.sinConfirmar": { es: "{n} sin confirmar", en: "{n} unconfirmed" },
+  "dashboard.centro.corto.abajo": { es: "nota bajo 60", en: "score under 60" },
+  "dashboard.centro.corto.noTrabajan": { es: "fuera, sin pantalla o cámara", en: "out, no screen or camera" },
+  "dashboard.centro.corto.conProblema": { es: "toca para ver quiénes", en: "tap to see who" },
+  "dashboard.centro.corto.notaViva": { es: "{trabajando} bien · {problema} con problema", en: "{trabajando} fine · {problema} with issues" },
+  "dashboard.centro.corto.respuesta": { es: "promedio de hoy", en: "today's average" },
   "dashboard.centro.grupoCowork": { es: "Cowork y Messenger hoy", en: "Cowork and Messenger today" },
   // Los cuatro atajos de «Los números de hoy» (Alvaro, 18/11/2026).
   "dashboard.atajos.tarde": { es: "Llegaron tarde", en: "Arrived late" },

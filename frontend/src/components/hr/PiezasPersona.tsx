@@ -59,18 +59,20 @@ export const FRANJA_NUMEROS =
 
 /** El contenido de una casilla: etiqueta pequeña (con puntito solo si hay problema),
  *  el valor y, debajo, su segunda línea. Todas reservan el mismo alto. */
-export function CasillaNumero({ etq, valor, unidad, sub, punto }: { etq: string; valor: string; unidad?: string; sub?: ReactNode; punto?: string | null }) {
+export function CasillaNumero({ etq, valor, unidad, sub, punto, dosLineas }: { etq: string; valor: string; unidad?: string; sub?: ReactNode; punto?: string | null;
+  /** El segundo renglón puede partirse en dos (mismo alto reservado en todas): nunca «…». */
+  dosLineas?: boolean }) {
   return (
     <>
-      <span className="flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium text-muted-foreground">
+      <span className={`flex max-w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted-foreground ${dosLineas ? "max-sm:h-8 sm:truncate" : "truncate"}`}>
         {punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${punto}`} aria-hidden />}
-        <span className="truncate">{etq}</span>
+        <span className={dosLineas ? "leading-4 max-sm:line-clamp-2 sm:truncate" : "truncate"}>{etq}</span>
       </span>
       <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
         <span className="text-lg font-semibold text-foreground xl:text-xl"><CuentaArriba valor={valor} /></span>
         {unidad && <span className="text-xs font-normal text-muted-foreground">{unidad}</span>}
       </span>
-      <span className="h-4 max-w-full truncate whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground" title={typeof sub === "string" ? sub : undefined}>{sub ?? ""}</span>
+      <span className={`${dosLineas ? "line-clamp-2 h-8 max-sm:line-clamp-3 max-sm:h-12" : "h-4 truncate whitespace-nowrap"} max-w-full text-[11px] leading-4 tabular-nums text-muted-foreground`} title={typeof sub === "string" ? sub : undefined}>{sub ?? ""}</span>
     </>
   );
 }

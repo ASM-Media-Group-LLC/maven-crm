@@ -104,7 +104,7 @@ const REJILLA: Record<number, string> = {
 /** LA FRANJA DE NÚMEROS, la de «Todos» de Shift: casillas finas, la etiqueta pequeña,
  *  el valor grande y lo gris debajo; todas del mismo alto. Las que se tocan filtran (la
  *  elegida con la rayita de color, como en Shift). */
-export function FranjaNumeros({ casillas, etiqueta }: { casillas: Casilla[]; etiqueta?: string }) {
+export function FranjaNumeros({ casillas, etiqueta, dosLineas }: { casillas: Casilla[]; etiqueta?: string; dosLineas?: boolean }) {
   const rejilla = REJILLA[Math.min(8, Math.max(1, casillas.length))];
   return (
     <div role="group" aria-label={etiqueta}
@@ -112,7 +112,7 @@ export function FranjaNumeros({ casillas, etiqueta }: { casillas: Casilla[]; eti
       {casillas.map((c) => {
         const clase = `relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition ${
           c.elegida ? "bg-foreground/[0.06] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : c.onClick || c.href ? "hover:bg-foreground/[0.03]" : ""}`;
-        const dentro = <CasillaNumero etq={c.etq} valor={c.valor} unidad={c.unidad} sub={c.sub} punto={c.punto} />;
+        const dentro = <CasillaNumero etq={c.etq} valor={c.valor} unidad={c.unidad} sub={c.sub} punto={c.punto} dosLineas={dosLineas} />;
         if (c.href) return <Link key={c.k} to={c.href} title={c.ayuda ?? c.etq} className={`${clase} outline-none focus-visible:bg-foreground/[0.05]`}>{dentro}</Link>;
         return c.onClick ? (
           <button key={c.k} type="button" onClick={c.onClick} aria-pressed={!!c.elegida} title={c.ayuda ?? c.etq} className={clase}>{dentro}</button>

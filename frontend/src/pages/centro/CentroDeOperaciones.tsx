@@ -11,7 +11,8 @@ import { SesionEnVivo } from "@/components/centro/SesionEnVivo";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CabezaBloque, FalloArgos, MarcoArgos, VacioArgos } from "@/components/hr/PiezasArgos";
-import { PANEL, RENGLONES, humano, sinMovimiento } from "@/components/hr/PiezasPersona";
+import { PANEL, RENGLONES, TONO_CHIP, humano, sinMovimiento } from "@/components/hr/PiezasPersona";
+import { PageHeader } from "@/components/ui/page-header";
 import { COLOR_BARRA } from "@/components/hr/PiezasShift";
 import { useCoworkSession, type AdminSessionRow } from "@/hooks/useCoworkSession";
 import { useEquipoTiempoCowork } from "@/hooks/useEquipoTiempoCowork";
@@ -119,14 +120,15 @@ export default function CentroDeOperaciones() {
           para la plataforma en general»). Un solo bloque arriba: el ícono redondo, el
           título y el gris debajo; y los números de hoy en la franja de Shift (antes una
           lista a la derecha). Sin botones de más (18/11/2026: «que quede más espacio»). */}
-      <MarcoArgos>
-        <CabezaBloque
-          icono={<Activity />}
-          punto={(vivo.conectados ?? 0) > 0}
-          titulo={t("dashboard.board.centro.title")}
-          sub={t("dashboard.centro.subtitulo")}
-          derecha={
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/50 px-3 text-xs font-medium text-muted-foreground">
+      <section className="w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+        <PageHeader
+          title={t("dashboard.board.centro.title")}
+          subtitle={t("dashboard.centro.subtitulo")}
+          icon={<Activity className="h-5 w-5" />}
+          iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+          actions={
+            // «En vivo» como pastilla de estado (la misma de Argos).
+            <span role="status" className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${TONO_CHIP.verde}`}>
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
@@ -135,6 +137,7 @@ export default function CentroDeOperaciones() {
             </span>
           }
         />
+        <div className="mt-5 border-t border-border/40 pt-5">
         {/* Los números de hoy: los atajos, el Pulso y Cowork/Messenger; cada casilla abre su pantalla. */}
         <NumerosDelInicio
           coworkConectados={sesionesQ.isLoading || sesionesQ.isError ? null : vivo.conectados}
@@ -150,10 +153,11 @@ export default function CentroDeOperaciones() {
               valor: mensajeria.fallo ? "–" : mensajeria.cargando ? "…"
                 : mensajeria.datos?.respuestaPromedioS == null ? t("dashboard.centro.sinMedicion")
                 : segundosHumanos(mensajeria.datos.respuestaPromedioS),
-              detalle: t("dashboard.centro.respuestaNota"), href: rutaDeCifra("respuesta") },
+              detalle: t("dashboard.centro.corto.respuesta"), href: rutaDeCifra("respuesta") },
           ]}
         />
-      </MarcoArgos>
+        </div>
+      </section>
 
       {/* DOS COLUMNAS (Alvaro, 13/11/2026: «una cosa arriba, abajo, cuadro, cuadro,
           cuadro… no se siente estético»). Izquierda, ancha: lo que pasa con la

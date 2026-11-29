@@ -41,31 +41,31 @@ export function useAtajosDeHoy(habilitado: boolean): FilaNumero[] {
     {
       icono: AlarmClock, tono: tarde.length > 0 ? "warning" : "success",
       etiqueta: t("dashboard.atajos.tarde"), valor: tarde.length,
-      detalle: faltan.length > 0 ? t("dashboard.atajos.tardeYFaltan", { n: faltan.length }) : t("dashboard.atajos.tardeDetalle"),
+      detalle: faltan.length > 0 ? t("dashboard.centro.corto.tardeYFaltan", { n: faltan.length }) : t("dashboard.centro.corto.tarde"),
       href: rutaDeCifra("tarde"),
     },
     {
       icono: LogIn, tono: "success", etiqueta: t("dashboard.atajos.llegaron"),
       valor: llegaron.length, unidad: `/${llegaron.length + faltan.length}`,
-      detalle: t("dashboard.atajos.llegaronDetalle"),
+      detalle: t("dashboard.centro.corto.llegaron"),
       href: rutaDeCifra("llegaron"),
     },
     {
       // Horarios de hoy (20/11/2026: «¿dónde miro los horarios?»).
       icono: CalendarClock, tono: sinConfirmar > 0 ? "warning" : "primary", etiqueta: t("dashboard.atajos.horarios"),
       valor: conTurno.length,
-      detalle: sinConfirmar > 0 ? t("dashboard.atajos.horariosSinConfirmar", { n: sinConfirmar }) : t("dashboard.atajos.horariosDetalle"),
+      detalle: sinConfirmar > 0 ? t("dashboard.centro.corto.sinConfirmar", { n: sinConfirmar }) : t("dashboard.centro.corto.horarios"),
       href: rutaDeCifra("horarios"),
     },
     {
       icono: TrendingDown, tono: bajos.length > 0 ? "danger" : "success", etiqueta: t("dashboard.atajos.abajo"),
       valor: falloNotas ? "–" : cargandoNotas ? "…" : bajos.length,
-      detalle: falloNotas ? t("dashboard.atajos.falloNotas") : t("dashboard.atajos.abajoDetalle"),
+      detalle: falloNotas ? t("dashboard.atajos.falloNotas") : t("dashboard.centro.corto.abajo"),
       href: rutaDeCifra("nota-baja"),
     },
     {
       icono: UserX, tono: noTrabajan.length > 0 ? "danger" : "success", etiqueta: t("dashboard.atajos.noTrabajan"),
-      valor: noTrabajan.length, detalle: t("dashboard.atajos.noTrabajanDetalle"),
+      valor: noTrabajan.length, detalle: t("dashboard.centro.corto.noTrabajan"),
       separarCon: t("dashboard.atajos.ahoraMismo"),
       href: rutaDeCifra("no-trabajan"),
     },
