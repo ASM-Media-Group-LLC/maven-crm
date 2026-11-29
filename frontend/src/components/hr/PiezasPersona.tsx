@@ -59,7 +59,7 @@ export const FRANJA_NUMEROS =
 
 /** El contenido de una casilla: etiqueta pequeña (con puntito solo si hay problema),
  *  el valor y, debajo, su segunda línea. Todas reservan el mismo alto. */
-export function CasillaNumero({ etq, valor, unidad, sub, punto }: { etq: string; valor: string; unidad?: string; sub?: string | null; punto?: string | null }) {
+export function CasillaNumero({ etq, valor, unidad, sub, punto }: { etq: string; valor: string; unidad?: string; sub?: ReactNode; punto?: string | null }) {
   return (
     <>
       <span className="flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium text-muted-foreground">
@@ -70,7 +70,7 @@ export function CasillaNumero({ etq, valor, unidad, sub, punto }: { etq: string;
         <span className="text-lg font-semibold text-foreground xl:text-xl"><CuentaArriba valor={valor} /></span>
         {unidad && <span className="text-xs font-normal text-muted-foreground">{unidad}</span>}
       </span>
-      <span className="h-4 max-w-full truncate whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground" title={sub ?? undefined}>{sub ?? ""}</span>
+      <span className="h-4 max-w-full truncate whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground" title={typeof sub === "string" ? sub : undefined}>{sub ?? ""}</span>
     </>
   );
 }

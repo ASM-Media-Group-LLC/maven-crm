@@ -12,6 +12,8 @@ export type FilaNumero = {
   tono?: "primary" | "success" | "warning" | "danger";
   etiqueta: string;
   valor: ReactNode;
+  /** Lo que va al lado del valor, más chico y gris («/15» de «12/15»). */
+  unidad?: string;
   detalle?: ReactNode;
   /** Si trae contenido, la fila se toca y lo despliega debajo (los atajos del
    *  inicio, 18/11/2026: «quién llegó tarde» abre la lista ahí mismo). */
@@ -40,7 +42,7 @@ export function ListaDeNumeros({ titulo, icono: IconoTitulo, filas }: { titulo: 
         {titulo}
       </h2>
       <ul className="divide-y divide-border/40">
-        {filas.flatMap(({ icono: Icono, tono = "primary", etiqueta, valor, detalle, desplegable, href, separarCon }) => {
+        {filas.flatMap(({ icono: Icono, tono = "primary", etiqueta, valor, unidad, detalle, desplegable, href, separarCon }) => {
           const contenido = (
             <>
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ${CHIP[tono]}`}>
@@ -50,7 +52,7 @@ export function ListaDeNumeros({ titulo, icono: IconoTitulo, filas }: { titulo: 
                 <span className="block truncate text-[13px] font-medium text-foreground/85">{etiqueta}</span>
                 {detalle != null && <span className="block truncate text-[11px] text-muted-foreground">{detalle}</span>}
               </span>
-              <span className="shrink-0 font-display text-lg font-medium tabular-nums text-foreground/90">{valor}</span>
+              <span className="shrink-0 font-display text-lg font-medium tabular-nums text-foreground/90">{valor}{unidad && <span className="text-sm text-muted-foreground">{unidad}</span>}</span>
             </>
           );
           const abiertaEsta = abierta === etiqueta;

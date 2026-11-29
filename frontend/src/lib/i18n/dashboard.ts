@@ -388,6 +388,15 @@ export const dashboard = {
   "dashboard.centro.abrirVentas": { es: "Abrir Dashboard de Ventas", en: "Open sales dashboard" },
   "dashboard.centro.fallo": { es: "No se pudo leer. ", en: "Couldn't load. " },
   "dashboard.centro.reintentar": { es: "Reintentar", en: "Retry" },
+  // El inicio con la estética de Cowork y Shift (29/11/2026).
+  "dashboard.centro.salud.estadoOk": { es: "Bien", en: "OK" },
+  "dashboard.centro.salud.estadoMal": { es: "Caído", en: "Down" },
+  "dashboard.centro.salud.estadoDuda": { es: "Revisar", en: "Check" },
+  "dashboard.centro.salasSub": { es: "{n} en línea · {salas} salas con gente", en: "{n} online · {salas} rooms in use" },
+  "dashboard.centro.salasSubSinDato": { es: "Quién está en cada sala, ahora", en: "Who is in each room, right now" },
+  "dashboard.centro.equipoHoySub": { es: "{n} personas · {h} entre todos", en: "{n} people · {h} in total" },
+  "dashboard.centro.cuantoTarde": { es: "+{d}", en: "+{d}" },
+  "dashboard.centro.grupoCowork": { es: "Cowork y Messenger hoy", en: "Cowork and Messenger today" },
   // Los cuatro atajos de «Los números de hoy» (Alvaro, 18/11/2026).
   "dashboard.atajos.tarde": { es: "Llegaron tarde", en: "Arrived late" },
   "dashboard.atajos.tardeDetalle": { es: "más de 5 min después de su hora", en: "more than 5 min after their start time" },
