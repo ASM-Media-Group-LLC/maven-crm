@@ -309,25 +309,39 @@ export default function Portada({ idiomaDeRuta }: { idiomaDeRuta?: Idioma }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Aparición al bajar: un solo observador para toda la página.
+  // Aparición al bajar Y al subir (Alvaro, 28/11/2026: «animaciones cuando
+  // haga el scroll up o el scroll down»). Cada bloque entra cuando llega a la
+  // vista y se va cuando sale; si sale por arriba, al volver baja desde arriba.
+  // Un solo observador para toda la página; también vigila lo que se monta
+  // después (planes, módulos) con un MutationObserver.
   useEffect(() => {
     const nodo = raiz.current;
-    if (!nodo || typeof IntersectionObserver === "undefined") {
-      nodo?.querySelectorAll(".pr-aparece").forEach((el) => el.classList.add("visible"));
+    if (!nodo) return;
+    const todos = () => nodo.querySelectorAll<HTMLElement>(".pr-aparece");
+    if (typeof IntersectionObserver === "undefined") {
+      todos().forEach((el) => el.classList.add("visible"));
       return;
     }
     const ojo = new IntersectionObserver(
       (entradas) => {
         for (const e of entradas) {
-          if (!e.isIntersecting) continue;
-          e.target.classList.add("visible");
-          ojo.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          if (e.isIntersecting) {
+            el.classList.add("visible");
+          } else {
+            el.classList.remove("visible");
+            el.dataset.lado = e.boundingClientRect.top < 0 ? "arriba" : "abajo";
+          }
         }
       },
       { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
     );
-    nodo.querySelectorAll(".pr-aparece").forEach((el) => ojo.observe(el));
-    return () => ojo.disconnect();
+    const vistos = new WeakSet<Element>();
+    const mirar = () => todos().forEach((el) => { if (!vistos.has(el)) { vistos.add(el); ojo.observe(el); } });
+    mirar();
+    const cambios = new MutationObserver(mirar);
+    cambios.observe(nodo, { childList: true, subtree: true });
+    return () => { ojo.disconnect(); cambios.disconnect(); };
   }, []);
 
   const abrirDemo = (e?: MouseEvent) => {

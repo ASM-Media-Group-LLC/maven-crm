@@ -53,7 +53,7 @@ export default function Precios({ abrirDemo }: { abrirDemo: (e?: MouseEvent) => 
           <p>{t("portada.pp.bajada")}</p>
         </div>
 
-        <div className="pp-interruptor" role="radiogroup" aria-label={t("portada.pp.facturacion")}>
+        <div className="pp-interruptor pr-aparece" role="radiogroup" aria-label={t("portada.pp.facturacion")}>
           <button type="button" role="radio" aria-checked={!anual} className={!anual ? "activo" : ""} onClick={() => setAnual(false)}>{t("portada.pp.mensual")}</button>
           <button type="button" role="radio" aria-checked={anual} className={anual ? "activo" : ""} onClick={() => setAnual(true)}>{t("portada.pp.anual")}</button>
           <span className="pp-regalo">{t("portada.pp.unMes")}</span>
@@ -64,7 +64,7 @@ export default function Precios({ abrirDemo }: { abrirDemo: (e?: MouseEvent) => 
             const sel = p.id === elegido && p.mes != null;
             return (
               <article key={p.id}
-                className={`pp-plan${p.popular ? " popular" : ""}${sel ? " elegido" : ""}${p.mes == null ? " grande" : ""}`}
+                className={`pp-plan pr-aparece${p.popular ? " popular" : ""}${sel ? " elegido" : ""}${p.mes == null ? " grande" : ""}`}
                 onClick={() => p.mes != null && setElegido(p.id)}>
                 {p.popular ? <span className="pp-sello">{t("portada.pp.popular")}</span> : null}
                 <h3>{t(p.nombre)}</h3>

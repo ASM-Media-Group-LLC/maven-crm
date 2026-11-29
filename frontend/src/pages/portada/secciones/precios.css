@@ -88,3 +88,6 @@
 .pt.pr .pp-calc-der b { font: 700 3rem/1 "Instrument Sans", sans-serif; color: #fff; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .pt.pr .pp-calc-der b small { font-size: 1rem; color: var(--pr-gris); font-weight: 500; margin-left: .3rem; letter-spacing: 0; }
 .pt.pr .pp-calc-der p { margin: 0 0 .8rem; color: var(--pr-gris); font-size: .88rem; }
+/* La tarjeta tiene su propia transición (hover): se suma la de aparecer. */
+.pt.pr .pp-plan.pr-aparece { transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .25s; }
+.pt.pr .pp-plan.pr-aparece.visible:hover { transform: translateY(-3px); }
