@@ -1,5 +1,5 @@
 // Banco de pruebas: el Messenger con la estética de Cowork (29/11/2026), sin login ni base.
-// /harness.html?ver=messenger[&c=g1|d1|ninguno][&tema=claro]
+// /harness.html?ver=messenger[&c=g1|d1|ninguno][&lista=grupos][&sindm=1][&tema=claro]
 // Se dibuja la página de verdad (ChatProvider + CallProvider + MessengerPage) con un
 // Supabase de mentira: cada tabla devuelve filas inventadas con la forma real y los
 // filtros simples (eq, in, is) se aplican, así abrir un chat trae SUS mensajes. Nada sale
@@ -45,9 +45,19 @@ const CONVERSACIONES: Fila[] = [
   conv("d3", "direct", null, 60 * 5),
   conv("d4", "direct", null, 60 * 26),
   conv("d5", "direct", null, 60 * 24 * 3),
+  // ?lista=grupos → muchos grupos, nombres EN MAYÚSCULAS y un 99+ (como el de producción).
+  ...(new URLSearchParams(window.location.search).get("lista") === "grupos" ? [
+    conv("g3", "group", "CHATTERS TURNO AM", 2),
+    conv("g4", "group", "MASSIVE · SUPERVISIÓN", 8),
+    conv("g5", "group", "Creadoras nuevas", 35),
+    conv("g6", "group", "UNLOK PLUS", 70),
+    conv("g7", "group", "Pagos y facturas", 60 * 3),
+    conv("g8", "group", "RR. HH.", 60 * 30),
+  ] : []),
 ];
 const MIEMBROS: Record<string, string[]> = {
   g1: [YO_ID, "p1", "p2", "p3", "p6"], g2: [YO_ID, "p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+  g3: [YO_ID, "p2", "p3", "p6"], g4: [YO_ID, "p1", "p2"], g5: [YO_ID, "p5", "p7"], g6: [YO_ID, "p4", "p6"], g7: [YO_ID, "p4"], g8: [YO_ID, "p5"],
   d1: [YO_ID, "p1"], d2: [YO_ID, "p2"], d3: [YO_ID, "p4"], d4: [YO_ID, "p5"], d5: [YO_ID, "p7"],
 };
 let pid = 1;
@@ -78,6 +88,12 @@ const MENSAJES: Fila[] = [
   msj("d3", YO_ID, 60 * 5, "Gracias Jhon, quedo atento."),
   msj("d4", "p5", 60 * 26, "Te mandé los contratos firmados."),
   msj("d5", "p7", 60 * 24 * 3, "¡Listo!"),
+  msj("g3", "p2", 2, "Arrancamos el turno AM, todos conectados menos Isabel que avisó que llega 10 minutos tarde."),
+  msj("g4", "p1", 8, "Revisen los números de ayer antes de la reunión."),
+  msj("g5", "p7", 35, "Bienvenidas a las tres creadoras nuevas 🎉"),
+  msj("g6", "p4", 70, "Ya está el contenido de la semana en el Drive."),
+  msj("g7", YO_ID, 60 * 3, "Pagado, gracias."),
+  msj("g8", "p5", 60 * 30, "Recuerden firmar los contratos."),
 ].reverse(); // el hook pide los más nuevos primero y los da vuelta
 
 const ultimos = (): Fila[] => {
@@ -88,7 +104,8 @@ const ultimos = (): Fila[] => {
 
 const TABLAS: Record<string, Fila[]> = {
   profiles: PERSONAS,
-  chat_conversations: CONVERSACIONES,
+  // &sindm=1 → sin mensajes directos (la píldora «Nuevo mensaje» junto al título).
+  chat_conversations: new URLSearchParams(window.location.search).get("sindm") ? CONVERSACIONES.filter((c) => c.type === "group") : CONVERSACIONES,
   chat_participants: PARTICIPANTES,
   chat_messages: MENSAJES,
   chat_pinned: [{ user_id: YO_ID, conversation_id: "g1", position: 0 }],
@@ -103,7 +120,8 @@ const TABLAS: Record<string, Fila[]> = {
 };
 const RPCS: Record<string, Fila[]> = {
   get_last_messages: ultimos(),
-  get_unread_counts: [{ conversation_id: "g1", unread_count: 3 }, { conversation_id: "d1", unread_count: 1 }, { conversation_id: "g2", unread_count: 1 }],
+  get_unread_counts: [{ conversation_id: "g1", unread_count: 3 }, { conversation_id: "d1", unread_count: 1 }, { conversation_id: "g2", unread_count: 1 },
+    { conversation_id: "g3", unread_count: 128 }, { conversation_id: "g4", unread_count: 12 }, { conversation_id: "g5", unread_count: 2 }],
   get_mentioned_conversations: [],
 };
 
