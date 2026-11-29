@@ -2231,6 +2231,7 @@ export const hr = {
   "hr.turno.buscarPersona": { es: "Buscar persona…", en: "Search person…" },
   "hr.turno.sinMarcarChip": { es: "Conectado sin marcar", en: "Connected, not clocked in" },
   "hr.turno.horasConectado": { es: "Horas pagadas (las de su pestaña Pago) sobre las del turno. Conectado: {h} h.", en: "Paid hours (as in their Pay tab) out of shift hours. Connected: {h} h." },
+  "hr.turno.calidad": { es: "Calidad del turno", en: "Shift quality" },
   "hr.turno.titulo": { es: "El turno, persona por persona", en: "The shift, person by person" },
   "hr.turno.hoy": { es: "Hoy", en: "Today" },
   "hr.turno.semanaAnterior": { es: "Semana anterior", en: "Previous week" },

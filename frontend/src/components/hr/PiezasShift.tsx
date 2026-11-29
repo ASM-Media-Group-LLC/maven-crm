@@ -19,34 +19,23 @@ export interface CifraGrupo { etq: TranslationKey; valor: number | null; extra?:
  * horas y cuántos a la izquierda; las cifras a la derecha, con las mismas casillas que
  * los números de arriba), una línea fina, la leyenda (solo en el primero) y las filas.
  */
-export function GrupoShift({ nombre, horas, resumen, cifras, leyenda, children }: {
-  nombre: string;
-  /** «8:00 AM – 4:00 PM» (o null). */
-  horas: string | null;
-  /** «22 en el turno · 5 activos ahora». */
-  resumen: ReactNode;
+export function GrupoShift({ titulo, cifras, leyenda, children }: {
+  /** Lo de las primeras columnas (p. ej. «Calidad del turno», pequeño y gris). */
+  titulo: ReactNode;
   cifras: CifraGrupo[];
   leyenda?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useLanguage();
+  // El título ocupa lo que dejan las cifras: con 3, cuatro columnas (las cifras caen bajo
+  // No vinieron · Avisos · Horas); con 4, tres.
+  const span = cifras.length >= 4 ? "sm:col-span-3" : "sm:col-span-4";
   return (
-    // SIN CAJAS DE MÁS (Alvaro, 29/11/2026: «no tenés que hacer 12 sombreados»): la
-    // franja del grupo y la leyenda van sobre la misma tarjeta que los números de arriba,
-    // sin fondo propio; la gente, en su panel.
+    // SIN CAJAS DE MÁS (Alvaro, 29/11/2026): este renglón va en la misma rejilla de 7 que
+    // los números de arriba, con la misma casilla; la gente, en su panel.
     <div>
-      {/* LA FRANJA DEL GRUPO EN LA MISMA REJILLA DE 7 QUE LOS NÚMEROS DE ARRIBA (Alvaro,
-          29/11/2026: «se mira todo desvergado»): el nombre ocupa las 3 primeras columnas y
-          las 4 cifras caen justo debajo de Tarde · No vinieron · Avisos · Horas, con la
-          misma casilla y el segundo renglón reservado en todas. */}
-      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(odd):not(:first-child)]:border-l sm:[&>*:not(:first-child)]:border-l">
-        <div className="col-span-2 flex min-w-0 flex-col justify-center px-5 py-2.5 sm:col-span-3">
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-lg font-semibold leading-tight text-foreground">{nombre}</span>
-            {horas && <span className="text-xs tabular-nums text-muted-foreground">{horas}</span>}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">{resumen}</p>
-        </div>
+      <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
+        <div className={`col-span-3 flex min-w-0 items-center px-5 py-2.5 ${span}`}>{titulo}</div>
         {cifras.map((c) => (
           <Tooltip key={c.etq} delayDuration={150}>
             <TooltipTrigger asChild>

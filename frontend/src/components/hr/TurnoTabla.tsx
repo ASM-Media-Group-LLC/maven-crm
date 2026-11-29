@@ -24,8 +24,8 @@ import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
-  horasRedondas, avanceDeFila, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, seccionDe, SITUACIONES,
-  type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type Seccion, type TipoFranja,
+  horasRedondas, avanceDeFila, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, SITUACIONES,
+  type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type TipoFranja,
 } from "@/lib/turnoTabla";
 
 // LA TABLA DEL TURNO — la primera pestaña de Argos (Alvaro, 25/11/2026): «poder
@@ -555,15 +555,6 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
   );
 }
 
-const TITULO_SECCION: Record<Seccion, TranslationKey> = {
-  mirar: "hr.turno.sec.mirar",
-  ojo: "hr.turno.sec.ojo",
-  bien: "hr.turno.sec.bien",
-  luego: "hr.turno.sec.luego",
-  inactivos: "hr.turno.sec.inactivos",
-  noVinieron: "hr.turno.sec.noVinieron",
-  libres: "hr.turno.sec.libres",
-};
 
 /** Cómo va: lo que ya pasó del turno sin su comida y baño permitidos, lo que lleva de
  *  verdad y cuánto va atrás (Alvaro, 27/11/2026). */
@@ -747,24 +738,6 @@ export function TurnoTabla() {
   // estuvo 8 h (pantalla y cámara, por sus horas conectado; atención, por sus pantallas revisadas).
   const promedioDe = (gente: FilaTurno[], f: (p: PersonaTurno) => number | null, peso: (p: PersonaTurno) => number) =>
     promedioPesado(gente.map((g) => medidaDe.get(g.userId)).filter((p): p is PersonaTurno => !!p && !p.sinNota).map((p) => ({ v: f(p), peso: peso(p) })));
-  /** Los grupos por turno, en el orden de la empresa (y «sin turno» al final). */
-  const gruposTurno = useMemo(() => {
-    const orden: Array<[string | null, string, string | null]> = [
-      ...opcionesTurno.map(([id, nombre]): [string, string, string | null] => {
-        const x = catalogo.find((c) => c.id === id);
-        return [id, nombre, x ? `${a12(x.entrada)} – ${a12(x.salida)}` : null];
-      }),
-      [null, t("hr.turno.grupo.sinTurno"), null],
-    ];
-    // Hoy, el turno que corre ahora va primero.
-    if (esHoy) {
-      const ahora = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false });
-      const actual = catalogo.length ? catalogo.find((x) => horaEnTurno(ahora, x))?.id : jornadaDe(ahora);
-      const i = orden.findIndex(([id]) => id === actual);
-      if (i > 0) orden.unshift(...orden.splice(i, 1));
-    }
-    return orden;
-  }, [opcionesTurno, catalogo, t, esHoy]);
   const pasa = (f: FilaTurno, k: Filtro) =>
     k === "todos" ? true
       : k === "activos" ? f.activoAhora
@@ -802,11 +775,6 @@ export function TurnoTabla() {
     },
     [delTurno, filtro, texto],
   );
-  const secciones = useMemo(() => {
-    const m: Record<Seccion, FilaTurno[]> = { mirar: [], ojo: [], bien: [], luego: [], inactivos: [], libres: [], noVinieron: [] };
-    for (const f of vistas) m[seccionDe(f)].push(f);
-    return m;
-  }, [vistas]);
   // LOS NÚMEROS DEL DÍA (Alvaro, 27/11/2026: «solo números»).
   // Las cuentas (29/11/2026): vinieron = marcaron; horas = pagadas sobre las del turno;
   // quien no registra horas no entra (lib/turnoTabla → resumenShift, la misma del grupo).
@@ -941,24 +909,19 @@ export function TurnoTabla() {
   /** LA LEYENDA, una sola vez, justo encima de la primera barra: su borde derecho con el
    *  de la columna de las barras (Alvaro, 29/11/2026). */
   const leyenda = (
-    <div className="px-2 pt-3 md:grid md:grid-cols-[minmax(11rem,15rem)_1fr_8.25rem] md:gap-x-4 md:px-4">
-      <div className="md:col-span-2 md:col-start-1">
+    // A la derecha, pegada al borde (Alvaro, 29/11/2026).
+    <div className="flex justify-end pt-3">
         <LeyendaColores items={[
           ...ORDEN_LEYENDA.map(([k, etq]) => ({ color: COLOR_FRANJA[k], etq: t(etq) })),
           { color: COLOR_BARRA.aviso, etq: t("hr.turno.franja.aviso"), raya: true },
         ]} />
-      </div>
     </div>
   );
 
-  /** LA TARJETA DE CADA GRUPO (Alvaro, 29/11/2026: «necesita su propio espacio… que tome
-   *  el valor»): nombre y horas, cuántos y cuántos activos; a la derecha, horas trabajadas,
-   *  pantalla, cámara y atención, cada una con lo que mide de verdad. */
-  const grupo = (nombre: string, horas: string | null, gente: FilaTurno[], conLeyenda: boolean, filas: ReactNode) => {
-    const activosG = gente.filter((f) => f.activoAhora).length;
-    const atrasG = gente.filter((f) => { const m = f.enCurso ? marcha(f) : null; return !!m && m.falta > 5; }).length;
-    const { pagadoMin: hechas, esperadoMin: tocan } = resumenShift(gente);
-    const pctHoras = tocan ? Math.round((hechas / tocan) * 100) : null;
+  /** LA CALIDAD DEL TURNO (Alvaro, 29/11/2026: sin grupos por turno, «ya tengo arriba
+   *  AM/PM»): un renglón bajo los números, en la misma rejilla, con pantalla, cámara y
+   *  atención de la gente que se ve (pesadas por tiempo); debajo, la leyenda y la lista. */
+  const conCalidad = (gente: FilaTurno[], filas: ReactNode) => {
     const pan = promedioDe(gente, (p) => p.pantallaPct, (p) => p.horasTurno);
     const cam = promedioDe(gente, (p) => p.camaraPct, (p) => p.horasTurno);
     const ate = promedioDe(gente, (p) => p.atencionPct, (p) => p.atencionN ?? 1);
@@ -966,20 +929,13 @@ export function TurnoTabla() {
     const ayuda = (sub: TranslationKey, k: TranslationKey) => `${t(sub)}. ${t(k)}`;
     return (
       <GrupoShift
-        nombre={nombre} horas={horas}
-        resumen={<>
-          <span>{t("hr.turno.grupo.personas", { n: gente.length })}</span>
-          {esHoy && activosG > 0 && <><span aria-hidden>·</span><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /><span>{t("hr.turno.grupo.activos", { n: activosG })}</span></>}
-          {atrasG > 0 && <><span aria-hidden>·</span><span>{t("hr.turno.grupo.atras", { n: atrasG })}</span></>}
-        </>}
+        titulo={<span className="text-xs text-muted-foreground">{t("hr.turno.calidad")}</span>}
         cifras={[
-          { etq: "hr.turno.num2.horas", valor: pctHoras, alerta: pctHoras != null && pctHoras < 80,
-            extra: tocan ? t("hr.turno.num2.horasDe", { a: horasRedondas(hechas), b: horasRedondas(tocan) }) : null, ayuda: t("hr.turno.g.ayudaHoras") },
           { etq: "hr.turno.g.pantalla", valor: pan, alerta: pan != null && pan < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaPantalla") },
           { etq: "hr.turno.g.camara", valor: cam, alerta: cam != null && cam < 80, ayuda: ayuda("hr.turno.g.delConectado", "hr.turno.g.ayudaCamara") },
           { etq: "hr.turno.g.atencion", valor: ate, alerta: ate != null && ate < 80, ayuda: ayuda("hr.turno.g.deRevisadas", "hr.turno.g.ayudaAtencion") },
         ]}
-        leyenda={conLeyenda ? leyenda : null}
+        leyenda={leyenda}
       >{filas}</GrupoShift>
     );
   };
@@ -1031,83 +987,10 @@ export function TurnoTabla() {
               {!vistas.length && (
                 <p className="rounded-2xl border border-dashed border-border/50 p-5 text-center text-sm text-muted-foreground">{t("hr.turno.nadieAsi")}</p>
               )}
-              {/* POR GRUPOS DE TURNO (Alvaro, 27/11/2026: «que luego te lo pusiera por
-                  grupos»): con «Todos», un bloque por turno con su resumen arriba. */}
-              {turno == null && vistas.length > 0 ? (
-                gruposTurno.filter(([id]) => vistas.some((f) => turnoDe(f) === id)).map(([id, nombre, horas], gi) => {
-                  const gente = vistas.filter((f) => turnoDe(f) === id);
-                  return (
-                    <div key={id ?? "sin"} className={gi === 0 ? "mt-3" : "mt-6"}>
-                      {grupo(nombre, horas, gente, gi === 0,
-                        <div className="flex flex-col divide-y divide-border dark:divide-border/30">{gente.map(fila)}</div>)}
-                    </div>
-                  );
-                })
-              ) : vistas.length > 0 ? (
-                // Con un turno elegido, la lista va dentro del marco de ese turno.
-                (() => {
-                  const lista = (filtro === "mejores" || filtro === "peores" || filtro === "noVinieron" || filtro === "activos") ? (
-                <div className="flex flex-col divide-y divide-border dark:divide-border/30">
-                  {vistas.map(fila)}
-                </div>
-              ) : (<>
-              {(["mirar", "ojo", "bien"] as Seccion[]).map((s) => secciones[s].length > 0 && (
-                <div key={s} className="flex flex-col gap-1.5 md:gap-0">
-                  <p className="mt-2 flex items-center gap-1.5 px-1 text-xs font-semibold text-muted-foreground md:px-3">
-                    {s !== "bien" && <Punto nivel={s === "mirar" ? "rojo" : "ambar"} />}
-                    {t(TITULO_SECCION[s])} · {secciones[s].length}
-                  </p>
-                  <div className="flex flex-col gap-1.5 md:divide-y md:divide-border/30 md:gap-0">
-                    {secciones[s].map(fila)}
-                  </div>
-                </div>
-              ))}
-              {secciones.noVinieron.length > 0 && (
-                <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-                    {t(TITULO_SECCION.noVinieron)} · {secciones.noVinieron.length}
-                  </summary>
-                  <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
-                    {secciones.noVinieron.map(fila)}
-                  </div>
-                </details>
-              )}
-              {secciones.luego.length > 0 && (
-                <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-                    {t(TITULO_SECCION.luego)} · {secciones.luego.length}
-                  </summary>
-                  <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
-                    {secciones.luego.map(fila)}
-                  </div>
-                </details>
-              )}
-              {secciones.inactivos.length > 0 && (
-                <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-                    {t(TITULO_SECCION.inactivos)} · {secciones.inactivos.length}
-                  </summary>
-                  <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
-                    {secciones.inactivos.map(fila)}
-                  </div>
-                </details>
-              )}
-              {secciones.libres.length > 0 && (
-                <details className="mt-2 rounded-2xl border border-dashed border-border/40 bg-card/10 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
-                    {t(TITULO_SECCION.libres)} · {secciones.libres.length}
-                  </summary>
-                  <div className="mt-2 flex flex-col gap-1.5 md:gap-0 md:divide-y md:divide-border/30">
-                    {secciones.libres.map(fila)}
-                  </div>
-                </details>
-              )}
-              </>);
-                  if (turno == null) return lista;
-                  const g = gruposTurno.find(([id]) => id === turno);
-                  return <div className="mt-3">{grupo(g?.[1] ?? "", g?.[2] ?? null, vistas, true, <div className="flex flex-col pb-1">{lista}</div>)}</div>;
-                })()
-              ) : null}
+              {/* UNA SOLA LISTA (Alvaro, 29/11/2026): la eligen las fichas de turno y el
+                  filtro; cada fila dice su horario. */}
+              {vistas.length > 0 && conCalidad(vistas,
+                <div className="flex flex-col divide-y divide-border dark:divide-border/30">{vistas.map(fila)}</div>)}
             </div>
 
             <p className="text-[11px] text-muted-foreground">
