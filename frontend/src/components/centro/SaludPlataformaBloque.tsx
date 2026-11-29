@@ -12,6 +12,8 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import { UserAvatar } from "@/components/UserAvatar";
+import { CabezaBloque, MarcoArgos, PUNTO_LEYENDA } from "@/components/hr/PiezasArgos";
+import type { TranslationKey } from "@/lib/i18n";
 
 // Salud de la plataforma — "todo trabaja bien" para el dueño (Alvaro, 08/11 noche).
 // Dos capas:
@@ -47,41 +49,45 @@ function minutosDesde(iso: string | null | undefined): number {
 
 type Estado = "ok" | "mal" | "duda";
 
-function Pastilla({ estado, texto }: { estado: Estado; texto: string }) {
-  // Sin colorcitos (Alvaro, 12/11/2026): pastilla neutra; el estado, un puntito.
-  const punto = estado === "ok" ? "bg-success" : estado === "mal" ? "bg-destructive" : "bg-warning";
-  return <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-foreground/[0.04] px-2 py-0.5 text-[11px] font-medium text-foreground/85">
+const TEXTO_ESTADO: Record<Estado, TranslationKey> = {
+  ok: "dashboard.centro.salud.estadoOk", mal: "dashboard.centro.salud.estadoMal", duda: "dashboard.centro.salud.estadoDuda",
+};
+
+function Pastilla({ estado }: { estado: Estado }) {
+  const { t } = useLanguage();
+  // Sin colorcitos (Alvaro, 12/11/2026): pastilla neutra; el estado, un puntito con los
+  // colores de la leyenda de Shift (verde bien, ámbar revisar, rojo caído). El texto va
+  // por t(): antes «OK / Caído / Revisar» salía en español también en inglés.
+  const punto = estado === "ok" ? PUNTO_LEYENDA.trabajo : estado === "mal" ? PUNTO_LEYENDA.aviso : PUNTO_LEYENDA.sinCamara;
+  return <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 bg-foreground/[0.04] px-2 py-0.5 text-[11px] font-medium text-foreground/85">
     <span className={`h-1.5 w-1.5 rounded-full ${punto}`} aria-hidden />
-    {texto}
+    {t(TEXTO_ESTADO[estado])}
   </span>;
 }
 
-// Un chequeo: ícono + título + estado + detalle. Vidrio glow sutil por estado
-// (verde/rojo/amarillo), mismo lenguaje que el resto del dashboard.
+/** La celda de cada chequeo: la superficie del panel de Shift, con su línea fina. */
+const CELDA = "w-full rounded-xl border border-border bg-muted/40 p-3 text-left dark:border-border/30 dark:bg-black/20";
+const ICONO = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75";
+
+// Un chequeo: ícono redondo + título + estado + detalle, en su celda (29/11/2026: la
+// estética de Cowork y Shift; antes una tarjeta de vidrio con brillo por estado).
 function Chequeo({ icono: Icono, titulo, estado, detalle, loading, onClick }: {
   icono: typeof Database; titulo: string; estado: Estado; detalle: string; loading?: boolean;
   /** Si viene, la caja es clickeable y abre el modal de diagnóstico en vivo. */
   onClick?: () => void;
 }) {
   const clickeable = !!onClick;
-  // Un poco de color (12/11): ícono en el color de su estado, tinte leve y brillo suave.
-  const glow = estado === "ok" ? "glow-g" : estado === "mal" ? "glow-r" : "glow-a";
-  const chip = estado === "ok" ? "bg-success/[0.08] text-success/90 ring-success/20"
-    : estado === "mal" ? "bg-destructive/[0.08] text-destructive/90 ring-destructive/20"
-    : "bg-warning/[0.08] text-warning/90 ring-warning/20";
   return (
     <button type="button" onClick={onClick} disabled={!clickeable}
-      className={`vidrio vidrio-glow glow-suave ${glow} p-3 text-left w-full ${clickeable ? "transition hover:brightness-110 cursor-pointer" : "cursor-default"}`}>
-      <div className="v-cont flex items-start gap-3">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ${chip}`}>
-          <Icono className="h-4.5 w-4.5" />
-        </span>
+      className={`${CELDA} ${clickeable ? "cursor-pointer transition-colors hover:bg-foreground/[0.05]" : "cursor-default"}`}>
+      <div className="flex items-start gap-3">
+        <span className={ICONO}><Icono className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-semibold">{titulo}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{titulo}</span>
             {loading
               ? <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /></span>
-              : <Pastilla estado={estado} texto={estado === "ok" ? "OK" : estado === "mal" ? "Caído" : "Revisar"} />}
+              : <Pastilla estado={estado} />}
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">{detalle}</p>
         </div>
@@ -277,17 +283,14 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
   if (esDueno !== true) return null;
 
   return (
-    <section className="vidrio sube p-4" style={{ animationDelay: "0.1s" }}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/[0.08] text-primary/90 ring-1 ring-primary/20"><Activity className="h-4 w-4" /></span>
-          {t("dashboard.centro.salud.titulo")}
-        </h2>
-        <span className="text-[11px] text-muted-foreground">{t("dashboard.centro.salud.soloDueno")}</span>
-      </div>
+    <MarcoArgos>
+      <CabezaBloque
+        icono={<Activity />}
+        titulo={t("dashboard.centro.salud.titulo")}
+        sub={t("dashboard.centro.salud.soloDueno")}
+      />
 
-      {/* 4 chequeos funcionales — visibles para dueño/admin. Nombres neutros
-          (Drive/Correo/Mensajería/Argos); los proveedores reales solo si es dueño. */}
+      {/* 4 chequeos funcionales (Drive/Correo/Mensajería/Argos). */}
       <div className={compacto ? "grid gap-2" : "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"}>
         <Chequeo icono={HardDrive} titulo={t("dashboard.centro.salud.drive")} estado={nasEstado} detalle={nasDetalle} loading={cargando} onClick={() => setDiagTipo("drive")} />
         <Chequeo icono={Mail} titulo={t("dashboard.centro.salud.correo")} estado={correoEstado} detalle={correoDetalle} loading={cargando} onClick={() => setDiagTipo("correo")} />
@@ -295,26 +298,26 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
         <Chequeo icono={Database} titulo={t("dashboard.centro.salud.argos")} estado={argosEstado} detalle={argosDetalle} loading={cargando} onClick={() => setDiagTipo("argos")} />
       </div>
 
-      {/* Bloque técnico (solo dueño): crons + nombres de proveedores. */}
+      {/* Bloque técnico (solo dueño): crons + conexiones + gastos. */}
       {verDetalleTecnico && (
-        <div className={compacto ? "mt-2 grid gap-2" : "mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"}>
+        <div className={compacto ? "grid gap-2" : "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3"}>
           <Chequeo icono={Database} titulo={t("dashboard.centro.salud.crons")} estado={cronEstado} detalle={cronDetalle} loading={cargando} />
           <Chequeo icono={Activity} titulo={t("dashboard.centro.salud.infra")} estado="ok" detalle={t("dashboard.centro.salud.infraVer")}
             onClick={() => navegar("/oficina/costos?vista=conexiones")} />
           <button type="button" onClick={() => navegar("/oficina/costos")}
-            className="vidrio vidrio-glow glow-suave glow-b w-full cursor-pointer p-3 text-left transition hover:brightness-110">
-            <div className="v-cont flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/[0.08] text-primary/90 ring-1 ring-primary/20"><Wallet className="h-4.5 w-4.5" /></span>
+            className={`${CELDA} group cursor-pointer transition-colors hover:bg-foreground/[0.05]`}>
+            <div className="flex items-start gap-3">
+              <span className={ICONO}><Wallet className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-semibold">{t("dashboard.centro.salud.gastos")}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("dashboard.centro.salud.gastos")}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
                 </div>
                 {gastos.isLoading ? <Loader2 className="mt-1 h-3.5 w-3.5 animate-spin text-muted-foreground" />
                   : gastos.isError || !gastos.data ? <p className="mt-0.5 text-[11px] text-destructive">{t("dashboard.centro.salud.gastosFallo")}</p>
                   : (
                     <>
-                      <div className="font-display text-lg font-bold tabular-nums leading-tight">{t("dashboard.centro.salud.gastosTotal", { m: usd(gastos.data.total) })}</div>
+                      <div className="mt-0.5 font-display text-lg font-semibold tabular-nums leading-tight">{t("dashboard.centro.salud.gastosTotal", { m: usd(gastos.data.total) })}</div>
                       <p className="text-[11px] text-muted-foreground">
                         {gastos.data.faltan ? t("dashboard.centro.salud.gastosFaltan", { n: gastos.data.faltan }) : t("dashboard.centro.salud.gastosVer")}
                       </p>
@@ -329,30 +332,30 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
       {/* Entradas de hoy + tira de desconectados recientes. Alvaro (08/11 noche):
           cajas vacías no van — si no hay nada que mostrar, no aparece. */}
       {(entradas > 0 || avatares.length > 0) && (
-      <div className={compacto ? "mt-2 grid gap-2" : "mt-3 grid gap-2.5 sm:grid-cols-[auto_1fr] sm:items-stretch"}>
+      <div className={compacto ? "grid gap-2" : "grid gap-2.5 sm:grid-cols-[auto_1fr] sm:items-stretch"}>
         {entradas > 0 && (
-          <div className="vidrio vidrio-glow glow-suave glow-b p-3">
-            <div className="v-cont flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/[0.08] text-primary/90 ring-1 ring-primary/20"><Users className="h-5 w-5" /></span>
-              <div>
-                <div className="font-display text-2xl font-bold tabular-nums leading-none">{entradas}</div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">{t("dashboard.centro.salud.entraronHoy")}</div>
+          <div className={CELDA}>
+            <div className="flex items-center gap-3">
+              <span className={ICONO}><Users className="h-4 w-4" /></span>
+              <div className="pr-2">
+                <div className="font-display text-lg font-semibold tabular-nums leading-none">{entradas}</div>
+                <div className="mt-1 text-[11px] text-muted-foreground">{t("dashboard.centro.salud.entraronHoy")}</div>
               </div>
             </div>
           </div>
         )}
         {avatares.length > 0 && (
-        <div className="vidrio p-3">
-          <div className="v-cont flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/75"><UserMinus className="h-5 w-5" /></span>
+        <div className={CELDA}>
+          <div className="flex items-center gap-3">
+            <span className={ICONO}><UserMinus className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-sm font-semibold">{t("dashboard.centro.salud.desconectados")}</span>
                 <span className="text-[11px] text-muted-foreground">{t("dashboard.centro.salud.desconectadosNota")}</span>
               </div>
               <div className="mt-1.5 flex items-center -space-x-1.5">
                 {avatares.map((p) => (
-                  <span key={p.userId} title={`${p.nombre ?? ""} · ${hace(p.ultimo, language) ?? ""}`}>
+                  <span key={p.userId} title={`${p.nombre ?? ""} · ${hace(p.ultimo, language) ?? ""}`} className="rounded-full ring-2 ring-card">
                     <UserAvatar name={p.nombre || "—"} src={p.avatarUrl} seed={p.avatarSeed} size="xs" />
                   </span>
                 ))}
@@ -367,6 +370,6 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
       </div>
       )}
       <SaludDiagnosticoModal tipo={diagTipo} abierto={!!diagTipo} onCerrar={() => setDiagTipo(null)} />
-    </section>
+    </MarcoArgos>
   );
 }
