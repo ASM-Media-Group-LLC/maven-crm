@@ -1,0 +1,13 @@
+-- PAUSA SIN SALA DE COWORK (Alvaro, 28/11/2026: «cuando le ponen pausa… no reacciona»).
+--
+-- Los supervisores (Breyner, Daniel Ospina, Vanessa) trabajan desde el Hub, no
+-- desde una sala de Cowork. El botón Pausa le pedía la pausa a Cowork y el
+-- servidor contestaba «No estás en una sala»: en 4 días ninguno tuvo una sola
+-- pausa guardada. Al irse a comer, Argos veía 20 min sin actividad, les marcaba
+-- salida ('sistema') y ese rato no se pagaba.
+--
+-- Ahora la pausa se guarda aunque no haya sala: session_id queda vacío. Todo lo
+-- que lee las pausas lo hace por persona (pago, cupo, inactividad de Argos), así
+-- que cuenta igual. Los triggers de la tabla ya aceptan una sesión vacía
+-- (cowork_misma_agencia la deja pasar; cowork_pausa_segun_posicion no la mira).
+alter table public.cowork_breaks alter column session_id drop not null;
