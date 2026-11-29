@@ -42,7 +42,9 @@ const NotificacionesSettings = () => {
     // píldora y, tras la línea fina, las pestañas en la píldora de Shift (en el
     // teléfono se deslizan de lado). Debajo, la pestaña elegida con aire.
     <Page>
-      <CabeceraAjustes className="mt-2" abajo={
+      {/* Cabecera y tarjeta en el MISMO contenedor: los bordes coinciden. */}
+      <div className="mx-auto mt-2 flex w-full max-w-5xl flex-col gap-6 pb-16">
+      <CabeceraAjustes abajo={
         <PestanasPersona
           items={TABS.map(({ id, labelKey }) => [id, t(labelKey)] as [TabId, string])}
           valor={activeTab}
@@ -63,8 +65,7 @@ const NotificacionesSettings = () => {
           }
         />
       </CabeceraAjustes>
-      <div className="mt-6 max-w-3xl pb-16">
-        <ActiveComponent />
+      <ActiveComponent />
       </div>
     </Page>
   );

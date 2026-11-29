@@ -26,10 +26,12 @@ export default function Empresa() {
     <Page>
       {/* Un solo bloque arriba: la cabecera de Cowork (29/11/2026). Debajo, cada cosa
           de la empresa en su tarjeta, con mucho aire. */}
-      <CabeceraAjustes className="mt-2">
+      {/* Cabecera y tarjetas en el MISMO contenedor: los bordes coinciden. */}
+      <div className="mx-auto mt-2 flex w-full max-w-5xl flex-col gap-5 pb-16">
+      <CabeceraAjustes>
         <PageHeader icon={<Building2 />} iconClassName={ICONO_CABECERA} title={t("settings.empresa.titulo")} subtitle={t("settings.empresa.sub")} />
       </CabeceraAjustes>
-      <div className="mt-6 flex max-w-4xl flex-col gap-5 pb-16">
+      <div className="mt-1 flex flex-col gap-5">
         {/* La cámara y la pantalla por puesto las ve todo el que llega aquí desde
             un aviso (jefes, RR. HH.); cambiarlas es de quien tenga la función. */}
         <CamaraPantallaPorPuesto />
@@ -52,6 +54,7 @@ export default function Empresa() {
           <TarjetaAjuste icono={<Lock />} titulo={t("settings.empresa.titulo")} sub={t("settings.empresa.sinPermiso")}
             pie={<Button asChild variant="outline" className="h-9 gap-1.5 rounded-full px-4"><Link to="/settings"><ArrowLeft className="h-4 w-4" />{t("settings.empresa.volver")}</Link></Button>} />
         )}
+      </div>
       </div>
     </Page>
   );
