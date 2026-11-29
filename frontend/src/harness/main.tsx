@@ -19,6 +19,7 @@ import BancoConexionEquipo from "./bancoConexionEquipo";
 import BancoCostos from "./bancoCostos";
 import BancoGracia from "./bancoGracia";
 import BancoTurno from "./bancoTurno";
+import BancoShift from "./bancoShift";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
 import { BancoGuiaApp, BancoAppDelEquipo } from "./bancoGuiaApp";
@@ -146,6 +147,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "casos" ? (
     <StrictMode>
       <LanguageProvider><BancoCasos /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=shift[&dia=AAAA-MM-DD][&tema=claro] → la cabecera compacta de Argos → Shift (28/11/2026).
+  ver === "shift" ? (
+    <StrictMode>
+      <LanguageProvider><BancoShift diaInicial={params.get("dia")} /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=turno[&tema=claro] → marcar entrada / salida (19/11/2026).

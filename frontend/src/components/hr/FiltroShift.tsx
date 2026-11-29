@@ -75,10 +75,11 @@ export function FiltroShift({
     <Popover>
       <PopoverTrigger asChild>
         <button type="button"
-          className={`flex h-10 shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-xs font-medium transition ${n ? "border-primary/40 bg-primary/10 text-foreground" : "border-border/50 bg-background/40 text-muted-foreground hover:text-foreground"}`}
-          aria-label={t("hr.filtro.boton")}>
+          // Cabecera compacta (28/11/2026): del alto de los demás controles; en el teléfono, solo el ícono.
+          className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition sm:px-3 ${n ? "border-primary/40 bg-primary/10 text-foreground" : "border-border/50 bg-background/40 text-muted-foreground hover:text-foreground"}`}
+          aria-label={t("hr.filtro.boton")} title={t("hr.filtro.boton")}>
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          {t("hr.filtro.boton")}
+          <span className="hidden sm:inline">{t("hr.filtro.boton")}</span>
           {n > 0 && <span className="rounded-full bg-primary px-1.5 text-[10px] tabular-nums text-primary-foreground">{n}</span>}
         </button>
       </PopoverTrigger>

@@ -1,17 +1,15 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Bell, CalendarDays, ChevronDown, MonitorUp, ChevronLeft, ChevronRight, ClipboardList, Clock, DoorOpen, Loader2, RefreshCw, Search,
-  UtensilsCrossed, Wifi, X,
+  AlertTriangle, Bell, ChevronDown, MonitorUp, ChevronRight, Clock, DoorOpen, Loader2, RefreshCw,
+  UtensilsCrossed, Wifi,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserAvatar } from "@/components/UserAvatar";
 import { a12 } from "@/lib/horaBogota";
 import { horaBogota } from "@/lib/llegadas";
@@ -19,11 +17,12 @@ import { hoyEnBogota } from "@/hooks/useHoyDelEquipo";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { horaEnTurno, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
 import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
+import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
-  jornadaDe, JORNADAS, minutosTrabajados, ordenarPorAtencion, peor, seccionDe, semanaDe, SITUACIONES, sumarDias,
+  jornadaDe, JORNADAS, minutosTrabajados, ordenarPorAtencion, peor, seccionDe, SITUACIONES,
   type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type Seccion, type TipoFranja,
 } from "@/lib/turnoTabla";
 
@@ -40,16 +39,10 @@ import {
 type Tr = (k: TranslationKey, vars?: Record<string, string | number>) => string;
 // La vista de un toque (Alvaro, 27/11/2026: «filtrar los que estuvieron, los que no,
 // los que estuvieron mejor, los que estuvieron peor»).
-type Filtro = "todos" | "activos" | "trabajaron" | "noVinieron" | "mejores" | "peores" | "tarde" | "ignoro";
 /** No vino (turno terminado) o aún no llega (turno empezado). Sin contar cuentas
  *  sin uso ni a quien tiene el día libre: la tarjeta y la vista dicen lo mismo. */
 const noHaVenido = (f: FilaTurno) => (f.noVino || (f.llegada == null && f.noLlegaMin != null)) && !f.inactivo && !f.diaLibre;
 
-const VISTAS: Array<[Filtro, TranslationKey]> = [
-  // Orden y vista de entrada (Alvaro, 27/11/2026): 1 Activos ahora, 2 Trabajaron, 3 Todos.
-  ["activos", "hr.turno.v.activos"], ["trabajaron", "hr.turno.v.trabajaron"], ["todos", "hr.turno.v.todos"], ["noVinieron", "hr.turno.v.noVinieron"],
-  ["mejores", "hr.turno.v.mejores"], ["peores", "hr.turno.v.peores"],
-];
 
 const PUNTO: Record<Nivel | "ahora", string> = {
   ok: "",
@@ -641,7 +634,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
 }
 
 export function TurnoTabla() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const navegar = useNavigate();
   const [params, setParams] = useSearchParams();
   const hoy = hoyEnBogota();
@@ -651,14 +644,6 @@ export function TurnoTabla() {
   const irA = (d: string) => setParams((prev) => { const n = new URLSearchParams(prev); n.set("t", "turno"); if (d === hoy) n.delete("dia"); else n.set("dia", d); return n; }, { replace: true });
 
   const q = useTurnoTabla(dia, esHoy);
-  // La tira de días: el día elegido queda a la vista (en el teléfono se desliza).
-  const tiraDias = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const tira = tiraDias.current;
-    const boton = tira?.querySelector<HTMLElement>(`[data-dia="${dia}"]`);
-    if (!tira || !boton || tira.scrollWidth <= tira.clientWidth) return;
-    tira.scrollLeft = boton.offsetLeft - (tira.clientWidth - boton.offsetWidth) / 2;
-  }, [dia]);
   const qc = useQueryClient();
   const { toast } = useToast();
   const [guardandoLibre, setGuardandoLibre] = useState<string | null>(null);
@@ -686,11 +671,8 @@ export function TurnoTabla() {
   // lista de la empresa no carga).
   const [turno, setTurno] = useState<string | null>(null);
   const [buscar, setBuscar] = useState("");
-  const [calAbierto, setCalAbierto] = useState(false);
   const [abiertoId, setAbiertoId] = useState<string | null>(null);
 
-  const locale = language === "es" ? "es-CO" : language;
-  const fmtDia = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString(locale, { timeZone: "America/Bogota", ...o });
 
   const filas = useMemo(() => q.data?.filas ?? [], [q.data]);
   // LOS TURNOS DE LA EMPRESA (27/11/2026): los botones salen de la lista de la
@@ -850,7 +832,6 @@ export function TurnoTabla() {
   const abrir = (f: FilaTurno) =>
     navegar(`/hr/expediente/${f.userId}?dia=${dia}`, { state: { volverA: `/hr/monitor-ia?t=turno${esHoy ? "" : `&dia=${dia}`}` } });
 
-  const semana = semanaDe(dia);
 
 
   // FILA SENCILLA (Alvaro, 27/11/2026: «muy tupida… más minimalista; voy tocando y
@@ -951,186 +932,24 @@ export function TurnoTabla() {
   return (
     <section className="vidrio sube p-4 lg:p-5">
       <div className="v-cont flex flex-col gap-4">
-        {/* LA CABECERA, UNA SOLA PIEZA (Alvaro, 27/11/2026): título y fechas, los
-            números del día y las vistas, dentro del mismo marco. */}
-        <div className="overflow-hidden rounded-3xl border border-border/50 bg-card/25">
-        {/* ENCABEZADO (Alvaro, 27/11/2026: «que quede bien estético»): el título a la
-            izquierda y las fechas en un solo bloque a la derecha (semana + calendario). */}
-        {/* PULIDO (Alvaro, 27/11/2026: «púlelo un poquito más»): arriba el título y el
-            buscador en un renglón; debajo la semana, de lado a lado y pareja. */}
-        <div className="flex flex-col gap-3 p-4">
-        {/* En el teléfono (28/11/2026) el buscador va debajo del título, a lo ancho:
-            al lado, el título quedaba una palabra por renglón. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/75">
-              <ClipboardList className="h-[18px] w-[18px]" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="font-display text-base font-bold leading-tight tracking-tight">{t("hr.turno.titulo")}</h2>
-              <p className="text-xs capitalize text-muted-foreground">
-                {esHoy ? `${t("hr.turno.hoy")} · ` : ""}{fmtDia(dia, { weekday: "long", day: "numeric", month: "long" })}
-              </p>
-            </div>
-          </div>
-
-          {/* EL BUSCADOR, ARRIBA A LA DERECHA (Alvaro, 27/11/2026). */}
-          <div className="relative w-full sm:w-56 sm:shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={buscar}
-              onChange={(e) => setBuscar(e.target.value)}
-              placeholder={t("hr.turno.buscar")}
-              aria-label={t("hr.donde.buscar")}
-              className="h-10 w-full rounded-xl border border-border/50 bg-background/40 pl-9 pr-8 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            {buscar && (
-              <button type="button" onClick={() => setBuscar("")} aria-label={t("hr.donde.verTodos")} className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-          <div className="flex min-w-0 items-center gap-0.5 rounded-2xl border border-border/50 bg-background/40 p-1">
-            <button type="button" onClick={() => irA(sumarDias(dia, -7))} aria-label={t("hr.turno.semanaAnterior")}
-              className="flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground">
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            {/* Los 7 días: en el teléfono no caben y se encimaban («Mon23Tue24…»).
-                Cada día mide al menos 44 px y la tira se desliza de lado, con el
-                día elegido a la vista (28/11/2026). En el computador, igual que antes. */}
-            <div ref={tiraDias} className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
-            {semana.map((d) => {
-              const futuro = d > hoy;
-              const activo = d === dia;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  disabled={futuro}
-                  onClick={() => irA(d)}
-                  aria-current={activo ? "date" : undefined}
-                  data-dia={d}
-                  className={`relative flex h-11 min-w-[44px] shrink-0 flex-1 flex-col items-center justify-center rounded-xl text-xs transition ${activo ? "bg-primary text-primary-foreground shadow-sm" : futuro ? "text-muted-foreground/35" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"}`}
-                >
-                  <span className="capitalize leading-none">{fmtDia(d, { weekday: "short" }).replace(".", "")}</span>
-                  <span className="mt-1 text-sm font-semibold tabular-nums leading-none">{fmtDia(d, { day: "numeric" })}</span>
-                  {d === hoy && !activo && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-primary" aria-label={t("hr.turno.hoy")} />}
-                </button>
-              );
-            })}
-            </div>
-            <button type="button" disabled={sumarDias(semana[0], 7) > hoy} onClick={() => irA(sumarDias(dia, 7) > hoy ? hoy : sumarDias(dia, 7))} aria-label={t("hr.turno.semanaSiguiente")}
-              className="flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:enabled:bg-foreground/[0.06] hover:enabled:text-foreground disabled:opacity-30">
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <span className="mx-1 h-7 w-px shrink-0 bg-border/60" aria-hidden />
-            <Popover open={calAbierto} onOpenChange={setCalAbierto}>
-              <PopoverTrigger asChild>
-                <button type="button" aria-label={t("hr.turno.elegirDia")} title={t("hr.turno.elegirDia")}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground">
-                  <CalendarDays className="h-4 w-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={new Date(`${dia}T12:00:00`)}
-                  disabled={(d) => d > new Date(`${hoy}T23:59:59`)}
-                  onSelect={(d) => {
-                    if (!d) return;
-                    const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                    irA(s);
-                    setCalAbierto(false);
-                  }}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-            {!esHoy && (
-              <button type="button" onClick={() => irA(hoy)}
-                className="h-11 shrink-0 rounded-xl px-3 text-xs font-medium text-primary transition hover:bg-foreground/[0.06]">
-                {t("hr.turno.hoy")}
-              </button>
-            )}
-          </div>
-        </div>
-
-          {!q.isLoading && !q.isError && filas.length > 0 && (
-            <>
-            {/* LOS NÚMEROS DEL DÍA (pulido 27/11/2026): la etiqueta corta arriba, en un
-                renglón; el número debajo, todos del mismo alto. Cada uno filtra la tabla. */}
-            <div className="grid grid-cols-2 border-t border-border/40 sm:grid-cols-5 sm:divide-x sm:divide-border/40">
-              {([
-                ["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`, "hr.turno.num2.vinieron", null],
-                ["tarde", String(numeros.tarde), null, "hr.turno.num2.tarde", numeros.tarde ? "ambar" : null],
-                ["noVinieron", String(numeros.noVino), null, "hr.turno.num2.noVino", numeros.noVino ? "rojo" : null],
-                ["ignoro", String(numeros.ignoraron), null, "hr.turno.num2.ignoraron", numeros.ignoraron ? "rojo" : null],
-                // Números humanos (Alvaro, 27/11/2026: «no me hables por 216 h 01»): el % y horas redondas al lado.
-                [null, numeros.horasTurno ? `${Math.round((numeros.horas / numeros.horasTurno) * 100)}%` : "—",
-                  numeros.horasTurno ? t("hr.turno.num2.horasDe", { a: Math.round(numeros.horas / 60), b: Math.round(numeros.horasTurno / 60) }) : null,
-                  "hr.turno.num2.horas", null],
-              ] as Array<[Filtro | null, string, string | null, TranslationKey, Nivel | null]>).map(([k, valor, extra, etq, nivel]) => (
-                <button
-                  key={etq}
-                  type="button"
-                  disabled={!k}
-                  onClick={() => k && setFiltro(filtro === k ? "todos" : k)}
-                  aria-pressed={k ? filtro === k : undefined}
-                  className={`flex flex-col gap-1.5 px-4 py-3 text-left transition disabled:cursor-default ${k && filtro === k ? "bg-primary/10" : "hover:enabled:bg-foreground/[0.04]"}`}
-                >
-                  <span className="flex items-center gap-1.5 truncate text-[11px] font-medium text-muted-foreground">
-                    {nivel && <Punto nivel={nivel} />}{t(etq)}
-                  </span>
-                  <span className="flex items-baseline gap-1.5 font-display tabular-nums leading-none">
-                    <span className="text-2xl font-semibold text-foreground">{valor}</span>
-                    {extra && <span className="truncate text-sm font-medium text-muted-foreground">{extra}</span>}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {/* VISTAS, TURNO Y BUSCADOR: todo del mismo alto (h-10) y sin barra de
-                scroll; en ventanas angostas las vistas se reparten parejas. */}
-            <div className="grid gap-2 border-t border-border/40 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-              <div className="grid grid-cols-3 gap-1 rounded-2xl border border-border/50 bg-background/40 p-1 sm:flex">
-                {VISTAS.map(([k, etq]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    // «Activos ahora» siempre visible (Alvaro, 27/11/2026); mirando otro día, lleva a hoy.
-                    onClick={() => { if (k === "activos" && !esHoy) irA(hoy); setFiltro(k); }}
-                    aria-pressed={filtro === k}
-                    className={`h-8 min-w-0 truncate whitespace-nowrap rounded-xl px-2.5 text-xs font-medium transition sm:flex-auto sm:overflow-visible ${filtro === k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"}`}
-                  >
-                    {t(etq)}
-                    {/* CUÁNTOS (Alvaro, 27/11/2026: «falta saber cuántos están activos en
-                        este momento»): el número de cada vista al lado. Mejores y Peores
-                        son un orden, no un grupo; y «Activos ahora» solo cuenta hoy. */}
-                    {k !== "mejores" && k !== "peores" && (k !== "activos" || esHoy) && q.data && (
-                      <span className={`ml-1.5 tabular-nums ${filtro === k ? "opacity-80" : "text-foreground/70"}`}>
-                        {k === "activos" && <span className="mr-1 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-success" aria-hidden />}
-                        {delTurno.filter((f) => pasa(f, k)).length}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <FiltroShift valor={filtros} onCambio={setFiltros} esHoy={esHoy}
-                situacionesN={opcionesFiltro.sit} areas={opcionesFiltro.areas} posiciones={opcionesFiltro.pos} />
-              {/* LA JORNADA (Alvaro, 27/11/2026): un botoncito, no la lista de horarios. */}
-              <div className="flex shrink-0 gap-1 rounded-2xl border border-border/50 bg-background/40 p-1" role="group" aria-label={t("hr.turno.turno")}>
-                {([[null, t("hr.turno.jornada.todas")], ...opcionesTurno] as Array<[string | null, string]>).map(([j, etq]) => (
-                  <button key={j ?? "todas"} type="button" onClick={() => { setTurnoElegido(true); setTurno(j); }} aria-pressed={turno === j}
-                    className={`h-8 flex-1 whitespace-nowrap rounded-xl px-3 text-xs font-medium transition lg:flex-none ${turno === j ? "bg-foreground/[0.1] text-foreground" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"}`}>
-                    {etq}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            </>
-          )}
-        </div>
+        {/* LA CABECERA, UNA SOLA PIEZA (Alvaro, 27/11/2026) y COMPACTA, EN 3 LÍNEAS
+            (28/11/2026: «porfa estética»): título y día · los números · las vistas. */}
+        <CabezaShift
+          dia={dia} hoy={hoy} irA={irA}
+          buscar={buscar} onBuscar={setBuscar}
+          listo={!q.isLoading && !q.isError && filas.length > 0}
+          numeros={numeros}
+          filtro={filtro}
+          // «Activos ahora» siempre visible (Alvaro, 27/11/2026); mirando otro día, lleva a hoy.
+          onFiltro={(k) => { if (k === "activos" && !esHoy) irA(hoy); setFiltro(k); }}
+          // CUÁNTOS (27/11/2026): Mejores y Peores son un orden, no un grupo; y «Activos ahora» solo cuenta hoy.
+          cuenta={(k) => (k !== "mejores" && k !== "peores" && (k !== "activos" || esHoy) && q.data ? delTurno.filter((f) => pasa(f, k)).length : null)}
+          turno={turno} opcionesTurno={opcionesTurno}
+          // LA JORNADA (27/11/2026): un menú, no la lista de horarios.
+          onTurno={(j) => { setTurnoElegido(true); setTurno(j); }}
+          filtroBoton={<FiltroShift valor={filtros} onCambio={setFiltros} esHoy={esHoy}
+            situacionesN={opcionesFiltro.sit} areas={opcionesFiltro.areas} posiciones={opcionesFiltro.pos} />}
+        />
 
         {q.isLoading ? (
           <div className="flex items-center justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
@@ -1146,11 +965,11 @@ export function TurnoTabla() {
           <>
             {/* LA TABLA */}
             <div className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground md:px-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-muted-foreground/70 md:px-3">
                 {ORDEN_LEYENDA.map(([k, etq]) => (
-                  <span key={k} className="flex items-center gap-1"><span className={`inline-block h-2 w-3 rounded-sm ${COLOR_FRANJA[k]}`} />{t(etq)}</span>
+                  <span key={k} className="flex items-center gap-1"><span className={`inline-block h-1.5 w-2.5 rounded-sm opacity-80 ${COLOR_FRANJA[k]}`} />{t(etq)}</span>
                 ))}
-                <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-0.5 bg-destructive" />{t("hr.turno.franja.aviso")}</span>
+                <span className="flex items-center gap-1"><span className="inline-block h-2 w-0.5 bg-destructive/80" />{t("hr.turno.franja.aviso")}</span>
               </div>
               {!vistas.length && (
                 <p className="rounded-2xl border border-dashed border-border/50 p-5 text-center text-sm text-muted-foreground">{t("hr.turno.nadieAsi")}</p>
