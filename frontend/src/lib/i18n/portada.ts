@@ -125,7 +125,7 @@ export const portada = {
   "portada.pp.facturacion": { es: "Forma de pago", en: "Billing" },
   "portada.pp.mensual": { es: "Mensual", en: "Monthly" },
   "portada.pp.anual": { es: "Anual", en: "Annual" },
-  "portada.pp.dosMeses": { es: "2 meses gratis", en: "2 months free" },
+  "portada.pp.unMes": { es: "1 mes gratis", en: "1 month free" },
   "portada.pp.popular": { es: "El más elegido", en: "Most popular" },
   "portada.pp.porPersona": { es: "por persona al mes", en: "per person / month" },
   "portada.pp.cobroAnual": { es: "Pago anual · mínimo {n} personas", en: "Billed annually · {n}-person minimum" },

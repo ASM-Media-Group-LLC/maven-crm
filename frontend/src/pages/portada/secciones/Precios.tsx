@@ -6,7 +6,7 @@ import "./precios.css";
 
 // PRECIOS POR PERSONA (Alvaro, 28/11/2026): «lo quiero hacer bastante fácil…
 // cómo se miraría si tuviera cuentas desde $5… mira la página de Hubstaff».
-// Propuesta: precio por persona al mes, interruptor mensual / anual (dos meses
+// Propuesta: precio por persona al mes, interruptor mensual / anual (un mes
 // gratis) y una calculadora de «¿cuántas personas?». Los montos son PROPUESTA
 // y se cambian aquí, en PLANES.
 //
@@ -29,7 +29,7 @@ const PLANES: Plan[] = [
 ];
 
 const MINIMO = 3;
-const ANUAL = 10 / 12; // dos meses gratis
+const ANUAL = 11 / 12; // un mes gratis (Alvaro, 28/11/2026)
 
 const dinero = (n: number) =>
   n % 1 === 0 ? `$${n.toLocaleString("en-US")}` : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -56,7 +56,7 @@ export default function Precios({ abrirDemo }: { abrirDemo: (e?: MouseEvent) => 
         <div className="pp-interruptor" role="radiogroup" aria-label={t("portada.pp.facturacion")}>
           <button type="button" role="radio" aria-checked={!anual} className={!anual ? "activo" : ""} onClick={() => setAnual(false)}>{t("portada.pp.mensual")}</button>
           <button type="button" role="radio" aria-checked={anual} className={anual ? "activo" : ""} onClick={() => setAnual(true)}>{t("portada.pp.anual")}</button>
-          <span className="pp-regalo">{t("portada.pp.dosMeses")}</span>
+          <span className="pp-regalo">{t("portada.pp.unMes")}</span>
         </div>
 
         <div className="pp-planes">
