@@ -1,7 +1,7 @@
 import InstalarMaven from "@/components/pwa/InstalarMaven";
 import { esTactil } from "@/lib/plataformaPwa";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, Users, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil } from "lucide-react";
+import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/hooks/useLanguage";
 import { BotonSilenciarCanal } from "@/components/BotonSilenciarCanal";
@@ -10,7 +10,6 @@ import { formatDistanceToNow } from "date-fns";
 import { useFormato } from "@/hooks/useFormato";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -330,11 +329,11 @@ export default function ChatSidebar({
           {/* Secciones de conversaciones — estilo Google Chat: "Mensajes directos"
               y después "Grupos". En el tab Archivados va una sola sección combinada. */}
           {(() => {
+            // Sección vacía: una línea chica alineada con las filas (antes un texto
+            // suelto centrado que quedaba huérfano encima de «Grupos»).
             const renderConvs = (items: ConversationWithDetails[], emptyText: string) =>
               items.length === 0 ? (
-                <div className="text-center py-4">
-                  <p className="text-xs text-muted-foreground">{search ? t("common.noResultsShort") : emptyText}</p>
-                </div>
+                <p className="px-3 pb-2 pt-0.5 text-xs text-muted-foreground/80">{search ? t("common.noResultsShort") : emptyText}</p>
               ) : (
                 items.map(conv => (
                   <ConversationItem
@@ -359,21 +358,24 @@ export default function ChatSidebar({
                 ))
               );
 
-            const sectionHeader = (label: string, count: number, expanded: boolean, toggle: () => void) => (
-              <button
-                type="button"
-                onClick={toggle}
-                aria-expanded={expanded}
-                className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                <span>{label}</span>
-                {count > 0 && (
-                  <span className="ml-auto text-[11px] font-normal tabular-nums text-muted-foreground/80">
-                    {count}
-                  </span>
-                )}
-              </button>
+            // Encabezado de sección: etiqueta chica y apagada con su número al lado,
+            // plegable como antes. `accion` = una píldora chica a la derecha.
+            const sectionHeader = (label: string, count: number, expanded: boolean, toggle: () => void, accion?: React.ReactNode) => (
+              <div className="flex items-center gap-1 pr-1">
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-expanded={expanded}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+                  <span className="truncate">{label}</span>
+                  {count > 0 && (
+                    <span className="tabular-nums text-muted-foreground/60">{count}</span>
+                  )}
+                </button>
+                {accion}
+              </div>
             );
 
             if (tab === "archived") {
@@ -387,24 +389,38 @@ export default function ChatSidebar({
             return (
               <>
                 <div className="mt-1 px-2">
-                  {sectionHeader(t("messenger.sidebar.mensajesDirectos"), sortedDirect.length, dmExpanded, () => setDmExpanded(!dmExpanded))}
-                  {dmExpanded && renderConvs(dmRecorte.visibles, t("messenger.sidebar.iniciaConversacion"))}
+                  {sectionHeader(
+                    t("messenger.sidebar.mensajesDirectos"), sortedDirect.length, dmExpanded, () => setDmExpanded(!dmExpanded),
+                    // Sin directos todavía: «Inicia una conversación» pasa a ser una
+                    // píldora chica junto al título, que abre «Nuevo mensaje».
+                    sortedDirect.length === 0 && !search.trim() && tab === "all" ? (
+                      <button
+                        type="button"
+                        onClick={onNewChat}
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-border/70 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1]"
+                      >
+                        <Plus className="h-3 w-3" />
+                        {t("messenger.sidebar.nuevoMensaje")}
+                      </button>
+                    ) : undefined,
+                  )}
+                  {dmExpanded && (sortedDirect.length > 0 || search.trim() || tab !== "all") && renderConvs(dmRecorte.visibles, t("messenger.sidebar.iniciaConversacion"))}
                   {/* Renglón "Mostrar todo / Mostrar menos", alineado como un chat
                       más (el ícono ocupa la columna del avatar). */}
                   {dmExpanded && !search.trim() && sortedDirect.length > DM_VISIBLES && (
                     <button
                       type="button"
                       onClick={() => setDmMostrarTodos(v => !v)}
-                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-panel text-left text-sm text-muted-foreground [@media(hover:hover)]:hover:bg-foreground/[0.04] hover:text-foreground transition-colors"
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-panel text-left text-[13px] text-muted-foreground [@media(hover:hover)]:hover:bg-foreground/[0.04] hover:text-foreground transition-colors"
                     >
-                      <span className="h-10 w-10 rounded-full border border-border/60 flex items-center justify-center shrink-0">
+                      <span className="h-10 w-10 rounded-full bg-foreground/[0.05] flex items-center justify-center shrink-0">
                         {dmMostrarTodos ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
                       </span>
                       <span className="flex-1 min-w-0 truncate">
                         {dmMostrarTodos ? t("messenger.sidebar.mostrarMenos") : t("messenger.sidebar.mostrarTodo", { n: dmRecorte.ocultos.length })}
                       </span>
                       {!dmMostrarTodos && dmOcultosNoLeidos > 0 && (
-                        <Badge className="h-5 min-w-5 px-1.5 text-[10px] bg-primary text-primary-foreground rounded-full shrink-0 font-bold" title={t("messenger.sidebar.ocultosSinLeer", { n: dmOcultosNoLeidos })}>
+                        <Badge className="h-5 min-w-5 justify-center px-1 text-[11px] tabular-nums bg-primary text-primary-foreground rounded-full shrink-0 font-semibold hover:bg-primary" title={t("messenger.sidebar.ocultosSinLeer", { n: dmOcultosNoLeidos })}>
                           {dmOcultosNoLeidos}
                         </Badge>
                       )}
@@ -670,42 +686,47 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           onDrop={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(false); onReorderDrop?.(); } : undefined}
           onClick={onClick}
           className={cn(
-            // Fila plana (estética de Cowork, 29/11/2026), como las del Correo: sin
-            // degradés; la elegida, rellena; el resto solo se aclara al pasar el mouse.
-            "w-full flex items-center gap-3 px-2.5 py-2.5 md:py-2 rounded-panel text-left transition-colors duration-150 group relative",
+            // FILA PLANA sobre el panel (Alvaro, 29/11/2026: «este diseño es feo»): sin
+            // bloque oscuro por fila ni el «[» que dibujaba la barra de no leído
+            // alrededor de la fila redondeada. La elegida, un relleno suave; el resto
+            // solo se aclara al pasar el mouse.
+            "w-full flex items-center gap-3 pl-3.5 pr-2.5 py-2.5 md:py-2 rounded-panel text-left transition-colors duration-150 group relative",
             // Los :hover SOLO con mouse: en iOS, un hover que cambia algo hace que el
             // primer toque cuente como "pasar por encima" y el segundo como click.
             isActive
-              ? "bg-primary/[0.12]"
-              : "[@media(hover:hover)]:hover:bg-foreground/[0.04]",
-            // El no-leído se distingue de un vistazo en claro y en oscuro: tinte suave,
-            // barra del color de la marca a la izquierda (inset, no empuja nada),
-            // nombre en negrita, vista previa en negro y el número en su globo.
-            hasUnread && !isActive && "bg-primary/[0.08] shadow-[inset_3px_0_0_0_hsl(var(--primary))]",
+              ? "bg-foreground/[0.06]"
+              : "[@media(hover:hover)]:hover:bg-foreground/[0.035]",
             reorderOver && "ring-2 ring-primary/60 ring-inset"
           )}
         >
+          {/* No leído: una barrita de 3 px DENTRO de la fila, a la izquierda. */}
+          {hasUnread && (
+            <span aria-hidden className="absolute left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary" />
+          )}
           {/* Agarre para reordenar los fijados (solo con mouse): flota en el borde y no
               le quita ancho al nombre. */}
           {isPinned && (
-            <GripVertical className="absolute left-0 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground/40 shrink-0 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity cursor-grab" />
+            <GripVertical className="absolute -left-0.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground/40 shrink-0 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity cursor-grab" />
           )}
 
           {/* Avatar */}
           <div className="relative shrink-0">
             {isGroup ? (
-              <Avatar className={cn("h-10 w-10", isActive && "ring-2 ring-primary/20")}>
-                {conversation.avatar_url && <AvatarImage src={conversation.avatar_url} alt={conversation.displayName} className="object-cover" />}
-                <AvatarFallback className="text-xs font-bold text-white bg-gradient-to-br from-primary to-accent">
-                  <Users className="h-4 w-4" />
-                </AvatarFallback>
-              </Avatar>
+              // Cada grupo con SU color (el mismo tono por nombre que las iniciales de
+              // las personas, de la paleta de la plataforma) y sus iniciales; antes
+              // todos eran el mismo círculo gris con el ícono de gente. Si el grupo
+              // tiene foto, la foto.
+              <UserAvatar
+                name={conversation.displayName}
+                src={conversation.avatar_url}
+                className="h-10 w-10"
+              />
             ) : (
               <UserAvatar
                 name={conversation.displayName}
                 src={conversation.avatar_url || otherParticipant?.profile?.avatar_url}
                 seed={otherParticipant?.profile?.avatar_seed}
-                className={cn("h-10 w-10", isActive && "ring-2 ring-primary/20")}
+                className="h-10 w-10"
               />
             )}
             {!isGroup && (
@@ -722,7 +743,9 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               <span
                 className={cn(
                   "text-sm min-w-0 flex items-center gap-1",
-                  hasUnread ? "font-bold text-foreground" : "font-medium text-foreground"
+                  // Los nombres van como se escribieron (hay grupos EN MAYÚSCULAS), así
+                  // que el grupo nunca pasa de medio: en negrita pesaba demasiado.
+                  hasUnread && !isGroup ? "font-semibold text-foreground" : hasUnread ? "font-medium text-foreground" : "font-medium text-foreground/85"
                 )}
                 title={conversation.displayName}
               >
@@ -731,8 +754,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               </span>
               <span className={cn(
                 // El hueco de la derecha es para el ⋮, que solo existe con mouse.
-                "text-[11px] tabular-nums shrink-0 flex items-center gap-1 [@media(hover:hover)]:mr-6",
-                hasUnread ? "text-primary font-semibold" : "text-muted-foreground"
+                "text-xs tabular-nums shrink-0 flex items-center gap-1 text-muted-foreground [@media(hover:hover)]:group-hover:invisible",
               )}>
                 {isMuted && <BellOff className="h-3 w-3 text-muted-foreground" />}
                 {formatTime(conversation.lastMessage?.created_at, t, language)}
@@ -744,15 +766,19 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
                 className={cn(
                   "text-[13px] truncate",
                   escribiendo
-                    ? "text-primary font-medium"
-                    : hasUnread ? "text-foreground font-medium" : "text-muted-foreground"
+                    ? "text-primary"
+                    : hasUnread ? "text-foreground/80" : "text-muted-foreground"
                 )}
                 title={lastMsgPreview}
               >
                 {truncate(lastMsgPreview, 80)}
               </p>
               {hasUnread && (
-                <Badge className="h-5 min-w-5 justify-center px-1.5 text-[11px] tabular-nums bg-primary text-primary-foreground rounded-full shrink-0 font-bold hover:bg-primary">
+                // Globo chico del color de la marca; silenciado, gris (como WhatsApp).
+                <Badge className={cn(
+                  "h-5 min-w-5 justify-center rounded-full border-0 px-1 text-[11px] font-semibold tabular-nums shrink-0",
+                  isMuted ? "bg-muted-foreground/25 text-foreground/80 hover:bg-muted-foreground/25" : "bg-primary text-primary-foreground hover:bg-primary",
+                )}>
                   {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
                 </Badge>
               )}
