@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarFila, esColaDeAyer, horasRedondas, instanteBogota, promedioPesado, turnoDeLaFila, turnoPorDefecto, type EntradaPersona, type Segmento } from "@/lib/turnoTabla";
+import { armarFila, avanceDeFila, esColaDeAyer, horasRedondas, instanteBogota, minutosPagados, promedioPesado, resumenShift, vino, type FilaTurno, turnoDeLaFila, turnoPorDefecto, type EntradaPersona, type Segmento } from "@/lib/turnoTabla";
 
 // 29/11/2026: en Shift, quien «elige entre varios» horarios (Chatters: AM 8–4 o PM 4–12)
 // salía en el grupo AM y «llegó 8 h 01 tarde» aunque entró a las 4:01 PM al PM.
@@ -125,5 +125,44 @@ describe("la tarjeta del grupo", () => {
   });
   it("horas redondas: nunca «2 h 49 min»", () => {
     expect([horasRedondas(0), horasRedondas(10), horasRedondas(30), horasRedondas(169), horasRedondas(600)]).toEqual(["0", "<1", "½", "3", "10"]);
+  });
+});
+
+describe("vino = marcó; horas = pagadas; fila, grupo y total suman igual", () => {
+  const base = (p: Partial<EntradaPersona>, extra: Partial<FilaTurno>): FilaTurno => ({ ...armarFila(D, persona(p), h("23:59")), ...extra });
+  const marco = { inicio: h("16:00"), fin: h("23:59"), cierre: null };
+  const am = [
+    base({ segmentos: [activo(h("16:00"), h("23:00"))], marcas: [marco] }, { pagadoMin: 420, registraHoras: true }),
+    // Conectado sin marcar: no «vino».
+    base({ segmentos: [activo(h("16:05"), h("20:00"))] }, { pagadoMin: 0, registraHoras: true }),
+  ];
+  const pm = [
+    base({ segmentos: [activo(h("16:00"), h("22:00"))], marcas: [marco] }, { pagadoMin: 360, registraHoras: true }),
+    // No registra horas: fuera de las cuentas.
+    base({ segmentos: [activo(h("16:00"), h("22:00"))] }, { pagadoMin: 999, registraHoras: false }),
+  ];
+  it("conectado sin marcar no es «vino»", () => {
+    expect(am.map(vino)).toEqual([true, false]);
+  });
+  it("lo de cada grupo suma lo de arriba, y lo pagado es la suma de las filas que cuentan", () => {
+    const a = resumenShift(am), b = resumenShift(pm), todo = resumenShift([...am, ...pm]);
+    expect(todo.vinieron).toBe(a.vinieron + b.vinieron);
+    expect(todo.conTurno).toBe(a.conTurno + b.conTurno);
+    expect(todo.pagadoMin).toBe(a.pagadoMin + b.pagadoMin);
+    expect(todo.esperadoMin).toBe(a.esperadoMin + b.esperadoMin);
+    expect(todo.pagadoMin).toBe([...am, pm[0]].reduce((s, f) => s + minutosPagados(f), 0));
+    expect(todo).toEqual({ vinieron: 2, conTurno: 3, pagadoMin: 780, esperadoMin: 3 * 480 });
+  });
+});
+
+describe("el marcador de la fila", () => {
+  it("Andrea Palacio (sáb. 28, turno 10–12, pagadas 2,4 h): 100 % y +½ h de más, no 122 %", () => {
+    expect(avanceDeFila(146, 120)).toEqual({ parte: 1, deMasMin: 26 });
+    expect(horasRedondas(26)).toBe("½");
+  });
+  it("menos de 15 min de más no cuenta; sin turno, sin marcador", () => {
+    expect(avanceDeFila(130, 120)).toEqual({ parte: 1, deMasMin: 0 });
+    expect(avanceDeFila(60, 120)).toEqual({ parte: 0.5, deMasMin: 0 });
+    expect(avanceDeFila(60, null)).toBeNull();
   });
 });

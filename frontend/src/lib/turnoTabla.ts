@@ -152,6 +152,14 @@ export interface FilaTurno {
   llegada: number | null;
   /** ¿La llegada salió de la marca de entrada (y no hubo trabajo en Cowork)? */
   sinMarca: boolean;
+  /** Marcó entrada en su turno (turno_marcas dentro de la ventana del día). «Vino» = marcó
+   *  (Alvaro, 29/11/2026); conectado sin marcar no cuenta como «vino». */
+  marco?: boolean;
+  /** ¿Su jornada registra horas? false = no marca entrada ni se le pagan horas: sale
+   *  en gris, nunca «no vino» y fuera de las cuentas. undefined = no se sabe (cuenta). */
+  registraHoras?: boolean;
+  /** Minutos pagados del día (lo mismo que su pestaña Pago: argos_gracia_calculo). */
+  pagadoMin?: number | null;
   tardeMin: number | null;
   /** Hoy: minutos desde su entrada sin aparecer. */
   noLlegaMin: number | null;
@@ -393,6 +401,7 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
     situacion,
     llegada,
     sinMarca,
+    marco: marcas.length > 0,
     tardeMin,
     noLlegaMin,
     noVino,
@@ -602,4 +611,61 @@ export function horasRedondas(minutos: number): string {
   if (minutos < 20) return "<1";
   if (minutos < 45) return "½";
   return String(Math.round(minutos / 60));
+}
+
+
+/** ¿Entra en las cuentas (números de arriba, tarjeta del grupo)? Solo quien registra
+ *  horas (29/11/2026: quien no marca entrada sale en gris y no se cuenta). */
+export function cuentaEnShift(f: Pick<FilaTurno, "registraHoras">): boolean {
+  return f.registraHoras !== false;
+}
+
+/** ¿Vino? Marcó entrada en su turno. Quien no registra horas: si se conectó. */
+export function vino(f: Pick<FilaTurno, "marco" | "registraHoras" | "llegada">): boolean {
+  return f.registraHoras === false ? f.llegada != null : !!f.marco;
+}
+
+/** Conectado (Cowork) sin haber marcado entrada: chip ámbar, no cuenta como «vino». */
+export function conectadoSinMarcar(f: Pick<FilaTurno, "marco" | "registraHoras" | "llegada">): boolean {
+  return f.registraHoras !== false && f.llegada != null && !f.marco;
+}
+
+/** Minutos pagados (los de su pestaña Pago); si no se pudieron leer, los trabajados. */
+export function minutosPagados(f: Pick<FilaTurno, "pagadoMin" | "activoMin" | "sinCamPantMin" | "graciaMin">): number {
+  return f.pagadoMin ?? minutosTrabajados(f);
+}
+
+/** Largo del turno en minutos (o null sin turno). */
+export function minutosDelTurno(f: Pick<FilaTurno, "turnoInicio" | "turnoFin">): number | null {
+  return f.turnoInicio != null && f.turnoFin != null ? Math.round((f.turnoFin - f.turnoInicio) / 60_000) : null;
+}
+
+/** ¿Le tocaba ya? Tiene turno, ya empezó y no es su día libre (y registra horas). */
+export function leTocaba(f: Pick<FilaTurno, "turnoInicio" | "empiezaLuego" | "diaLibre" | "registraHoras">): boolean {
+  return cuentaEnShift(f) && f.turnoInicio != null && !f.empiezaLuego && !f.diaLibre;
+}
+
+/**
+ * LAS CUENTAS DE UN GRUPO DE FILAS (29/11/2026): las mismas para la fila, el grupo y los
+ * números de arriba, así siempre suman igual. Vinieron = marcaron; horas = pagadas
+ * sobre las del turno de quienes debían estar.
+ */
+export function resumenShift(filas: FilaTurno[]): { vinieron: number; conTurno: number; pagadoMin: number; esperadoMin: number } {
+  const cuentan = filas.filter(cuentaEnShift);
+  const tocan = cuentan.filter(leTocaba);
+  return {
+    vinieron: tocan.filter(vino).length,
+    conTurno: tocan.length,
+    pagadoMin: cuentan.reduce((s, f) => s + minutosPagados(f), 0),
+    esperadoMin: tocan.reduce((s, f) => s + (minutosDelTurno(f) ?? 0), 0),
+  };
+}
+
+/** El marcador de la fila (29/11/2026): la parte de su turno pagada, con tope 100 %, y
+ *  las horas de más aparte (Andrea Palacio, sáb. 28: turno de 10 a 12, pagadas 2,4 h →
+ *  100 % y «+½ h», no «122 %»). Lo de más solo cuenta desde 15 min. */
+export function avanceDeFila(pagadoMin: number, turnoMin: number | null): { parte: number; deMasMin: number } | null {
+  if (!turnoMin) return null;
+  const deMas = pagadoMin - turnoMin;
+  return { parte: Math.min(1, Math.max(0, pagadoMin / turnoMin)), deMasMin: deMas >= 15 ? deMas : 0 };
 }

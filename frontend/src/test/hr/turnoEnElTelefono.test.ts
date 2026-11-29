@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 // líneas (Alvaro: «porfa estética»): título y día · los números · las vistas.
 const src = Object.values(import.meta.glob("../../components/hr/TurnoTabla.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
 const cabeza = Object.values(import.meta.glob("../../components/hr/CabezaShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+const piezas = Object.values(import.meta.glob("../../components/hr/PiezasShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
 const filtro = Object.values(import.meta.glob("../../components/hr/FiltroShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
 
 describe("la cabecera de Shift, compacta", () => {
@@ -40,9 +41,9 @@ describe("la cabecera de Shift, compacta", () => {
     expect(cabeza).toContain('<div className="relative w-full sm:w-72">');
   });
 
-  it("los números son las vistas: Todos, Activos ahora, Vinieron (x / todos), Tarde, No vinieron, Avisos; Horas no filtra", () => {
+  it("los números son las vistas: Todos, Activos ahora, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
     expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/40 sm:grid-cols-7");
-    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(cuenta("trabajaron")', '["tarde",', '["noVinieron",', '["ignoro",']) {
+    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
       expect(cabeza).toContain(k);
     }
     expect(cabeza).toContain('onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}');
@@ -68,5 +69,24 @@ describe("la cabecera de Shift, compacta", () => {
     expect(filtro).toContain('w-[22rem]');
     // «Quitar filtros» también vuelve al orden de siempre.
     expect(filtro).toContain('onCambio(SIN_FILTROS); onOrden?.("atencion");');
+  });
+
+  it("las barras se llenan al entrar, escalonados, solo en cambios de la persona y sin animar con menos movimiento", () => {
+    // Las animaciones (y su «nada» con prefers-reduced-motion) viven en index.css: .shift-barra y .shift-anillo.
+    expect(src).toContain('className="shift-barra');
+    expect(src).toContain('"--retraso": `${Math.min(i * 30, 400)}ms`');
+    // El refresco de cada minuto no cambia la clave; elegir día, turno, vista o filtro sí.
+    expect(src).toContain("key={`${dia}|${turno}|${filtro}|${JSON.stringify(filtros)}`}");
+  });
+
+  it("a la derecha, un marcador de dos renglones (sin anillo): «28%» en pastilla del color de cómo va y «3 de 10 h»", () => {
+    // Los mismos colores que la barra (la misma constante).
+    expect(piezas).toContain('p >= 0.9 ? COLOR_BARRA.trabajo : p >= 0.6 ? COLOR_BARRA.sinCamara : COLOR_BARRA.corte');
+    expect(src).toContain("trabajo: COLOR_BARRA.trabajo,");
+    expect(src).toContain("corte: COLOR_BARRA.corte,");
+    expect(piezas).not.toContain("<svg");
+    expect(piezas).toContain("w-[6.5rem] min-w-0 flex-col items-end");
+    expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");
+    expect(src).toContain('md:grid-cols-[minmax(11rem,15rem)_1fr_auto]');
   });
 });

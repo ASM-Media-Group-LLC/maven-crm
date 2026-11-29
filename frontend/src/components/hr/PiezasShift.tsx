@@ -54,10 +54,9 @@ export function GrupoShift({ nombre, horas, resumen, cifras, leyenda, children }
                       {c.alerta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
                       <span className="underline decoration-muted-foreground/40 decoration-dotted underline-offset-[3px]">{t(c.etq)}</span>
                     </span>
-                    <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
-                      <span className="text-lg font-semibold text-foreground">{c.valor}%</span>
-                      {c.extra && <span className="text-xs font-normal text-muted-foreground">{c.extra}</span>}
-                    </span>
+                    <span className="font-display text-lg font-semibold tabular-nums leading-none text-foreground">{c.valor}%</span>
+                    {/* Lo de al lado, debajo (29/11/2026). */}
+                    {c.extra && <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{c.extra}</span>}
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-[16rem] text-xs leading-relaxed">{c.ayuda}</TooltipContent>
@@ -66,39 +65,37 @@ export function GrupoShift({ nombre, horas, resumen, cifras, leyenda, children }
           </div>
         )}
       </div>
-      {leyenda}
-      <div className="px-1 pb-1">{children}</div>
+      {/* La leyenda cierra la parte de arriba con una línea fina; abajo, la gente. */}
+      {/* Más aire (Alvaro, 29/11/2026): la leyenda, una línea fina y la gente. */}
+      {leyenda && <div className="border-b border-border/40 pb-5">{leyenda}</div>}
+      <div className={`px-1 pb-1 ${leyenda ? "pt-4" : "pt-1"}`}>{children}</div>
     </div>
   );
 }
 
-/** El anillo del avance (0–1). */
-function Anillo({ parte, color }: { parte: number; color: string }) {
-  const r = 8, c = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(1, parte));
-  return (
-    <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0 -rotate-90" aria-hidden>
-      <circle cx="10" cy="10" r={r} fill="none" strokeWidth="2.5" className="stroke-foreground/10" />
-      {p > 0 && <circle cx="10" cy="10" r={r} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${p * c} ${c}`} className={`${color} stroke-current`} />}
-    </svg>
-  );
-}
+/** EL MARCADOR CON LOS MISMOS COLORES DE LA BARRA (Alvaro, 29/11/2026): el verde de
+ *  «Trabajando», el ámbar de «Sin cámara o pantalla» y el rojo de «Sin internet», con la
+ *  misma intensidad: verde desde 90 %, ámbar 60–89, rojo menos de 60. */
+export const COLOR_BARRA = { trabajo: "bg-success/55", sinCamara: "bg-warning/55", corte: "bg-destructive/55" } as const;
+export const colorDeParte = (p: number) =>
+  p >= 0.9 ? COLOR_BARRA.trabajo : p >= 0.6 ? COLOR_BARRA.sinCamara : COLOR_BARRA.corte;
 
-/** El color del anillo según cuánto de su turno trabajó. */
-export const colorDeParte = (p: number) => (p >= 0.85 ? "text-success" : p >= 0.5 ? "text-warning" : "text-destructive");
-
-/** LO DE LA DERECHA DE CADA FILA, sin caja: anillo + «28 %» y debajo «3 de 10 h»;
- *  o solo el texto (con su puntito) cuando no hay porcentaje. */
+/** LO DE LA DERECHA DE CADA FILA, UN «MARCADOR» (Alvaro, 29/11/2026: sin anillos; «como
+ *  si hubieras puesto una regla por debajo»): dos renglones, igual que el nombre y la
+ *  barra. Arriba «28%» en una pastilla suave del color de cómo va; abajo «3 de 10 h».
+ *  Ancho fijo, pegado a la flecha: todas las filas quedan en fila. */
 export function AvanceFila({ parte, arriba, abajo, punto }: { parte?: number | null; arriba: string; abajo?: string | null; punto?: string | null }) {
   return (
-    <span className="flex min-w-0 items-center justify-end gap-2.5 tabular-nums">
-      {parte != null
-        ? <Anillo parte={parte} color={colorDeParte(parte)} />
-        : punto ? <span className={`h-2 w-2 shrink-0 rounded-full ${punto}`} aria-hidden /> : null}
-      <span className="min-w-0 text-right leading-tight">
-        <span className={`block truncate text-sm ${parte != null ? "font-semibold text-foreground" : "font-medium text-foreground/85"}`}>{arriba}</span>
-        {abajo && <span className="block truncate text-[11px] text-muted-foreground">{abajo}</span>}
-      </span>
+    <span className="flex w-[6.5rem] min-w-0 flex-col items-end gap-1 text-right tabular-nums leading-tight">
+      {parte != null ? (
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold text-foreground ${colorDeParte(parte)}`}>{arriba}</span>
+      ) : (
+        <span className="flex max-w-full items-center gap-1.5 text-sm font-medium text-foreground/85">
+          {punto && <span className={`h-2 w-2 shrink-0 rounded-full ${punto}`} aria-hidden />}
+          <span className="truncate">{arriba}</span>
+        </span>
+      )}
+      {abajo && <span className="max-w-full truncate text-[11px] text-muted-foreground">{abajo}</span>}
     </span>
   );
 }

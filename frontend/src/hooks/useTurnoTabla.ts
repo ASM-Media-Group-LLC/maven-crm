@@ -248,7 +248,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       ausentes.forEach((f, i) => { if (!activos[i]) f.inactivo = true; });
 
       const ids2 = filas.map((f) => f.userId);
-      const [libres, tardes, cierres, gracias, fueraHora, raros] = await Promise.all([
+      const [libres, tardes, cierres, gracias, fueraHora, raros, pagos] = await Promise.all([
         // DÍA LIBRE (27/11/2026): lo marcado por RR. HH. o el supervisor. Si la tabla
         // todavía no existe o falla, nadie sale como libre (se ve igual que antes).
         db.from("argos_dia_libre").select("user_id, motivo").eq("dia", dia).in("user_id", ids2),
@@ -263,7 +263,12 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         db.rpc("argos_comida_fuera_de_hora", { _ids: ids2, _dia: dia }),
         // DÍAS RAROS DE LOS FLEXIBLES (28/11/2026): solo de quien no es Fijo. Si falla, sin chip.
         cargarRarosDe(filas.filter((f) => f.tipoHorario).map((f) => f.userId), dia, dia).catch(() => null),
+        // LO PAGADO Y QUIÉN REGISTRA HORAS (29/11/2026): lo mismo que la pestaña Pago
+        // (argos_gracia_calculo). Si la función todavía no está, se ve como antes.
+        db.rpc("argos_turno_pagos", { _ids: ids2, _dia: dia }),
       ]);
+      const pagoDe = new Map<string, { registra_horas: boolean; a_pagar_seg: number | null }>();
+      if (!pagos.error) for (const r of (pagos.data ?? []) as Array<{ user_id: string; registra_horas: boolean; a_pagar_seg: number | null }>) pagoDe.set(r.user_id, r);
       const porAprobarDe = new Map<string, number>();
       for (const r of raros ?? []) if (r.estado === "pendiente") porAprobarDe.set(r.userId, (porAprobarDe.get(r.userId) ?? 0) + 1);
       const fueraHoraDe = new Map<string, number>();
@@ -285,6 +290,19 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       }
       for (const f of filas) {
         f.graciaMin = graciaDe.get(f.userId) ?? 10;
+        const pago = pagoDe.get(f.userId);
+        if (pago) {
+          f.registraHoras = pago.registra_horas;
+          // La fila del turno de ayer (pasada la medianoche) no es de este día: sin pago leído.
+          if (!f.deAyer) f.pagadoMin = pago.a_pagar_seg == null ? null : Math.round(pago.a_pagar_seg / 60);
+          // Quien no registra horas no marca entrada: nunca «no vino» ni «no llega».
+          if (!pago.registra_horas) {
+            f.noVino = false; f.noLlegaMin = null;
+            f.motivos = f.motivos.filter((m) => m.k !== "noVino" && m.k !== "noLlega" && m.k !== "tarde" && m.k !== "sinMarca");
+            f.tardeMin = null;
+            if (!f.motivos.length) f.nivel = "ok";
+          }
+        }
         if (porAprobarDe.has(f.userId)) f.porAprobar = porAprobarDe.get(f.userId);
         const fh = fueraHoraDe.get(f.userId);
         f.comidaFueraHoraMin = fh ?? null;

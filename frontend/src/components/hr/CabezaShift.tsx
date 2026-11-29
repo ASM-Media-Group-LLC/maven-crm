@@ -26,6 +26,8 @@ export interface NumerosShift {
   vinieron: number; tocaban: number; tarde: number; noVino: number; ignoraron: number;
   /** Minutos trabajados y minutos de turno. */
   horas: number; horasTurno: number;
+  /** Minutos conectado (va en la explicación de «Horas»). */
+  conectado?: number;
 }
 
 const PUNTO = { ambar: "bg-warning", rojo: "bg-destructive", verde: "bg-success" } as const;
@@ -153,15 +155,14 @@ export function CabezaShift({
             onKeyDown={(e) => { if (e.key === "Escape") { if (buscar) onBuscar(""); else e.currentTarget.blur(); } }}
             placeholder={t("hr.turno.buscarPersona")}
             aria-label={t("hr.donde.buscar")}
-            className="peer h-8 w-full rounded-full border border-border/50 bg-transparent pl-8 pr-8 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-8 w-full rounded-full border border-border/50 bg-transparent pl-8 pr-8 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          {buscar ? (
+          {/* Sin la marquita «/» a la vista (Alvaro, 29/11/2026); el atajo sigue. */}
+          {buscar && (
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onBuscar(""); caja.current?.focus(); }} aria-label={t("hr.donde.verTodos")}
               className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10">
               <X className="h-3 w-3" />
             </button>
-          ) : (
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border/60 px-1 text-[10px] leading-4 text-muted-foreground sm:block peer-focus:hidden" aria-hidden>/</kbd>
           )}
         </div>
         {/* LOS TURNOS Y EL FILTRO, UNA SOLA PÍLDORA (Alvaro, 29/11/2026):
@@ -190,7 +191,8 @@ export function CabezaShift({
               ["todos", String(cuenta("todos") ?? 0), null, "hr.turno.v.todos", null],
               // «Activos ahora» solo cuenta hoy; otro día lleva a hoy.
               ["activos", cuenta("activos") != null ? String(cuenta("activos")) : "—", null, "hr.turno.v.activos", "verde"],
-              ["trabajaron", String(cuenta("trabajaron") ?? 0), `/${cuenta("todos") ?? 0}`, "hr.turno.num2.vinieron", null],
+              // Vinieron = marcaron entrada, sobre quienes tenían turno (29/11/2026).
+              ["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`, "hr.turno.num2.vinieron", null],
               ["tarde", String(numeros.tarde), null, "hr.turno.num2.tarde", numeros.tarde ? "ambar" : null],
               ["noVinieron", String(cuenta("noVinieron") ?? numeros.noVino), null, "hr.turno.num2.noVino", numeros.noVino ? "rojo" : null],
               ["ignoro", String(numeros.ignoraron), null, "hr.turno.num2.ignoraron", numeros.ignoraron ? "rojo" : null],
@@ -209,6 +211,7 @@ export function CabezaShift({
                   // La casilla elegida, tocada otra vez, vuelve a «Todos».
                   onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}
                   aria-pressed={k ? elegida : undefined}
+                  title={!k && numeros.conectado != null ? t("hr.turno.horasConectado", { h: Math.round(numeros.conectado / 60) }) : undefined}
                   className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? "bg-foreground/[0.06] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : "hover:enabled:bg-foreground/[0.03]"}`}
                 >
                   <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
@@ -218,8 +221,10 @@ export function CabezaShift({
                   </span>
                   <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
                     <span className="text-lg font-semibold text-foreground">{valor}</span>
-                    {extra && <span className="text-xs font-normal text-muted-foreground">{extra}</span>}
+                    {/* «27 /47» es una fracción: al lado. Las horas, debajo (29/11/2026). */}
+                    {extra && k && <span className="text-xs font-normal text-muted-foreground">{extra}</span>}
                   </span>
+                  {extra && !k && <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{extra}</span>}
                 </button>
               );
             })}

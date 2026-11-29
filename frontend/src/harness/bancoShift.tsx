@@ -57,7 +57,7 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
                   { etq: "hr.turno.g.atencion", valor: 76, alerta: true, ayuda: "Of screens reviewed." },
                 ]}
                 leyenda={gi === 0 ? (
-                  <div className="px-2 pt-3 md:grid md:grid-cols-[minmax(11rem,15rem)_1fr_10.5rem_1rem] md:gap-x-4 md:px-4">
+                  <div className="px-2 pt-3 md:grid md:grid-cols-[minmax(11rem,15rem)_1fr_8.25rem] md:gap-x-4 md:px-4">
                     <div className="md:col-span-2 md:col-start-1">
                       <LeyendaColores items={[
                         { color: "bg-success", etq: "Working" }, { color: "bg-primary", etq: "Lunch" }, { color: "bg-violet-500", etq: "Restroom" },
@@ -69,16 +69,18 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
               >
               <div className="flex flex-col md:divide-y md:divide-border/30">
                 {g.filas.map(([nombre, sub, parte, a, b]) => (
-                  <div key={nombre} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-3 py-3.5 md:grid-cols-[minmax(11rem,15rem)_1fr_10.5rem_1rem]">
+                  <div key={nombre} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-3 py-3.5 md:grid-cols-[minmax(11rem,15rem)_1fr_auto]">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-bold">{nombre.slice(0, 2)}</span>
                       <div className="min-w-0"><p className="truncate text-sm font-semibold">{nombre}</p><p className="truncate text-[11px] text-muted-foreground">{sub}</p></div>
                     </div>
-                    <div className="col-span-2 row-start-2 flex h-2.5 overflow-hidden rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
+                    <div className="shift-barra col-span-2 row-start-2 flex h-2.5 overflow-hidden rounded-full bg-foreground/[0.06] md:col-span-1 md:row-start-auto">
                       <span className="bg-success" style={{ width: `${parte * 70}%` }} /><span className="bg-primary" style={{ width: "6%" }} /><span className="bg-success" style={{ width: `${parte * 20}%` }} />
                     </div>
-                    <AvanceFila parte={parte} arriba={`${Math.round(parte * 100)} %`} abajo={`${a} of ${b} h`} />
-                    <ChevronRight className="hidden h-4 w-4 text-muted-foreground md:block" />
+                    <div className="flex items-center justify-end gap-3">
+                      <AvanceFila parte={parte} arriba={`${Math.round(parte * 100)}%`} abajo={`${a} of ${b} h`} />
+                      <ChevronRight className="hidden h-4 w-4 text-muted-foreground md:block" />
+                    </div>
                   </div>
                 ))}
               </div>
