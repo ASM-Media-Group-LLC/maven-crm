@@ -3,7 +3,7 @@
 -- pestaña Pago: argos_gracia_calculo, con el ajuste de los tipos de horario); quien no
 -- registra horas (jornada_config_de) sale en gris y fuera de las cuentas.
 -- Solo lectura. Cada persona, solo si quien mira puede vigilarla (o es ella misma).
--- NO APLICADA: espera el OK del dueño. Sin ella, Shift se ve como antes (horas trabajadas).
+-- Aplicada en Kash con OK del dueño (29/11/2026).
 create or replace function public.argos_turno_pagos(_ids uuid[], _dia date)
 returns table (user_id uuid, registra_horas boolean, a_pagar_seg integer, conectado_seg integer)
 language plpgsql
