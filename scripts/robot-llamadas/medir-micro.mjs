@@ -51,13 +51,13 @@ async function abrir(query) {
   await cdp("Page.navigate", { url: `${BASE}/harness.html?ver=micro&${query}` });
   for (let i = 0; i < 80; i++) {
     await espera(150);
-    const listo = await evaluar(`!!document.querySelector(".dock-estudio button")`).catch(() => false);
+    const listo = await evaluar(`!!document.querySelector("[data-barra-telefono] button, .dock-estudio button")`).catch(() => false);
     if (listo) return;
   }
   throw new Error("El banco no cargó: ¿está prendido `npm run dev`?");
 }
 async function tocarMicro() {
-  const r = await evaluar(`(() => { const b = document.querySelector(".dock-estudio button").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+  const r = await evaluar(`(() => { const b = document.querySelector("[data-barra-telefono] button, .dock-estudio button").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
   await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: r.x, y: r.y, button: "left", clickCount: 1 });
   await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: r.x, y: r.y, button: "left", clickCount: 1 });
 }

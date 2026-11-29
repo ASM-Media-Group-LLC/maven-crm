@@ -1699,6 +1699,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         onOpenAdjustView={() => setAdjustViewOpen(true)}
         backgroundEffect={bgEffect}
         sinFondos={esTelefono()}
+        cantidadDePersonas={cantidadDePersonas}
         onToggleBlurBackground={() => handleBgChange(alternarBlur(bgEffect, ultimoBlurRef.current))}
         onElegirNivelBlur={(nivel) => handleBgChange(efectoDeNivel(nivel))}
         controlesExtra={botonGrabar || controlesExtra ? <>{botonGrabar}{controlesExtra}</> : undefined}

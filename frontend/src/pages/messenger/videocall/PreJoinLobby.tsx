@@ -545,7 +545,7 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
   const mostrarAbriendoCamara = camOn && abriendoCamara;
 
   return (
-    <div className="h-screen w-screen bg-background flex items-center justify-center p-4 md:p-8">
+    <div className="h-dvh w-full bg-background flex items-center justify-center p-4 md:p-8">
       <div className="flex flex-col lg:flex-row items-center gap-6 lg:gap-10 max-w-5xl w-full">
 
         {/* ── Left: Camera preview ── */}

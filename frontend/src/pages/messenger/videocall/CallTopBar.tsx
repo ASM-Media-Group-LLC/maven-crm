@@ -3,6 +3,7 @@ import { Link2, LayoutGrid, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
+import { esTelefono } from "@/lib/telefonoEnLlamada";
 
 interface CallTopBarProps {
   roomName: string;
@@ -28,10 +29,14 @@ interface CallTopBarProps {
   /** Lo que pasa AHORA en la llamada, a la derecha y sin tapar el video
    *  (Alvaro, 26/11/2026): la señal débil, «REC» y «Presentando». */
   estado?: ReactNode;
+  /** La barra del teléfono (28/11/2026): una línea, el nombre se recorta, el
+   *  reloj chico y sin caja, y sin «N participantes» (va en el botón «Más»).
+   *  Por defecto se decide sola (lib/telefonoEnLlamada.ts). */
+  telefono?: boolean;
 }
 
 export default function CallTopBar({
-  roomName, participantCount, isEncrypted, onOpenAdjustView, shareLink, hideShareLink, compact, tactil, extra, acciones, esLlamada, estado,
+  roomName, participantCount, isEncrypted, onOpenAdjustView, shareLink, hideShareLink, compact, tactil, extra, acciones, esLlamada, estado, telefono,
 }: CallTopBarProps) {
   const { t } = useLanguage();
   const [elapsed, setElapsed] = useState(0);
@@ -51,6 +56,22 @@ export default function CallTopBar({
     navigator.clipboard.writeText(shareLink);
     toast.success(t("messenger.topbar.enlaceCopiado"));
   };
+
+  if (telefono ?? esTelefono()) {
+    return (
+      <div data-barra-arriba-telefono className="shrink-0 flex min-h-12 items-center gap-2 bg-background px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))]">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {extra ?? <span className="truncate text-sm font-medium text-foreground">{roomName}</span>}
+          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{formatTime(elapsed)}</span>
+          {isEncrypted && <Shield className="h-3 w-3 shrink-0 text-success" />}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {estado}
+          {acciones}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("shrink-0 flex items-center justify-between bg-background", compact ? "px-2 py-1" : "px-4 py-2")}>

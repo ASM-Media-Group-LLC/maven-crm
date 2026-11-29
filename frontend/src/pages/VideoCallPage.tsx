@@ -207,7 +207,7 @@ export default function VideoCallPage() {
 
   if (!roomName) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background text-foreground">
+      <div className="h-dvh flex items-center justify-center bg-background text-foreground">
         <p>{t("page.call.noRoom")}</p>
       </div>
     );
@@ -215,7 +215,7 @@ export default function VideoCallPage() {
 
   if (!user) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background text-foreground">
+      <div className="h-dvh flex items-center justify-center bg-background text-foreground">
         <p>{t("page.call.signInToJoin")}</p>
       </div>
     );
@@ -224,7 +224,7 @@ export default function VideoCallPage() {
   // Block rendering while resolving cowork redirect
   if (coworkRedirecting) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
+      <div className="h-dvh flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -232,7 +232,7 @@ export default function VideoCallPage() {
 
   if (pideApp && soloApp.estado === "bloqueo") {
     return (
-      <div className="h-screen flex flex-col bg-background">
+      <div className="h-dvh flex flex-col bg-background">
         <BloqueoSoloApp lugar="llamadas" />
       </div>
     );
@@ -240,7 +240,7 @@ export default function VideoCallPage() {
 
   if (isLoading || !profile || bloqueada) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
+      <div className="h-dvh flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -267,7 +267,7 @@ export default function VideoCallPage() {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden">
+    <div className="h-dvh w-full overflow-hidden">
       {/* La llamada puede salir a la ventana flotante del sistema cuando la
           persona se va a otro programa: esta pestaña es SOLO la llamada, así
           que si se va, deja de verse. La ventana queda siempre al frente. */}

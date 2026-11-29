@@ -33,7 +33,7 @@ export default function MeetLinkPage() {
 
   if (estado === "adentro" && llamada) {
     return (
-      <div className="h-screen w-screen bg-background">
+      <div className="h-dvh w-full bg-background">
         <LlamadaEnVentanaFlotante activa>
           <LiveKitCallView
             estadoMiniatura={estadoMiniatura}
@@ -131,7 +131,7 @@ function Icono({ children }: { children: React.ReactNode }) {
 
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background p-4">
       <div className="vidrio flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl px-6 py-8 md:px-10 md:py-10">
         {children}
       </div>
