@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Coffee, Pause, Play, Square, Utensils } from "lucide-react";
 import { toast } from "sonner";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -85,24 +86,27 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   const faltaSeg = tr.turno_inicio ? (Date.parse(tr.turno_inicio) - ahora) / 1000 : null;
 
   const marcarEntrada = () => {
+    if (entrar.isPending) return;
     entrar.mutate({ aceptarTerminos: !soloRegistro && !tr.terminos_ok }, {
       onSuccess: () => {
         setAbrirEntrada(false);
         toast.success(t("cowork.turno.toast.entrada"));
         if (!independiente) navigate("/cowork");
       },
-      onError: (e) => toast.error(t("cowork.turno.toast.noEntrada"), { description: (e as Error).message }),
+      onError: (e) => toast.error(t("cowork.turno.toast.noEntrada"), { description: mensajeAmigable(e) }),
     });
   };
   const marcarSalida = () => {
+    // Un toque a la vez: con la salida ya en camino, otro toque no hace nada.
+    if (salir.isPending) return;
     salir.mutate("manual", {
       onSuccess: () => { setAbrirSalida(false); setPreguntaDesde(null); pedirACowork({ tipo: "salida" }); toast.success(t("cowork.turno.toast.salida")); },
-      onError: (e) => toast.error(t("cowork.turno.toast.noSalida"), { description: (e as Error).message }),
+      onError: (e) => toast.error(t("cowork.turno.toast.noSalida"), { description: mensajeAmigable(e) }),
     });
   };
   const pausar = (kind: "bano" | "almuerzo") => {
     if (independiente) {
-      if (!pedirACoworkAhora({ tipo: "pausar", kind })) jornada.pausar.mutate(kind, { onError: (e) => toast.error(e.message) });
+      if (!pedirACoworkAhora({ tipo: "pausar", kind })) jornada.pausar.mutate(kind, { onError: (e) => toast.error(mensajeAmigable(e)) });
       else window.setTimeout(() => void q.refetch(), 1500);
       return;
     }
@@ -113,19 +117,19 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
     if (pedirACoworkAhora({ tipo: "pausar", kind })) { window.setTimeout(() => void q.refetch(), 1500); return; }
     void pausaEnElServidor(kind)
       .then(() => { pedirApagarPorPausa(); toast.success(t("cowork.turno.toast.pausa")); })
-      .catch((e: Error) => toast.error(t("cowork.participant.pauseError"), { description: e.message }))
+      .catch((e: unknown) => toast.error(t("cowork.participant.pauseError"), { description: mensajeAmigable(e) }))
       .finally(() => void q.refetch());
   };
   const volver = () => {
     if (independiente) {
-      if (!pedirACoworkAhora({ tipo: "volver" })) jornada.retomar.mutate(undefined, { onError: (e) => toast.error(e.message) });
+      if (!pedirACoworkAhora({ tipo: "volver" })) jornada.retomar.mutate(undefined, { onError: (e) => toast.error(mensajeAmigable(e)) });
       else window.setTimeout(() => void q.refetch(), 1500);
       return;
     }
     if (pedirACoworkAhora({ tipo: "volver" })) { window.setTimeout(() => void q.refetch(), 1500); return; }
     void pausaEnElServidor(null)
       .then(() => pedirReanudarTrasPausa())
-      .catch((e: Error) => toast.error(t("cowork.participant.pauseError"), { description: e.message }))
+      .catch((e: unknown) => toast.error(t("cowork.participant.pauseError"), { description: mensajeAmigable(e) }))
       .finally(() => void q.refetch());
   };
 
@@ -182,14 +186,14 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
             <h2 className="text-lg font-semibold">{t("cowork.jornada.iniciar")}</h2>
             <p className="text-sm text-muted-foreground">{t("cowork.jornada.aviso")}</p>
             <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setAbrirEntrada(false)}>{t("cowork.jornada.cancelar")}</Button><Button disabled={entrar.isPending} onClick={marcarEntrada}>{t("cowork.turno.marcarEntrada")}</Button></div>
-          </div> : <AvisoEntrada primeraVez={!tr.terminos_ok} horario={horarioTxt} pausa={miPausa.data ?? null} onAceptar={marcarEntrada} onCancelar={() => setAbrirEntrada(false)} t={t} />}
+          </div> : <AvisoEntrada guardando={entrar.isPending} primeraVez={!tr.terminos_ok} horario={horarioTxt} pausa={miPausa.data ?? null} onAceptar={marcarEntrada} onCancelar={() => setAbrirEntrada(false)} t={t} />}
         </DialogContent>
       </Dialog>
 
       <Dialog open={abrirSalida} onOpenChange={setAbrirSalida}>
         <DialogContent className="max-w-md overflow-hidden border-border/60 p-0">
           <DialogTitle className="sr-only">{t("cowork.turno.salida.titulo")}</DialogTitle>
-          <ConfirmarSalida transcurridoSeg={transcurrido} onConfirmar={marcarSalida} onCancelar={() => setAbrirSalida(false)} t={t} />
+          <ConfirmarSalida guardando={salir.isPending} transcurridoSeg={transcurrido} onConfirmar={marcarSalida} onCancelar={() => setAbrirSalida(false)} t={t} />
         </DialogContent>
       </Dialog>
 
@@ -199,8 +203,17 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
           <PreguntaSigues
             salida={tr.turno_fin ? horaUI(tr.turno_fin) : "—"}
             minutosParaCerrar={Math.max(1, Math.ceil((SIGUES_ESPERA_MIN * 60_000 - (ahora - (preguntaDesde ?? ahora))) / 60_000))}
-            onSigo={() => sigo.mutate(undefined, { onSuccess: () => setPreguntaDesde(null) })}
+            onSigo={() => {
+              if (sigo.isPending) return;
+              // Si falla, se dice y la pregunta sigue abierta para intentar otra vez.
+              sigo.mutate(undefined, {
+                onSuccess: () => setPreguntaDesde(null),
+                onError: (e) => toast.error(t("cowork.turno.toast.noSigo"), { description: mensajeAmigable(e) }),
+              });
+            }}
             onSalir={marcarSalida}
+            saliendo={salir.isPending}
+            siguiendo={sigo.isPending}
             t={t}
           />
         </DialogContent>

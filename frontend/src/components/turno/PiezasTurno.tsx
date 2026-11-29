@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  Camera, Clock, Coffee, EyeOff, LogIn, Moon, Pause, Play, ScreenShare, ShieldCheck, Square, Users,
+  Camera, Clock, Coffee, EyeOff, Loader2, LogIn, Moon, Pause, Play, ScreenShare, ShieldCheck, Square, Users,
 } from "lucide-react";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -39,12 +39,16 @@ function BotonVerde({ onClick, disabled, children, className = "" }: { onClick?:
     </button>
   );
 }
+/** Ruedita en el botón mientras se guarda (28/11/2026: el doble toque marcaba dos veces). */
+function Girando() {
+  return <Loader2 className="h-4 w-4 animate-spin" aria-hidden />;
+}
 /** Clase del botón suave (Pausa / Salida), para quien arme su propio botón. */
 export const CLASE_BOTON_SUAVE = "inline-flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-background/40 font-semibold text-foreground transition hover:bg-foreground/[0.06] active:scale-[0.98]";
-function BotonSuave({ onClick, children, className = "" }: { onClick?: () => void; children: ReactNode; className?: string }) {
+function BotonSuave({ onClick, disabled, children, className = "" }: { onClick?: () => void; disabled?: boolean; children: ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={onClick}
-      className={`${CLASE_BOTON_SUAVE} ${className}`}>
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={`${CLASE_BOTON_SUAVE} disabled:cursor-not-allowed disabled:opacity-60 ${className}`}>
       {children}
     </button>
   );
@@ -158,8 +162,10 @@ function Regla({ icono, titulo, texto, destacada }: { icono: ReactNode; titulo: 
 }
 
 /** El anuncio al marcar entrada. La primera vez pide aceptar las reglas. */
-export function AvisoEntrada({ primeraVez, horario, pausa, onAceptar, onCancelar, t }: {
+export function AvisoEntrada({ primeraVez, horario, pausa, onAceptar, onCancelar, guardando = false, t }: {
   primeraVez: boolean; horario?: string | null;
+  /** Mientras se marca: el botón se apaga y gira (no se marca dos veces). */
+  guardando?: boolean;
   /** La pausa pagada de SU puesto (19/11/2026); sin dato, el texto es general. */
   pausa?: { comida: number; bano: number } | null;
   onAceptar?: () => void; onCancelar?: () => void; t: Tr;
@@ -213,8 +219,8 @@ export function AvisoEntrada({ primeraVez, horario, pausa, onAceptar, onCancelar
       )}
       <div className="flex flex-col-reverse gap-2 border-t border-border/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
         <button type="button" onClick={onCancelar} className="h-11 rounded-xl px-4 text-sm font-medium text-muted-foreground transition hover:text-foreground">{t("cowork.turno.ahoraNo")}</button>
-        <BotonVerde onClick={onAceptar} disabled={primeraVez && !acepta} className="h-12 px-7 text-[15px]">
-          <LogIn className="h-4 w-4" />{primeraVez ? t("cowork.turno.aceptarYEntrar") : t("cowork.turno.marcarEntrada")}
+        <BotonVerde onClick={onAceptar} disabled={guardando || (primeraVez && !acepta)} className="h-12 px-7 text-[15px]">
+          {guardando ? <Girando /> : <LogIn className="h-4 w-4" />}{primeraVez ? t("cowork.turno.aceptarYEntrar") : t("cowork.turno.marcarEntrada")}
         </BotonVerde>
       </div>
     </div>
@@ -222,8 +228,8 @@ export function AvisoEntrada({ primeraVez, horario, pausa, onAceptar, onCancelar
 }
 
 /** Marcar salida. */
-export function ConfirmarSalida({ transcurridoSeg, onConfirmar, onCancelar, t }: {
-  transcurridoSeg: number; onConfirmar?: () => void; onCancelar?: () => void; t: Tr;
+export function ConfirmarSalida({ transcurridoSeg, onConfirmar, onCancelar, guardando = false, t }: {
+  transcurridoSeg: number; onConfirmar?: () => void; onCancelar?: () => void; guardando?: boolean; t: Tr;
 }) {
   return (
     <div className="flex flex-col">
@@ -237,16 +243,19 @@ export function ConfirmarSalida({ transcurridoSeg, onConfirmar, onCancelar, t }:
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-border/40 px-6 py-4 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancelar} className="h-11 rounded-xl px-4 text-sm font-medium text-muted-foreground transition hover:text-foreground">{t("cowork.turno.seguir")}</button>
-        <BotonSuave onClick={onConfirmar} className="h-11 px-6"><Square className="h-3 w-3 fill-current" />{t("cowork.turno.marcarSalida")}</BotonSuave>
+        <BotonSuave onClick={onConfirmar} disabled={guardando} className="h-11 px-6">{guardando ? <Girando /> : <Square className="h-3 w-3 fill-current" />}{t("cowork.turno.marcarSalida")}</BotonSuave>
       </div>
     </div>
   );
 }
 
 /** 30 min después de su salida: lo de más no se paga; «¿sigues?». */
-export function PreguntaSigues({ salida, minutosParaCerrar, onSigo, onSalir, t }: {
-  salida: string; minutosParaCerrar: number; onSigo?: () => void; onSalir?: () => void; t: Tr;
+export function PreguntaSigues({ salida, minutosParaCerrar, onSigo, onSalir, saliendo = false, siguiendo = false, t }: {
+  salida: string; minutosParaCerrar: number; onSigo?: () => void; onSalir?: () => void;
+  /** Mientras se guarda la salida / el «Sí, sigo»: los dos botones se apagan. */
+  saliendo?: boolean; siguiendo?: boolean; t: Tr;
 }) {
+  const ocupado = saliendo || siguiendo;
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-4 p-6">
@@ -258,8 +267,8 @@ export function PreguntaSigues({ salida, minutosParaCerrar, onSigo, onSalir, t }
         </div>
       </div>
       <div className="flex flex-col-reverse gap-2 border-t border-border/40 px-6 py-4 sm:flex-row sm:justify-end">
-        <BotonSuave onClick={onSalir} className="h-11 px-5"><Square className="h-3 w-3 fill-current" />{t("cowork.turno.marcarSalida")}</BotonSuave>
-        <BotonVerde onClick={onSigo} className="h-11 px-6">{t("cowork.turno.sigues.si")}</BotonVerde>
+        <BotonSuave onClick={onSalir} disabled={ocupado} className="h-11 px-5">{saliendo ? <Girando /> : <Square className="h-3 w-3 fill-current" />}{t("cowork.turno.marcarSalida")}</BotonSuave>
+        <BotonVerde onClick={onSigo} disabled={ocupado} className="h-11 px-6">{siguiendo && <Girando />}{t("cowork.turno.sigues.si")}</BotonVerde>
       </div>
     </div>
   );
