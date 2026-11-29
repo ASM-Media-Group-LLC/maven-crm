@@ -54,6 +54,7 @@ export const oficina = {
 
   // Drive (sobre el NAS de la oficina)
   "drive.titulo": { es: "Drive", en: "Drive" },
+  "drive.subtitulo": { es: "Los archivos del equipo, guardados en el NAS de la empresa", en: "The team's files, stored on the company NAS" },
   "drive.nuevo": { es: "Nuevo", en: "New" },
   "drive.nuevaCarpeta": { es: "Carpeta nueva", en: "New folder" },
   "drive.subirArchivos": { es: "Subir archivos", en: "Upload files" },
