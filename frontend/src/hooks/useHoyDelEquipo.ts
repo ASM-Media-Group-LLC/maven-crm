@@ -101,12 +101,14 @@ export function useHoyDelEquipo(habilitado: boolean) {
   const tolerancia = empresa.data?.toleranciaMin;
 
   const datos: HoyDelEquipo | null = useMemo(() => {
-    if (!donde.data || !llegadasQ.data || !marcasQ.data || confQ.isLoading) return null;
+    // Espera también los tipos de horario (29/11/2026): sin ellos, por un momento, quien
+    // elige entre varios horarios salía «tarde» contra su horario fijo.
+    if (!donde.data || !llegadasQ.data || !marcasQ.data || confQ.isLoading || tipos.isLoading) return null;
     const notas = new Map(notasQ.personas.map((p) => [p.userId, p.nota.valor]));
     const entradaDe = new Map(donde.data.map((f) => [f.user_id, f.entrada]));
     const llegadas = llegadasDeHoy(hoy, marcasQ.data, llegadasQ.data, (uid) => entradaDe.get(uid) ?? null);
     return armarHoyDelEquipo(donde.data, llegadas, notas, confQ.data ?? null, minutoBogota(new Date().toISOString()) ?? 0, { tolerancia, flexibles });
-  }, [donde.data, llegadasQ.data, marcasQ.data, notasQ.personas, confQ.data, confQ.isLoading, hoy, tolerancia, flexibles]);
+  }, [donde.data, llegadasQ.data, marcasQ.data, notasQ.personas, confQ.data, confQ.isLoading, hoy, tolerancia, flexibles, tipos.isLoading]);
 
   const fotos = useFotosDe((donde.data ?? []).map((f) => f.user_id)).data ?? {};
 
