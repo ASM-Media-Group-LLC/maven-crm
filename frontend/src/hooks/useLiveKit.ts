@@ -920,7 +920,7 @@ export function useLiveKit() {
         // Cada 10 minutos: qué tan lejos queda cada servidor de llamadas (lib/pingRegiones.ts).
         const regiones = (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0) ? await medirRegiones() : null;
         if (!sigueVigente()) return;
-        const perfilCamEfectivo = camaraLiviana() ? "liviano" : "normal";
+        const perfilCamEfectivo: PerfilDeCamara = camaraLiviana() ? "liviano" : "normal";
         const filaDeSalud = { sala: room.name, datos: { ...muestra, ...memoria, ahorro: ahorro.activo || prioridadVozRef.current.activa, nc, nc_info: { ...(ncInfo ?? {}), ruido_usuario: ncUsuarioRef.current ? "si" as const : "no" as const }, perfil_cam: perfilCamEfectivo, transporte: transporteDeLaLlamada(), ...(prueba ? { prueba } : {}), ...(trabasDelMinuto.length ? { trabas: trabasDelMinuto } : {}), ...(audio ? { audio } : {}), ...(regiones ? { regiones } : {}), ...(falloCamaraParaSaludRef.current ? { cam_fallo: falloCamaraParaSaludRef.current } : {}), ...(tiemposMicRef.current.length ? { mic_ms: tiemposMicRef.current.slice(0, 20) } : {}), ...(tiempoEntrarRef.current != null ? { entrar_ms: tiempoEntrarRef.current } : {}) } };
         falloCamaraParaSaludRef.current = null;
         // Los tiempos viajan UNA vez: en la muestra del minuto en que pasaron.

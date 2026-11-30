@@ -1,7 +1,5 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-- 25/11/2026 · Llamadas directas y Meet: el audio remoto queda en un reproductor estable por pista y aparece «Activar sonido» si el navegador bloquea la reproducción. Meet y llamadas directas bajan temporalmente el video ante congestión sostenida para priorizar la voz. Falta medir el sonido en una llamada real entre equipos.
-
 > Última actualización: 2026-10-14 · Mantenedor: Alvaro (ASM Tech) · Repo: `ASM-Media-Group-LLC/maven-crm`
 >
 > Este archivo se actualiza al cierre de cada slice grande. Sirve como
@@ -9,6 +7,7 @@
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
 ## Stack y deploy
+- 30/11/2026 (Claude, rama claude/llamadas-audio-miniatura, trae el #289 de Codex sobre el #317): una sola salida de audio por pista remota (RoomAudioSink; los recuadros y la miniatura ya no montan otra), «Activar sonido» si el navegador bloquea el audio, y en Meet/llamadas directas el video (cámara y pantalla) baja tras 2 mediciones de congestión y vuelve con red estable (lib/prioridadDeVoz.ts); en el teléfono nunca sube de 720p. PENDIENTE: medir el audio con dos equipos y red real.
 - 29/11/2026 (Claude, rama claude/telefono-pulido): el teléfono (<640 px, escritorio igual): filas de Shift en tarjeta de 3 renglones (nombre completo, subtítulo a lo ancho, barra), números con nombre corto y 2 renglones, píldoras con nombre en la cabecera de Argos, «En vivo» junto al título del inicio, «Quién está bajando» sin cortar, hueco de la burbuja del Messenger (--muelle-hueco en Page y la lista del Correo), lista del Correo pegada a su espacio. PENDIENTE: el «2 correos y hueco vacío» no se reprodujo en el banco; confirmar en producción.
 - 29/11/2026 (Claude, rama claude/campana-estetica): la campana de avisos con la estética de Cowork: panel de vidrio de 26rem (máx. ~70 % del alto, scroll propio), «Notificaciones» + cuántas sin leer, «Marcar todo como leído» en píldora fina, fichas Todas · Argos · RR. HH. · Menciones (solo si separan algo), «Pendientes del equipo · 2» plegable con filas finas, avisos en filas planas (components/notifications/PiezasAviso.tsx: ícono del módulo en círculo de color, puntito de sin leer dentro, «hace 6 min · RR. HH.» de lib/cuandoAviso con AM/PM), «Ver todas» en píldora; en el teléfono (≤ 640 px) hoja desde abajo con rayita y botones de 44 px. /notificaciones con las mismas filas en tarjeta. Banco: /harness.html?ver=campana[&estado=vacio|solo][&tema=claro][&idioma=es].
 - 28/11/2026 (Claude): llamadas al instante. El botón del micrófono cambia al tocar (lib/microAlInstante.ts: toques seguidos se juntan, si falla vuelve y avisa); quien entra callado deja el micrófono publicado y silenciado desde la entrada; el re-pedido tras 1 min callado queda solo en Cowork; pantalla encendida en la llamada (Wake Lock). En el teléfono (lib/telefonoEnLlamada.ts): cámara 720p, ruido apagado por defecto, sin fondos. Tiempos `mic_ms`/`entrar_ms` en llamada_salud.datos; robot scripts/robot-llamadas; prueba con gente en docs/llamadas/prueba-con-gente.md.
