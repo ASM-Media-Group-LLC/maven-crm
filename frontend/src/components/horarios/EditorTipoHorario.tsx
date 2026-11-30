@@ -194,10 +194,10 @@ function Formulario({ t, inicial, esPersona, deshabilitado, guardando, onGuardar
 
 /** En Ajustes → Posiciones, dentro del editor del puesto. Se guarda al momento.
  *  Cerrado no lee nada: abrir el editor de permisos no hace peticiones de más. */
-export function HorarioDelPuesto({ posicion }: { posicion: string }) {
+export function HorarioDelPuesto({ posicion, abiertoDeEntrada = false }: { posicion: string; abiertoDeEntrada?: boolean }) {
   const { t } = useLanguage();
   const { toast } = useToast();
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(abiertoDeEntrada);
   const q = usePosicionHorario(abierto ? posicion : null);
   const guardar = useGuardarHorarioPosicion();
   const d = q.data;
