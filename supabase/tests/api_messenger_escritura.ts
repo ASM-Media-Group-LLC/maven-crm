@@ -93,6 +93,9 @@ function objetivos(sql: string): string[] {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261130200156_link_creadora_drive.sql":
+    "El link de la creadora como Google Drive (tandas, notas, comentarios, papelera): avisa por notifications al equipo de " +
+    "la creadora, pero usa drive_items, drive_upload_links, creator_assignments y drive_mi_rol, que estos fixtures no traen; no toca el Messenger.",
   "20261130182627_posiciones_ficha.sql":
     "La ficha de cada Posición: permiso «Es de RR. HH.» (es_rh), deshabilitados fuera de argos_vigilables y nivel de " +
     "mando; re-crea posiciones_funciones_catalogo y posicion_clave_valida con pg_get_functiondef y usa posiciones_borrador " +
