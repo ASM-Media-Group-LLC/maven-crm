@@ -69,6 +69,8 @@ function tocaAlgo(sql: string): boolean {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261130220714_link_creadora_prueba_sin_aviso.sql":
+    "Los links de prueba del Drive de la creadora no avisan: re-crea drive_tanda_avisar (tablas del Drive que este fixture no trae).",
   "20261130200156_link_creadora_drive.sql":
     "El link de la creadora como Google Drive (tandas, notas, comentarios, papelera): avisa por notifications al equipo de " +
     "la creadora, pero usa drive_items, drive_upload_links, creator_assignments y drive_mi_rol, que estos fixtures no traen; no toca el Messenger.",
