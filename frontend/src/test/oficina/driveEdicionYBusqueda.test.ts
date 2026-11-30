@@ -118,7 +118,8 @@ describe("⚠️ guardar lo editado (oficina-doc ?guardar_drive)", () => {
     expect(r).not.toMatch(/guardarEnElNas\(fila\.storage_key/);
     // Y el NAS, por su lado, no deja subir sobre lo importado de Google.
     // Lo importado solo se LEE (get, y la miniatura desde #2006) o se borra: nunca put/parte/completar.
-    expect(nas).toMatch(/if \(importada && d\.op !== "get" && d\.op !== "mini" && d\.op !== "borrar"\)/);
+    // Un archivo importado solo se baja, se mira (miniatura o copia liviana, 30/11/2026) o se borra: nunca se pisa.
+    expect(nas).toMatch(/if \(importada && d\.op !== "get" && d\.op !== "mini" && d\.op !== "vista" && d\.op !== "borrar"\)/);
   });
 
   it("el historial se anota ANTES de mover el puntero, y el puntero solo se mueve si nadie lo movió", () => {

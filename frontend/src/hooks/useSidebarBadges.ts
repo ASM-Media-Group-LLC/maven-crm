@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
+import { manosDesde } from "@/lib/manoVigente";
 
 export function useSidebarBadges() {
   const { user } = useAuth();
@@ -150,7 +151,8 @@ export function useSidebarBadges() {
             .from("cowork_host_requests")
             .select("id", { count: "estimated", head: true })
             .in("session_id", ids)
-            .neq("status", "resolved");
+            .neq("status", "resolved")
+            .gte("created_at", manosDesde());
           coworkRequestsCount = count ?? 0;
         }
       }

@@ -7,7 +7,7 @@ import { supabaseAnon } from "@/integrations/supabase/client";
 
 export type TipoDeLink = "subir" | "personal" | "invitado" | "ver" | "pedido";
 
-export interface Permisos { subir: boolean; ver: boolean; compartir: boolean }
+export interface Permisos { subir: boolean; ver: boolean; compartir: boolean; organizar?: boolean }
 
 export interface InfoDelLink {
   existe: boolean;
@@ -42,12 +42,52 @@ export interface HijoDeCarpeta {
   created_at: string;
   hijos: number | null;
   del_equipo: boolean;
+  /** Como Drive (30/11/2026). */
+  favorito?: boolean;
+  tanda_id?: string | null;
+  /** La foto o video de portada de una carpeta. */
+  portada?: string | null;
+  parent_id?: string | null;
+  trashed_at?: string | null;
+}
+
+export type EstadoTanda = "subido" | "visto" | "edicion" | "publicado";
+
+/** Lo que subió de una vez, con su nota y lo que el equipo hizo con eso. */
+export interface Tanda {
+  id: string;
+  nota: string | null;
+  estado: EstadoTanda;
+  quien: string | null;
+  created_at: string;
+  updated_at: string;
+  comentarios: number;
+  /** Comentarios del equipo que ella todavía no vio. */
+  nuevos: number;
+}
+
+export interface Comentario {
+  id: string;
+  del_equipo: boolean;
+  autor: string | null;
+  texto: string;
+  created_at: string;
+  nuevo: boolean;
+}
+
+export interface Actividad {
+  id: string;
+  nombre: string;
+  created_at: string;
+  por: "creadora" | "invitado" | "equipo";
+  quien: string | null;
 }
 
 export interface Listado {
   carpeta: { id: string; nombre: string };
   ruta: { id: string; nombre: string }[];
   hijos: HijoDeCarpeta[];
+  tandas?: Tanda[];
 }
 
 export interface LinkCompartido {
@@ -57,6 +97,7 @@ export interface LinkCompartido {
   carpeta: string | null;
   created_at: string;
   usado_at: string | null;
+  vence_at?: string | null;
 }
 
 /** Llama a la edge. Un error de la edge sale con su mensaje. */

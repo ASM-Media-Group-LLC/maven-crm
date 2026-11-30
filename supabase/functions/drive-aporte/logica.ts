@@ -15,19 +15,22 @@ export interface Permisos {
   ver: boolean;
   /** Puede sacar links para otros (invitado / ver) y cerrarlos. */
   compartir: boolean;
+  /** Puede organizar lo suyo (30/11/2026): carpetas nuevas, renombrar, mover,
+   *  favoritos, papelera. Solo la creadora: un invitado o un «ver» nunca borra. */
+  organizar: boolean;
 }
 
 /** Lo que deja cada link. Un tipo desconocido no deja nada. */
 export function permisosDe(tipo: string | null | undefined): Permisos {
   switch (tipo) {
-    case "personal": return { subir: true, ver: true, compartir: true };
+    case "personal": return { subir: true, ver: true, compartir: true, organizar: true };
     case "subir":
-    case "invitado": return { subir: true, ver: false, compartir: false };
-    case "ver": return { subir: false, ver: true, compartir: false };
+    case "invitado": return { subir: true, ver: false, compartir: false, organizar: false };
+    case "ver": return { subir: false, ver: true, compartir: false, organizar: false };
     // El link de UN pedido de personalizado (Backstage, 18/11/2026): la modelo
     // sube a la carpeta del pedido y ve lo que ya subió ahí. Nada más.
-    case "pedido": return { subir: true, ver: true, compartir: false };
-    default: return { subir: false, ver: false, compartir: false };
+    case "pedido": return { subir: true, ver: true, compartir: false, organizar: false };
+    default: return { subir: false, ver: false, compartir: false, organizar: false };
   }
 }
 
@@ -134,3 +137,53 @@ export function filaDeBitacora(body: Record<string, unknown>, token: string, use
     terminado_at: terminado ? ahoraISO : null,
   };
 }
+
+// ── Como Google Drive (30/11/2026, docs/link-creadora-drive.md) ───────────
+
+export const esUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/** Un nombre de carpeta o archivo que la creadora escribe: sin barras ni
+ *  caracteres de control, sin espacios de sobra, 1 a 120 letras. null si no sirve. */
+export function nombreValido(n: unknown): string | null {
+  if (typeof n !== "string") return null;
+  const s = n.replace(/[\u0000-\u001f\u007f/\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!s || s === "." || s === "..") return null;
+  return s;
+}
+
+/** La nota de una tanda (instrucciones para el equipo): hasta 4000 letras;
+ *  vacía = sin nota (null). */
+export function textoDeNota(n: unknown): string | null {
+  if (typeof n !== "string") return null;
+  const s = n.replace(/\r\n/g, "\n").trim().slice(0, 4000);
+  return s || null;
+}
+
+/** Un comentario: 1 a 2000 letras. null si no sirve. */
+export function textoDeComentario(n: unknown): string | null {
+  if (typeof n !== "string") return null;
+  const s = n.replace(/\r\n/g, "\n").trim().slice(0, 2000);
+  return s || null;
+}
+
+/** Cuándo vence un link compartido: una fecha futura (máx. 1 año) o null = no vence. */
+export function venceDeLink(v: unknown, ahora: Date = new Date()): string | null {
+  if (typeof v !== "string" || !v) return null;
+  const f = new Date(v);
+  if (Number.isNaN(f.getTime()) || f.getTime() <= ahora.getTime()) return null;
+  const tope = ahora.getTime() + 366 * 24 * 3600 * 1000;
+  return new Date(Math.min(f.getTime(), tope)).toISOString();
+}
+
+/** ¿El link ya venció? */
+export function vencido(venceAt: string | null | undefined, ahora: Date = new Date()): boolean {
+  return !!venceAt && new Date(venceAt).getTime() <= ahora.getTime();
+}
+
+/** Los ids que manda la página para elegir varios: uuids, sin repetir, máx. 500. */
+export function idsDe(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter(esUuid))].slice(0, 500) : [];
+}
+
+/** Lo que dice cada estado de una tanda, en el orden en que avanza. */
+export const ESTADOS_TANDA = ["subido", "visto", "edicion", "publicado"] as const;

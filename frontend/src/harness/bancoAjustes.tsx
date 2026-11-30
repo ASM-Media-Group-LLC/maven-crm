@@ -36,13 +36,23 @@ const POSICIONES: Posicion[] = PUESTOS.map((p, i) => ({
   id: p.id, nombre: p.nombre, descripcion: i === 0 ? "Responde a los fans de las creadoras en Infloww y Maven." : i === 4 ? null : "Coordina al equipo del turno.",
   activa: i !== 3, acceso_total: false, todas_creadoras: i === 1, checks: { "N:msg.llamar": true }, alcances: {}, orden: i,
   updated_at: "2026-11-28T10:00:00Z", protegida: false, asignable: true, modalidad_id: "m1",
-  registra_horas: null, registra_comida: true, registra_bano: null,
+  registra_horas: i === 3 ? false : null, registra_comida: true, registra_bano: null,
+  pide_camara: i < 3, pide_pantalla: i !== 2, solo_navegador: i === 4, debe_cowork: i !== 3,
+  tipo_horario: i === 0 ? "opciones" : i === 4 ? "libre" : null,
+  ...(i === 2 ? { checks: { "N:msg.llamar": true, "N:rrhh.es": true } } : {}),
 }));
 POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.", activa: true, acceso_total: true, todas_creadoras: true, checks: {}, alcances: {}, orden: -1, updated_at: "2026-11-28T10:00:00Z", protegida: true, asignable: false });
 
 const RPC: Record<string, unknown> = {
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
+  posiciones_niveles: [
+    { posicion_id: "p1", nivel: "miembro", puede_cambiar: true },
+    { posicion_id: "p2", nivel: "supervisor", puede_cambiar: true },
+    { posicion_id: "p3", nivel: "gerencia", puede_cambiar: true },
+    { posicion_id: "p4", nivel: "miembro", puede_cambiar: true },
+    { posicion_id: "p5", nivel: "ninguno", puede_cambiar: false },
+  ],
   exigencias_por_puesto: {
     puestos: PUESTOS.map((p, i) => ({ ...p, pide_camara: i < 3, pide_pantalla: i !== 2, puede_cambiar: i !== 2, motivo: i === 2 ? "propio" : null })),
     cambios: [

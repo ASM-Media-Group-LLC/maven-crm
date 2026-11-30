@@ -30,6 +30,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { Readable, Transform } from "node:stream";
 import { verificar, recibo } from "./firma.mjs";
+import { crearFabricaDeVistas, rutaDeVista } from "./vistas.mjs";
 import { armarZip, tamanoDelZip } from "./zip.mjs";
 import { CARPETA_CACHE, crearCola, extensionValida, LADO_MINIATURA, LADO_VISTA, LADOS, miniaturaDe, rutaEnCache, servirMiniatura } from "./miniaturas.mjs";
 
@@ -56,6 +57,8 @@ export function configDesdeEntorno(env = process.env) {
     // Las herramientas de las miniaturas (miniaturas.mjs); por defecto las del Mac.
     sips: env.SIPS || undefined,
     qlmanage: env.QLMANAGE || undefined,
+    // La copia liviana de los videos (vistas.mjs, 30/11/2026).
+    ffmpeg: env.FFMPEG || undefined,
   };
 }
 
@@ -103,7 +106,7 @@ function cors(conf, req, res) {
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, PUT, POST, DELETE, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range");
-    res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+    res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, X-Vista");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
 }
@@ -146,8 +149,8 @@ async function escribirAtomico(raiz, rel, fuente, tope) {
   }
 }
 
-async function servirArchivo(conf, req, res, d) {
-  const archivo = await buscar(conf, d.k);
+async function servirArchivo(conf, req, res, d, forzado = null) {
+  const archivo = forzado ?? await buscar(conf, d.k);
   if (!archivo) return json(res, 404, { error: "no existe" });
   const { size } = await fsp.stat(archivo);
   const crudo = typeof d.ct === "string" && d.ct.length < 200 ? d.ct : "application/octet-stream";
@@ -185,6 +188,27 @@ async function servirArchivo(conf, req, res, d) {
   res.writeHead(200, { "Content-Length": size });
   if (req.method === "HEAD") return res.end();
   return pipeline(fs.createReadStream(archivo), res).catch(() => {});
+}
+
+/** La vista de un video (30/11/2026): la copia 720p si ya está; si no, el
+ *  original (sin hacer esperar a nadie) y la copia queda encolada. */
+async function servirVista(conf, req, res, d, fabrica) {
+  for (const r of conf.raices) {
+    const archivo = path.join(r, d.k);
+    let size;
+    try { ({ size } = await fsp.stat(archivo)); } catch { continue; }
+    const copia = rutaDeVista(r, d.k, size);
+    const nombre = (typeof d.n === "string" ? d.n : "video").replace(/\.[^.]+$/, "") + ".mp4";
+    try {
+      await fsp.access(copia);
+      res.setHeader("X-Vista", "liviana");
+      return servirArchivo(conf, req, res, { ...d, ct: "video/mp4", n: nombre, dl: false }, copia);
+    } catch { /* todavía no */ }
+    fabrica.pedir(archivo, copia);
+    res.setHeader("X-Vista", "original");
+    return servirArchivo(conf, req, res, { ...d, dl: false }, archivo);
+  }
+  return json(res, 404, { error: "no existe" });
 }
 
 function topeDe(req, d) {
@@ -452,6 +476,7 @@ export function crearServidor(conf) {
   const cola = crearCola(conf.miniaturasALaVez);
   const colaVista = crearCola(conf.miniaturasALaVez);
   const enCurso = new Map();
+  const fabrica = crearFabricaDeVistas(conf.ffmpeg ? { ffmpeg: conf.ffmpeg } : {});
   return http.createServer(async (req, res) => {
     try {
       cors(conf, req, res);
@@ -465,14 +490,15 @@ export function crearServidor(conf) {
       if (!d) return json(res, 403, { error: "permiso inválido o vencido" });
       const importada = CLAVE_IMPORTADA.test(String(d.k));
       if (!CLAVE_OK.test(String(d.k)) && !importada) return json(res, 400, { error: "ruta inválida" });
-      if (importada && d.op !== "get" && d.op !== "mini" && d.op !== "borrar") return json(res, 400, { error: "un archivo importado no se sube ni se reemplaza" });
+      if (importada && d.op !== "get" && d.op !== "mini" && d.op !== "vista" && d.op !== "borrar") return json(res, 400, { error: "un archivo importado no se sube ni se reemplaza" });
 
       // La operación del permiso tiene que coincidir con el método: un
       // permiso para BAJAR no sirve para subir ni para borrar.
-      const esperado = { get: ["GET", "HEAD"], mini: ["GET"], put: ["PUT"], parte: ["PUT"], completar: ["POST"], borrar: ["DELETE"] }[d.op];
+      const esperado = { get: ["GET", "HEAD"], vista: ["GET", "HEAD"], mini: ["GET"], put: ["PUT"], parte: ["PUT"], completar: ["POST"], borrar: ["DELETE"] }[d.op];
       if (!esperado || !esperado.includes(req.method)) return json(res, 405, { error: "operación no permitida con este permiso" });
 
       if (d.op === "get") return await servirArchivo(conf, req, res, d);
+      if (d.op === "vista") return await servirVista(conf, req, res, d, fabrica);
       if (d.op === "mini") return await servirMini(conf, req, res, d, cola, enCurso, colaVista);
       if (d.op === "put") return await subirEntero(conf, req, res, d);
       if (d.op === "parte") return await subirParte(conf, req, res, d);

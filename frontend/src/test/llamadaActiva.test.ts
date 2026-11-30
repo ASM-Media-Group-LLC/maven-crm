@@ -57,3 +57,24 @@ describe("marcarConexionEnCurso", () => {
     expect(hayLlamadaActiva()).toBe(false);
   });
 });
+
+// El Supervisor Hub queda conectado todo el día: si contara como llamada, Maven
+// no se actualizaría nunca (Alvaro, 30/11/2026). Meet y Cowork sí cuentan.
+describe("el Hub no frena la actualización", () => {
+  it("solo el Hub conectado: no hay llamada que proteger", () => {
+    marcarLlamadaActiva("cowork_hub_f8d905fc");
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+  it("el Hub entrando tampoco cuenta", () => {
+    const soltar = marcarConexionEnCurso("cowork_hub_f8d905fc");
+    expect(hayLlamadaActiva()).toBe(false);
+    soltar();
+  });
+  it("Hub + una sala de Cowork: se espera a colgar la sala", () => {
+    marcarLlamadaActiva("cowork_hub_f8d905fc");
+    marcarLlamadaActiva("cowork-plus-1");
+    expect(hayLlamadaActiva()).toBe(true);
+    quitarLlamadaActiva("cowork-plus-1");
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+});

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TandasEnElDrive } from "@/components/drive/TandasEnElDrive";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -225,6 +226,9 @@ function Navegador({ raiz, creatorId }: { raiz: string; creatorId: string }) {
           </Button>
         )}
       </div>
+
+      {/* Lo que la creadora mandó con su contenido (30/11/2026). */}
+      <TandasEnElDrive carpeta={carpeta} />
 
       <div className="rounded-panel border border-border/60">
         {/* Como el encabezado del Drive: la casilla de todo y cuántos; con algo

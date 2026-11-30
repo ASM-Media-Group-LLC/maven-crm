@@ -75,6 +75,11 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261130220714_link_creadora_prueba_sin_aviso.sql":
+    "Los links de prueba del Drive de la creadora no avisan: re-crea drive_tanda_avisar (tablas del Drive que este fixture no trae).",
+  "20261130200156_link_creadora_drive.sql":
+    "El link de la creadora como Google Drive: avisa por notifications al equipo de la creadora, pero usa drive_items, " +
+    "drive_upload_links, creator_assignments y drive_mi_rol, que este fixture no trae; no toca los mensajes programados.",
   "20261129023603_tipos_de_horario.sql":
     "tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
     "decide su día; necesita posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae. No cambia nada del chat.",
