@@ -6,6 +6,7 @@ import { playCoordinatorRequestSound } from "@/lib/coordinatorRequestSound";
 import { sonarUnaVezEntrePestanas } from "@/lib/sonarUnaVezEntrePestanas";
 import { useBrowserNotifications } from "@/hooks/useBrowserNotifications";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
+import { manosDesde } from "@/lib/manoVigente";
 
 // Aviso de manos levantadas para el coordinador, EN CUALQUIER PARTE DE MAVEN.
 //
@@ -50,7 +51,8 @@ export function useCoworkRequestAlerts() {
         .from("cowork_host_requests")
         .select("id, user_id, room_id, session_id")
         .in("session_id", ids)
-        .eq("status", "open");
+        .eq("status", "open")
+        .gte("created_at", manosDesde());
       if (cancelado) return;
 
       const actuales = new Set((abiertas ?? []).map((r) => r.id));

@@ -5,6 +5,7 @@ import { traducir } from "@/lib/i18n";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { idDePestana } from "@/lib/idDePestana";
 import type { ReglasCowork } from "@/lib/coworkReglas";
+import { manosDesde } from "@/lib/manoVigente";
 
 // La fila de cowork_sessions tal como la lee el hook (select *). Mínima a
 // propósito: solo lo que Cowork consume. `alert_rules` todavía no está en los
@@ -270,7 +271,7 @@ export function useCoworkSession(sessionId: string | null) {
         supabase.from("cowork_rooms").select("*").eq("session_id", sessionId).order("sort_order"),
         supabase.from("cowork_memberships").select("*").eq("session_id", sessionId),
         supabase.from("cowork_room_assignments").select("*").eq("session_id", sessionId).eq("is_active", true),
-        supabase.from("cowork_host_requests").select("*").eq("session_id", sessionId).neq("status", "resolved").order("created_at", { ascending: false }),
+        supabase.from("cowork_host_requests").select("*").eq("session_id", sessionId).neq("status", "resolved").gte("created_at", manosDesde()).order("created_at", { ascending: false }),
         supabase.from("cowork_screenshare_requests").select("*").eq("session_id", sessionId).in("status", ["pending", "approved"]).order("created_at", { ascending: false }),
         // Meets grupales ABIERTOS con su gente. Los cerrados son historia: los ven
         // los reportes, no el tablero.

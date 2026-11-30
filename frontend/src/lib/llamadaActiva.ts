@@ -37,8 +37,23 @@ export function marcarConexionEnCurso(sala: string): () => void {
   return () => { salasConectadas.delete(marca); };
 }
 
+// EL HUB NO FRENA LA ACTUALIZACIÓN (Alvaro, 30/11/2026: «antes eran
+// automáticos… tengo el botón de reload»). El Supervisor Hub queda conectado
+// todo el día (salas `cowork_hub_…`): si contaba como llamada, Maven no se
+// actualizaba nunca y el dueño se quedaba con el cartel. Meet y Cowork sí
+// cuentan: con ellos se espera a colgar.
+const PREFIJO_DEL_HUB = "cowork_hub_";
+
+export function esSalaDelHub(sala: string): boolean {
+  // Las marcas de «entrando» son `conectando:<sala>:<n>`.
+  const nombre = sala.startsWith("conectando:") ? sala.slice("conectando:".length) : sala;
+  return nombre.startsWith(PREFIJO_DEL_HUB);
+}
+
+/** ¿Hay una llamada que una recarga cortaría? El Hub no cuenta (ver arriba). */
 export function hayLlamadaActiva(): boolean {
-  return salasConectadas.size > 0;
+  for (const sala of salasConectadas) if (!esSalaDelHub(sala)) return true;
+  return false;
 }
 
 /** Para tests. */
