@@ -124,3 +124,25 @@ export function AreasEmpresa() {
     </TarjetaAjuste>
   );
 }
+
+/** En la ficha de una Posición (30/11/2026): solo el selector de su área. */
+export function AreaDelPuesto({ posicion }: { posicion: string }) {
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const q = useAreasEmpresa();
+  const guardar = useGuardarAreaPuesto();
+  const p = q.data?.puestos.find((x) => x.id === posicion);
+  if (!q.data || !p) return null;
+  const actual = q.data.areas.find((a) => a.id === p.area_id) ?? null;
+  if (!q.data.puede_editar || q.data.areas.length === 0) return <p className="text-sm text-foreground">{actual?.nombre ?? t("hr.areas.sinArea")}</p>;
+  return (
+    <select className={`${SELECTOR_AJUSTE} w-full`} value={p.area_id ?? ""} disabled={guardar.isPending}
+      aria-label={t("hr.areas.areaDe", { p: p.nombre })}
+      onChange={(e) => guardar.mutate({ posicion: p.id, area: e.target.value || null }, {
+        onError: (err) => toast({ title: t("hr.areas.noSeGuardo"), description: mensajeAmigable(err), variant: "destructive" }),
+      })}>
+      <option value="">{t("hr.areas.sinArea")}</option>
+      {q.data.areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+    </select>
+  );
+}

@@ -31,6 +31,10 @@ import { CATALOGO_POSICIONES, type AlcanceDatos, type FilaCatalogo } from "@/lib
 import { cambiosDePosicion } from "@/lib/posiciones/cambios";
 import { useModalidades } from "@/hooks/usePausas";
 import { HorarioDelPuesto } from "@/components/horarios/EditorTipoHorario";
+import { TurnoDelPuesto } from "@/components/horarios/TurnosEmpresa";
+import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorPuesto";
+import { DriveDelPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
+import { Chip, chipsDe, GentePosicion, Inicial, PESTANAS_FICHA, ResumenPosicion, type PestanaFicha } from "@/components/posiciones/PestanasFicha";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -51,12 +55,16 @@ export interface Posicion {
   registra_horas?: boolean | null;
   registra_comida?: boolean | null;
   registra_bano?: boolean | null;
+  // La fila entera viene del constructor (to_jsonb): lo de Ajustes → Empresa también.
+  pide_camara?: boolean; pide_pantalla?: boolean; solo_navegador?: boolean; debe_cowork?: boolean;
+  tipo_horario?: string | null;
 }
 interface Persona { editable?: boolean; id: string; full_name: string | null; avatar_url: string | null }
 interface Marca { updated_at?: string; user_id: string; protegido: boolean; sin_camara: boolean; deshabilitada: boolean }
 interface Asignacion { user_id: string; posicion_id: string }
 
 const KEY = ["posiciones-borrador"];
+const sinAcentos = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 interface DatosConstructor {
   posiciones: Posicion[]; asignaciones: Asignacion[]; personas: Persona[]; marcas: Marca[];
@@ -122,7 +130,8 @@ export default function Posiciones() {
     <Page>
     <div className="mt-2 flex w-full flex-col gap-5 pb-16">
       {posAbierta ? (
-        <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => setAbierta(null)} />
+        <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => setAbierta(null)}
+          inicial="resumen" datos={datos.data!} />
       ) : (
         <>
           {/* Un solo bloque arriba: la cabecera de Cowork con las pestañas tras la línea
@@ -207,8 +216,9 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
     return m;
   }, [datos]);
 
+  const filtro = texto || aplicado;
   const visibles = datos.posiciones.filter((p) =>
-    (!aplicado || p.nombre.toLowerCase().includes(aplicado.toLowerCase())) &&
+    (!filtro || p.nombre.toLowerCase().includes(filtro.toLowerCase())) &&
     (estado === "todas" || (estado === "activas" ? p.activa : !p.activa)));
 
   const cambiarEstado = useMutation({
@@ -250,61 +260,67 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
               </select>
             </label>
             <Button variant="outline" className="h-9 rounded-full px-4" onClick={() => { setTexto(""); setAplicado(""); setEstado("todas"); }}>{t("posiciones.limpiar")}</Button>
-            <Button variant="secondary" className="h-9 rounded-full px-4 max-sm:flex-1" onClick={() => setAplicado(texto)}><Search className="mr-1.5 h-4 w-4" />{t("posiciones.buscar")}</Button>
             <Button disabled={!datos.acciones.agregar} className="ml-auto h-9 rounded-full px-5 shadow-md max-sm:ml-0 max-sm:flex-1" onClick={() => setDialogo({ modo: "nueva" })}><Plus className="mr-1.5 h-4 w-4" />{t("posiciones.agregar")}</Button>
           </div>
           <div className="px-1 text-xs text-muted-foreground">{t("posiciones.total", { n: visibles.length })}</div>
-          <div className={cn(PANEL, "max-md:border-0 max-md:bg-transparent max-md:dark:bg-transparent")}>
-            <Table className="w-full text-sm">
-              <TableHeader className="text-left text-xs text-muted-foreground">
-                <TableRow>
-                  <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.posicion")}</TableHead>
-                  <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.descripcion")}</TableHead>
-                  <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.personas")}</TableHead>
-                  <TableHead className="px-4 py-2.5 font-medium">{t("posiciones.col.estado")}</TableHead>
-                  <TableHead className="px-4 py-2.5 text-right font-medium">{t("posiciones.col.acciones")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visibles.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="px-4 py-8 text-center text-muted-foreground">{t("posiciones.vacio")}</TableCell></TableRow>
-                )}
-                {visibles.map((p) => {
-                  const gente = genteDe.get(p.id) ?? [];
-                  return (
-                    <TableRow key={p.id} className="border-t border-border align-middle dark:border-border/30">
-                      <TableCell className="px-4 py-3 font-medium">
-                        <span className="flex items-center gap-1.5">{p.acceso_total && <ShieldCheck className="h-4 w-4 text-primary" />}{p.nombre}</span>
-                      </TableCell>
-                      <TableCell className="max-w-[260px] px-4 py-3 text-muted-foreground">{p.descripcion || "—"}</TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex max-w-[360px] flex-wrap gap-1">
-                          {gente.slice(0, 3).map((n) => <span key={n} className={`rounded-full px-2.5 py-0.5 text-xs ${TONO_CHIP.neutro}`}>{n}</span>)}
-                          {gente.length > 3 && <span className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs text-foreground">+{gente.length - 3}</span>}
-                          {gente.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
+          {/* TARJETAS COMO COWORK (30/11/2026): nombre, gente y lo clave de un vistazo.
+              Tocar la tarjeta abre su ficha; el interruptor y el ⋯ no la abren. */}
+          {visibles.length === 0 ? (
+            <p className="px-1 py-8 text-center text-sm text-muted-foreground">{t("posiciones.lista.vacia")}</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {visibles.map((p) => {
+                const gente = genteDe.get(p.id) ?? [];
+                const abrible = !p.protegida && datos.acciones.permisos;
+                return (
+                  <div key={p.id} className={cn("group relative flex min-w-0 flex-col gap-3 rounded-card border border-border bg-card p-4 shadow-sm transition-colors dark:border-border/40",
+                    abrible && "hover:border-primary/40", !p.activa && "opacity-70")}>
+                    {abrible && (
+                      <button type="button" className="absolute inset-0 rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={t("posiciones.ficha.abrir", { nombre: p.nombre })} onClick={() => onAbrir(p.id)} />
+                    )}
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
+                        {p.acceso_total ? <ShieldCheck className="h-5 w-5" /> : <Users className="h-5 w-5" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block line-clamp-2 break-words font-display text-[15px] font-semibold leading-snug text-foreground">{p.nombre}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {gente.length === 0 ? t("posiciones.ficha.nadie") : gente.length === 1 ? t("posiciones.ficha.unaPersona") : t("posiciones.ficha.personas", { n: gente.length })}
+                        </span>
+                      </span>
+                      <span className="relative z-10 flex shrink-0 items-center gap-1.5">
                         <Switch disabled={p.protegida || !datos.acciones.activar} checked={p.activa} onCheckedChange={() => setEstadoPendiente(p)} aria-label={t("posiciones.col.estado")} />
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button size="icon" variant="outline" className="h-8 w-8 rounded-full" aria-label={t("posiciones.accionesDe", { nombre: p.nombre })}><MoreHorizontal className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full" aria-label={t("posiciones.accionesDe", { nombre: p.nombre })}><MoreHorizontal className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem disabled={p.protegida || !datos.acciones.permisos} onClick={() => onAbrir(p.id)}>{t("posiciones.accion.permisos")}</DropdownMenuItem>
+                            <DropdownMenuItem disabled={!abrible} onClick={() => onAbrir(p.id)}>{t("posiciones.accion.permisos")}</DropdownMenuItem>
                             <DropdownMenuItem disabled={p.protegida || !datos.acciones.editar} onClick={() => setDialogo({ modo: "editar", pos: p })}>{t("posiciones.accion.editar")}</DropdownMenuItem>
                             <DropdownMenuItem disabled={p.protegida || !datos.acciones.borrar || gente.length > 0} className="text-destructive focus:text-destructive" onClick={() => setBorrar(p)}>{t("posiciones.accion.borrar")}</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                      </span>
+                    </div>
+                    {p.descripcion && <p className="line-clamp-2 text-xs text-muted-foreground">{p.descripcion}</p>}
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.protegida && <Chip>{t("posiciones.ficha.chip.protegida")}</Chip>}
+                      {chipsDe(p).map((c) => <Chip key={c.k} tono={c.tono}>{t(c.k)}</Chip>)}
+                    </div>
+                    {gente.length > 0 && (
+                      <div className="mt-auto flex items-center pt-1">
+                        <span className="flex -space-x-2">
+                          {gente.slice(0, 5).map((n) => <Inicial key={n} nombre={n} />)}
+                        </span>
+                        {gente.length > 5 && <span className="ml-2 text-xs text-muted-foreground">+{gente.length - 5}</span>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
       </section>
 
       {dialogo && <DialogoPosicion estado={dialogo} posiciones={datos.posiciones.filter(p => p.asignable !== false)} onCreada={id => { if (datos.acciones.permisos) onAbrir(id); }} onCerrar={() => setDialogo(null)} />}
@@ -397,10 +413,23 @@ function DialogoPosicion({ estado, posiciones, onCerrar, onCreada }: {
 
 // ─── Permisos de una posición (Set permissions) ─────────────────────────────
 
-export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: { pos: Posicion; personas: Persona[]; asignaciones: Asignacion[]; onVolver: () => void }) {
+/** LA FICHA DE UNA POSICIÓN (30/11/2026): pestañas Resumen · Gente · Horario y
+ *  jornada · Monitoreo · Permisos · Drive. Lo de «Aplicar» (permisos, pausa y
+ *  jornada) sigue siendo un borrador hasta revisar; lo de las demás pestañas se
+ *  guarda al momento, como en Ajustes → Empresa. */
+export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, inicial = "permisos", datos }: {
+  pos: Posicion; personas: Persona[]; asignaciones: Asignacion[]; onVolver: () => void;
+  inicial?: PestanaFicha; datos?: DatosConstructor;
+}) {
   const { t } = useLanguage();
   const qc = useQueryClient();
   const modalidades = useModalidades();
+  const [pestana, setPestana] = useState<PestanaFicha>(inicial);
+  const [buscarPermiso, setBuscarPermiso] = useState("");
+  const [editandoDatos, setEditandoDatos] = useState(false);
+  const [accesosDe, setAccesosDe] = useState<Persona | null>(null);
+  const genteFicha = asignaciones.filter((a) => a.posicion_id === guardada.id)
+    .map((a) => personas.find((p) => p.id === a.user_id)).filter(Boolean) as Persona[];
   // Como Blu: los grupos arrancan cerrados y se abren con la flecha.
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const gente = asignaciones.filter((a) => a.posicion_id === guardada.id).map((a) => personas.find((p) => p.id === a.user_id)?.full_name).filter(Boolean) as string[];
@@ -463,19 +492,32 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
   };
   const alternar = (id: string) => setAbiertos((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const bloqueado = pos.acceso_total;
+  const q = sinAcentos(buscarPermiso.trim());
+  const catalogoVisible = !q ? CATALOGO_POSICIONES : CATALOGO_POSICIONES.map((sec) => ({
+    ...sec,
+    grupos: sec.grupos.map((g) => ({
+      ...g,
+      filas: g.filas.filter((f) => [g.etiqueta, f.etiqueta, ...f.funciones.map((x) => x.etiqueta)].some((k) => sinAcentos(t(k)).includes(q))),
+    })).filter((g) => g.filas.length > 0),
+  })).filter((sec) => sec.grupos.length > 0);
 
   return (
     <>
-      <CabeceraAjustes>
+      <CabeceraAjustes abajo={
+        <PestanasPersona items={PESTANAS_FICHA.map((k) => [k, t(`posiciones.ficha.tab.${k}`)] as [PestanaFicha, string])}
+          valor={pestana} onCambio={setPestana} />
+      }>
         <PageHeader
           icon={<ShieldCheck />}
           iconClassName={ICONO_CABECERA}
-          title={t("posiciones.permisosDe", { nombre: pos.nombre })}
+          title={pos.nombre}
           subtitle={<span className="flex flex-wrap items-center gap-1"><Users className="h-4 w-4" />{gente.join(" · ") || "—"}</span>}
           actions={<Button variant="outline" className="h-9 rounded-full px-4" onClick={volver}><ArrowLeft className="mr-1.5 h-4 w-4" />{t("posiciones.volver")}</Button>}
         />
       </CabeceraAjustes>
-      {/* La barra de «Aplicar» se queda arriba al bajar: nada se guarda sin pasar por aquí. */}
+      {/* La barra de «Aplicar» se queda arriba al bajar: nada se guarda sin pasar por aquí.
+          Solo en las pestañas que tienen borrador (o si quedó algo pendiente). */}
+      {(pendiente || conflicto || pestana === "permisos" || pestana === "horario") && <>
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card/95 p-4 shadow-sm backdrop-blur dark:border-border/40">
         <span className="flex min-w-0 items-center gap-2 text-sm" role="status">
           <span className={cn("h-2 w-2 shrink-0 rounded-full", conflicto ? "bg-destructive" : pendiente ? "bg-warning" : "bg-success")} aria-hidden />
@@ -489,19 +531,24 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
       <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t("posiciones.revision.borrador")}
       </p>
+      </>}
 
-      <div className={cn("tarjeta-ficha overflow-hidden", RENGLONES)}>
-        {([["acceso_total", "posiciones.accesoTotal", "posiciones.accesoTotalDesc"], ["todas_creadoras", "posiciones.todasCreadoras", "posiciones.todasCreadorasDesc"]] as const).map(([campo, tit, desc]) => (
-          <label key={campo} className="flex cursor-pointer items-start gap-3 px-5 py-4">
-            <Casilla className="mt-0.5" checked={pos[campo]} onCheckedChange={(v) => guardar.mutate({ [campo]: v === true } as Partial<Posicion>)} />
-            <span>
-              <span className="block text-sm font-semibold">{t(tit)}</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">{t(desc)}</span>
-            </span>
-          </label>
-        ))}
-      </div>
+      {pestana === "resumen" && (
+        <ResumenPosicion pos={pos} gente={genteFicha} onIr={setPestana}
+          puedeEditar={!!datos?.acciones.editar && !guardada.protegida} onEditar={() => setEditandoDatos(true)} />
+      )}
 
+      {pestana === "gente" && (
+        <GentePosicion pos={pos} gente={genteFicha}
+          otrasDe={(uid) => asignaciones.filter((a) => a.user_id === uid && a.posicion_id !== guardada.id)
+            .map((a) => datos?.posiciones.find((x) => x.id === a.posicion_id)?.nombre).filter(Boolean) as string[]}
+          deshabilitada={(uid) => !!datos?.marcas.find((m) => m.user_id === uid)?.deshabilitada}
+          quitados={(uid) => datos?.revisiones.find((r) => r.user_id === uid)?.denegadas.length ?? 0}
+          onAccesos={datos ? setAccesosDe : undefined} />
+      )}
+
+      {pestana === "horario" && (
+        <>
       {/* La pausa que trae el puesto (19/11/2026): sale de las modalidades de la empresa. */}
       <TarjetaAjuste icono={<Coffee />} titulo={t("posiciones.pausa")} sub={t("posiciones.pausaDesc")}
         derecha={
@@ -520,7 +567,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
 
       <TarjetaAjuste icono={<CalendarClock />} titulo={t("posiciones.jornada.titulo")} sub={t("posiciones.jornada.descripcion")}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {(["registra_horas", "registra_comida", "registra_bano"] as const).map((campo) => (
+          {(pos.registra_horas === false ? ["registra_horas"] as const : ["registra_horas", "registra_comida", "registra_bano"] as const).map((campo) => (
             <label key={campo} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               <span>{t(`posiciones.jornada.${campo}`)}</span>
               <select className={`${SELECTOR_AJUSTE} w-full`}
@@ -535,11 +582,49 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
         </div>
       </TarjetaAjuste>
 
-      {/* TIPO DE HORARIO (28/11/2026): Fijo · Elige entre varios · Full flexible. Se
-          guarda al momento, aparte del «Aplicar» de los permisos. */}
-      <HorarioDelPuesto posicion={base.id} />
+          {pos.registra_horas === false ? (
+            <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t("posiciones.ficha.horario.marca")}</p>
+          ) : (
+            <>
+              {/* TIPO DE HORARIO (28/11/2026): Fijo · Elige entre varios · Full flexible. Se
+                  guarda al momento, aparte del «Aplicar» de los permisos. */}
+              <HorarioDelPuesto posicion={base.id} abiertoDeEntrada />
+              <TarjetaAjuste icono={<CalendarClock />} titulo={t("posiciones.ficha.turno")} sub={t("posiciones.ficha.porGuardar")}>
+                <TurnoDelPuesto posicion={base.id} />
+              </TarjetaAjuste>
+            </>
+          )}
+        </>
+      )}
 
-      {CATALOGO_POSICIONES.map((sec) => {
+      {pestana === "monitoreo" && <CamaraPantallaPorPuesto posicion={base.id} />}
+
+      {pestana === "drive" && <DriveDelPuesto posicion={base.id} />}
+
+      {pestana === "permisos" && (
+        <>
+      <div className={cn("tarjeta-ficha overflow-hidden", RENGLONES)}>
+        {([["acceso_total", "posiciones.accesoTotal", "posiciones.accesoTotalDesc"], ["todas_creadoras", "posiciones.todasCreadoras", "posiciones.todasCreadorasDesc"]] as const).map(([campo, tit, desc]) => (
+          <label key={campo} className="flex cursor-pointer items-start gap-3 px-5 py-4">
+            <Casilla className="mt-0.5" checked={pos[campo]} onCheckedChange={(v) => guardar.mutate({ [campo]: v === true } as Partial<Posicion>)} />
+            <span>
+              <span className="block text-sm font-semibold">{t(tit)}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{t(desc)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+
+      {/* BUSCAR UN PERMISO (30/11/2026): filtra las filas y abre sus grupos. */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input value={buscarPermiso} onChange={(e) => setBuscarPermiso(e.target.value)} placeholder={t("posiciones.ficha.permisos.buscar")}
+          aria-label={t("posiciones.ficha.permisos.buscar")} className="h-9 rounded-full pl-9" />
+      </div>
+      {q && catalogoVisible.length === 0 && (
+        <p className="px-1 py-6 text-center text-sm text-muted-foreground">{t("posiciones.ficha.permisos.sinResultados", { q: buscarPermiso })}</p>
+      )}
+      {catalogoVisible.map((sec) => {
         const clavesSec = sec.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((x) => x.clave)));
         return (
           <section key={sec.seccion} className="tarjeta-ficha flex min-w-0 flex-col gap-3 p-5">
@@ -569,7 +654,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
                   {sec.grupos.map((g) => {
                     const id = `${sec.seccion}/${g.grupo}`;
                     const clavesG = g.filas.flatMap((f) => f.funciones.map((x) => x.clave));
-                    const abierto = abiertos.has(id);
+                    const abierto = abiertos.has(id) || !!q;
                     // Grupo de una sola fila: va directo, sin flecha (como «API keys» en Blu).
                     if (g.filas.length === 1) {
                       const f = g.filas[0];
@@ -601,6 +686,17 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver }: 
           </section>
         );
       })}
+        </>
+      )}
+      {editandoDatos && datos && (
+        <DialogoPosicion estado={{ modo: "editar", pos: guardada }} posiciones={datos.posiciones.filter((p) => p.asignable !== false)}
+          onCreada={() => {}} onCerrar={() => setEditandoDatos(false)} />
+      )}
+      {accesosDe && datos && (
+        <EditorAccesosPersona key={accesosDe.id} persona={accesosDe} posiciones={datos.posiciones.filter((p) => p.asignable !== false)}
+          asignadas={asignaciones.filter((a) => a.user_id === accesosDe.id).map((a) => a.posicion_id)}
+          revision={datos.revisiones.find((r) => r.user_id === accesosDe.id)} onCerrar={() => setAccesosDe(null)} />
+      )}
       <Dialog open={revisando} onOpenChange={(open) => !aplicar.isPending && setRevisando(open)}>
         <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           <DialogHeader>

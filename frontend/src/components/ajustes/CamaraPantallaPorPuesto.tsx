@@ -193,13 +193,17 @@ function CampoGracia({ posicion, valor, porDefecto, puede, etiqueta }: { posicio
   );
 }
 
-export function CamaraPantallaPorPuesto() {
+/** En la ficha de una Posición (30/11/2026) va solo esa: sin la gracia de toda la
+ *  empresa y con sus últimos cambios. Sin «posicion», la lista de todas. */
+export function CamaraPantallaPorPuesto({ posicion }: { posicion?: string } = {}) {
   const { t } = useLanguage();
   const q = useExigenciasPorPuesto();
   const modo = usePosicionesModoDeTrabajo();
   const gracia = useGraciaEmpresa();
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
 
+  const nombre = posicion ? q.data?.puestos.find((p) => p.id === posicion)?.nombre : null;
+  const cambios = (q.data?.cambios ?? []).filter((c) => !posicion || c.puesto === nombre || c.puesto_despues === nombre);
   let cuerpo: ReactNode;
   if (q.isLoading) {
     cuerpo = <CargandoAjuste />;
@@ -211,7 +215,7 @@ export function CamaraPantallaPorPuesto() {
     cuerpo = (
       <>
         <PanelLista>
-          {q.data.puestos.map((p) => (
+          {q.data.puestos.filter((p) => !posicion || p.id === posicion).map((p) => (
             <li key={p.id} className="px-4 py-3.5">
               <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
@@ -248,10 +252,10 @@ export function CamaraPantallaPorPuesto() {
             </li>
           ))}
         </PanelLista>
-        {q.data.cambios.length > 0 && (
+        {cambios.length > 0 && (
           <>
             <TituloTramo>{t("settings.exig.ultimos")}</TituloTramo>
-            <PanelLista>{q.data.cambios.map((c) => <LineaCambio key={c.id} c={c} />)}</PanelLista>
+            <PanelLista>{cambios.map((c) => <LineaCambio key={c.id} c={c} />)}</PanelLista>
           </>
         )}
       </>
@@ -263,7 +267,7 @@ export function CamaraPantallaPorPuesto() {
     <TarjetaAjuste icono={<Video />} titulo={t("settings.exig.titulo")} sub={soloVer ? t("settings.exig.subVer") : t("settings.exig.sub")}>
       {/* La gracia de toda la empresa (27/11/2026): minutos por turno sin cámara o
           sin pantalla; cada puesto puede tener otro (vacío = este). */}
-      {gracia.data && (
+      {gracia.data && !posicion && (
         <div className={`${PANEL} flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between`}>
           <p className="text-xs text-muted-foreground">{t("settings.gracia.explica")}</p>
           <CampoGracia
