@@ -93,6 +93,10 @@ function objetivos(sql: string): string[] {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261130182627_posiciones_ficha.sql":
+    "La ficha de cada Posición: permiso «Es de RR. HH.» (es_rh), deshabilitados fuera de argos_vigilables y nivel de " +
+    "mando; re-crea posiciones_funciones_catalogo y posicion_clave_valida con pg_get_functiondef y usa posiciones_borrador " +
+    "y role_groups, que estos fixtures no traen; no toca nada del Messenger.",
   "20261129023603_tipos_de_horario.sql":
     "Tipos de horario (Fijo, elige entre varios, full flexible): avisa a la persona por notifications cuando se decide " +
     "su día, pero usa posiciones_borrador, turno_marcas y el pago de Argos, que estos fixtures no traen; no toca nada del Messenger.",
