@@ -5,7 +5,7 @@ import { posiciones } from "@/lib/i18n/posiciones";
 
 // LA FICHA DE CADA POSICIÓN (Alvaro, 30/11/2026).
 
-const sql = Object.values(import.meta.glob("../../../../supabase/migrations/20261130180000_posiciones_ficha.sql", {
+const sql = Object.values(import.meta.glob("../../../../supabase/migrations/20261130182627_posiciones_ficha.sql", {
   query: "?raw", import: "default", eager: true,
 }) as Record<string, string>)[0] ?? "";
 
