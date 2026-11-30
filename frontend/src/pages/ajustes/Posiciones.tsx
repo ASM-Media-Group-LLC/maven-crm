@@ -505,7 +505,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
     <>
       <CabeceraAjustes abajo={
         <PestanasPersona items={PESTANAS_FICHA.map((k) => [k, t(`posiciones.ficha.tab.${k}`)] as [PestanaFicha, string])}
-          valor={pestana} onCambio={setPestana} />
+          valor={pestana} onCambio={(k) => setPestana(k as PestanaFicha)} />
       }>
         <PageHeader
           icon={<ShieldCheck />}
@@ -544,7 +544,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
             .map((a) => datos?.posiciones.find((x) => x.id === a.posicion_id)?.nombre).filter(Boolean) as string[]}
           deshabilitada={(uid) => !!datos?.marcas.find((m) => m.user_id === uid)?.deshabilitada}
           quitados={(uid) => datos?.revisiones.find((r) => r.user_id === uid)?.denegadas.length ?? 0}
-          onAccesos={datos ? setAccesosDe : undefined} />
+          onAccesos={datos ? (p) => setAccesosDe(personas.find((x) => x.id === p.id) ?? null) : undefined} />
       )}
 
       {pestana === "horario" && (
@@ -567,7 +567,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
 
       <TarjetaAjuste icono={<CalendarClock />} titulo={t("posiciones.jornada.titulo")} sub={t("posiciones.jornada.descripcion")}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {(pos.registra_horas === false ? ["registra_horas"] as const : ["registra_horas", "registra_comida", "registra_bano"] as const).map((campo) => (
+          {((pos.registra_horas === false ? ["registra_horas"] : ["registra_horas", "registra_comida", "registra_bano"]) as Array<"registra_horas" | "registra_comida" | "registra_bano">).map((campo) => (
             <label key={campo} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               <span>{t(`posiciones.jornada.${campo}`)}</span>
               <select className={`${SELECTOR_AJUSTE} w-full`}
