@@ -106,6 +106,8 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261130220714_link_creadora_prueba_sin_aviso.sql":
+    "Los links de prueba del Drive de la creadora no avisan: re-crea drive_tanda_avisar (tablas del Drive que este fixture no trae).",
   "20261130200156_link_creadora_drive.sql":
     "El link de la creadora como Google Drive: solo inserta avisos en notifications para el equipo de la creadora; usa " +
     "drive_items, drive_upload_links y creator_assignments, que este fixture no trae. No cambia nada del Messenger.",
