@@ -47,7 +47,7 @@ describe("bajarEnPartes", () => {
     });
     expect(destino).toEqual(archivo);
     expect(pedidos).toHaveLength(8);
-    expect(avance.at(-1)).toBe(1000);
+    expect(avance[avance.length - 1]).toBe(1000);
   });
   it("si un pedazo falla por la red, lo reintenta", async () => {
     const archivo = archivoDe(300);
