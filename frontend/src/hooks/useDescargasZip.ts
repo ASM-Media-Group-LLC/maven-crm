@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorDelZip, mandarAlNas, pedirZip } from "@/hooks/useDriveVarios";
+import { urlParaBajar } from "@/hooks/useDrive";
+import { bajarEnPartes, convieneEnPartes } from "@/lib/drive/descargaEnPartes";
 import {
   bajarDelNas, comoBajar, destinoEnMemoria, nombreDelPermiso, tamanoEstimado, type DestinoDelZip,
 } from "@/lib/drive/descargaZip";
@@ -42,7 +44,7 @@ export const ERROR_DEL_NAS = "nas";
 
 /** Lo que hace falta de la File System Access API (Chrome y Edge). */
 interface ArchivoAbierto {
-  write(datos: Uint8Array): Promise<void>;
+  write(datos: Uint8Array | { type: "write"; position: number; data: Uint8Array }): Promise<void>;
   close(): Promise<void>;
   abort(): Promise<void>;
 }
@@ -50,7 +52,7 @@ interface ArchivoElegido {
   createWritable(): Promise<ArchivoAbierto>;
   remove?: () => Promise<void>;
 }
-type GuardarComo = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<ArchivoElegido>;
+type GuardarComo = (o: { suggestedName: string; types?: { description: string; accept: Record<string, string[]> }[] }) => Promise<ArchivoElegido>;
 function guardarComo(): GuardarComo | null {
   const f = (window as unknown as { showSaveFilePicker?: GuardarComo }).showSaveFilePicker;
   return typeof f === "function" ? f.bind(window) : null;
@@ -82,6 +84,20 @@ async function abrirEnDisco(guardar: GuardarComo, nombre: string): Promise<Desti
     descartar: async () => {
       await archivo.abort().catch(() => {});
       // «Guardar como» ya dejó un archivo vacío: se borra si el navegador deja.
+      await elegido.remove?.().catch(() => {});
+    },
+  };
+}
+
+/** «Guardar como» para UN archivo que se escribe por pedazos, cada uno en su lugar. */
+async function abrirParaPedazos(guardar: GuardarComo, nombre: string) {
+  const elegido = await guardar({ suggestedName: nombre });
+  const archivo = await elegido.createWritable();
+  return {
+    escribir: (pos: number, datos: Uint8Array) => archivo.write({ type: "write", position: pos, data: datos }),
+    terminar: () => archivo.close(),
+    descartar: async () => {
+      await archivo.abort().catch(() => {});
       await elegido.remove?.().catch(() => {});
     },
   };
@@ -186,9 +202,58 @@ export function useDescargasZip() {
     return null;
   }, [cambiar]);
 
+  /** UN archivo grande (30/11/2026): en pedazos a la vez, ~2½ veces más rápido
+   *  por la puerta del NAS. Devuelve false si no conviene (chico, o el navegador
+   *  no tiene «Guardar como»): entonces quien llama lo baja como siempre. */
+  const bajarUno = useCallback(async (item: { id: string; nombre: string; size: number | null }): Promise<boolean> => {
+    const disco = guardarComo();
+    if (!disco || !convieneEnPartes(item.size, true)) return false;
+    const size = item.size as number;
+    const clave = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const corte = new AbortController();
+    vivas.current.set(clave, { corte });
+    setDescargas((d) => [{ clave, nombre: item.nombre, archivos: 1, total: size, totalExacto: true, recibido: 0, estado: "preparando" }, ...d]);
+    const terminar = (c: Partial<DescargaZip>) => { vivas.current.delete(clave); cambiar(clave, c); };
+
+    // «Guardar como» primero: el navegador solo lo abre justo después del clic.
+    let destino: Awaited<ReturnType<typeof abrirParaPedazos>> | null = null;
+    try {
+      destino = await abrirParaPedazos(disco, item.nombre);
+    } catch (e) {
+      if (esCancelacion(e)) { vivas.current.delete(clave); setDescargas((d) => d.filter((x) => x.clave !== clave)); return true; }
+      cambiar(clave, { estado: "elegir" });
+      destino = await new Promise((listo) => {
+        vivas.current.set(clave, { corte, seguir: () => { abrirParaPedazos(disco, item.nombre).then(listo, () => listo(null)); } });
+        corte.signal.addEventListener("abort", () => listo(null), { once: true });
+      });
+      if (!destino) { terminar({ estado: "cancelada" }); return true; }
+    }
+
+    try {
+      const url = await urlParaBajar(item.id);
+      cambiar(clave, { estado: "bajando" });
+      let ultimo = 0;
+      await bajarEnPartes({
+        url, size, senal: corte.signal, escribir: destino.escribir,
+        alAvanzar: (n) => {
+          const ahora = performance.now();
+          if (ahora - ultimo > 150) { ultimo = ahora; cambiar(clave, { recibido: n }); }
+        },
+      });
+      await destino.terminar();
+      terminar({ recibido: size, estado: "lista" });
+    } catch (e) {
+      await destino.descartar();
+      terminar(esCancelacion(e) || corte.signal.aborted
+        ? { estado: "cancelada" }
+        : { estado: "error", error: (e as Error)?.message ?? String(e) });
+    }
+    return true;
+  }, [cambiar]);
+
   const cancelar = useCallback((clave: string) => vivas.current.get(clave)?.corte.abort(), []);
   const elegirDonde = useCallback((clave: string) => vivas.current.get(clave)?.seguir?.(), []);
   const limpiar = useCallback(() => setDescargas((d) => d.filter((x) => EN_CURSO.includes(x.estado))), []);
 
-  return { descargas, bajar, cancelar, elegirDonde, limpiar };
+  return { descargas, bajar, bajarUno, cancelar, elegirDonde, limpiar };
 }

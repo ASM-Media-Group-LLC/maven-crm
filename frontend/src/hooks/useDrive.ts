@@ -543,6 +543,11 @@ export function useBorrarParaSiempre() {
   });
 }
 
+/** La URL firmada para bajar un archivo (directo al NAS, acepta pedazos). */
+export async function urlParaBajar(id: string): Promise<string> {
+  return (await llamar<{ url: string }>("abrir", { id, descargar: true })).url;
+}
+
 /** Abre (o baja) un archivo. La URL viene firmada por la edge y apunta directo
  *  al NAS; vence en unas horas. */
 export async function abrirArchivo(id: string, descargar: boolean): Promise<void> {

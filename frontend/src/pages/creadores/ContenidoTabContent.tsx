@@ -120,7 +120,7 @@ function Navegador({ raiz, creatorId }: { raiz: string; creatorId: string }) {
   const items = useMemo(() => (lista.data ?? []).filter((i) => i.tipo === "carpeta" || i.estado === "listo"), [lista.data]);
   const orden = useMemo(() => items.map((i) => i.id), [items]);
   const miniaturas = useMiniaturasDrive(items, true);
-  const { descargas, bajar: bajarZip, cancelar, elegirDonde, limpiar } = useDescargasZip();
+  const { descargas, bajar: bajarZip, bajarUno, cancelar, elegirDonde, limpiar } = useDescargasZip();
 
   // La selección es de UNA carpeta: al cambiar de carpeta arranca vacía.
   const [seleccion, setSeleccion] = useState<{ carpeta: string; estado: EstadoSeleccion }>({ carpeta, estado: SIN_SELECCION });
@@ -145,6 +145,8 @@ function Navegador({ raiz, creatorId }: { raiz: string; creatorId: string }) {
   // Como en el Drive: un archivo solo baja tal cual; varios o una carpeta, un .zip.
   const bajar = async (de: DriveItem[]) => {
     if (de.length === 1 && de[0].tipo === "archivo") {
+      // Grande y en Chrome/Edge: en pedazos a la vez por el panel (30/11/2026).
+      if (await bajarUno(de[0]).catch(() => false)) return;
       return abrirArchivo(de[0].id, true).catch((e) => toast.error((e as Error).message));
     }
     if (!de.length) return;

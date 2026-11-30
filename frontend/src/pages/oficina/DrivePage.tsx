@@ -294,7 +294,7 @@ export default function DrivePage() {
   const papeleraVarias = usePapeleraVarias();
   const [moviendo, setMoviendo] = useState<DriveItem[] | null>(null);
   const [borrandoVarios, setBorrandoVarios] = useState<DriveItem[] | null>(null);
-  const { descargas, bajar: bajarZip, cancelar: cancelarDescarga, elegirDonde, limpiar: limpiarDescargas } = useDescargasZip();
+  const { descargas, bajar: bajarZip, bajarUno, cancelar: cancelarDescarga, elegirDonde, limpiar: limpiarDescargas } = useDescargasZip();
   const preparandoZip = descargas.some((d) => d.estado === "preparando");
   /** El archivo cuyas versiones se están mirando («Administrar versiones»). */
   const [versionesDe, setVersionesDe] = useState<DriveItem | null>(null);
@@ -395,6 +395,8 @@ export default function DrivePage() {
   const bajar = async (de: DriveItem[]) => {
     const listos = de.filter((i) => i.estado === "listo");
     if (listos.length === 1 && listos[0].tipo === "archivo") {
+      // Grande y en Chrome/Edge: en pedazos a la vez por el panel (30/11/2026).
+      if (await bajarUno(listos[0]).catch(() => false)) return;
       return abrirArchivo(listos[0].id, true).catch((e) => toast.error(mensajeAmigable(e)));
     }
     if (!listos.length) return;
@@ -1131,9 +1133,9 @@ export default function DrivePage() {
       {versionesDe && <DriveVersionesDialog item={versionesDe} nombreDe={nombreDe} onCerrar={() => setVersionesDe(null)} />}
       {espacio.dialogo}
       {viendoCupos && <CuposDialog onCerrar={() => setViendoCupos(false)} />}
-      <VisorArchivo items={ordenados} abierto={viendo} onAbierto={setViendo} />
+      <VisorArchivo items={ordenados} abierto={viendo} onAbierto={setViendo} bajarUno={bajarUno} />
       {/* Recién al abrir algo desde el buscador; después se queda (el cierre anima). */}
-      {encontrados.length > 0 && <VisorArchivo items={encontrados} abierto={viendoEncontrado} onAbierto={setViendoEncontrado} />}
+      {encontrados.length > 0 && <VisorArchivo items={encontrados} abierto={viendoEncontrado} onAbierto={setViendoEncontrado} bajarUno={bajarUno} />}
     </Page>
   );
 }
