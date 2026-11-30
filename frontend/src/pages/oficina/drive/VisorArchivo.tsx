@@ -50,9 +50,11 @@ interface Props {
   /** El id del archivo abierto, o null. */
   abierto: string | null;
   onAbierto: (id: string | null) => void;
+  /** Bajar en pedazos a la vez (el panel de descargas de la página); si devuelve false, baja como siempre. */
+  bajarUno?: (item: DriveItem) => Promise<boolean>;
 }
 
-export default function VisorArchivo({ items, abierto, onAbierto }: Props) {
+export default function VisorArchivo({ items, abierto, onAbierto, bajarUno }: Props) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const editar = useEditarEnOficina();
@@ -92,8 +94,13 @@ export default function VisorArchivo({ items, abierto, onAbierto }: Props) {
   }, [actual, anterior, siguiente, ir]);
 
   const descargar = useCallback(() => {
-    if (actual) abrirArchivo(actual.id, true).catch((e) => toast.error((e as Error).message));
-  }, [actual]);
+    if (!actual) return;
+    // Grande y en Chrome/Edge: en pedazos a la vez por el panel de descargas (30/11/2026).
+    void (async () => {
+      if (bajarUno && await bajarUno(actual).catch(() => false)) return;
+      await abrirArchivo(actual.id, true).catch((e) => toast.error((e as Error).message));
+    })();
+  }, [actual, bajarUno]);
 
   if (!actual) return null;
 
