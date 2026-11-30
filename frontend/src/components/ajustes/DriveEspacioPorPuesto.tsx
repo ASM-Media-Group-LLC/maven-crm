@@ -118,3 +118,18 @@ export function DriveEspacioPorPuesto() {
     </TarjetaAjuste>
   );
 }
+
+/** En la ficha de una Posición (30/11/2026): solo su espacio. */
+export function DriveDelPuesto({ posicion }: { posicion: string }) {
+  const { t } = useLanguage();
+  const q = useEspacioPorPuesto();
+  const p = q.data?.puestos.find((x) => x.id === posicion);
+  return (
+    <TarjetaAjuste icono={<HardDrive />} titulo={t("drive.espPuesto.titulo")} sub={t("drive.espPuesto.sub", { gb: q.data?.por_defecto_gb ?? 50 })}>
+      {q.isLoading ? <CargandoAjuste />
+        : q.isError || !q.data ? <FalloAjuste texto={t("drive.espPuesto.error")} boton={t("drive.espPuesto.reintentar")} onReintentar={() => void q.refetch()} />
+        : p ? <PanelLista><FilaPuesto key={`${p.id}-${p.gb ?? ""}-${p.sin_tope}`} p={p} porDefecto={q.data.por_defecto_gb} puede={q.data.puede} /></PanelLista>
+        : null}
+    </TarjetaAjuste>
+  );
+}

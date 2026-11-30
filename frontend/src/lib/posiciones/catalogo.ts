@@ -104,6 +104,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "nueva": true
               },
               {
+                "clave": "N:rrhh.es",
+                "etiqueta": "posiciones.c.es_de_rrhh",
+                "nueva": true
+              },
+              {
                 "clave": "N:empresa.configurar",
                 "etiqueta": "posiciones.c.configurar_la_empresa",
                 "nueva": true

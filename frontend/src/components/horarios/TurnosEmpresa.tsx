@@ -146,3 +146,27 @@ export function TurnosEmpresa() {
     </TarjetaAjuste>
   );
 }
+
+/** En la ficha de una Posición (30/11/2026): solo el selector de su turno. */
+export function TurnoDelPuesto({ posicion }: { posicion: string }) {
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const q = useTurnosEmpresa();
+  const guardar = useGuardarTurnoPuesto();
+  const p = q.data?.puestos.find((x) => x.id === posicion);
+  if (!q.data || !p) return null;
+  const actual = q.data.turnos.find((x) => x.id === p.turno_id) ?? null;
+  if (!p.puede) return <p className="text-sm text-foreground">{actual ? `${actual.nombre} · ${a12(actual.entrada)} – ${a12(actual.salida)}` : t("hr.turnosEmp.sinTurno")}</p>;
+  return (
+    <select className={`${SELECTOR_AJUSTE} w-full`} value={p.turno_id ?? ""} disabled={guardar.isPending}
+      aria-label={t("hr.turnosEmp.turnoDe", { p: p.nombre })}
+      onChange={(e) => guardar.mutate({ posicion: p.id, turno: e.target.value || null }, {
+        onError: (err) => toast({ title: t("hr.turnosEmp.noSeGuardo"), description: mensajeAmigable(err), variant: "destructive" }),
+      })}>
+      <option value="">{t("hr.turnosEmp.sinTurno")}</option>
+      {q.data.turnos.filter((x) => x.activa || x.id === p.turno_id).map((x) => (
+        <option key={x.id} value={x.id}>{x.nombre} · {a12(x.entrada)} – {a12(x.salida)}</option>
+      ))}
+    </select>
+  );
+}
