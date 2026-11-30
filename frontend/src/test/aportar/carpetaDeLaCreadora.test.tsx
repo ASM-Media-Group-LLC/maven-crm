@@ -68,9 +68,9 @@ describe("la página según el link", () => {
     try { localStorage.clear(); } catch { /* sin almacenamiento */ }
   });
 
-  it("el de la creadora: la saluda, tiene las 4 pestañas y avisa lo nuevo del equipo", async () => {
+  it("el de la creadora: su Drive como Google Drive (30/11/2026): la saluda, sus secciones y avisa lo nuevo del equipo", async () => {
     respuestas.info = {
-      existe: true, activo: true, tipo: "personal", permisos: { subir: true, ver: true, compartir: true },
+      existe: true, activo: true, tipo: "personal", permisos: { subir: true, ver: true, compartir: true, organizar: true },
       carpeta: "MIMIMOUSE", carpeta_id: "raiz", creadora: "Mimimouse", del_equipo_id: "equipo",
     };
     respuestas["listar:equipo"] = { carpeta: { id: "equipo", nombre: "Del equipo" }, ruta: [], hijos: [hijo("guion.pdf", "archivo"), hijo("editado.mp4", "archivo")] };
@@ -80,18 +80,17 @@ describe("la página según el link", () => {
       hijos: [hijo("Del equipo", "carpeta", { del_equipo: true }), hijo(hoyEnColombia(), "carpeta")],
     };
     abrir();
-    expect(await screen.findByText(/drive.carpeta.hola.*Mimimouse/)).toBeInTheDocument();
-    const nav = screen.getByRole("navigation");
-    for (const p of ["subir", "mios", "equipo", "compartir"]) {
-      expect(within(nav).getByRole("button", { name: new RegExp(`drive.carpeta.tab.${p}`) })).toBeInTheDocument();
+    expect((await screen.findAllByText(/drive.carpeta.hola.*Mimimouse/)).length).toBeGreaterThan(0);
+    // Las secciones (a la izquierda en el computador, abajo en el teléfono) y «+ Nuevo».
+    for (const s of ["mios", "recientes", "favoritos", "equipo"]) {
+      expect(screen.getAllByRole("button", { name: new RegExp(`drive.link.sec.${s}`) }).length).toBeGreaterThan(0);
     }
+    expect(screen.getAllByRole("button", { name: /drive.link.nuevo/ }).length).toBeGreaterThan(0);
     // 2 cosas del equipo que nunca miró.
-    expect(await within(nav).findByText("2")).toBeInTheDocument();
-
-    // «Mis archivos» muestra sus días, sin repetir «Del equipo» (tiene su pestaña).
-    fireEvent.click(within(nav).getByRole("button", { name: /drive.carpeta.tab.mios/ }));
+    expect((await screen.findAllByText("2")).length).toBeGreaterThan(0);
+    // «Mi carpeta» muestra sus días, sin repetir «Del equipo» (tiene su sección).
     expect(await screen.findByText("drive.carpeta.hoy")).toBeInTheDocument();
-    expect(screen.queryByText("drive.carpeta.tab.equipo", { selector: "span.block" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Del equipo")).not.toBeInTheDocument();
   });
 
   it("el de invitado (fotógrafo) y los de siempre SOLO suben: sin pestañas ni nada que ver", async () => {

@@ -1,14 +1,14 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { esTipoParaCompartir, filaDeBitacora, type Hijo, nombreDeLink, nombreDelDia, ordenarHijos, permisosDe, tipoEfectivo } from "./logica.ts";
+import { esUuid, idsDe, nombreValido, textoDeComentario, textoDeNota, vencido, venceDeLink, esTipoParaCompartir, filaDeBitacora, type Hijo, nombreDeLink, nombreDelDia, ordenarHijos, permisosDe, tipoEfectivo } from "./logica.ts";
 
 Deno.test("cada link deja lo suyo: los viejos y los de invitado solo suben, nunca ven", () => {
-  assertEquals(permisosDe("personal"), { subir: true, ver: true, compartir: true });
-  assertEquals(permisosDe("subir"), { subir: true, ver: false, compartir: false });
-  assertEquals(permisosDe("pedido"), { subir: true, ver: true, compartir: false });
-  assertEquals(permisosDe("invitado"), { subir: true, ver: false, compartir: false });
-  assertEquals(permisosDe("ver"), { subir: false, ver: true, compartir: false });
-  assertEquals(permisosDe("cualquier-cosa"), { subir: false, ver: false, compartir: false });
-  assertEquals(permisosDe(null), { subir: false, ver: false, compartir: false });
+  assertEquals(permisosDe("personal"), { subir: true, ver: true, compartir: true, organizar: true });
+  assertEquals(permisosDe("subir"), { subir: true, ver: false, compartir: false, organizar: false });
+  assertEquals(permisosDe("pedido"), { subir: true, ver: true, compartir: false, organizar: false });
+  assertEquals(permisosDe("invitado"), { subir: true, ver: false, compartir: false, organizar: false });
+  assertEquals(permisosDe("ver"), { subir: false, ver: true, compartir: false, organizar: false });
+  assertEquals(permisosDe("cualquier-cosa"), { subir: false, ver: false, compartir: false, organizar: false });
+  assertEquals(permisosDe(null), { subir: false, ver: false, compartir: false, organizar: false });
 });
 
 Deno.test("desde su página la creadora solo saca links de invitado o de ver, nunca otro personal", () => {
@@ -54,7 +54,7 @@ Deno.test("el nombre de un link para otro queda corto y limpio", () => {
 
 Deno.test("el link viejo de una creadora abre su Drive; uno viejo a otra carpeta sigue solo para subir", () => {
   assertEquals(tipoEfectivo("subir", true), "personal");
-  assertEquals(permisosDe(tipoEfectivo("subir", true)), { subir: true, ver: true, compartir: true });
+  assertEquals(permisosDe(tipoEfectivo("subir", true)), { subir: true, ver: true, compartir: true, organizar: true });
   assertEquals(tipoEfectivo("subir", false), "subir");
   assertEquals(permisosDe(tipoEfectivo("subir", false)).ver, false);
   // Los de invitado o de ver nunca se agrandan, aunque apunten a su carpeta.
@@ -76,4 +76,23 @@ Deno.test("caja negra: arma la fila de cada intento y descarta lo que no sirve",
   assertEquals(filaDeBitacora({ intento: id, estado: "fallo", pct: 300 }, "tok", "", "T")!.pct, 100);
   assertEquals(filaDeBitacora({ intento: "no-es-uuid", estado: "ok" }, "tok", "", "T"), null);
   assertEquals(filaDeBitacora({ intento: id, estado: "borrar" }, "tok", "", "T"), null);
+});
+
+Deno.test("como Drive: nombres, notas, vencimientos e ids", () => {
+  assertEquals(nombreValido("  Fotos   de   playa "), "Fotos de playa");
+  assertEquals(nombreValido("a/b\\c"), "abc");
+  assertEquals(nombreValido(".."), null);
+  assertEquals(nombreValido(""), null);
+  assertEquals(textoDeNota("  Editar en vertical  "), "Editar en vertical");
+  assertEquals(textoDeNota("   "), null);
+  assertEquals(textoDeComentario(42), null);
+  const ahora = new Date("2026-11-30T12:00:00Z");
+  assertEquals(venceDeLink("2026-11-29T00:00:00Z", ahora), null);
+  assertEquals(venceDeLink("2026-12-07T00:00:00Z", ahora), "2026-12-07T00:00:00.000Z");
+  assertEquals(venceDeLink("2030-01-01T00:00:00Z", ahora)?.slice(0, 4), "2027");
+  assertEquals(vencido("2026-11-30T11:00:00Z", ahora), true);
+  assertEquals(vencido(null, ahora), false);
+  const u = "123e4567-e89b-12d3-a456-426614174000";
+  assertEquals(esUuid(u), true);
+  assertEquals(idsDe([u, u, "x", 3]), [u]);
 });

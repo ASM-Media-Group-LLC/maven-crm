@@ -7,6 +7,7 @@ import { SubirAqui } from "@/components/aportar/SubirAqui";
 import { ExploradorDeCarpeta } from "@/components/aportar/ExploradorDeCarpeta";
 import { CompartirCarpeta } from "@/components/aportar/CompartirCarpeta";
 import { PedidoParaGrabar } from "@/components/aportar/PedidoParaGrabar";
+import { DriveDeLaCreadora } from "@/components/aportar/drive/DriveDeLaCreadora";
 import {
   hoyEnColombia, type InfoDelLink, invocarAporte, leerVisto, type Listado, marcarVisto, nuevosDesde,
 } from "@/lib/aportar/api";
@@ -57,6 +58,10 @@ export default function PaginaAportar() {
   }, [pestana, token]);
 
   const ancho = personal || soloVer || pedido ? "max-w-3xl" : "max-w-md";
+
+  // EL LINK DE LA CREADORA, COMO GOOGLE DRIVE (30/11/2026): pantalla completa con
+  // sus secciones, «+ Nuevo», notas por tanda y el visor. docs/link-creadora-drive.md.
+  if (personal && d?.activo && d.carpeta_id) return <DriveDeLaCreadora token={token} info={d} />;
 
   return (
     <div className="flex min-h-[100svh] justify-center bg-background px-4 py-8 text-foreground sm:py-10">

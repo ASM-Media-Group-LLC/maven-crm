@@ -5,7 +5,10 @@ import {
   armarListaDelZip, conExtension, extensionParaMiniatura, extensionParaVerComoJpg, type FichaZip, LADO_VISTA,
   nombreDelZip, TOPE_MINIATURAS, TOPE_ZIP_PERMISO, venceMiniatura,
 } from "../drive/logica.ts";
-import { esTipoParaCompartir, filaDeBitacora, type Hijo, NOMBRE_DEL_EQUIPO, nombreDeLink, nombreDelDia, ordenarHijos, permisosDe, tipoEfectivo } from "./logica.ts";
+import {
+  esTipoParaCompartir, esUuid, filaDeBitacora, type Hijo, idsDe, NOMBRE_DEL_EQUIPO, nombreDeLink, nombreDelDia, nombreValido,
+  ordenarHijos, permisosDe, textoDeComentario, textoDeNota, tipoEfectivo, vencido, venceDeLink,
+} from "./logica.ts";
 
 // drive-aporte — el link público de la carpeta del Drive (Alvaro, 04/11), que
 // desde el 10/11 es también LA CARPETA DE LA CREADORA, para dejar Dropbox.
@@ -64,15 +67,15 @@ function claveSegura(nombre: string): string {
 
 interface Link {
   token: string; item_id: string; tenant_id: string; activo: boolean; created_by: string | null;
-  tipo: string; creator_id: string | null; padre_token: string | null; nombre: string | null;
+  tipo: string; creator_id: string | null; padre_token: string | null; nombre: string | null; vence_at: string | null;
 }
-const COLUMNAS_LINK = "token, item_id, tenant_id, activo, created_by, tipo, creator_id, padre_token, nombre";
+const COLUMNAS_LINK = "token, item_id, tenant_id, activo, created_by, tipo, creator_id, padre_token, nombre, vence_at";
 
 /** El link, si sigue vivo. Uno sacado por la creadora muere con el de ella. */
 async function linkActivo(token: string): Promise<Link | null> {
   const { data } = await admin.from("drive_upload_links").select(COLUMNAS_LINK).eq("token", token).maybeSingle();
   const l = data as Link | null;
-  if (!l || !l.activo) return null;
+  if (!l || !l.activo || vencido(l.vence_at)) return null;
   if (l.padre_token) {
     const { data: padre } = await admin.from("drive_upload_links").select("activo").eq("token", l.padre_token).maybeSingle();
     if (!padre?.activo) return null;
@@ -166,6 +169,86 @@ async function yaSubioAlPedido(token: string, f: { itemId: string; nombre: strin
   } catch (e) {
     console.error("[drive-aporte] pedido:", (e as { message?: string })?.message ?? e);
   }
+}
+
+
+// ── Como Google Drive (30/11/2026, docs/link-creadora-drive.md) ───────────
+
+const quienDe = (v: unknown): string | null => (String(v ?? "").trim() || null)?.slice(0, 120) ?? null;
+
+/** La creadora del link (para las tandas y los avisos). */
+async function creadoraDe(link: Link): Promise<string | null> {
+  if (link.creator_id) return link.creator_id;
+  const { data } = await admin.from("drive_carpeta_creadora").select("creator_id").eq("item_id", link.item_id).limit(1).maybeSingle();
+  return (data?.creator_id as string | undefined) ?? null;
+}
+
+/** Crea la tanda la primera vez que llega un archivo de ella (idempotente).
+ *  Una tanda con ese id de OTRO link no se toca. */
+async function asegurarTanda(link: Link, token: string, id: string, carpeta: string, quien: string | null) {
+  const { data: ya } = await admin.from("drive_tandas").select("link_token").eq("id", id).maybeSingle();
+  if (ya) {
+    if (ya.link_token !== token) throw new Rechazo("Tanda inválida", 403);
+    return;
+  }
+  const { error } = await admin.from("drive_tandas").insert({
+    id, tenant_id: link.tenant_id, link_token: token, carpeta_id: carpeta, creator_id: await creadoraDe(link), quien,
+  });
+  if (error && !/duplicate/i.test(error.message)) throw new Rechazo(error.message, 500);
+}
+
+/** Una tanda que este link puede tocar: la suya, o (la creadora) cualquiera de su árbol. */
+async function tandaPermitida(link: Link, token: string, id: unknown) {
+  if (!esUuid(id)) throw new Rechazo("Tanda inválida", 400);
+  const { data: t } = await admin.from("drive_tandas").select("id, link_token, carpeta_id, nota, avisada_at").eq("id", id).maybeSingle();
+  if (!t) throw new Rechazo("No existe o no es de este link", 404);
+  if (t.link_token !== token && !(await dentroDe(t.carpeta_id as string, link.item_id))) throw new Rechazo("No existe o no es de este link", 404);
+  return t as { id: string; link_token: string; carpeta_id: string; nota: string | null; avisada_at: string | null };
+}
+
+/** Las tandas de una carpeta, con su nota, estado y comentarios nuevos para ella. */
+async function tandasDe(carpeta: string) {
+  const { data } = await admin.from("drive_tandas")
+    .select("id, nota, estado, quien, created_at, updated_at").eq("carpeta_id", carpeta).order("created_at", { ascending: false }).limit(50);
+  const tandas = (data ?? []) as { id: string; nota: string | null; estado: string; quien: string | null; created_at: string; updated_at: string }[];
+  if (!tandas.length) return [];
+  const { data: c } = await admin.from("drive_tanda_comentarios")
+    .select("tanda_id, autor_id, visto_por_creadora_at").in("tanda_id", tandas.map((t) => t.id));
+  const cuenta = new Map<string, { total: number; nuevos: number }>();
+  for (const x of (c ?? []) as { tanda_id: string; autor_id: string | null; visto_por_creadora_at: string | null }[]) {
+    const v = cuenta.get(x.tanda_id) ?? { total: 0, nuevos: 0 };
+    v.total++;
+    if (x.autor_id && !x.visto_por_creadora_at) v.nuevos++;
+    cuenta.set(x.tanda_id, v);
+  }
+  return tandas.map((t) => ({ ...t, comentarios: cuenta.get(t.id)?.total ?? 0, nuevos: cuenta.get(t.id)?.nuevos ?? 0 }));
+}
+
+/** Archivos o carpetas que este link puede tocar (dentro de su árbol). La raíz
+ *  del link y «Del equipo» no se mueven, ni se renombran, ni se borran. */
+async function itemsPermitidos(link: Link, ids: string[], conPapelera = false) {
+  if (!ids.length) throw new Rechazo("Elige algo", 400);
+  let q = admin.from("drive_items").select("id, parent_id, tipo, nombre, trashed_at, papelera_link").in("id", ids);
+  if (!conPapelera) q = q.is("trashed_at", null);
+  const { data, error } = await q;
+  if (error) throw new Rechazo(error.message, 500);
+  const filas = (data ?? []) as { id: string; parent_id: string | null; tipo: string; nombre: string; trashed_at: string | null; papelera_link: boolean }[];
+  if (filas.length !== ids.length) throw new Rechazo("No existe o no es de este link", 404);
+  for (const f of filas) {
+    if (f.id === link.item_id || !f.parent_id || !(await dentroDe(f.parent_id, link.item_id))) throw new Rechazo("No existe o no es de este link", 404);
+    if (f.tipo === "carpeta" && f.parent_id === link.item_id && f.nombre.trim().toLowerCase() === NOMBRE_DEL_EQUIPO.toLowerCase()) {
+      throw new Rechazo("La carpeta «Del equipo» no se puede cambiar", 403);
+    }
+  }
+  return filas;
+}
+
+/** El aviso al equipo (campanita), sin frenar la respuesta si falla. */
+function avisarAlEquipo(tanda: string, tipo: "nota" | "comentario", texto: string) {
+  const tarea = admin.rpc("drive_tanda_avisar", { _tanda: tanda, _tipo: tipo, _texto: texto }).then(() => {}, () => {});
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(tarea);
 }
 
 Deno.serve(async (req) => {
@@ -275,13 +358,21 @@ Deno.serve(async (req) => {
       // del día): así Backstage ve justo lo de ese pedido.
       const esPedido = link.tipo === "pedido";
       let dia: string | null = esPedido ? link.item_id : null;
-      if (!esPedido) {
+      // COMO DRIVE (30/11/2026): sube a la carpeta abierta; en la raíz del link,
+      // a la del día como siempre (el equipo sigue encontrando todo por fecha).
+      if (!esPedido && esUuid(body.carpeta) && body.carpeta !== link.item_id) {
+        dia = (await carpetaPermitida(link, body.carpeta)).id;
+      }
+      if (!esPedido && !dia) {
         const { data, error: eDia } = await admin.rpc("drive_carpeta_hija", {
           _padre: link.item_id, _nombre: nombreDelDia(), _owner: link.created_by,
         });
         if (eDia || !data) return json({ error: eDia?.message ?? "no se pudo crear la carpeta del día" }, 500);
         dia = data as string;
       }
+      // La tanda: lo que sube de una vez (la página manda el mismo id para todos).
+      const tandaId = esUuid(body.tanda) ? body.tanda : null;
+      if (tandaId) await asegurarTanda(link, token, tandaId, dia as string, quienDe(body.quien));
       // Los avisos y totales van por la carpeta de la creadora (la raíz).
       let raiz = link.item_id;
       if (esPedido && link.creator_id) {
@@ -295,6 +386,7 @@ Deno.serve(async (req) => {
       const { error: eFicha } = await admin.from("drive_items").insert({
         id: itemId, tenant_id: link.tenant_id, owner_id: link.created_by ?? null, parent_id: dia as string,
         tipo: "archivo", nombre, mime: mimeDe(nombre), size, storage_key: storageKey, estado: "procesando",
+        tanda_id: tandaId, subido_por_link: token,
       });
       if (eFicha) return json({ error: eFicha.message }, 500);
 
@@ -322,7 +414,7 @@ Deno.serve(async (req) => {
     }
 
     // ── Ver y bajar ────────────────────────────────────────────────────────
-    if (["listar", "miniaturas", "abrir", "bajar_carpeta"].includes(action)) {
+    if (["listar", "miniaturas", "abrir", "bajar_carpeta", "vista", "buscar", "recientes", "favoritos", "espacio", "actividad", "comentarios", "papelera"].includes(action)) {
       if (!permisos.ver) throw new Rechazo("Este link solo deja subir.", 403);
       if (!NAS || SECRETO.length < 32) throw new Rechazo("El Drive no está configurado.", 503);
     }
@@ -331,16 +423,39 @@ Deno.serve(async (req) => {
       const carpeta = await carpetaPermitida(link, body.carpeta);
       const { data, error } = await admin.rpc("drive_hijos_publicos", { _carpeta: carpeta.id });
       if (error) throw new Rechazo(error.message, 500);
-      return json({ carpeta: { id: carpeta.id, nombre: carpeta.nombre }, ruta: await ruta(link, carpeta), hijos: ordenarHijos((data ?? []) as Hijo[]) });
+      const hijos = ordenarHijos((data ?? []) as Hijo[]);
+      // Lo de Drive (30/11/2026): estrella, tanda, portada de cada carpeta y las
+      // tandas de esta carpeta con su nota, estado y comentarios nuevos.
+      const ids = hijos.map((h) => h.id);
+      const extra = new Map<string, { favorito_link: boolean; tanda_id: string | null }>();
+      if (ids.length) {
+        const { data: x } = await admin.from("drive_items").select("id, favorito_link, tanda_id").in("id", ids);
+        for (const f of (x ?? []) as { id: string; favorito_link: boolean; tanda_id: string | null }[]) extra.set(f.id, f);
+      }
+      const carpetas = hijos.filter((h) => h.tipo === "carpeta").map((h) => h.id);
+      const portadas = new Map<string, string | null>();
+      if (carpetas.length) {
+        const { data: p } = await admin.rpc("drive_link_portadas", { _carpetas: carpetas });
+        for (const f of (p ?? []) as { carpeta_id: string; portada: string | null }[]) portadas.set(f.carpeta_id, f.portada);
+      }
+      return json({
+        carpeta: { id: carpeta.id, nombre: carpeta.nombre }, ruta: await ruta(link, carpeta),
+        hijos: hijos.map((h) => ({ ...h, favorito: extra.get(h.id)?.favorito_link ?? false, tanda_id: extra.get(h.id)?.tanda_id ?? null, portada: portadas.get(h.id) ?? null })),
+        tandas: await tandasDe(carpeta.id),
+      });
     }
 
     if (action === "miniaturas") {
-      const carpeta = await carpetaPermitida(link, body.carpeta);
+      // Con «carpeta», las de esa carpeta; sin ella (Recientes, Favoritos, portadas
+      // de carpetas: 30/11/2026), las de cualquier carpeta de su árbol.
+      const dentro = body.carpeta
+        ? [(await carpetaPermitida(link, body.carpeta)).id]
+        : (((await admin.rpc("drive_link_arbol", { _raiz: link.item_id })).data ?? []) as { id: string }[]).map((x) => x.id);
       const ids = Array.isArray(body.ids) ? [...new Set(body.ids.filter((x): x is string => typeof x === "string"))].slice(0, TOPE_MINIATURAS) : [];
       const urls: Record<string, string> = {};
-      if (ids.length) {
+      if (ids.length && dentro.length) {
         const { data, error } = await admin.from("drive_items")
-          .select("id, tipo, nombre, mime, storage_key, estado").in("id", ids).eq("parent_id", carpeta.id).is("trashed_at", null);
+          .select("id, tipo, nombre, mime, storage_key, estado").in("id", ids).in("parent_id", dentro).is("trashed_at", null);
         if (error) throw new Rechazo(error.message, 500);
         const e = venceMiniatura();
         for (const f of (data ?? []) as { id: string; tipo: string; nombre: string; mime: string | null; storage_key: string | null; estado: string }[]) {
@@ -386,6 +501,191 @@ Deno.serve(async (req) => {
       return json({ url: `${NAS}/zip`, t, archivos: n, bytes });
     }
 
+    // ── Como Google Drive (30/11/2026) ─────────────────────────────────────
+
+    // La nota de una tanda: la escribe al subir y la puede editar. La primera
+    // vez que tiene texto, le llega el aviso al equipo de la creadora.
+    if (action === "nota") {
+      if (!permisos.subir && !permisos.organizar) throw new Rechazo("Este link no deja escribir notas.", 403);
+      const t = await tandaPermitida(link, token, body.tanda);
+      const nota = textoDeNota(body.nota);
+      const { error } = await admin.from("drive_tandas").update({ nota, updated_at: new Date().toISOString(), ...(nota && !t.avisada_at ? { avisada_at: new Date().toISOString() } : {}) }).eq("id", t.id);
+      if (error) throw new Rechazo(error.message, 500);
+      if (nota && !t.avisada_at) avisarAlEquipo(t.id, "nota", nota);
+      return json({ ok: true });
+    }
+
+    // Los comentarios de una tanda (y quedan vistos los del equipo).
+    if (action === "comentarios") {
+      const t = await tandaPermitida(link, token, body.tanda);
+      const { data, error } = await admin.from("drive_tanda_comentarios")
+        .select("id, autor_id, autor_nombre, texto, created_at, visto_por_creadora_at").eq("tanda_id", t.id).order("created_at").limit(300);
+      if (error) throw new Rechazo(error.message, 500);
+      if (permisos.organizar) {
+        void admin.from("drive_tanda_comentarios").update({ visto_por_creadora_at: new Date().toISOString() })
+          .eq("tanda_id", t.id).not("autor_id", "is", null).is("visto_por_creadora_at", null).then(() => {}, () => {});
+      }
+      return json({
+        comentarios: ((data ?? []) as { id: string; autor_id: string | null; autor_nombre: string | null; texto: string; created_at: string; visto_por_creadora_at: string | null }[])
+          .map((c) => ({ id: c.id, del_equipo: !!c.autor_id, autor: c.autor_nombre, texto: c.texto, created_at: c.created_at, nuevo: !!c.autor_id && !c.visto_por_creadora_at })),
+      });
+    }
+
+    if (action === "comentar") {
+      if (!permisos.organizar) throw new Rechazo("Este link no deja comentar.", 403);
+      const t = await tandaPermitida(link, token, body.tanda);
+      const texto = textoDeComentario(body.texto);
+      if (!texto) throw new Rechazo("Escribe un comentario", 400);
+      const { error } = await admin.from("drive_tanda_comentarios").insert({
+        tanda_id: t.id, tenant_id: link.tenant_id, autor_id: null, autor_nombre: await nombreDeLaCreadora(link), texto,
+      });
+      if (error) throw new Rechazo(error.message, 500);
+      avisarAlEquipo(t.id, "comentario", texto);
+      return json({ ok: true });
+    }
+
+    // La copia liviana 720p de un video (la hace la mini; mientras no está, el
+    // NAS devuelve el original).
+    if (action === "vista") {
+      const { data: f } = await admin.from("drive_items")
+        .select("id, tipo, nombre, mime, storage_key, estado, parent_id, trashed_at").eq("id", String(body.id ?? "")).maybeSingle();
+      if (!f || f.tipo !== "archivo" || f.trashed_at || !f.parent_id || !(await dentroDe(f.parent_id as string, link.item_id))) {
+        throw new Rechazo("No existe o no es de este link", 404);
+      }
+      if (f.estado !== "listo" || !f.storage_key) throw new Rechazo("El archivo todavía se está procesando", 409);
+      const url = await permisoNas(
+        { op: "vista", k: f.storage_key, ct: (f.mime as string | null) ?? "video/mp4", n: conExtension(f.nombre as string, f.mime as string | null) },
+        VENCE.bajar,
+      );
+      return json({ url });
+    }
+
+    // Recientes · Favoritos · Buscar: en todo su árbol.
+    if (action === "recientes" || action === "favoritos" || action === "buscar") {
+      const q = action === "buscar" ? String(body.q ?? "").trim().slice(0, 80) : null;
+      if (action === "buscar" && (!q || q.length < 2)) return json({ hijos: [] });
+      const { data, error } = await admin.rpc("drive_link_archivos", { _raiz: link.item_id, _que: action, _q: q, _limite: 200 });
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ hijos: ((data ?? []) as Record<string, unknown>[]).map((h) => ({ ...h, size: h.size == null ? null : Number(h.size), hijos: h.hijos == null ? null : Number(h.hijos), del_equipo: false })) });
+    }
+
+    if (action === "espacio") {
+      const { data, error } = await admin.rpc("drive_link_espacio", { _raiz: link.item_id });
+      if (error) throw new Rechazo(error.message, 500);
+      const f = ((data ?? []) as { bytes: number; archivos: number }[])[0];
+      return json({ bytes: Number(f?.bytes ?? 0), archivos: Number(f?.archivos ?? 0) });
+    }
+
+    // Quién subió qué y cuándo en una carpeta (ella, un invitado, el equipo).
+    if (action === "actividad") {
+      const carpeta = await carpetaPermitida(link, body.carpeta);
+      const { data, error } = await admin.from("drive_items")
+        .select("id, nombre, created_at, subido_por_link, owner_id").eq("parent_id", carpeta.id).is("trashed_at", null)
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw new Rechazo(error.message, 500);
+      const filas = (data ?? []) as { id: string; nombre: string; created_at: string; subido_por_link: string | null; owner_id: string | null }[];
+      const tokens = [...new Set(filas.map((f) => f.subido_por_link).filter((x): x is string => !!x))];
+      const links = new Map<string, { tipo: string; nombre: string | null }>();
+      if (tokens.length) {
+        const { data: l } = await admin.from("drive_upload_links").select("token, tipo, nombre").in("token", tokens);
+        for (const x of (l ?? []) as { token: string; tipo: string; nombre: string | null }[]) links.set(x.token, x);
+      }
+      const { data: q } = await admin.from("drive_aportes").select("nas_item_id, quien").in("nas_item_id", filas.map((f) => f.id));
+      const quien = new Map(((q ?? []) as { nas_item_id: string; quien: string | null }[]).map((x) => [x.nas_item_id, x.quien]));
+      return json({
+        actividad: filas.map((f) => {
+          const l = f.subido_por_link ? links.get(f.subido_por_link) : null;
+          const por = !f.subido_por_link ? "equipo" : l?.tipo === "personal" || l?.tipo === "subir" ? "creadora" : "invitado";
+          return { id: f.id, nombre: f.nombre, created_at: f.created_at, por, quien: quien.get(f.id) ?? l?.nombre ?? null };
+        }),
+      });
+    }
+
+    if (action === "papelera") {
+      if (!permisos.organizar) throw new Rechazo("Este link no tiene papelera.", 403);
+      const { data, error } = await admin.rpc("drive_link_archivos", { _raiz: link.item_id, _que: "papelera", _q: null, _limite: 300 });
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ hijos: ((data ?? []) as Record<string, unknown>[]).map((h) => ({ ...h, size: h.size == null ? null : Number(h.size), hijos: h.hijos == null ? null : Number(h.hijos), del_equipo: false })) });
+    }
+
+    // ── Organizar (solo la creadora) ──
+    if (["crear_carpeta", "renombrar", "mover", "borrar", "restaurar", "favorito"].includes(action) && !permisos.organizar) {
+      throw new Rechazo("Este link no deja cambiar nada.", 403);
+    }
+
+    if (action === "crear_carpeta") {
+      const padre = await carpetaPermitida(link, body.carpeta);
+      const nombre = nombreValido(body.nombre);
+      if (!nombre) throw new Rechazo("Escribe un nombre", 400);
+      const { data, error } = await admin.rpc("drive_carpeta_hija", { _padre: padre.id, _nombre: nombre, _owner: link.created_by });
+      if (error || !data) throw new Rechazo(error?.message ?? "No se pudo crear la carpeta", 500);
+      return json({ id: data });
+    }
+
+    if (action === "renombrar") {
+      const [f] = await itemsPermitidos(link, idsDe([body.id]));
+      const nombre = nombreValido(body.nombre);
+      if (!nombre) throw new Rechazo("Escribe un nombre", 400);
+      const { error } = await admin.from("drive_items").update({ nombre }).eq("id", f.id);
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ ok: true });
+    }
+
+    if (action === "mover") {
+      const filas = await itemsPermitidos(link, idsDe(body.ids));
+      const destino = await carpetaPermitida(link, body.destino);
+      for (const f of filas) {
+        // Una carpeta no puede ir dentro de sí misma.
+        if (f.tipo === "carpeta" && (destino.id === f.id || (await dentroDe(destino.id, f.id)))) {
+          throw new Rechazo("Una carpeta no puede ir dentro de sí misma", 400);
+        }
+      }
+      const { error } = await admin.from("drive_items").update({ parent_id: destino.id }).in("id", filas.map((f) => f.id));
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ ok: true });
+    }
+
+    // A la papelera (30 días para restaurar). Nunca se borra del NAS desde aquí.
+    if (action === "borrar") {
+      const filas = await itemsPermitidos(link, idsDe(body.ids));
+      const { error } = await admin.from("drive_items")
+        .update({ trashed_at: new Date().toISOString(), papelera_link: true }).in("id", filas.map((f) => f.id));
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ ok: true });
+    }
+
+    if (action === "restaurar") {
+      const filas = await itemsPermitidos(link, idsDe(body.ids), true);
+      const hace30 = Date.now() - 30 * 24 * 3600 * 1000;
+      const validos = filas.filter((f) => f.papelera_link && f.trashed_at && new Date(f.trashed_at).getTime() > hace30);
+      if (validos.length !== filas.length) throw new Rechazo("Pasaron más de 30 días: pídeselo al equipo", 410);
+      const { error } = await admin.from("drive_items")
+        .update({ trashed_at: null, trashed_by: null, papelera_link: false }).in("id", validos.map((f) => f.id));
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ ok: true });
+    }
+
+    if (action === "favorito") {
+      const filas = await itemsPermitidos(link, idsDe(body.ids));
+      const { error } = await admin.from("drive_items").update({ favorito_link: body.on === true }).in("id", filas.map((f) => f.id));
+      if (error) throw new Rechazo(error.message, 500);
+      return json({ ok: true });
+    }
+
+    // Bajar lo elegido (varios archivos, de cualquier carpeta suya) en un .zip.
+    if (action === "bajar_varios") {
+      if (!permisos.ver) throw new Rechazo("Este link solo deja subir.", 403);
+      const filas = (await itemsPermitidos(link, idsDe(body.ids))).filter((f) => f.tipo === "archivo");
+      if (!filas.length) throw new Rechazo("Elige archivos", 400);
+      const { data, error } = await admin.from("drive_items")
+        .select("id, parent_id, tipo, nombre, mime, size, storage_key, estado, trashed_at").in("id", filas.map((f) => f.id));
+      if (error) throw new Rechazo(error.message, 500);
+      const { l, archivos: n, bytes } = armarListaDelZip((data ?? []) as FichaZip[], new Map());
+      const t = await firmar(SECRETO, { op: "zip", e: ahoraMas(6 * 3600), n: "Mi contenido.zip", l } as never);
+      if (t.length > TOPE_ZIP_PERMISO) throw new Rechazo("Son demasiados archivos para un solo .zip.", 413);
+      return json({ url: `${NAS}/zip`, t, archivos: n, bytes });
+    }
+
     // ── Compartir (solo el link de la creadora) ────────────────────────────
     if (["crear_link", "mis_links", "cerrar_link"].includes(action) && !permisos.compartir) {
       throw new Rechazo("Este link no deja compartir.", 403);
@@ -396,10 +696,11 @@ Deno.serve(async (req) => {
     if (action === "crear_link") {
       const tipo = body.tipo;
       if (!esTipoParaCompartir(tipo)) throw new Rechazo("Tipo de link inválido");
-      const carpeta = tipo === "ver" ? await carpetaPermitida(link, body.carpeta) : { id: link.item_id };
+      // Ver o subir, por carpeta, con vencimiento opcional (30/11/2026).
+      const carpeta = await carpetaPermitida(link, body.carpeta);
       const { data, error } = await admin.from("drive_upload_links").insert({
         item_id: carpeta.id, tenant_id: link.tenant_id, created_by: link.created_by, tipo,
-        creator_id: link.creator_id, padre_token: token, nombre: nombreDeLink(body.nombre),
+        creator_id: link.creator_id, padre_token: token, nombre: nombreDeLink(body.nombre), vence_at: venceDeLink(body.vence),
       }).select("token").single();
       if (error || !data) throw new Rechazo(error?.message ?? "no se pudo crear el link", 500);
       return json({ token: data.token });
@@ -407,10 +708,11 @@ Deno.serve(async (req) => {
 
     if (action === "mis_links") {
       const { data, error } = await admin.from("drive_upload_links")
-        .select("token, tipo, nombre, item_id, created_at, usado_at").eq("padre_token", token).eq("activo", true)
+        .select("token, tipo, nombre, item_id, created_at, usado_at, vence_at").eq("padre_token", token).eq("activo", true)
         .order("created_at", { ascending: false }).limit(200);
       if (error) throw new Rechazo(error.message, 500);
-      const filas = (data ?? []) as { token: string; tipo: string; nombre: string | null; item_id: string; created_at: string; usado_at: string | null }[];
+      const filas = ((data ?? []) as { token: string; tipo: string; nombre: string | null; item_id: string; created_at: string; usado_at: string | null; vence_at: string | null }[])
+        .filter((f) => !vencido(f.vence_at));
       const ids = [...new Set(filas.map((f) => f.item_id))];
       const nombres = new Map<string, string>();
       if (ids.length) {

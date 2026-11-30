@@ -1,4 +1,5 @@
 import { usePermissions } from "@/hooks/usePermissions";
+import { TandasEnElDrive } from "@/components/drive/TandasEnElDrive";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link as LinkRouter, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -872,6 +873,8 @@ export default function DrivePage() {
               </nav>
             )}
         </div>
+        {/* Lo que la creadora mandó con su contenido (30/11/2026, docs/link-creadora-drive.md). */}
+        {carpeta && !enPapelera && <TandasEnElDrive carpeta={carpeta} abrir={params.get("tanda")} />}
 
         {enPapelera && (
           <p className="rounded-panel bg-muted/50 px-4 py-2 text-xs text-muted-foreground">{t("drive.papelera.ayuda")}</p>
