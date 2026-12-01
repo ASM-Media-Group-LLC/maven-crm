@@ -312,7 +312,9 @@ describe("LiveKitCallView", () => {
       render(<VistaDePrueba />);
       const videos = await screen.findByTestId("video-miniatura-llamada");
       expect(within(videos).getByText("Remote User")).toBeInTheDocument();
-      expect(within(videos).getByText("Tú").parentElement).toHaveClass("absolute");
+      // 30/11/2026 (como Zoom): tu cámara va en la fila de abajo, nunca encima de nadie.
+      expect(within(videos).getByText("Tú")).toBeInTheDocument();
+      expect(within(screen.getByTestId("video-miniatura-principal")).queryByText("Tú")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Desanclar ventana" }));
       expect(miniaturaLlamada).toHaveBeenCalledWith("anclaje");
       fireEvent.click(screen.getByRole("button", { name: "Expandir" }));
@@ -327,7 +329,7 @@ describe("LiveKitCallView", () => {
     }
   });
 
-  it("durante una presentación muestra su pantalla y su cámara, sin sustituirla por la propia", () => {
+  it("durante una presentación muestra su pantalla en grande y abajo a todos (su cámara, la tuya y los demás)", () => {
     lkState.participants = [
       makeParticipant(),
       makeParticipant({ sid: "camara-remota", identity: "user-2", name: "Presentadora", isLocal: false }),
@@ -337,9 +339,11 @@ describe("LiveKitCallView", () => {
     render(<LiveKitCallView {...defaultProps} estadoMiniatura={{ miniatura: true, anclada: true }} />);
     const mini = within(screen.getByTestId("video-miniatura-llamada"));
     expect(within(screen.getByTestId("video-miniatura-principal")).getByText("Pantalla presentada")).toBeInTheDocument();
-    expect(mini.getByText("Presentadora").parentElement).toHaveClass("absolute");
-    expect(mini.queryByText("Tú")).not.toBeInTheDocument();
-    expect(mini.queryByText("Otra persona")).not.toBeInTheDocument();
+    // 30/11/2026 (como Zoom): mientras alguien presenta, la fila sigue con TODOS:
+    // la cámara de quien presenta, la tuya y la de los demás. Nadie se pierde.
+    expect(mini.getByText("Presentadora")).toBeInTheDocument();
+    expect(mini.getByText("Tú")).toBeInTheDocument();
+    expect(mini.getByText("Otra persona")).toBeInTheDocument();
   });
 
   it("sigue una voz sostenida solo en la miniatura grupal y restaura la vista completa", () => {

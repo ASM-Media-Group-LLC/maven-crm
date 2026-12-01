@@ -23,8 +23,10 @@ const RUTAS_PUBLICAS = [
 /** ¿Hay que ofrecer abrir en la app? En computador, con sesión o en un enlace público de reunión. */
 export function debeOfrecerApp(p: { ua: string; enApp: boolean; conSesion: boolean; ruta: string }): boolean {
   if (p.enApp) return false;
-  const reunion = /^\/(entrar|unirse)\/[^/]+\/?$/.test(p.ruta);
-  if (!p.conSesion && !reunion) return false;
+  // Los links de reunión tienen su propia entrada, como Zoom (pages/meet/EntradaComoZoom.tsx, 30/11/2026):
+  // el botoncito de arriba no se ofrece ahí (antes eran dos invitaciones distintas).
+  if (/^\/(entrar|unirse)\/[^/]+\/?$/.test(p.ruta)) return false;
+  if (!p.conSesion) return false;
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(p.ua)) return false;
   if (!/Macintosh|Windows/i.test(p.ua)) return false;
   return !RUTAS_PUBLICAS.some((re) => re.test(p.ruta));

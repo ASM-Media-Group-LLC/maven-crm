@@ -1,25 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Room } from "livekit-client";
 import type { LKParticipant } from "@/hooks/useLiveKit";
 import { useLanguage } from "@/hooks/useLanguage";
+import { escritorio } from "@/lib/escritorio";
 import { cn } from "@/lib/utils";
 import ParticipantTile from "./ParticipantTile";
 
-const ESPERA_VOZ_MS = 750;
+// LA VENTANITA DE LA LLAMADA, COMO ZOOM (Alvaro, 30/11/2026: «cuando se
+// minimiza se descuadra»): arriba, en grande, quien habla (o la pantalla que
+// alguien comparte); abajo, una fila de caras con TODOS los que caben (tú
+// primero, sin tapar a nadie) y «+N» que abre la vista completa. Al compartir
+// tu pantalla la fila sigue: nunca se pierde a la gente.
+//
+// Todas las caras van en el MISMO contenedor y con la misma clave: cuando
+// alguien pasa de la fila al primer plano, su video no se vuelve a montar (no
+// parpadea ni gasta de más). Las caras que no se ven no se bajan (adaptiveStream).
 
-export default function VideosEnMiniatura({ participantes, vozActiva, room }: {
+const ESPERA_VOZ_MS = 750;
+const ANCHO_CARA = 72;
+const ESPACIO = 6;
+
+export default function VideosEnMiniatura({ participantes, vozActiva, room, onVerTodos }: {
   participantes: LKParticipant[];
   vozActiva: string | null;
   room: Room | null;
+  /** Abre la vista completa (el «Expandir» de la barra). */
+  onVerTodos?: () => void;
 }) {
   const { t } = useLanguage();
+  const caja = useRef<HTMLDivElement>(null);
+  const [ancho, setAncho] = useState(360);
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setAncho(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const camaras = participantes.filter((p) => !p.isScreenSharing);
   const remotos = camaras.filter((p) => !p.isLocal);
   const yo = camaras.find((p) => p.isLocal);
   const pantalla = participantes.find((p) => !p.isLocal && p.isScreenSharing);
-  const candidato = remotos.length > 1 && remotos.some((p) => p.identity === vozActiva)
-    ? vozActiva
-    : null;
+  const candidato = remotos.length > 1 && remotos.some((p) => p.identity === vozActiva) ? vozActiva : null;
   const [vozDestacada, setVozDestacada] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,49 +54,30 @@ export default function VideosEnMiniatura({ participantes, vozActiva, room }: {
 
   const principal = pantalla ?? remotos.find((p) => p.identity === vozDestacada) ?? remotos[0];
   if (!principal) return null;
-  // Durante una presentación se ve a quien presenta; la cámara propia no
-  // debe tapar la pantalla ni sustituir la explicación de la otra persona.
-  const superpuesta = pantalla ? camaras.find((p) => p.identity === pantalla.identity) : yo;
-  const otros = pantalla ? [] : remotos.filter((p) => p.identity !== principal.identity);
-  const resto = Math.max(0, otros.length - 3);
-  const hayFila = otros.length > 0;
-  // Se mantienen las mismas claves cuando una cámara pasa de la fila al
-  // primer plano, de modo que su pista sigue adjunta al mismo elemento.
-  const visibles = [principal, ...otros.slice(0, 3), ...(superpuesta ? [superpuesta] : [])];
+  // La fila: tú primero y después los demás (con una pantalla compartida,
+  // también la cámara de quien presenta).
+  const fila = [...(yo ? [yo] : []), ...remotos.filter((p) => pantalla || p.identity !== principal.identity)];
+  const caben = Math.max(1, Math.floor((ancho + ESPACIO) / (ANCHO_CARA + ESPACIO)));
+  const sobran = fila.length > caben ? fila.length - (caben - 1) : 0;
+  const enFila = sobran ? fila.slice(0, caben - 1) : fila;
+  const verTodos = onVerTodos ?? (() => { void escritorio()?.miniaturaLlamada?.("expandir").catch(() => {}); });
 
   return (
-    <div
-      className={cn("relative grid h-full grid-cols-4 gap-1.5", hayFila ? "grid-rows-[minmax(0,1fr)_3.5rem]" : "grid-rows-[minmax(0,1fr)]")}
-      data-testid="video-miniatura-llamada"
-    >
-      {visibles.map((persona) => (
-        <div
-          key={persona.sid}
-          className={persona === principal
-            ? "col-span-full min-h-0"
-            : persona === superpuesta
-              ? cn("absolute right-2 z-10 h-[28%] w-[28%] min-h-12 min-w-16", hayFila ? "bottom-[4.25rem]" : "bottom-2")
-              : "min-h-0 min-w-0"
-          }
+    <div ref={caja} className="flex h-full min-h-0 flex-wrap content-start gap-1.5 overflow-hidden" data-testid="video-miniatura-llamada">
+      {[principal, ...enFila].map((persona) => (
+        <div key={persona.sid}
+          className={persona === principal ? "h-[calc(100%-3.875rem)] min-h-0 basis-full" : "h-14 w-[4.5rem] shrink-0"}
           data-testid={persona === principal ? "video-miniatura-principal" : undefined}
-        >
-          <ParticipantTile
-            compact
-            large={persona === principal}
-            participant={persona}
-            room={room}
-            className="h-full"
-            audioDeSala
-          />
+          role={persona === principal ? undefined : "listitem"}>
+          <ParticipantTile compact large={persona === principal} participant={persona} room={room} className="h-full" audioDeSala />
         </div>
       ))}
-      {resto > 0 && (
-        <span
-          className="grid place-items-center rounded-lg bg-muted text-xs font-semibold text-foreground"
-          aria-label={`${resto} ${t("messenger.call.participantes")}`}
-        >
-          +{resto}
-        </span>
+      {sobran > 0 && (
+        <button type="button" onClick={verTodos}
+          className={cn("grid h-14 w-[4.5rem] shrink-0 place-items-center rounded-lg bg-muted text-xs font-semibold text-foreground hover:bg-muted/70")}
+          aria-label={t("messenger.miniatura.verTodos", { n: sobran })} title={t("messenger.miniatura.verTodos", { n: sobran })}>
+          +{sobran}
+        </button>
       )}
     </div>
   );

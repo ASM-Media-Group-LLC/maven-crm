@@ -434,7 +434,9 @@ const ParticipantTile = memo(function ParticipantTile({
           size="xl"
           // En el recuadro chico (tira del teléfono, caritas de la ventana flotante)
           // el avatar de 64 px se pisaba con el nombre (Jhon, 10/09).
-          className={cn("z-[1]", large ? "h-24 w-24" : compact ? "h-10 w-10" : "h-16 w-16")}
+          // 30/11/2026: en la ventanita el avatar crece con el recuadro (nunca más grande
+          // que la mitad): con 96 px fijos se salía del recuadro y se montaba con el nombre.
+          className={cn("z-[1]", large ? "aspect-square h-[min(6rem,55%)] w-auto" : compact ? "aspect-square h-[min(2.5rem,50%)] w-auto" : "h-16 w-16")}
         />
       )}
 

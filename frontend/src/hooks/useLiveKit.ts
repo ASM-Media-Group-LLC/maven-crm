@@ -35,7 +35,8 @@ import { toast } from "sonner";
 // callbacks, no en el JSX, y los lee la persona en su propio idioma.
 import { traducir } from "@/lib/i18n";
 import { claveDeRecuadro, participantesEstables } from "@/lib/participantesEstables";
-import { modoLivianoActivo } from "@/lib/appLiviana";
+import { alCambiarModoLiviano, livianoPorTrabas, marcarLivianoPorTrabas, modoLivianoActivo } from "@/lib/appLiviana";
+import { FORZADO_INICIAL, siguienteForzado, type EstadoForzado } from "@/lib/equipoForzado";
 import { anotarTransporte, leerTransporte, MIRAR_TRANSPORTE_CADA_MS, porRedBloqueada, PRIMERA_MIRADA_MS, transporteDeLaLlamada, type Transporte } from "@/lib/redBloqueada";
 import { esPantallaCompleta, puedeCompartirPantalla, motivoDeFalloAlCompartir } from "@/lib/compartirPantalla";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
@@ -647,7 +648,7 @@ export function useLiveKit() {
   }, []);
 
   type InsertaSalud = (tabla: "llamada_salud") => {
-    insert: (fila: { sala: string; datos: MuestraDeLlamada & MemoriaDelEquipo & { ahorro: boolean; nc: EstadoNC; nc_info?: Partial<InfoNC> & { ruido_usuario: "si" | "no" }; prueba?: PruebaDeRed; perfil_cam: PerfilDeCamara; transporte: Transporte | null; trabas?: Traba[]; audio?: AudioDeLaMuestra; cam_fallo?: CausaFalloCamara; mic_ms?: number[]; entrar_ms?: number } }) =>
+    insert: (fila: { sala: string; datos: MuestraDeLlamada & MemoriaDelEquipo & { ahorro: boolean; liviano?: boolean; nc: EstadoNC; nc_info?: Partial<InfoNC> & { ruido_usuario: "si" | "no" }; prueba?: PruebaDeRed; perfil_cam: PerfilDeCamara; transporte: Transporte | null; trabas?: Traba[]; audio?: AudioDeLaMuestra; cam_fallo?: CausaFalloCamara; mic_ms?: number[]; entrar_ms?: number } }) =>
       PromiseLike<{ error: { message: string } | null }>;
   };
   // Si el componente se desmonta sin colgar, el reloj de muestras no queda vivo.
@@ -655,6 +656,8 @@ export function useLiveKit() {
   // El modo ahorro de la llamada vigente (lo lee también toggleScreenShare para
   // elegir el perfil de la pantalla).
   const ahorroRef = useRef<EstadoAhorro>(AHORRO_INICIAL);
+  // Modo liviano por trabas (lib/equipoForzado.ts, 30/11/2026).
+  const forzadoRef = useRef<EstadoForzado>(FORZADO_INICIAL);
   const prioridadVozRef = useRef(PRIORIDAD_VOZ_INICIAL);
   // La última prueba de velocidad real (lib/pruebaDeRed.ts) y cuándo toca la
   // próxima. Viven por pestaña, no por conexión: una re-entrada tras una caída o
@@ -831,6 +834,9 @@ export function useLiveKit() {
           cam, pant, mic, lag_ms: retraso.leer(),
         });
         const trabasDelMinuto = trabas.leer();
+        // Si la página se traba seguido, la llamada entra sola en modo liviano.
+        forzadoRef.current = siguienteForzado(forzadoRef.current, { lag_ms: muestra.lag_ms, trabas: trabasDelMinuto.length });
+        marcarLivianoPorTrabas(forzadoRef.current.activo);
         // El sonido (18/11/2026): si la escuchan y si ella escucha bien.
         let audio: AudioDeLaMuestra | undefined;
         try {
@@ -921,7 +927,7 @@ export function useLiveKit() {
         const regiones = (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0) ? await medirRegiones() : null;
         if (!sigueVigente()) return;
         const perfilCamEfectivo: PerfilDeCamara = camaraLiviana() ? "liviano" : "normal";
-        const filaDeSalud = { sala: room.name, datos: { ...muestra, ...memoria, ahorro: ahorro.activo || prioridadVozRef.current.activa, nc, nc_info: { ...(ncInfo ?? {}), ruido_usuario: ncUsuarioRef.current ? "si" as const : "no" as const }, perfil_cam: perfilCamEfectivo, transporte: transporteDeLaLlamada(), ...(prueba ? { prueba } : {}), ...(trabasDelMinuto.length ? { trabas: trabasDelMinuto } : {}), ...(audio ? { audio } : {}), ...(regiones ? { regiones } : {}), ...(falloCamaraParaSaludRef.current ? { cam_fallo: falloCamaraParaSaludRef.current } : {}), ...(tiemposMicRef.current.length ? { mic_ms: tiemposMicRef.current.slice(0, 20) } : {}), ...(tiempoEntrarRef.current != null ? { entrar_ms: tiempoEntrarRef.current } : {}) } };
+        const filaDeSalud = { sala: room.name, datos: { ...muestra, ...memoria, ahorro: ahorro.activo || prioridadVozRef.current.activa, nc, nc_info: { ...(ncInfo ?? {}), ruido_usuario: ncUsuarioRef.current ? "si" as const : "no" as const }, perfil_cam: perfilCamEfectivo, liviano: modoLivianoActivo(), transporte: transporteDeLaLlamada(), ...(prueba ? { prueba } : {}), ...(trabasDelMinuto.length ? { trabas: trabasDelMinuto } : {}), ...(audio ? { audio } : {}), ...(regiones ? { regiones } : {}), ...(falloCamaraParaSaludRef.current ? { cam_fallo: falloCamaraParaSaludRef.current } : {}), ...(tiemposMicRef.current.length ? { mic_ms: tiemposMicRef.current.slice(0, 20) } : {}), ...(tiempoEntrarRef.current != null ? { entrar_ms: tiempoEntrarRef.current } : {}) } };
         falloCamaraParaSaludRef.current = null;
         // Los tiempos viajan UNA vez: en la muestra del minuto en que pasaron.
         tiemposMicRef.current = [];
@@ -3384,6 +3390,16 @@ export function useLiveKit() {
       scheduleDeferredBackgroundReapply(room, 240);
     }
   }, [queueBackgroundEffectApply, hasActiveCameraPublication, refreshParticipants, applyBackgroundBeforeLocalVideoVisible, scheduleDeferredBackgroundReapply]);
+
+  // MODO LIVIANO POR TRABAS (30/11/2026): si la llamada se traba seguido, el
+  // fondo virtual (lo que más procesador gasta) se quita SOLO en esta llamada;
+  // lo que eligió la persona queda guardado para la próxima.
+  useEffect(() => alCambiarModoLiviano(() => {
+    if (!livianoPorTrabas()) return;
+    const previo = backgroundEffectRef.current;
+    if (!previo || previo === "none" || !roomRef.current) return;
+    void setBackgroundEffect("none").then(() => guardarFondo(previo)).catch(() => {});
+  }), [setBackgroundEffect]);
 
   // ── Cleanup on unmount ────────────────────────────────────────
   useEffect(() => {

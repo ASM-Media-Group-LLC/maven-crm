@@ -163,6 +163,10 @@ export interface MemoriaDelEquipo {
   ram_app_mb?: number;
   ram_equipo_gb?: number;
   ram_libre_gb?: number;
+  /** El procesador (30/11/2026: «se traban computadoras que no son muy fuertes»):
+   *  de todo el equipo y de Maven, en %, si la app de computador lo da. */
+  cpu_equipo_pct?: number;
+  cpu_app_pct?: number;
 }
 
 export async function leerMemoria(): Promise<MemoriaDelEquipo> {
@@ -176,6 +180,8 @@ export async function leerMemoria(): Promise<MemoriaDelEquipo> {
       if (num(m.app_mb) !== null) salida.ram_app_mb = m.app_mb as number;
       if (num(m.equipo_gb) !== null) salida.ram_equipo_gb = m.equipo_gb as number;
       if (num(m.libre_gb) !== null) salida.ram_libre_gb = m.libre_gb as number;
+      if (num(m.cpu_equipo_pct) !== null) salida.cpu_equipo_pct = Math.round(m.cpu_equipo_pct as number);
+      if (num(m.cpu_app_pct) !== null) salida.cpu_app_pct = Math.round(m.cpu_app_pct as number);
     }
   } catch { /* medir jamás rompe nada */ }
   return salida;

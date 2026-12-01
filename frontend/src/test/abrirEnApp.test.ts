@@ -20,10 +20,11 @@ describe("abrir los links de Maven en la app", () => {
     expect(debeOfrecerApp({ ua: CEL, enApp: false, conSesion: true, ruta: "/cowork" })).toBe(false);
     expect(debeOfrecerApp({ ua: MAC, enApp: true, conSesion: true, ruta: "/cowork" })).toBe(false);
     expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: false, ruta: "/cowork" })).toBe(false);
-    // La sesión de la app no exige otra sesión en Chrome.
-    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: false, ruta: "/entrar/abc123" })).toBe(true);
-    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/entrar/abc123" })).toBe(true);
-    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/unirse/xyz" })).toBe(true);
+    // 30/11/2026: los links de reunión tienen su propia entrada como Zoom
+    // (pages/meet/EntradaComoZoom.tsx): el botoncito de arriba no se ofrece ahí.
+    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: false, ruta: "/entrar/abc123" })).toBe(false);
+    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/entrar/abc123" })).toBe(false);
+    expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/unirse/xyz" })).toBe(false);
     expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/" })).toBe(false);
     expect(debeOfrecerApp({ ua: MAC, enApp: false, conSesion: true, ruta: "/login" })).toBe(false);
   });

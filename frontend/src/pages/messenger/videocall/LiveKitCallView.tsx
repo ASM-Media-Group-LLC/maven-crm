@@ -19,6 +19,7 @@ import ReactivarAudioLlamada from "./ReactivarAudioLlamada";
 import { useAutoPiP } from "./useAutoPiP";
 import AvisoCaidasSeguidas from "./AvisoCaidasSeguidas";
 import MiPantallaCompartida from "./MiPantallaCompartida";
+import ChipModoLiviano from "./ChipModoLiviano";
 import MonitoreoActivo from "./MonitoreoActivo";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { suscribirOrdenesDePausa } from "@/lib/ordenesDePausa";
@@ -1315,6 +1316,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         </span>
       )}
       <RecordingControl room={room} roomName={roomName} source={recording?.source ?? "cowork"} title={recording?.title} canControl={false} compact />
+      <ChipModoLiviano compacto={effectiveCompact} />
       {localScreenShare && localScreenTrack && (
         <MiPantallaCompartida
           track={localScreenTrack}
@@ -1462,7 +1464,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
             </button>
           )}
           {videosEnMiniatura ? (
-            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} />
+            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} onVerTodos={miniaturaNavegador?.miniatura ? miniaturaNavegador.expandir : undefined} />
           ) : pantallasEnMosaico ? (
             <div className="flex h-full flex-col gap-2">
               <div className={cn("grid min-h-0 flex-1 gap-2 mx-auto w-full max-w-[1800px] auto-rows-fr", columnasDelMosaico(pantallasEnMosaico.length))}>
