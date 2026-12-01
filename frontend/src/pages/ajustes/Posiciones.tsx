@@ -36,6 +36,7 @@ import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorP
 import { DriveDelPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
 import { Chip, chipsDe, GentePosicion, Inicial, PESTANAS_FICHA, ResumenPosicion, type PestanaFicha } from "@/components/posiciones/PestanasFicha";
 import { Organigrama } from "@/components/posiciones/Organigrama";
+import { CoworkDelPuesto } from "@/components/posiciones/AccesosCowork";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -602,6 +603,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
 
       {pestana === "monitoreo" && <CamaraPantallaPorPuesto posicion={base.id} />}
 
+      {pestana === "cowork" && <CoworkDelPuesto posicion={base.id} />}
       {pestana === "drive" && <DriveDelPuesto posicion={base.id} />}
 
       {pestana === "permisos" && (

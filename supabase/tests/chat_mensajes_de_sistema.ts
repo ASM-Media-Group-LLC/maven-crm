@@ -96,6 +96,18 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261201160513_cowork_sumar_personas.sql":
+    "Función «Sumar personas a otros Coworks» (N:cowork.sumar): re-crea posiciones_funciones_catalogo, posicion_clave_valida, " +
+    "cowork_resolver_acceso y la regla de un solo Cowork con pg_get_functiondef; esos objetos no están en estos fixtures.",
+  "20261201155139_accesos_revision_arreglos.sql":
+    "Arreglos de la revisión de accesos (es_dueno por empresa, candados de Cowork y del organigrama, RLS de salas con el " +
+    "interruptor): usa tenant_owners, cowork_* y Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
+  "20261201044049_cowork_obedece_accesos.sql":
+    "Cowork obedece los accesos: interruptor por empresa y envuelve cowork_posicion_ver_sala / cowork_puede_supervisar (renombra las " +
+    "viejas a *_antes); usa cowork_sessions, tenant_members y las Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
+  "20261201042740_cowork_accesos_asignados.sql":
+    "Accesos de Cowork asignados (área por Cowork/sala, «Todas las salas» y lo extra por persona): usa posiciones_borrador, " +
+    "areas_empresa, cowork_sessions y tenant_members, que estos fixtures no traen; no toca nada del Messenger.",
   "20261130220832_organigrama_grupos.sql":
     "Organigrama de grupos: tablas grupos_empresa/personas_grupo, re-crea posicion_persona_en_alcance con " +
     "pg_get_functiondef y siembra desde equipo_de/equipos_a_cargo/tenant_members, que estos fixtures no traen; no toca nada del Messenger.",
