@@ -725,6 +725,8 @@ export const dashboard = {
   // <<< i18n ola 3 (paginas-a)
   "dashboard.pulso.enVivoDetalle": { es: "En vivo, se actualiza solo", en: "Live, updates on its own" },
   "dashboard.hoy.volver": { es: "Volver al inicio", en: "Back to the dashboard" },
+  "dashboard.hoy.masIzq": { es: "Ver las cifras de la izquierda", en: "See the figures to the left" },
+  "dashboard.hoy.masDer": { es: "Ver más cifras a la derecha", en: "See more figures to the right" },
   "dashboard.hoy.otros": { es: "Los demás números de hoy", en: "Today's other numbers" },
   "dashboard.hoy.fallo": { es: "No se pudo cargar este número.", en: "This number couldn't be loaded." },
   "dashboard.hoy.nadie": { es: "Nadie en este número ahora mismo.", en: "Nobody in this number right now." },
