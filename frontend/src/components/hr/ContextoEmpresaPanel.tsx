@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Building2, Loader2, AlertTriangle, Save, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -57,7 +58,7 @@ export function ContextoEmpresaPanel() {
           <p className="text-sm">{t("hr.contexto.errorCargar")}</p>
         </div>
       ) : cargando ? (
-        <div className="flex items-center justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <BarraCargando className="py-10" />
       ) : (
         <div className="flex flex-col gap-4">
           {campo(descripcion, setDescripcion, t("hr.contexto.descripcion"), 3)}

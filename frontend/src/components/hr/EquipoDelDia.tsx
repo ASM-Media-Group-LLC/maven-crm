@@ -1,6 +1,7 @@
 // El equipo de la persona en el día, en el Expediente (Alvaro, 18/11/2026): el
 // medidor de la app de computador (internet, computador y memoria) guardado
 // cada 5 minutos en equipo_salud. Ver lib/equipoDelDia.ts.
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useCallback, useEffect, useState } from "react";
 import { Cpu, Gauge, Loader2, MemoryStick, Wifi } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -41,7 +42,7 @@ export function EquipoDelDia({ userId, fecha }: { userId: string; fecha: string 
 
   let cuerpo: React.ReactNode;
   if (resumen === undefined) {
-    cuerpo = <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    cuerpo = <BarraCargando className="py-6" />;
   } else if (resumen === null) {
     cuerpo = (
       <div className="flex flex-wrap items-center gap-3 py-2 text-sm text-muted-foreground">

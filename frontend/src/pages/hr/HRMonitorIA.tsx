@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link, useSearchParams } from "react-router-dom";
 import { Eye, Loader2, FileSpreadsheet, CalendarClock } from "lucide-react";
 import { useHorariosEquipo } from "@/hooks/useHorariosEquipo";
@@ -49,9 +50,7 @@ const ArgosAjustesContenido = lazy(() => import("@/pages/hr/ArgosAjustes").then(
 const ContextoEmpresaPanel = lazy(() => import("@/components/hr/ContextoEmpresaPanel").then((m) => ({ default: m.ContextoEmpresaPanel })));
 
 /** Mientras baja una pestaña: la misma ruedita de carga de la app. */
-const CargandoPestana = () => (
-  <div className="mt-10 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-);
+const CargandoPestana = () => <BarraCargando className="mt-10" />;
 
 // Panel de RRHH del monitor de cámara de Cowork. Muestra en vivo las faltas que
 // registra el monitor (cámara apagada/tapada, se fue, cara incompleta, celular,

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { exportarExpediente } from "@/lib/posiciones/exportarExpediente";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatUI } from "@/lib/formatoHora";
@@ -1383,7 +1384,7 @@ function ExpedientePermitido() {
           {error ? (
             <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground"><AlertTriangle className="h-7 w-7 text-destructive/70" /><p className="text-sm">{t("hr.exp.error")}</p></div>
           ) : cargando ? (
-            <div className="flex items-center justify-center py-16 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+            <BarraCargando className="py-16" />
           ) : (
             <TiraDelDia capturas={dia.capturas} t={t} />
           )}

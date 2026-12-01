@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -198,7 +199,7 @@ export function EstadoPanel() {
   const nombreElegido = elegido ? nombreDe(elegido) : null;
 
   if (q.isLoading) {
-    return <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>;
+    return <BarraCargando />;
   }
   if (q.isError) {
     return <FalloArgos texto={t("hr.estado.fallo")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void q.refetch()} />;
