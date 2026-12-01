@@ -3,7 +3,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarClock, Check, ChevronDown, ChevronRight, Coffee, Info, Minus, MoreHorizontal, Plus, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, ChevronDown, ChevronRight, Coffee, Eye, Info, Minus, MoreHorizontal, Plus, Search, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Page } from "@/components/ui/page";
@@ -37,6 +37,7 @@ import { DriveDelPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
 import { Chip, chipsDe, GentePosicion, Inicial, PESTANAS_FICHA, ResumenPosicion, type PestanaFicha } from "@/components/posiciones/PestanasFicha";
 import { Organigrama } from "@/components/posiciones/Organigrama";
 import { CoworkDelPuesto } from "@/components/posiciones/AccesosCowork";
+import { entrarVerComo } from "@/lib/verComoPersona";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -839,7 +840,13 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
                         {p.editable && <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
                       </button>
                       {esDueno(p.id) ? <p className="mt-1 text-xs text-muted-foreground">{t("posiciones.personas.editor.protegida")}</p> :
-                        <p className="mt-1 text-xs text-muted-foreground">{t("posiciones.personas.editor.cantidad", { n: datos.revisiones.find(r => r.user_id === p.id)?.denegadas.length ?? 0 })}</p>}
+                        (datos.dueno ? (
+                          // «Ver como esta persona» (solo el dueño, 01/12/2026): su Maven, sin poder tocar.
+                          <button type="button" onClick={() => entrarVerComo({ id: p.id, nombre: p.full_name ?? "" })}
+                            className="mt-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                            <Eye className="h-3.5 w-3.5" aria-hidden />{t("plataforma.verComo.boton")}
+                          </button>
+                        ) : null)}
 
                     </div>
                     <div>

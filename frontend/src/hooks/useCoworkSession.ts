@@ -282,8 +282,12 @@ export function useCoworkSession(sessionId: string | null) {
         // ACCESOS (etapa 3, 01/12/2026): con «Cowork obedece los accesos» prendido en la
         // empresa, el supervisor ve solo las salas que tiene asignadas. Si esto falla se
         // muestran todas: el servidor igual no deja entrar ni mirar las que no ve.
-        (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
-          .rpc("cowork_mis_salas", { _session: sessionId }),
+        verComoActual()
+          ? (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
+              .rpc("ver_como_salas", { _persona: verComoActual()!.id, _session: sessionId })
+              .then((r) => ({ data: r.error ? null : { mandan: true, todas: false, salas: r.data }, error: r.error }))
+          : (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
+              .rpc("cowork_mis_salas", { _session: sessionId }),
       ]);
       if (!vigente()) return;
 
