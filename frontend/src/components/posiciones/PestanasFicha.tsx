@@ -20,8 +20,8 @@ import { cn } from "@/lib/utils";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as unknown as { rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }> };
 
-export type PestanaFicha = "resumen" | "gente" | "horario" | "monitoreo" | "permisos" | "drive";
-export const PESTANAS_FICHA: PestanaFicha[] = ["resumen", "gente", "horario", "monitoreo", "permisos", "drive"];
+export type PestanaFicha = "resumen" | "gente" | "horario" | "monitoreo" | "permisos" | "cowork" | "drive";
+export const PESTANAS_FICHA: PestanaFicha[] = ["resumen", "gente", "horario", "monitoreo", "permisos", "cowork", "drive"];
 
 /** Lo que la ficha necesita de una posición (la fila entera de posiciones_borrador). */
 export interface PosicionFicha {
