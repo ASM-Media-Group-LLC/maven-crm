@@ -102,16 +102,16 @@ describe("puntualidad de la semana", () => {
 });
 
 describe("en el inicio", () => {
-  it("la gráfica de horas totales se fue; está la puntualidad", () => {
+  it("la gráfica de horas totales se fue; la puntualidad ahora vive en Argos (01/12/2026)", () => {
     const s = fuente("CentroDeOperaciones.tsx");
-    expect(s).toContain("<PuntualidadSemana />");
+    expect(s).not.toContain("PuntualidadSemana");
     expect(s).not.toContain("useProductividad7Dias");
   });
   it("los atajos van primero en «Los números de hoy»", () => {
     expect(fuente("PulsoEquipoVivo.tsx")).toContain("filas={[...atajos, ...filas, ...extra]}");
   });
   it("si las salas no cargan, «En Cowork ahora» dice «–», no 0", () => {
-    expect(fuente("CentroDeOperaciones.tsx")).toContain("coworkConectados={sesionesQ.isLoading || sesionesQ.isError ? null : vivo.conectados}");
+    expect(fuente("CentroDeOperaciones.tsx")).toContain('valor: sesionesQ.isError ? "–" : sesionesQ.isLoading ? "…" : vivo.conectados == null ? "–" : String(vivo.conectados)');
   });
   it("las salas traen quién está adentro de verdad (LiveKit), sin los que miran escondidos", () => {
     const e = fuente("cowork-session/index.ts");

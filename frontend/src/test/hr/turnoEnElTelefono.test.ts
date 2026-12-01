@@ -16,7 +16,7 @@ describe("la cabecera de Shift, compacta", () => {
     expect(src).toContain("onTurno={(j) => { setTurnoElegido(true); setTurno(j); }}");
     expect(src).toContain("filtroBoton={<FiltroShift");
     // «Activos ahora» mirando otro día lleva a hoy.
-    expect(src).toContain('if (k === "activos" && !esHoy) irA(hoy); setFiltro(k);');
+    expect(src).toContain('if ((k === "activos" || k === "problemas") && !esHoy) irA(hoy); setFiltro(k);');
   });
 
   it("línea 1: en el teléfono el título va solo y los controles debajo; desde sm, en un renglón", () => {
@@ -43,9 +43,9 @@ describe("la cabecera de Shift, compacta", () => {
     expect(cabeza).toContain('<div className="relative w-full sm:w-72">');
   });
 
-  it("los números son las vistas: Todos, Activos ahora, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
-    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7");
-    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
+  it("los números son las vistas: Todos, Activos ahora, Con problemas, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
+    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-8");
+    for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["problemas", cuenta("problemas")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
       expect(cabeza).toContain(k);
     }
     expect(cabeza).toContain('onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}');
