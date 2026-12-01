@@ -1498,8 +1498,10 @@ html:not(.dark) .avatar-iniciales { background: hsl(var(--av-h, 220) 72% 92%); c
 }
 /* El contenido PEGADO al menú (01/12/2026): sin esquinas, borde ni sombra; un
    velo apenas más claro que la atmósfera para que se lea como una sola pieza. */
-.panel-unido { background: rgba(255,255,255,.4); }
-.dark .panel-unido { background: rgba(255,255,255,.018); }
+/* EL MISMO TONO DEL MENÚ (Alvaro, 01/12/2026: «el que manda es el color del menú»):
+   el contenido lleva exactamente el mismo velo que el menú de la izquierda. */
+.panel-unido { background: hsl(var(--sidebar-background) / .6); }
+.dark .panel-unido { background: rgba(255,255,255,.035); }
 :root[data-contrast="high"] .panel-unido { background: hsl(var(--background)); }
 /* ESTILO PLANO (Alvaro, 01/12/2026: «quitar todas esas burbujas… todo plano… demasiados
    marcos»). Dentro de .estilo-plano las tarjetas pierden fondo, borde y sombra: cada
