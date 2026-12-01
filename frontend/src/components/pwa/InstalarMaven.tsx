@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Download, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useInstalarMaven } from "@/hooks/useInstalarMaven";
@@ -22,6 +22,9 @@ export default function InstalarMaven({
   const { t } = useLanguage();
   const { instalada, plataforma, puedeInstalarNativo, mostrarGuia, instalar, posponer } = useInstalarMaven();
   const [copiado, setCopiado] = useState(false);
+  // En la lista de chats va CERRADO, en una sola fila (01/12/2026: abierto tapaba
+  // media pantalla del teléfono). Los pasos salen al tocar «Cómo».
+  const [abierto, setAbierto] = useState(variante === "panel");
 
   if (variante === "banner" && !mostrarGuia) return null;
 
@@ -87,7 +90,8 @@ export default function InstalarMaven({
     <div
       data-testid="instalar-maven"
       className={cn(
-        "relative rounded-2xl border border-primary/15 bg-primary/5 p-3.5",
+        "relative rounded-2xl border border-primary/15 bg-primary/5",
+        variante === "banner" && !abierto ? "px-2.5 py-2" : "p-3.5",
         variante === "panel" && "border-border bg-muted/30",
         className,
       )}
@@ -97,11 +101,28 @@ export default function InstalarMaven({
           type="button"
           onClick={posponer}
           aria-label={t("pwa.instalar.posponer")}
-          className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className={cn("absolute right-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground", abierto ? "top-2" : "top-1/2 -translate-y-1/2")}
         >
           <X className="h-3.5 w-3.5" />
         </button>
       )}
+      {variante === "banner" && !abierto ? (
+        <div className="flex items-center gap-2.5 pr-6">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+            <Smartphone className="h-4 w-4" />
+          </span>
+          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{t("pwa.instalar.titulo")}</p>
+          {puedeInstalarNativo ? (
+            <Button size="sm" className="h-7 shrink-0 gap-1 rounded-full px-3 text-xs" onClick={() => void instalar()}>
+              <Download className="h-3.5 w-3.5" /> {t("pwa.instalar.boton")}
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" className="h-7 shrink-0 gap-1 rounded-full px-3 text-xs" onClick={() => setAbierto(true)}>
+              {t("pwa.instalar.como")} <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+      ) : (
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
           <Smartphone className="h-[18px] w-[18px]" />
@@ -116,6 +137,7 @@ export default function InstalarMaven({
           {cuerpo}
         </div>
       </div>
+      )}
     </div>
   );
 }

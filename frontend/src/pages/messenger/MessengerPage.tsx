@@ -438,6 +438,14 @@ export default function MessengerPage() {
   // El gris debajo del título: cuántos chats esperan (los mismos que cuenta el
   // chip «No leídos»), sin archivados. Mientras carga no se inventa un «todo leído».
   const esTelefono = useIsMobile();
+  // Con un chat abierto en el teléfono, la barra de arriba de Maven se esconde
+  // (como WhatsApp): la marca vive en <html> y la lee DashboardTopbar.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (activeChatId && esTelefono) raiz.dataset.chatAbierto = "1";
+    else delete raiz.dataset.chatAbierto;
+    return () => { delete raiz.dataset.chatAbierto; };
+  }, [activeChatId, esTelefono]);
   return (
     // EL MARCO DE LA PLATAFORMA (Alvaro, 29/11/2026: la página de salas de Cowork «es lo
     // que manda para la plataforma en general»), como el Correo: los mismos bordes que
@@ -450,15 +458,16 @@ export default function MessengerPage() {
     // vive arriba de la lista, y la ficha de la derecha solo sale al tocar el nombre.
     <div className={cn(
       // Pegado al menú (01/12/2026): sin margen ni tarjeta propia en la computadora.
-      "flex h-full min-h-0 flex-col md:p-0",
-      activeChatId ? "p-0" : "p-3 sm:p-4",
+      // Teléfono también sin margen ni tarjeta (01/12/2026): la lista de lado a lado.
+      "flex h-full min-h-0 flex-col p-0",
+      activeChatId && esTelefono && "pt-safe",
     )}>
 
       <div className={cn(
         "flex min-h-0 flex-1 overflow-hidden",
         // En el teléfono con un chat abierto el chat ocupa la pantalla entera (sin
         // tarjeta ni bordes); en la lista y desde md, la tarjeta de vidrio.
-        activeChatId && esTelefono ? "" : "vidrio md:rounded-none md:border-0 md:bg-transparent md:shadow-none md:[backdrop-filter:none]",
+        // Sin tarjeta en ningún tamaño: es una sola pieza con el menú.
       )}>
       {/* Sidebar. El corte lista→chat es `md` (768), el MISMO umbral de useIsMobile
           y del Sheet del sidebar: con `sm` (640), entre 640 y 767 px se veían dos
