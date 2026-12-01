@@ -106,6 +106,8 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261201171539_ver_como_persona.sql":
+    "Ver como esta persona: copia mis_funciones_posicion y fija pgrst.db_pre_request (rol authenticator), fuera del Messenger y de PGlite",
   "20261201164317_accesos_solo_organigrama.sql":
     "Accesos solo por organigrama y sin bloqueos sueltos: re-crea posicion_persona_en_alcance y tiene_funcion sobre Posiciones " +
     "y grupos, que estos fixtures no traen; no toca nada del Messenger.",
