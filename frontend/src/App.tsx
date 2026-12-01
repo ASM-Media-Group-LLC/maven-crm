@@ -14,6 +14,7 @@ import { EntradaComoZoom } from "@/pages/meet/EntradaComoZoom";
 import { AbrirEnApp } from "@/components/AbrirEnApp";
 import { AvisoActualizacionApp } from "@/components/AvisoActualizacionApp";
 import { CartelVersionNueva } from "@/components/CartelVersionNueva";
+import { BannerVerComo } from "@/components/BannerVerComo";
 import { HorariosObligatorios } from "@/components/horarios/HorariosObligatorios";
 import { CasosObligatorios } from "@/components/hr/CasosObligatorios";
 import { RelojDeLaEmpresa } from "@/components/ajustes/TarjetaHoraEmpresa";
@@ -329,6 +330,7 @@ const App = () => (
             <AvisoActualizacionApp />
             {/* Versión nueva de la página: cartel en el centro (18/11/2026). */}
             <CartelVersionNueva />
+            <BannerVerComo />
             {/* RR. HH.: confirmar el horario de cada persona, no se quita (19/11/2026). */}
             <HorariosObligatorios />
             {/* RR. HH.: juzgar los casos de Argos de días que ya terminaron (19/11/2026). */}
