@@ -123,7 +123,11 @@ const AppShell = () => {
           teclado virtual y la barra del navegador, así el composer del Messenger no
           queda tapado) MÁS la compensación de la PWA instalada de iPhone, donde 100dvh
           se queda corto en el alto de la barra de estado (ver lib/altoDeLaApp.ts). */}
-      {/* Cascarón FLOTANTE (como el link): el riel ya flota con su propio aire
+      {/* UNA SOLA PIEZA (Alvaro, 01/12/2026: «todo ese marco negro nada más ensucia…
+          el menú y el contenido deberían ser todo pegado», como Infloww/BLU): el
+          menú va pegado a la izquierda con una línea fina y el contenido llena el
+          resto, sin tarjeta, borde ni espacio negro alrededor.
+          (Antes: cascarón FLOTANTE — el riel flotaba con su propio aire
           (variant floating); la columna derecha agrega aire arriba/derecha/abajo
           y separa la barra del contenido. Por los huecos asoma la atmósfera
           (.fondo-glass-sutil). El contenido vive dentro de un panel de vidrio.
@@ -131,7 +135,7 @@ const AppShell = () => {
           maneja su propio scroll adentro — contrato que ya existía. */}
       <div className="fondo-glass flex alto-de-la-app w-full overflow-hidden">
         <DashboardSidebar />
-        <div className="flex flex-1 flex-col min-w-0 gap-2 py-2 pr-2">
+        <div className="flex flex-1 flex-col min-w-0">
           <DashboardTopbar />
           {/* La llamada abierta en otra pestaña o ventana: volver o colgar (18/11/2026). */}
           <BarraDeLlamada />
@@ -146,7 +150,7 @@ const AppShell = () => {
           <AvisoAlertaGrave />
           {/* Desde el 20/11 se marca entrada, pausa y salida: el aviso, una vez. */}
           <AvisoNovedadTurno />
-          <main className="vidrio-panel relative flex flex-1 flex-col min-h-0 overflow-hidden">
+          <main className="panel-unido relative flex flex-1 flex-col min-h-0 overflow-hidden">
             <Suspense fallback={<ContentLoadingFallback />}>
               {irACowork ? <Navigate to="/cowork" replace /> : <Outlet />}
             </Suspense>
