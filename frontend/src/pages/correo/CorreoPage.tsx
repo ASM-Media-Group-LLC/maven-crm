@@ -2074,18 +2074,24 @@ export default function CorreoPage() {
                     // plegado debajo, con «Ver original».
                     <TraduccionDelCorreo correo={sel} mensaje={mensaje.data} onQuitar={() => setTraducido(null)}>
                       <MailBody
+                        key={claveDe(sel)}
                         html={cuerpoConImagenes}
                         text={mensaje.data.text}
                         remoteImages={mensaje.data.remote_images}
                         truncated={mensaje.data.truncated}
+                        remitente={sel.from}
+                        miCorreo={miCorreo}
                       />
                     </TraduccionDelCorreo>
                   ) : (
                     <MailBody
+                      key={claveDe(sel)}
                       html={cuerpoConImagenes}
                       text={mensaje.data.text}
                       remoteImages={mensaje.data.remote_images}
                       truncated={mensaje.data.truncated}
+                      remitente={sel.from}
+                      miCorreo={miCorreo}
                     />
                   )}
                 </div>

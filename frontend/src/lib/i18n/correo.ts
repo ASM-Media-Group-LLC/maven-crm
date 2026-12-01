@@ -139,6 +139,7 @@ export const correo = {
   "mail.body.blockedMany": { es: "Se bloquearon {n} imágenes externas.", en: "{n} external images were blocked." },
   "mail.body.blockedHint": { es: "Cargarlas le avisa a quien lo envió que abriste el correo.", en: "Loading them tells the sender you opened the email." },
   "mail.body.showImages": { es: "Mostrar imágenes", en: "Show images" },
+  "mail.body.siempreDeEste": { es: "Siempre de este remitente", en: "Always from this sender" },
   "mail.body.truncated": { es: "El correo es muy largo y se muestra recortado.", en: "This email is very long and is shown truncated." },
   "mail.body.frameTitle": { es: "Contenido del correo", en: "Email content" },
   "mail.body.hideQuoted": { es: "Ocultar lo citado", en: "Hide quoted text" },

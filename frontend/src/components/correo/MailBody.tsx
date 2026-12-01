@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ImageOff, MoreHorizontal } from "lucide-react";
 import { partirCitado, partirCitadoTexto } from "@/lib/mailCita";
 import { cn } from "@/lib/utils";
+import { useRemitenteConfiable } from "@/lib/correo/remitenteConfiable";
 import { useLanguage } from "@/hooks/useLanguage";
 
 /**
@@ -39,6 +40,9 @@ interface Props {
   text: string | null;
   remoteImages: number;
   truncated: boolean;
+  /** Quién lo manda y mi correo: para cargar solas las imágenes de gente conocida. */
+  remitente?: string;
+  miCorreo?: string;
 }
 
 /** CSP del documento del correo.
@@ -103,6 +107,7 @@ function documento(cuerpo: string, cargarRemotas: boolean, oscuro: boolean): str
   /* Los correos vienen con tablas de ancho fijo pensadas para escritorio.
      Sin esto, en un teléfono se sale de la pantalla y rompe el layout. */
   img, table, td, pre { max-width: 100% !important; }
+  ${cargarRemotas ? "" : "img[src^='http'] { visibility: hidden; }"}
   img { height: auto; }
   table { border-collapse: collapse; }
   pre { white-space: pre-wrap; }
@@ -124,13 +129,19 @@ function textoPlano(t: string): string {
   return `<pre style="font:14px/1.6 system-ui,-apple-system,sans-serif;margin:0">${esc}</pre>`;
 }
 
-export function MailBody({ html, text, remoteImages, truncated }: Props) {
+export function MailBody({ html, text, remoteImages, truncated, remitente, miCorreo }: Props) {
   const { t: tr } = useLanguage();
   // En oscuro el correo se oscurece (ver documento()); el srcDoc se rearma al
   // cambiar de tema. resolvedTheme ya resuelve "system" a claro/oscuro real.
   const { resolvedTheme } = useTheme();
   const oscuro = resolvedTheme === "dark";
   const [cargarRemotas, setCargarRemotas] = useState(false);
+  // IMÁGENES DE GENTE CONOCIDA (Alvaro, 01/12/2026: «a veces me meto al correo y las
+  // imágenes no sirven»): se cargan solas si es de mi mismo dominio, si alguna vez le
+  // escribí o si elegí «Siempre mostrar de este remitente». Con desconocidos siguen
+  // bloqueadas (un <img> remoto le avisa al que manda que abriste el correo).
+  const confiable = useRemitenteConfiable(remitente, miCorreo, remoteImages > 0);
+  useEffect(() => { if (confiable.si) setCargarRemotas(true); }, [confiable.si]);
   const [verCita, setVerCita] = useState(false);
   const [alto, setAlto] = useState(160);   // provisorio: se remide con el contenido
   const ref = useRef<HTMLIFrameElement>(null);
@@ -190,8 +201,24 @@ export function MailBody({ html, text, remoteImages, truncated }: Props) {
       }
     };
 
+    // IMÁGENES QUE NO CARGAN (01/12/2026): p. ej. el logo de firma de Gmail de
+    // Workspace, que Google solo muestra a quien tiene sesión en esa empresa (la
+    // dirección lleva a su pantalla de inicio de sesión). En ningún lector afuera
+    // de Gmail carga; en vez del ícono roto, se esconde y no ocupa lugar.
+    const esconderRotas = () => {
+      try {
+        const doc = marco.contentDocument;
+        doc?.querySelectorAll("img").forEach((img) => {
+          const ocultar = () => { img.style.display = "none"; };
+          if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")?.startsWith("http") && cargarRemotas) ocultar();
+          else img.addEventListener("error", () => { if (img.getAttribute("src")?.startsWith("http")) ocultar(); }, { once: true });
+        });
+      } catch { /* sin acceso al documento: se queda como está */ }
+    };
     medir();
+    esconderRotas();
     marco.addEventListener("load", medir);
+    marco.addEventListener("load", esconderRotas);
     // Las imágenes cambian el alto DESPUÉS del load: sin observarlas, el
     // correo queda cortado justo cuando termina de cargar.
     let obs: ResizeObserver | null = null;
@@ -206,6 +233,7 @@ export function MailBody({ html, text, remoteImages, truncated }: Props) {
     }
     return () => {
       marco.removeEventListener("load", medir);
+      marco.removeEventListener("load", esconderRotas);
       obs?.disconnect();
     };
   }, [srcDoc]);
@@ -221,14 +249,22 @@ export function MailBody({ html, text, remoteImages, truncated }: Props) {
               : tr("mail.body.blockedMany", { n: remoteImages })}{" "}
             {tr("mail.body.blockedHint")}
           </span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="ml-auto rounded-full"
-            onClick={() => setCargarRemotas(true)}
-          >
-            {tr("mail.body.showImages")}
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {remitente && (
+              <Button size="sm" variant="ghost" className="rounded-full text-muted-foreground hover:text-foreground"
+                onClick={() => { confiable.siempre(); setCargarRemotas(true); }}>
+                {tr("mail.body.siempreDeEste")}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setCargarRemotas(true)}
+            >
+              {tr("mail.body.showImages")}
+            </Button>
+          </div>
         </div>
       )}
 
