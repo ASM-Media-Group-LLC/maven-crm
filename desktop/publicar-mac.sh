@@ -17,8 +17,16 @@ SALIDA="${TMPDIR:-/tmp}/maven-mac-$VERSION"
 export APPLE_API_KEY="$D/AuthKey_J4M84HWF78.p8"
 export APPLE_API_KEY_ID="J4M84HWF78"
 APPLE_API_ISSUER="$(cat "$D/issuer")"; export APPLE_API_ISSUER
-export CSC_NAME="Alvaro Mejia (BPV7M45Q6T)"
-unset CSC_LINK MAVEN_IDENTIDAD
+# Firma: con el certificado del llavero si está; si no (01/12/2026 no estaba y el
+# llavero de iCloud no acepta certificados de firma), con el .p12 guardado aquí:
+# electron-builder lo mete en un llavero temporal propio, sin ventanas de clave.
+unset CSC_LINK CSC_NAME MAVEN_IDENTIDAD
+if security find-identity -v -p codesigning | grep -q "Developer ID Application: Alvaro Mejia"; then
+  export CSC_NAME="Alvaro Mejia (BPV7M45Q6T)"
+else
+  export CSC_LINK="$D/maven-developer-id-cadena.p12"
+  CSC_KEY_PASSWORD="$(tr -d '\n\r' < "$D/p12.pass")"; export CSC_KEY_PASSWORD
+fi
 
 npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
 trap 'git checkout -q -- package.json package-lock.json 2>/dev/null || true' EXIT
