@@ -5,6 +5,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { moduloEstaOculto } from "@/lib/modulosOcultos";
 import { esPrimeraCarga, leerArranque } from "@/lib/arranque";
 import { useFuncionesPosicion } from "@/hooks/useFuncionesPosicion";
+import { verComoActual } from "@/lib/verComoPersona";
 import { accesoPosicion, decisionPosicion, alcancePosicion } from "@/lib/posiciones/permisos";
 
 interface Permission {
@@ -25,9 +26,12 @@ interface Permission {
 export const UNIVERSAL_MODULES = ["Dashboard", "Messenger", "Cowork", "Meet", "Correo", "Grabaciones", "Oficina"];
 
 export const usePermissions = () => {
-  const { role, isAdmin, isLoading: roleLoading, isError: roleError, roleConocido, recargarRol } = useUserRole();
+  const { role, isAdmin: soyAdmin, isLoading: roleLoading, isError: roleError, roleConocido, recargarRol } = useUserRole();
+  // «Ver como esta persona»: no se mira el rol de quien mira, sino lo de esa persona.
+  const verComo = verComoActual();
   const { user } = useAuth();
   const funcionesPosicion = useFuncionesPosicion();
+  const isAdmin = verComo ? !!(funcionesPosicion.data as { es_admin?: boolean } | undefined)?.es_admin : soyAdmin;
   const posicionSinVerificar = !!user && funcionesPosicion.data === undefined;
 
   const {

@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { type ReactNode, useMemo, useRef } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Check, Download, File as IconoArchivo, Film, Folder, FolderInput, Image as IconoImagen, Inbox, MoreVertical, Pencil, Play,
@@ -46,9 +46,16 @@ function IconoDe({ h, className }: { h: HijoDeCarpeta; className?: string }) {
   return <IconoArchivo className={className} />;
 }
 
+/** Tipo de dato del arrastre interno (mover), distinto de los archivos que se suben. */
+export const TIPO_MOVER = "application/x-maven-mover";
+
 export function GrillaDeArchivos({
-  token, hijos, vista, elegidos, onElegir, acciones, nombreDe, vacio,
+  token, hijos, vista, elegidos, onElegir, acciones, nombreDe, vacio, modoElegir = false, onSoltarEn,
 }: {
+  /** «Elegir» encendido arriba: se ven todas las casillas y tocar elige (01/12/2026). */
+  modoElegir?: boolean;
+  /** Arrastrar archivos/carpetas encima de una carpeta los mueve ahí. Sin esto no se arrastra. */
+  onSoltarEn?: (ids: string[], carpetaId: string) => void;
   token: string;
   hijos: HijoDeCarpeta[];
   vista: Vista;
@@ -69,8 +76,10 @@ export function GrillaDeArchivos({
     return r;
   }, [hijos]);
   const minis = useMiniaturasDelLink(token, ids);
-  const eligiendo = elegidos.size > 0;
+  const eligiendo = elegidos.size > 0 || modoElegir;
   const presion = useRef<number | null>(null);
+  // Carpeta sobre la que se está arrastrando algo (se resalta).
+  const [sobre, setSobre] = useState<string | null>(null);
 
   if (hijos.length === 0) return <>{vacio}</>;
 
@@ -119,6 +128,35 @@ export function GrillaDeArchivos({
     </DropdownMenu>
   );
 
+  // ARRASTRAR PARA MOVER, como Drive (pedido de las creadoras, 01/12/2026): se
+  // arrastra un archivo (o todos los elegidos, si es uno de ellos) y se suelta en
+  // una carpeta. Va con su propio tipo de dato para no confundirse con subir.
+  const arrastre = (h: HijoDeCarpeta) => (!onSoltarEn || h.del_equipo ? {} : {
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      const ids = elegidos.has(h.id) ? [...elegidos] : [h.id];
+      e.dataTransfer.setData(TIPO_MOVER, JSON.stringify(ids));
+      e.dataTransfer.effectAllowed = "move";
+    },
+  });
+  const destino = (h: HijoDeCarpeta) => (!onSoltarEn || h.tipo !== "carpeta" || h.del_equipo ? {} : {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes(TIPO_MOVER)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      if (sobre !== h.id) setSobre(h.id);
+    },
+    onDragLeave: () => setSobre((x) => (x === h.id ? null : x)),
+    onDrop: (e: React.DragEvent) => {
+      const crudo = e.dataTransfer.getData(TIPO_MOVER);
+      setSobre(null);
+      if (!crudo) return;
+      e.preventDefault(); e.stopPropagation();
+      const ids = (JSON.parse(crudo) as string[]).filter((id) => id !== h.id);
+      if (ids.length) onSoltarEn(ids, h.id);
+    },
+  });
+  const resaltada = (h: HijoDeCarpeta) => sobre === h.id && "ring-2 ring-primary bg-primary/10";
+
   const casilla = (h: HijoDeCarpeta, encima = false) => (
     <button type="button" role="checkbox" aria-checked={elegidos.has(h.id)} aria-label={t("drive.link.elegir", { n: h.nombre })}
       onClick={(e) => { e.stopPropagation(); onElegir(h.id, true); }}
@@ -139,8 +177,8 @@ export function GrillaDeArchivos({
         {hijos.map((h) => {
           const mini = h.tipo === "carpeta" ? (h.portada ? minis.data?.[h.portada] : undefined) : minis.data?.[h.id];
           return (
-            <li key={h.id} className={cn("group flex items-center gap-3 px-3 py-2.5 transition", elegidos.has(h.id) ? "bg-primary/10" : "hover:bg-foreground/[0.04]")}
-              {...tactil(h)}>
+            <li key={h.id} className={cn("group flex items-center gap-3 px-3 py-2.5 transition", elegidos.has(h.id) ? "bg-primary/10" : "hover:bg-foreground/[0.04]", resaltada(h))}
+              {...tactil(h)} {...arrastre(h)} {...destino(h)}>
               {casilla(h, true)}
               <button type="button" onClick={(e) => tocar(h, e)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-foreground/[0.06] text-muted-foreground">
@@ -172,9 +210,9 @@ export function GrillaDeArchivos({
           {carpetas.map((h) => {
             const mini = h.portada ? minis.data?.[h.portada] : undefined;
             return (
-              <div key={h.id} {...tactil(h)}
+              <div key={h.id} {...tactil(h)} {...arrastre(h)} {...destino(h)}
                 className={cn("tarjeta-ficha group overflow-hidden transition", elegidos.has(h.id) ? "ring-2 ring-primary/60" : "hover:ring-1 hover:ring-primary/30",
-                  h.del_equipo && "ring-1 ring-primary/30")}>
+                  h.del_equipo && "ring-1 ring-primary/30", resaltada(h))}>
                 <button type="button" onClick={(e) => tocar(h, e)} className="block w-full text-left">
                   <span className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-foreground/[0.05] text-muted-foreground">
                     {mini ? <img src={mini} alt="" loading="lazy" className="h-full w-full object-cover" /> : <IconoDe h={h} className="h-10 w-10 opacity-70" />}
@@ -200,7 +238,7 @@ export function GrillaDeArchivos({
           {archivos.map((h) => {
             const mini = minis.data?.[h.id];
             return (
-              <div key={h.id} {...tactil(h)}
+              <div key={h.id} {...tactil(h)} {...arrastre(h)}
                 className={cn("tarjeta-ficha group overflow-hidden transition", elegidos.has(h.id) ? "ring-2 ring-primary/60" : "hover:ring-1 hover:ring-primary/30")}>
                 <button type="button" onClick={(e) => tocar(h, e)} className="block w-full text-left">
                   <span className="relative flex aspect-square items-center justify-center overflow-hidden bg-foreground/[0.05] text-muted-foreground">

@@ -1154,6 +1154,8 @@ export const oficina = {
   "drive.link.editarNota": { es: "Editar instrucciones", en: "Edit instructions" },
   "drive.link.elEquipo": { es: "El equipo", en: "The team" },
   "drive.link.elegidos": { es: "{n} elegidos", en: "{n} selected" },
+  "drive.link.elegirVarios": { es: "Elegir", en: "Select" },
+  "drive.link.elegirTodo": { es: "Elegir todo", en: "Select all" },
   "drive.link.elegir": { es: "Elegir {n}", en: "Select {n}" },
   "drive.link.enPapelera": { es: "Listo: está en la papelera por 30 días", en: "Done: it's in the trash for 30 days" },
   "drive.link.escribeComentario": { es: "Escribe un comentario…", en: "Write a comment…" },

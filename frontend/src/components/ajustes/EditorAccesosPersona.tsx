@@ -5,7 +5,6 @@ import { Camera, MonitorUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/hooks/useLanguage";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,12 +26,12 @@ export function EditorAccesosPersona({ persona, posiciones, asignadas, revision,
   // A stable snapshot: a background refetch must not rewrite a reviewed draft.
   const [base] = useState(() => ({ posiciones, asignadas, denegadas: revision?.denegadas ?? [], revision: revision?.revision ?? 0 }));
   const [seleccionadas, setSeleccionadas] = useState(base.asignadas);
-  const [denegadas, setDenegadas] = useState(base.denegadas);
-  const [buscar, setBuscar] = useState("");
+  // Sin bloqueos sueltos por persona (01/12/2026, «como BLU e Infloww»): lo de cada
+  // persona sale de sus Posiciones. Al guardar se limpia cualquier bloqueo viejo.
+  const denegadas: string[] = [];
   const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState("");
   const funciones = CATALOGO_POSICIONES.flatMap(s => s.grupos.flatMap(g => g.filas.flatMap(f => f.funciones.map(funcion => ({ ...funcion, area: g.etiqueta, fila: f.etiqueta })))));
-  const heredados = accesosCombinados(base.posiciones, seleccionadas, []);
   const antes = accesosCombinados(base.posiciones, base.asignadas, base.denegadas);
   const despues = accesosCombinados(base.posiciones, seleccionadas, denegadas);
   const alcanceAntes = alcancesCombinados(base.posiciones, base.asignadas, base.denegadas);
@@ -118,25 +117,6 @@ export function EditorAccesosPersona({ persona, posiciones, asignadas, revision,
                 onCheckedChange={v => setSeleccionadas(cambiar(seleccionadas, p.id, v === true))} />
               <span>{p.nombre}{!p.activa && <span className="ml-1 text-muted-foreground">({t("posiciones.estado.inactivas")})</span>}</span>
             </label>)}</div>
-          </section>
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold">{t("posiciones.personas.editor.restricciones")}</h3>
-            <p className="text-xs text-muted-foreground">{t("posiciones.personas.editor.denegarAyuda")}</p>
-            <Input value={buscar} onChange={e => setBuscar(e.target.value)} aria-label={t("posiciones.personas.editor.buscar")} placeholder={t("posiciones.personas.editor.buscar")} />
-            {CATALOGO_POSICIONES.map(s => <div key={s.seccion} className="space-y-2">{s.grupos.map(g => {
-              const filas = g.filas.flatMap(f => f.funciones.map(funcion => ({ ...funcion, fila: f.etiqueta }))).filter(f => !buscar || `${t(g.etiqueta)} ${t(f.fila)} ${t(f.etiqueta)}`.toLocaleLowerCase().includes(buscar.toLocaleLowerCase()));
-              if (!filas.length) return null;
-              return <details key={g.grupo} open={!!buscar || undefined} className="rounded-control border border-border">
-                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t(g.etiqueta)}</summary>
-                <div className="divide-y divide-border px-3">{filas.map(f => <label key={f.clave} className="flex items-center justify-between gap-4 py-2 text-sm">
-                  <span>{t(f.etiqueta)}<span className="block text-xs text-muted-foreground">{t(heredados[f.clave] ? "posiciones.personas.editor.heredado" : "posiciones.personas.editor.sinConcesion")}</span></span>
-                  <span className="flex shrink-0 items-center gap-2 text-xs"><Checkbox checked={denegadas.includes(f.clave)}
-                    disabled={!heredados[f.clave] && !denegadas.includes(f.clave)}
-                    aria-label={t("posiciones.personas.editor.bloquearFuncion", { funcion: t(f.etiqueta) })}
-                    onCheckedChange={v => setDenegadas(cambiar(denegadas, f.clave, v === true))} />{t("posiciones.personas.editor.bloquear")}</span>
-                </label>)}</div>
-              </details>;
-            })}</div>)}
           </section>
         </>}
       </div>

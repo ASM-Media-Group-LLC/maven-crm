@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import {
-  ArrowDownAZ, ChevronRight, Clock, Download, FolderOpen, FolderPlus, FolderUp, HardDrive, Inbox, LayoutGrid, List, Loader2, Menu,
+  ArrowDownAZ, CheckSquare, ChevronRight, Clock, Download, FolderOpen, FolderPlus, FolderUp, HardDrive, Inbox, LayoutGrid, List, Loader2, Menu,
   Monitor, Moon, Plus, RotateCcw, Search, Share2, Star, Sun, Trash2, Upload, X, FolderInput,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -61,6 +61,9 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [visor, setVisor] = useState<{ lista: HijoDeCarpeta[]; i: number } | null>(null);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
+  // «Elegir» visible (01/12/2026: las creadoras no encontraban cómo elegir varios;
+  // la casilla solo salía al pasar el mouse o dejando presionado).
+  const [modoElegir, setModoElegir] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
   const [dialogo, setDialogo] = useState<null | { tipo: "carpeta" } | { tipo: "renombrar"; h: HijoDeCarpeta } | { tipo: "mover"; ids: string[] } | { tipo: "borrar"; ids: string[] }>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -70,7 +73,19 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
 
   useEffect(() => { guardar(claveVista(token), vista); }, [vista, token]);
   useEffect(() => { const id = window.setTimeout(() => setBuscado(texto.trim()), 300); return () => window.clearTimeout(id); }, [texto]);
-  useEffect(() => { setElegidos(new Set()); }, [seccion, carpetaId, buscado]);
+  useEffect(() => { setElegidos(new Set()); setModoElegir(false); }, [seccion, carpetaId, buscado]);
+  // El menú «+ Nuevo» se cierra al tocar fuera. Antes lo hacía una capa invisible
+  // que quedaba ENCIMA del menú de la izquierda: no se podía elegir nada.
+  useEffect(() => {
+    if (!nuevoAbierto) return;
+    const fuera = (e: PointerEvent) => {
+      const el = e.target as Node;
+      if ((el as Element).closest?.("[data-menu-nuevo], [data-boton-nuevo]")) return;
+      setNuevoAbierto(false);
+    };
+    document.addEventListener("pointerdown", fuera);
+    return () => document.removeEventListener("pointerdown", fuera);
+  }, [nuevoAbierto]);
   useEffect(() => { if (!aviso) return; const id = window.setTimeout(() => setAviso(null), 4000); return () => window.clearTimeout(id); }, [aviso]);
 
   const refrescar = useCallback(() => {
@@ -233,7 +248,7 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
   ];
 
   const menuNuevo = (
-    <div className="tarjeta-ficha flex w-60 flex-col gap-0.5 bg-card p-1.5 shadow-2xl">
+    <div data-menu-nuevo className="flex w-60 flex-col gap-0.5 rounded-panel border border-border/60 bg-popover p-1.5 text-popover-foreground shadow-2xl">
       {/* <label> que envuelve el input real: abre el selector también dentro de Instagram/WhatsApp. */}
       <label className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 text-sm hover:bg-foreground/[0.06]">
         <Upload className="h-4 w-4 text-muted-foreground" />{t("drive.link.subirArchivos")}
@@ -283,7 +298,7 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
   return (
     <div className="flex min-h-[100svh] bg-background text-foreground" {...(organizar ? enDrag : {})}>
       {/* ── Izquierda (computador) ── */}
-      <aside className="sticky top-0 hidden h-[100svh] w-64 shrink-0 flex-col gap-5 border-r border-border/40 bg-foreground/[0.02] px-3 py-5 lg:flex">
+      <aside className="sticky top-0 z-[60] hidden h-[100svh] w-64 shrink-0 flex-col gap-5 border-r border-border/40 bg-foreground/[0.02] px-3 py-5 lg:flex">
         <div className="flex items-center gap-3 px-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary/25 to-accent/20 text-primary"><FolderOpen className="h-5 w-5" /></span>
           <span className="min-w-0">
@@ -292,7 +307,7 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
           </span>
         </div>
         <div className="relative">
-          <button type="button" onClick={() => setNuevoAbierto((x) => !x)} aria-expanded={nuevoAbierto}
+          <button type="button" data-boton-nuevo onClick={() => setNuevoAbierto((x) => !x)} aria-expanded={nuevoAbierto}
             className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition hover:opacity-95">
             <Plus className="h-5 w-5" />{t("drive.link.nuevo")}
           </button>
@@ -362,6 +377,13 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
                   </span>
                 )) : <span className="px-2.5 text-xs text-muted-foreground">{seccion === "mios" && !buscado ? t("drive.link.subeAqui") : ""}</span>}
               </nav>
+              {hijos.length > 0 && (
+                <button type="button" onClick={() => setModoElegir((x) => !x)} aria-pressed={modoElegir}
+                  className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                    modoElegir ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground")}>
+                  <CheckSquare className="h-4 w-4" />{t("drive.link.elegirVarios")}
+                </button>
+              )}
               {seccion !== "papelera" && (
                 <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                   <ArrowDownAZ className="h-4 w-4" />
@@ -392,6 +414,10 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
             <>
               {enCarpeta && tandas.length > 0 && <TandasDeLaCarpeta token={token} tandas={tandas} puedeEditar={organizar && seccion === "mios"} />}
               <GrillaDeArchivos token={token} hijos={hijos} vista={vista} elegidos={elegidos} onElegir={elegir} acciones={accionesGrilla} nombreDe={nombreDe}
+                modoElegir={modoElegir}
+                onSoltarEn={organizar && seccion !== "equipo" && seccion !== "papelera"
+                  ? (ids, destinoId) => { setElegidos(new Set()); void correr("mover", { ids, destino: destinoId }, t("drive.link.movido")); }
+                  : undefined}
                 vacio={<Vacio seccion={buscado ? "buscar" : seccion} onSubir={organizar && seccion === "mios" ? subir : undefined} />} />
             </>
           )}
@@ -399,10 +425,14 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
       </main>
 
       {/* ── Elegir varios ── */}
-      {elegidos.size > 0 && (
+      {(elegidos.size > 0 || modoElegir) && (
         <div className="fixed inset-x-2 top-2 z-[110] flex items-center gap-1 rounded-full bg-primary px-2 py-1.5 text-primary-foreground shadow-xl sm:inset-x-auto sm:left-1/2 sm:w-auto sm:-translate-x-1/2">
-          <button type="button" onClick={() => setElegidos(new Set())} aria-label={t("drive.link.soltar")} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={() => { setElegidos(new Set()); setModoElegir(false); }} aria-label={t("drive.link.soltar")} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15"><X className="h-5 w-5" /></button>
           <span className="flex-1 px-1 text-sm font-semibold sm:flex-none">{t("drive.link.elegidos", { n: elegidos.size })}</span>
+          {elegidos.size < hijos.length && (
+            <button type="button" onClick={() => setElegidos(new Set(hijos.filter((h) => !h.del_equipo || seccion === "equipo").map((h) => h.id)))}
+              className="rounded-full px-3 py-1.5 text-xs font-semibold hover:bg-white/15">{t("drive.link.elegirTodo")}</button>
+          )}
           {seccion === "papelera" ? (
             <BotonBarra onClick={() => void correr("restaurar", { ids: [...elegidos] }, t("drive.link.restaurado"))} icono={<RotateCcw className="h-5 w-5" />} texto={t("drive.link.restaurar")} />
           ) : (
@@ -437,10 +467,9 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
       </nav>
       <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[105] lg:hidden">
         {nuevoAbierto && <div className="absolute bottom-16 right-0">{menuNuevo}</div>}
-        <button type="button" onClick={() => setNuevoAbierto((x) => !x)} aria-label={t("drive.link.nuevo")} aria-expanded={nuevoAbierto}
+        <button type="button" data-boton-nuevo onClick={() => setNuevoAbierto((x) => !x)} aria-label={t("drive.link.nuevo")} aria-expanded={nuevoAbierto}
           className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl"><Plus className="h-7 w-7" /></button>
       </div>
-      {nuevoAbierto && <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-[40] cursor-default" onClick={() => setNuevoAbierto(false)} />}
 
       {masAbierto && (
         <HojaAbajo onCerrar={() => setMasAbierto(false)}>
