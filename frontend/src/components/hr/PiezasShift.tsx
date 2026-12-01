@@ -18,8 +18,9 @@ export interface CifraGrupo { etq: TranslationKey; valor: number | null; extra?:
 /** LA CASILLA ELEGIDA, IGUAL EN TODAS (Alvaro, 29/11/2026: «no sirven todos igual»): los
  *  números de arriba y los de la calidad del turno se ven elegidos con la misma caja
  *  suave y la misma rayita abajo. */
-export const CASILLA_ELEGIDA = "bg-foreground/[0.045] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary/80";
-export const CASILLA_LIBRE = "hover:enabled:bg-foreground/[0.03]";
+// PLANO (01/12/2026): sin caja; la elegida se nota por la rayita debajo del número.
+export const CASILLA_ELEGIDA = "after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-8 after:rounded-full after:bg-primary";
+export const CASILLA_LIBRE = "hover:enabled:[&_.cifra]:text-primary";
 
 /**
  * UN GRUPO DE TURNO, CON SUS FILAS ADENTRO (Alvaro, 29/11/2026: «no combina con la parte
@@ -41,28 +42,31 @@ export function GrupoShift({ titulo, cifras, leyenda, children }: {
   return (
     // SIN CAJAS DE MÁS (Alvaro, 29/11/2026): este renglón va en la misma rejilla de 7 que
     // los números de arriba, con la misma casilla; la gente, en su panel.
+    // PLANO Y ALINEADO (01/12/2026): el nombre del grupo chico arriba y las cifras a la
+    // izquierda, en las mismas columnas que los números de arriba.
     <div>
-      <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
-        {/* Como las etiquetas de los números: arriba, del mismo tamaño. */}
-        <div className={`col-span-3 flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>{titulo}</div>
+      <div className="mt-2 flex flex-col gap-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 [&_*]:!text-[11px] [&_*]:!font-semibold [&_*]:!text-muted-foreground/80">{titulo}</div>
+        <div className="grid grid-cols-3 gap-x-6 gap-y-4 sm:grid-cols-7">
         {cifras.map((c) => (
           <Tooltip key={c.etq} delayDuration={150}>
             <TooltipTrigger asChild>
               <button type="button" onClick={c.onClick} aria-pressed={c.onClick ? !!c.elegida : undefined}
-                className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center outline-none transition focus-visible:bg-foreground/[0.04] ${c.elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}>
-                <span className={`flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium ${c.elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
+                className={`relative flex min-w-0 flex-col items-start gap-1.5 pb-2 text-left outline-none transition ${c.elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}>
+                <span className={`flex max-w-full items-center gap-1.5 text-xs ${c.elegida ? "text-foreground" : "text-muted-foreground"}`}>
                   {c.alerta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
-                  <span className="truncate">{t(c.etq)}</span>
+                  <span className="leading-tight">{t(c.etq)}</span>
                 </span>
-                <span className="font-display text-lg font-semibold tabular-nums leading-none text-foreground">{c.valor != null ? `${c.valor}%` : "—"}</span>
-                <span className="h-4 whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground">{c.extra ?? ""}</span>
+                <span className="cifra font-display text-2xl font-semibold tabular-nums leading-none text-foreground transition-colors">{c.valor != null ? `${c.valor}%` : "—"}</span>
+                {c.extra && <span className="text-xs tabular-nums text-muted-foreground">{c.extra}</span>}
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-[16rem] text-xs leading-relaxed">{c.ayuda}</TooltipContent>
           </Tooltip>
         ))}
+        </div>
       </div>
-      {leyenda && <div className="pb-1">{leyenda}</div>}
+      {leyenda && <div className="mt-5">{leyenda}</div>}
       {/* LA GENTE, EN SU PANEL (le gusta así): otra superficie y una línea entre filas. */}
       <div className="mt-4 overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20">{children}</div>
     </div>
@@ -150,7 +154,7 @@ export function AvanceFila({ arriba, abajo, tono, ayuda }: { arriba: string; aba
 export function LeyendaColores({ items }: { items: Array<{ color: string; etq: string; raya?: boolean }> }) {
   const { t } = useLanguage();
   const lista = (
-    <span className="flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1.5 md:flex-nowrap">
+    <span className="flex flex-wrap items-center justify-start gap-x-3.5 gap-y-1.5 md:flex-nowrap">
       {items.map((x) => (
         <span key={x.etq} className="flex items-center gap-1.5 whitespace-nowrap">
           {/* La misma forma que en la barra: el pedazo, del alto de la pista; el aviso, la rayita de 4 px. */}
