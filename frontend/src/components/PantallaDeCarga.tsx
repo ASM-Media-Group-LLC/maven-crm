@@ -1,4 +1,5 @@
 import Logo from "@/components/Logo";
+import { traducir } from "@/lib/i18n";
 
 /** LA PANTALLA DE CARGA, UNA SOLA (Alvaro, 01/12/2026: «la primera vez que uno abre
  *  la app solo se queda dando vueltas, sintiendo que se trabó; mejor un loading
@@ -14,7 +15,7 @@ export default function PantallaDeCarga() {
       </div>
       <div
         role="status"
-        aria-label="Cargando Maven"
+        aria-label={traducir("common.loading")}
         className="fixed inset-0 z-[99] flex flex-col items-center justify-center gap-9 bg-background opacity-0"
         style={{ animation: "delayed-fade-in 0.25s ease-out 0.18s forwards" }}
       >

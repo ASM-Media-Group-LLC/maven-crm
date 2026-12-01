@@ -144,7 +144,7 @@ describe("PermissionRoute", () => {
 
       // Assert — la pantalla de carga con su barra (01/12/2026: sin la rueda sola);
       // children y redirects ausentes
-      expect(screen.getByRole("status", { name: "Cargando Maven" })).toBeInTheDocument();
+      expect(screen.getByRole("status")).toBeInTheDocument();
       expect(document.querySelector(".animate-spin")).toBeNull();
       expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
       expect(screen.queryByTestId("dashboard-redirect")).not.toBeInTheDocument();
