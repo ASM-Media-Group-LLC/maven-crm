@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { CalendarClock, Check, Clock, Loader2, X } from "lucide-react";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { humano, PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
@@ -121,7 +122,7 @@ export function RevisarFlexibles() {
         </>}
       />
       {q.isLoading ? (
-        <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <BarraCargando />
       ) : q.isError ? (
         <FalloArgos texto={t("hr.flex.bandeja.error")} boton={t("hr.casos.reintentar")} onReintentar={() => void q.refetch()} />
       ) : !filas.length ? (

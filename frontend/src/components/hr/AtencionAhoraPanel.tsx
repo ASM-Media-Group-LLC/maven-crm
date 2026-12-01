@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { Siren, CheckCircle2, Loader2, AlertTriangle, RefreshCw, ChevronRight, ScreenShare, Coffee } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -68,7 +69,7 @@ export function AtencionAhoraPanel() {
             <p className="text-sm">{t("hr.atencion.error")}</p>
           </div>
         ) : cargando && personas.length === 0 ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+          <BarraCargando className="py-8" />
         ) : !hayProblema ? (
           <div className="flex items-center gap-3 rounded-2xl border border-success/25 bg-success/5 px-4 py-3">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />

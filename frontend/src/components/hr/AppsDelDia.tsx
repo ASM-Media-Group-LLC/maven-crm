@@ -2,6 +2,7 @@
 // «app y página», como Hubstaff). Sale de la app de computador de Maven
 // (tabla argos_uso_apps): cuánto tiempo en cada app, cuánto de eso sin tocar
 // teclado ni mouse, y las páginas o ventanas donde más estuvo.
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useCallback, useEffect, useState } from "react";
 import { AppWindow, ChevronDown, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +40,7 @@ export function AppsDelDia({ userId, fecha }: { userId: string; fecha: string })
 
   let cuerpo: React.ReactNode;
   if (resumen === undefined) {
-    cuerpo = <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    cuerpo = <BarraCargando className="py-6" />;
   } else if (resumen === null) {
     cuerpo = (
       <div className="flex flex-wrap items-center gap-3 py-2 text-sm text-muted-foreground">
