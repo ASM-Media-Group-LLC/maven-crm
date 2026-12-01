@@ -199,14 +199,14 @@ const Sidebar = React.forwardRef<
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4)_+2px)]"
-            : "group-data-[collapsible=icon]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
+            : "group-data-[collapsible=icon]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l border-border/50 dark:border-white/[0.06]",
           className,
         )}
         {...props}
       >
         <div
           data-sidebar="sidebar"
-          className="flex h-full w-full flex-col bg-sidebar/80 dark:bg-white/[0.11] backdrop-blur-xl group-data-[variant=floating]:rounded-[20px] group-data-[variant=floating]:border group-data-[variant=floating]:border-white/50 group-data-[variant=floating]:shadow-[0_18px_44px_rgba(20,30,60,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:group-data-[variant=floating]:border-white/10 dark:group-data-[variant=floating]:shadow-[0_22px_54px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)]"
+          className="flex h-full w-full flex-col bg-sidebar/80 dark:bg-white/[0.11] backdrop-blur-xl group-data-[variant=sidebar]:bg-sidebar/60 dark:group-data-[variant=sidebar]:bg-white/[0.035] group-data-[variant=floating]:rounded-[20px] group-data-[variant=floating]:border group-data-[variant=floating]:border-white/50 group-data-[variant=floating]:shadow-[0_18px_44px_rgba(20,30,60,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] dark:group-data-[variant=floating]:border-white/10 dark:group-data-[variant=floating]:shadow-[0_22px_54px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)]"
         >
           {children}
         </div>
