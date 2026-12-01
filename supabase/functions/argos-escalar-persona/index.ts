@@ -84,6 +84,12 @@ Deno.serve(async (req) => {
   let escalados = 0;
 
   for (const n of lista) {
+    // En su pausa (comida, break, baño) no se escala: se cierra el aviso (01/12/2026).
+    const { data: pausa } = await admin.rpc("en_pausa", { _uid: n.user_id });
+    if (pausa === true) {
+      await admin.from("argos_nudges").update({ cerrado_at: new Date().toISOString() }).eq("id", n.id);
+      continue;
+    }
     const { data: perf } = await admin.from("profiles").select("full_name").eq("id", n.user_id).maybeSingle();
     const nombre = (perf as { full_name: string | null } | null)?.full_name?.trim() || "Alguien";
     const ids = await destinatarios(n.user_id);

@@ -10,12 +10,21 @@
 // No hace falta que sea reactivo: el supervisor lo consulta en cada tic.
 
 let enPausa = false;
+// Lo que dice la BASE (01/12/2026): la pausa abierta desde el menú («Registrar
+// horas») o desde otra pestaña no pasa por la página de Cowork. Sin esto, con la
+// llamada en la ventanita, Argos le pedía cámara a alguien que estaba comiendo.
+let enPausaServidor = false;
 
 /** Lo llama la página de Cowork cada vez que cambia el estado de pausa. */
 export function marcarPausa(valor: boolean) {
   enPausa = valor;
 }
 
+/** Lo llama PausaDelServidor con lo que responde la base (mi_pausa). */
+export function marcarPausaServidor(valor: boolean) {
+  enPausaServidor = valor;
+}
+
 export function estaEnPausa(): boolean {
-  return enPausa;
+  return enPausa || enPausaServidor;
 }

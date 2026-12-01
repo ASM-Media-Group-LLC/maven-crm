@@ -93,6 +93,8 @@ function objetivos(sql: string): string[] {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261201205122_pausas_reglas_y_vigilante.sql":
+    "Pausas y Argos: tablas y funciones de turno/Cowork que estos fixtures no tienen; su banco es pausas_vigilante.ts",
   "20261201171539_ver_como_persona.sql":
     "Ver como esta persona: copia mis_funciones_posicion y fija pgrst.db_pre_request (rol authenticator), fuera del Messenger y de PGlite",
   "20261201164317_accesos_solo_organigrama.sql":
