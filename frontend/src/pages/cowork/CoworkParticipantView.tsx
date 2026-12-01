@@ -52,6 +52,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { usePausaAbierta } from "@/hooks/usePausas";
 import { useEnTurno } from "@/lib/turnoActivo";
 
 interface Props {
@@ -426,6 +427,10 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   // así que el cartel rojo no le llega. Por eso se habla, y por eso se repite:
   // el primer aviso, casi por definición, no lo escucha nadie.
   const avisoFinPausa = useRef(0);
+  // La pausa según la base: si la empresa marca salida, cuándo (01/12/2026).
+  const miPausa = usePausaAbierta(!!breakStartedAt);
+  const miPausaRef = useRef(miPausa.data);
+  miPausaRef.current = miPausa.data;
   useEffect(() => {
     if (!breakStartedAt || breakLimite == null) { avisoFinPausa.current = 0; return; }
     const revisar = () => {
@@ -447,9 +452,14 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
       toast.warning(
         diaAgotado ? traducir("cowork.participant.bathroomDayOver") : traducir("cowork.participant.pauseOver"),
         {
-          description: diaAgotado
-            ? traducir("cowork.participant.bathroomDayOverDesc")
-            : traducir("cowork.participant.pauseOverDesc"),
+          // Si la empresa marca salida (01/12/2026), cuántos minutos le quedan para volver.
+          description: miPausaRef.current?.desconectar
+            ? traducir("cowork.participant.pauseOverCut", {
+                min: Math.max(0, Math.ceil((Date.parse(miPausaRef.current.corta_at) - Date.now()) / 60_000)),
+              })
+            : diaAgotado
+              ? traducir("cowork.participant.bathroomDayOverDesc")
+              : traducir("cowork.participant.pauseOverDesc"),
           duration: 10_000,
           id: "fin-pausa",
         },

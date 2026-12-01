@@ -436,6 +436,7 @@ export const cowork = {
     en: "Bathroom time is 10 minutes per day in total. Please go back to your desk.",
   },
   "cowork.participant.pauseOver": { es: "Se acabó tu tiempo de pausa", en: "Your pause time is up" },
+  "cowork.participant.pauseOverCut": { es: "Vuelve a tu trabajo. Si no vuelves en {min} min, se te marca salida y ese tiempo no se paga.", en: "Get back to work. If you're not back in {min} min, you'll be clocked out and that time won't be paid." },
   "cowork.participant.pauseOverDesc": {
     es: "Vuelve a tu puesto y quita la pausa para que quede registrado.",
     en: "Go back to your desk and end the pause so it gets recorded.",

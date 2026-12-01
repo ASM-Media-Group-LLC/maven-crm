@@ -106,6 +106,8 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261201205122_pausas_reglas_y_vigilante.sql":
+    "Pausas y Argos: tablas y funciones de turno/Cowork que estos fixtures no tienen; su banco es pausas_vigilante.ts",
   "20261201171539_ver_como_persona.sql":
     "Ver como esta persona: copia mis_funciones_posicion y fija pgrst.db_pre_request (rol authenticator), fuera del Messenger y de PGlite",
   "20261201164317_accesos_solo_organigrama.sql":

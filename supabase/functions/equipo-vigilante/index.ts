@@ -107,31 +107,24 @@ async function detectarCamaraApagada(): Promise<Nueva[]> {
 }
 
 async function detectarPausaDeMas(): Promise<Nueva[]> {
-  // Cowork_breaks abiertos (ended_at IS NULL). Cupo típico: baño 10, comida 30.
-  // Avisa cuando llevan cupo + 10 min (tolerancia).
-  const { data } = await admin.from("cowork_breaks")
-    .select("user_id, started_at, kind")
-    .is("ended_at", null)
-    .order("started_at", { ascending: false })
-    .limit(100);
-  const lista = (data ?? []) as Array<{ user_id: string; started_at: string; kind: string }>;
-  const cupos: Record<string, number> = { bano: 10, baño: 10, comida: 30, lunch: 30 };
-  const vistos = new Set<string>();
+  // Pausas que pasaron su tiempo del día (empresa → Posición → persona, las dos tablas
+  // de pausa): la misma fuente que Argos y el pago (01/12/2026). Antes los cupos
+  // estaban fijos aquí y el almuerzo caía en «15 min».
+  const { data, error } = await admin.rpc("pausas_abiertas");
+  if (error) { console.warn("equipo-vigilante: pausas_abiertas", error.message); return []; }
+  const lista = (data ?? []) as Array<{ user_id: string; kind: string; grupo: string; limite_min: number; vence_at: string; abrir_caso: boolean }>;
   const salidas: Nueva[] = [];
   for (const b of lista) {
-    const clave = `${b.user_id}:${b.kind}`;
-    if (vistos.has(clave)) continue;
-    vistos.add(clave);
-    const cupo = cupos[b.kind.toLowerCase()] ?? 15;
-    const min = Math.round((Date.now() - Date.parse(b.started_at)) / 60_000);
-    if (min < cupo + 10) continue;
+    const demas = Math.round((Date.now() - Date.parse(b.vence_at)) / 60_000);
+    if (!b.abrir_caso || demas < 1) continue;
     const nombre = await nombreDe(b.user_id);
-    const nombreKind = /bano|baño/i.test(b.kind) ? "baño" : /comida|lunch/i.test(b.kind) ? "comida" : b.kind;
+    const nombreKind = b.grupo === "bano" ? "baño" : "comida";
     salidas.push({
       userId: b.user_id, tipo: "pausa_de_mas",
       mensaje: `${nombre} lleva ${enHoras(min)} en ${nombreKind} (cupo ${cupo})`,
+      mensaje: `${nombre} lleva ${demas} min de más en ${nombreKind} (le tocaban ${b.limite_min} en el día)`,
       url: `/hr/en-vivo/${b.user_id}`,
-      ref: { kind: b.kind, min },
+      ref: { kind: b.kind, min: demas },
     });
   }
   return salidas;

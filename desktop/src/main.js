@@ -177,10 +177,10 @@ function mostrar() {
 }
 
 // ── Tamaño al abrir (Alvaro, 01/12/2026: probado en vivo en su Mac de 1512×982 —
-// 1000×620 «muy pequeño», 1200×760 «un poco más grande», 1300×820 «así está bien»).
+// 1000×620 «muy pequeño», 1300×820 «así está bien»; después «un poco más pequeña» → 1240×780).
 // Siempre abre así, centrada; en una pantalla más chica se achica para caber (92 %).
 // Se puede agrandar a mano, pero la próxima vez vuelve a este tamaño.
-const TAMANO_INICIAL = { width: 1300, height: 820 };
+const TAMANO_INICIAL = { width: 1240, height: 780 };
 function tamanoAlAbrir() {
   const { screen } = require("electron");
   const area = screen.getPrimaryDisplay().workAreaSize;

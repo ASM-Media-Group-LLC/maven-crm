@@ -1,6 +1,6 @@
+import PantallaDeCarga from "@/components/PantallaDeCarga";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,7 +28,7 @@ export default function CreadorRosterRoute({ children }: { children: React.React
   });
 
   if (authLoading || permsLoading || (!tienePermiso && roster.isLoading)) {
-    return <div className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <PantallaDeCarga />;
   }
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (!tienePermiso && !roster.data) return <Navigate to="/dashboard" replace />;

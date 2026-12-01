@@ -1,10 +1,11 @@
+import PantallaDeCarga from "@/components/PantallaDeCarga";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { useEsRh } from "@/hooks/useEsRh";
 import { useVeArgos } from "@/hooks/useVeArgos";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface PermissionRouteProps {
@@ -36,9 +37,7 @@ const PermissionRoute = ({ module, submodule, soloDueno = false, tambienRh = fal
     || (argos && !!user && argosCargando);
   if (authLoading || permsLoading || esperaGate) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PantallaDeCarga />
     );
   }
 

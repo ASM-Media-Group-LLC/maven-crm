@@ -85,9 +85,9 @@ interface Deseada {
 }
 
 interface Captura { user_id: string; tipo: string; path: string | null; created_at: string; veredicto: string | null; fuera_de_lugar: boolean | null; }
-interface Pausa { user_id: string; kind: string; started_at: string; session_id: string | null; }
-interface Sesion { id: string; alert_rules: { pausas?: Record<string, unknown> } | null; tenant_id: string | null; }
-interface Limite { kind: string; minutos: number; tenant_id: string; }
+// Pausas (01/12/2026): una sola fuente para las dos tablas de pausa (Cowork y la del
+// menú) con su vencimiento según empresa → Posición → persona (pausas_abiertas).
+interface Pausa { user_id: string; kind: string; inicio: string; limite_min: number; vence_at: string; abrir_caso: boolean; }
 interface Evento { user_id: string; tipo: string; created_at: string; detalle: string | null; captura_path: string | null; }
 interface Abierta { id: string; user_id: string; tipo: string; gravedad: number; detalle: string | null; captura_path: string | null; }
 
@@ -113,22 +113,22 @@ Deno.serve(async (req: Request) => {
   const iso = (minAtras: number) => new Date(ahora - minAtras * 60_000).toISOString();
 
   // 1) Todo lo que hace falta, en paralelo.
-  const [capRes, pausasRes, limitesRes, eventosRes, abiertasRes, duenosRes] = await Promise.all([
+  const [capRes, pausasRes, eventosRes, abiertasRes, duenosRes] = await Promise.all([
     admin.from("monitor_capturas").select("user_id, tipo, path, created_at, veredicto, fuera_de_lugar")
       .gte("created_at", iso(ACTIVO_MIN)).order("created_at", { ascending: false }).limit(8000),
-    admin.from("cowork_breaks").select("user_id, kind, started_at, session_id").is("ended_at", null).limit(500),
-    admin.from("cowork_break_limits").select("kind, minutos, tenant_id"),
+    admin.rpc("pausas_abiertas"),
     admin.from("monitor_eventos").select("user_id, tipo, created_at, detalle, captura_path")
       .gte("created_at", iso(FALTA_FRESCA_MIN)).neq("estado", "descartado").order("created_at", { ascending: false }).limit(1000),
     admin.from("argos_alertas").select("id, user_id, tipo, gravedad, detalle, captura_path").is("cerrada_at", null).limit(2000),
     admin.from("tenant_owners").select("tenant_id, user_id"),
   ]);
-  const errCarga = [capRes.error, pausasRes.error, limitesRes.error, eventosRes.error, abiertasRes.error, duenosRes.error].find(Boolean);
+  const errCarga = [capRes.error, eventosRes.error, abiertasRes.error, duenosRes.error].find(Boolean);
   if (errCarga) { await diag("carga_error", { error: errCarga.message }); return json({ ok: false, error: "carga", detalle: errCarga.message }, 500); }
 
   const capturas = (capRes.data ?? []) as Captura[];
+  // Si las pausas no cargan, Argos sigue (como antes de que existieran) y queda anotado.
+  if (pausasRes.error) await diag("pausas_error", { error: pausasRes.error.message });
   const pausas = (pausasRes.data ?? []) as Pausa[];
-  const limites = (limitesRes.data ?? []) as Limite[];
   const eventos = (eventosRes.data ?? []) as Evento[];
   const abiertas = (abiertasRes.data ?? []) as Abierta[];
   const duenos = (duenosRes.data ?? []) as Array<{ tenant_id: string; user_id: string }>;
@@ -140,13 +140,6 @@ Deno.serve(async (req: Request) => {
   if (rrhhRes.error) await diag("rrhh_error", { error: rrhhRes.error.message });
   const rrhh = (rrhhRes.data ?? []) as Array<{ tenant_id: string; user_id: string }>;
 
-  // Salas de las pausas abiertas (límites por sala) — solo si hay pausas.
-  const sesionIds = [...new Set(pausas.map((p) => p.session_id).filter(Boolean))] as string[];
-  const sesiones = new Map<string, Sesion>();
-  if (sesionIds.length) {
-    const { data } = await admin.from("cowork_sessions").select("id, alert_rules, tenant_id").in("id", sesionIds);
-    for (const s of (data ?? []) as Sesion[]) sesiones.set(s.id, s);
-  }
 
   // 2) Las alertas que DEBERÍAN estar vivas ahora.
   const deseadas = new Map<string, Deseada>();
@@ -181,12 +174,13 @@ Deno.serve(async (req: Request) => {
       });
     }
     const j = ultimaJuzgadaPor.get(userId);
-    if (j && j.fuera_de_lugar === true && ahora - Date.parse(j.created_at) <= IA_VENTANA_MIN * 60_000) {
+    if (j && j.fuera_de_lugar === true && !enPausa.has(userId) && ahora - Date.parse(j.created_at) <= IA_VENTANA_MIN * 60_000) {
       poner({ user_id: userId, tipo: "fuera_de_lugar", gravedad: GRAVEDAD.fuera_de_lugar, detalle: j.veredicto ?? LABEL.fuera_de_lugar, captura_path: j.path });
     }
   }
 
-  // 2c. Pausas abiertas que pasaron su límite.
+  // 2c. Pausas que pasaron su tiempo (el del día, según empresa → Posición → persona).
+  //     Dentro de su tiempo, Argos no dice nada; si la empresa no quiere caso, tampoco.
   for (const p of pausas) {
     const sesion = p.session_id ? sesiones.get(p.session_id) : undefined;
     const clave = p.kind === "break" ? "breakMin" : p.kind === "almuerzo" ? "almuerzoMin" : "banoMin";
@@ -204,11 +198,21 @@ Deno.serve(async (req: Request) => {
         captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
       });
     }
+    const vence = Date.parse(p.vence_at);
+    if (!p.abrir_caso || !(ahora > vence)) continue;
+    const demas = Math.round((ahora - vence) / 60_000);
+    poner({
+      user_id: p.user_id,
+      tipo: "pausa_de_mas",
+      gravedad: demas > Math.max(10, p.limite_min) ? 3 : GRAVEDAD.pausa_de_mas,
+      detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"}: ${demas} min de más (le tocaban ${p.limite_min} en el día)`,
+      captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
+    });
   }
 
   // 2d. Faltas de cámara/puesto de los últimos minutos (la más reciente por persona y tipo).
   for (const e of eventos) {
-    if (!FALTAS.includes(e.tipo as Tipo)) continue;
+    if (!FALTAS.includes(e.tipo as Tipo) || enPausa.has(e.user_id)) continue;
     const k = `${e.user_id}|${e.tipo}`;
     if (deseadas.has(k)) continue;
     poner({ user_id: e.user_id, tipo: e.tipo as Tipo, gravedad: GRAVEDAD[e.tipo as Tipo], detalle: e.detalle ?? LABEL[e.tipo as Tipo], captura_path: e.captura_path ?? ultimaPantallaPor.get(e.user_id)?.path ?? null });

@@ -85,6 +85,7 @@ import { alternarBlur, blurPorDefecto, esBlur, guardarFondo, leerFondoGuardado, 
 import { precalentarFondo, soportaProcesadorDeFondo } from "@/lib/fondoFino/procesador";
 import { crearCamaraDelAnfitrion, type CamaraDelAnfitrion, type ResultadoDelFondo } from "@/lib/camaraDelAnfitrion";
 import { escritorio } from "@/lib/escritorio";
+import { usePausasDeMiGente } from "@/hooks/usePausas";
 import { conLista } from "@/lib/presenciaEstable";
 
 // Lo que vio el detector de encuadre, como CÓDIGO: se compara y se elige el
@@ -558,12 +559,20 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
     return () => { vivo = false; window.clearInterval(id); };
   }, [pausadosKey]);
   // Segundos que lleva alguien en pausa, o null si no está en una.
+  const pausasGente = usePausasDeMiGente(true);
   const pausaDe = (uid: string) => {
     const st = mediaStates[uid];
     if (!st?.onBreak || !st.breakStartedAt) return null;
     const segundos = Math.max(0, Math.floor((now - (st.breakStartedAt as number)) / 1000));
     const kind: "bano" | "break" | "almuerzo" = st.breakKind === "break" ? "break" : st.breakKind === "almuerzo" ? "almuerzo" : "bano";
-    const limite = limitesPausa[kind];
+    // El tiempo del día según la BASE (empresa → Posición → persona, las dos tablas
+    // de pausa), el mismo con que Argos avisa y marca salida (01/12/2026). Si aún no
+    // llegó, lo de antes.
+    const sp = pausasGente.data?.get(uid);
+    const limite = sp ? sp.limite_min : limitesPausa[kind];
+    const usadoAntes = sp
+      ? Math.max(0, sp.limite_min * 60 - Math.round((Date.parse(sp.vence_at) - Date.parse(sp.inicio)) / 1000))
+      : null;
     // La cuenta la hace lib/pausaCowork, el MISMO módulo que usa la pantalla
     // del empleado. Si cada lado la calculara por su cuenta, tarde o temprano
     // dirían cosas distintas sobre el mismo minuto — y ahí se acaba la
@@ -571,7 +580,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
     // El baño es un presupuesto DIARIO: lo ya gastado hoy viaja por presence
     // para que el supervisor vea EXACTAMENTE el mismo número que la persona.
     // Si cada lado lo calculara aparte, discutirían sobre distintos minutos.
-    const cuenta = cuentaPausa(segundos, limite, kind === "bano" ? (st.banoConsumidoSeg ?? 0) : 0);
+    const cuenta = cuentaPausa(segundos, limite, usadoAntes ?? (kind === "bano" ? (st.banoConsumidoSeg ?? 0) : 0));
     return {
       segundos, kind,
       excedida: cuenta.excedida,

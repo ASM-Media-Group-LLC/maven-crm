@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CATALOGO_POSICIONES } from "@/lib/posiciones/catalogo";
 import { accesosCombinados, alcancesCombinados, mismoConjunto, type AccesosPersonales, type PosicionPersonal } from "@/lib/posiciones/personas";
 import { CoworkDeLaPersona } from "@/components/posiciones/AccesosCowork";
+import { PausasDeLaPersona } from "@/components/horarios/ReglasPausas";
 
 interface Props {
   persona: { id: string; full_name: string | null };
@@ -110,6 +111,8 @@ export function EditorAccesosPersona({ persona, posiciones, asignadas, revision,
           <p className="text-xs text-muted-foreground">{t("posiciones.personas.editor.soloPersona")}</p>
         </> : <>
           <CoworkDeLaPersona persona={persona.id} />
+          {/* Su excepción de pausas (01/12/2026): vacío = lo de su Posición. */}
+          <PausasDeLaPersona persona={persona.id} />
           <section className="space-y-3">
             <h3 className="text-sm font-semibold">{t("posiciones.personas.col.posiciones")}</h3>
             <div className="grid gap-2 sm:grid-cols-2">{base.posiciones.map(p => <label key={p.id} className="flex items-center gap-2 rounded-control border border-border p-3 text-sm">

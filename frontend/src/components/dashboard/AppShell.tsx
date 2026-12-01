@@ -30,6 +30,7 @@ import { useAnnouncementsByChannel } from "@/hooks/useAnnouncements";
 import { useWaInboxNotifications } from "@/hooks/useWaInboxNotifications";
 import { useTgInboxNotifications } from "@/hooks/useTgInboxNotifications";
 import { useMessengerNotifications } from "@/hooks/useMessengerNotifications";
+import { PausaDelServidor } from "@/components/horarios/PausaDelServidor";
 import { useNavegarDesdeNotificacion } from "@/hooks/useNavegarDesdeNotificacion";
 
 // Persistent shell for protected pages. Mounting Sidebar + Topbar (plus
@@ -161,6 +162,8 @@ const AppShell = () => {
       {/* Argos vigilante: monitor a nivel de toda la app (cámara propia, sin
           LiveKit). El hook se autogatea (no-admin + interruptores); off por defecto. */}
       <ArgosVigilante />
+      {/* La pausa según la base: Argos calla en la comida aunque se abra desde el menú (01/12/2026). */}
+      <PausaDelServidor />
     </SidebarProvider>
     </MessengerDockProvider>
     </ChatProvider>

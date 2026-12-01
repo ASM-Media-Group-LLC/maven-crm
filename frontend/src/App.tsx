@@ -32,7 +32,7 @@ import AdminRoute from "./components/AdminRoute";
 import AppShell from "@/components/dashboard/AppShell";
 import { CallProvider } from "@/components/CallProvider";
 import { PersistentCallProvider } from "@/components/PersistentCallProvider";
-import Logo from "@/components/Logo";
+import PantallaDeCarga from "@/components/PantallaDeCarga";
 
 // All sidebar-reachable pages are imported eagerly so the FIRST nav to
 // each one is instant — no chunk download, no spinner. The initial
@@ -282,22 +282,7 @@ queryClient.setQueryDefaults(["user-permissions"], REINTENTOS_CRITICOS);
 // screen spinner blanked everything (sidebar, topbar, content) and made
 // every nav feel like a hard reload. This sits as a thin progress strip
 // at the top so the previous page stays visible underneath.
-const LoadingFallback = () => (
-  <>
-    <div className="fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden">
-      <div className="h-full w-1/3 animate-[loading-bar_1.2s_ease-in-out_infinite] bg-primary" />
-    </div>
-    <div
-      className="fixed inset-0 z-[99] flex flex-col items-center justify-center gap-9 bg-background opacity-0"
-      style={{ animation: "delayed-fade-in 0.25s ease-out 0.18s forwards" }}
-    >
-      <Logo size="lg" />
-      <div className="relative h-1 w-[220px] overflow-hidden rounded-full bg-foreground/10">
-        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-accent to-primary animate-[loading-bar_1.2s_ease-in-out_infinite]" />
-      </div>
-    </div>
-  </>
-);
+const LoadingFallback = PantallaDeCarga;
 
 // Render nulo, solo efectos: aplica el skin guardado (localStorage) al montar
 // y, cuando la sesión resuelve, sincroniza con profiles.ui_skin para que el
