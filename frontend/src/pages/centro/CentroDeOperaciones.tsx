@@ -111,7 +111,7 @@ export default function CentroDeOperaciones() {
   return (
     // flex-1 min-h-0 overflow-y-auto: el scroll propio de la página. El <main>
     // del AppShell es overflow-hidden (cada página pone su scroll), si no, recorta.
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-6 space-y-5">
+    <div className="estilo-plano flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-6 space-y-8">
       {/* Teléfono: lo PRIMERO que se ve al abrir Maven es quién está bajando la
           nota ahora (Alvaro, 11/11). En la computadora va arriba del Pulso. */}
       <QuienEstaBajando lugar="arriba" />
@@ -120,7 +120,7 @@ export default function CentroDeOperaciones() {
           para la plataforma en general»). Un solo bloque arriba: el ícono redondo, el
           título y el gris debajo; y los números de hoy en la franja de Shift (antes una
           lista a la derecha). Sin botones de más (18/11/2026: «que quede más espacio»). */}
-      <section className="w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+      <section className="w-full">
         <PageHeader
           title={
             <>
@@ -137,7 +137,8 @@ export default function CentroDeOperaciones() {
           }
           subtitle={t("dashboard.centro.subtitulo")}
           icon={<Activity className="h-5 w-5" />}
-          iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+          compacto
+          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
           actions={
             // «En vivo» como pastilla de estado (la misma de Argos). En el teléfono, junto al título.
             <span role="status" className={`hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium sm:inline-flex ${TONO_CHIP.verde}`}>

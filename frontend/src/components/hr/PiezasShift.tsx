@@ -42,7 +42,7 @@ export function GrupoShift({ titulo, cifras, leyenda, children }: {
     // SIN CAJAS DE MÁS (Alvaro, 29/11/2026): este renglón va en la misma rejilla de 7 que
     // los números de arriba, con la misma casilla; la gente, en su panel.
     <div>
-      <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
+      <div data-con-tono className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
         {/* Como las etiquetas de los números: arriba, del mismo tamaño. */}
         <div className={`col-span-3 flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>{titulo}</div>
         {cifras.map((c) => (

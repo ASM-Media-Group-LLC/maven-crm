@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, createContext, useContext } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,17 +24,34 @@ export function MarcoArgos({ children, className = "" }: { children: ReactNode; 
 
 /** La cabecera de un bloque, como la línea 1 de Shift: el ícono redondo, el título y,
  *  debajo, el gris; los controles a la derecha (en el teléfono, debajo). */
-export function CabezaBloque({ icono, titulo, sub, derecha, punto }: {
+/** Dentro de una pestaña de Argos: la cabeza que repite el nombre de la pestaña se
+ *  esconde (Alvaro, 01/12/2026: «pilas con los títulos dobles, no tienen sentido»). */
+export const EnPestanaDeArgos = createContext(false);
+
+export function CabezaBloque({ icono, titulo, sub, derecha, punto, repiteLaPestana }: {
+  /** Repite el nombre de la pestaña: dentro de Argos solo quedan sus controles. */
+  repiteLaPestana?: boolean;
   icono: ReactNode; titulo: ReactNode; sub?: ReactNode; derecha?: ReactNode;
   /** Un puntito vivo en la esquina del ícono (p. ej. «hay gente conectada»). */
   punto?: boolean;
 }) {
+  const enPestana = useContext(EnPestanaDeArgos);
+  if (repiteLaPestana && enPestana) {
+    // El título no se dibuja (lo dice la pestaña); el gris y los controles, sí.
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1">
+        <h2 className="sr-only">{titulo}</h2>
+        {sub != null ? <p className="min-w-0 flex-1 text-xs text-muted-foreground">{sub}</p> : <span className="flex-1" />}
+        {derecha != null && <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:grow sm:shrink-0 sm:flex-nowrap">{derecha}</div>}
+      </div>
+    );
+  }
   return (
     // Si los controles no caben al lado (teléfono), bajan a su renglón y lo ocupan entero;
     // si caben (un solo botón), se quedan a la derecha del título.
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1">
       <div className="flex min-w-0 flex-1 basis-[13rem] items-center gap-2.5">
-        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75 [&>svg]:h-4 [&>svg]:w-4">
+        <span className="relative flex shrink-0 items-center justify-center text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">
           {icono}
           {punto && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success" aria-hidden />}
         </span>
@@ -107,7 +124,7 @@ const REJILLA: Record<number, string> = {
 export function FranjaNumeros({ casillas, etiqueta, dosLineas }: { casillas: Casilla[]; etiqueta?: string; dosLineas?: boolean }) {
   const rejilla = REJILLA[Math.min(8, Math.max(1, casillas.length))];
   return (
-    <div role="group" aria-label={etiqueta}
+    <div role="group" aria-label={etiqueta} data-con-tono
       className={`grid overflow-hidden rounded-card border border-border/80 dark:border-border/40 [&>*]:border-border/70 dark:[&>*]:border-border/40 ${rejilla}`}>
       {casillas.map((c) => {
         const clase = `relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition ${

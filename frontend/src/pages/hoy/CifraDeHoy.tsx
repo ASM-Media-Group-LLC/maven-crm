@@ -300,10 +300,10 @@ function Pantalla({ cifra }: { cifra: Cifra }) {
         {/* COMO ARGOS (Alvaro, 30/11/2026: «empieza a rebotar… el diseño se destruye»):
             la cabecera de Cowork en su tarjeta y, tras la línea fina, las otras cifras en
             UNA sola píldora que se desliza de lado (nunca salta a dos renglones). */}
-        <section className="w-full rounded-card border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+        <section className="w-full">
           <PageHeader
             icon={<Icono className="h-5 w-5" />}
-            iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+            iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
             title={t(TITULO[cifra])}
             // UN SOLO RENGLÓN (30/11/2026: «sigue rebotando»): con descripciones de largo
             // distinto la cabecera cambiaba de alto y todo saltaba. Completa al pasar encima.

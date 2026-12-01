@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList } from "lucide-react";
 import { CasillaNumero } from "@/components/hr/PiezasPersona";
 import { FranjaNumeros, PUNTO_LEYENDA, type Casilla } from "@/components/hr/PiezasArgos";
 import type { FilaNumero } from "@/components/ui/ListaDeNumeros";
@@ -54,12 +53,8 @@ export function NumerosEnFranja({ titulo, filas }: { titulo: string; filas: Fila
     <div className="flex flex-col gap-3">
       {llenos.map((g, gi) => gi === 0 ? (
         <div key={g.rotulo} className="flex flex-col gap-3">
-          <div className="flex min-w-0 items-center gap-2.5 px-1">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
-              <ClipboardList className="h-4 w-4" />
-            </span>
-            <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{g.rotulo}</h2>
-          </div>
+          {/* Sin título doble (01/12/2026): va justo debajo de «Centro de operaciones». */}
+          <h2 className="sr-only">{g.rotulo}</h2>
           <FranjaNumeros etiqueta={g.rotulo} casillas={g.filas.map((f, i) => aCasilla(f, i))} />
         </div>
       ) : (
@@ -75,7 +70,7 @@ function FranjaConRotulo({ rotulo, casillas }: { rotulo: string; casillas: Casil
   const span = casillas.length >= 4 ? "sm:col-span-3" : "sm:col-span-4";
   const movil = casillas.length === 4 ? "grid-cols-2 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(odd):not(:first-child)]:border-l" : "grid-cols-3 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l";
   return (
-    <div role="group" aria-label={rotulo}
+    <div role="group" aria-label={rotulo} data-con-tono
       className={`grid overflow-hidden rounded-card border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 sm:[&>*:not(:first-child)]:border-l ${movil}`}>
       <div className={`${casillas.length === 4 ? "col-span-2" : "col-span-3"} flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>
         <span className="text-[11px] font-medium text-muted-foreground">{rotulo}</span>

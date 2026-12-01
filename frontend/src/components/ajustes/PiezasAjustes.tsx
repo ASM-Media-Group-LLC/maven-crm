@@ -28,7 +28,7 @@ export const ICONO_CABECERA = "h-12 w-12 rounded-full bg-gradient-to-br from-pri
  *  diseño lo ve. */
 export function CabeceraAjustes({ children, abajo, className }: { children: ReactNode; abajo?: ReactNode; className?: string }) {
   return (
-    <section className={cn("w-full rounded-card border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6", className)}>
+    <section className={cn("w-full", className)}>
       {children}
       {abajo != null && <div className="mt-5 border-t border-border/40 pt-4">{abajo}</div>}
     </section>

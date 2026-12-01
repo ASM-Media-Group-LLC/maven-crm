@@ -251,7 +251,7 @@ export function DondeEstaPanel() {
     <MarcoArgos>
       {/* LA CABECERA COMO LA DE SHIFT: el título a la izquierda; a la derecha la lista de
           gente (A–Z) en la píldora fina del buscador y actualizar. */}
-      <CabezaBloque
+      <CabezaBloque repiteLaPestana
         icono={<MapPin />}
         titulo={t("hr.donde.titulo")}
         sub={t("hr.donde.resumen", { n: filas.length, c: enCoworkTotal })}

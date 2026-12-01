@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Search, X } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -6,6 +6,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { sumarDias } from "@/lib/turnoTabla";
 import { CASILLA_ELEGIDA, CASILLA_LIBRE } from "@/components/hr/PiezasShift";
+import { EnPestanaDeArgos } from "@/components/hr/PiezasArgos";
 
 // LA CABECERA DE SHIFT, COMPACTA (Alvaro, 28/11/2026: «porfa estética», eligió
 // «Compacta, 3 líneas»):
@@ -92,20 +93,12 @@ export function CabezaShift({
   const orden = filtro === "mejores" || filtro === "peores";
   const pct = numeros.horasTurno ? Math.round((numeros.horas / numeros.horasTurno) * 100) : null;
 
+  const enPestana = useContext(EnPestanaDeArgos);
   const icono = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground";
 
-  return (
-    <div className="flex flex-col">
-      {/* LÍNEA 1 · título | el día (‹ Ayer · sáb 28 ›, Hoy y el calendario). En el teléfono, el título solo
-          en su renglón y los controles debajo. */}
-      <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
-            <ClipboardList className="h-4 w-4" />
-          </span>
-          <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{t("hr.turno.control")}</h2>
-        </div>
-
+  // El día (‹ Hoy ›, el calendario): en Argos va en la misma fila que el buscador y
+  // los turnos (01/12/2026: una sola fila de controles, sin renglones vacíos).
+  const controlesDia = (
         <div className="flex min-w-0 items-center gap-1 sm:shrink-0">
           {/* El día: anterior / siguiente (los días que no han pasado no se pueden elegir). */}
           <div className="flex h-8 shrink-0 items-center rounded-full border border-border/50">
@@ -150,11 +143,31 @@ export function CabezaShift({
             </PopoverContent>
           </Popover>
         </div>
+  );
+
+  return (
+    <div className="flex flex-col">
+      {/* LÍNEA 1 · título | el día (‹ Ayer · sáb 28 ›, Hoy y el calendario). En el teléfono, el título solo
+          en su renglón y los controles debajo. */}
+      {enPestana ? <h2 className="sr-only">{t("hr.turno.control")}</h2> : (
+      <div className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        {/* Dentro de Argos la pestaña ya dice «Turno»: sin título doble (01/12/2026). */}
+        {(
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex shrink-0 items-center justify-center text-muted-foreground">
+            <ClipboardList className="h-4 w-4" />
+          </span>
+          <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{t("hr.turno.control")}</h2>
+        </div>
+        )}
+
+        {controlesDia}
       </div>
+      )}
 
       {/* FILA 2 (29/11/2026: «necesitamos más aire»): el buscador a la izquierda y la
           píldora de turnos y filtro a la derecha. En el teléfono, uno debajo del otro. */}
-      <div className="mt-4 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className={`flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:gap-3 ${enPestana ? "" : "mt-4 sm:justify-between sm:gap-4"}`}>
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -177,7 +190,7 @@ export function CabezaShift({
         {/* LOS TURNOS Y EL FILTRO, UNA SOLA PÍLDORA (Alvaro, 29/11/2026):
             [ Todos · AM · PM · Madrugada | Filtrar ]. Los turnos salen de la lista de la
             empresa; la ficha prendida, clara y rellena. */}
-        <div className="flex h-8 shrink-0 max-sm:self-end items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30" role="group" aria-label={t("hr.turno.turno")}>
+        <div className="flex h-8 shrink-0 max-sm:self-end sm:ml-auto items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30" role="group" aria-label={t("hr.turno.turno")}>
           {([[null, t("hr.turno.jornada.todas")], ...opcionesTurno] as Array<[string | null, string]>).map(([j, etq]) => (
             <button key={j ?? "todas"} type="button" onClick={() => onTurno(j)} aria-pressed={turno === j}
               className={`h-7 whitespace-nowrap rounded-full px-3 text-xs font-medium transition ${turno === j ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
@@ -187,6 +200,7 @@ export function CabezaShift({
           <span className="mx-0.5 h-4 w-px shrink-0 bg-border" aria-hidden />
           {filtroBoton}
         </div>
+        {enPestana && controlesDia}
       </div>
 
       {listo && (
@@ -195,7 +209,7 @@ export function CabezaShift({
               un error» tenerlos aparte): cada casilla elige qué gente se ve abajo; la elegida,
               resaltada con una rayita. Mismas cuentas que las pestañas de antes. «Horas» no
               filtra. En el teléfono, de a cuatro y luego tres. */}
-          <div className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
+          <div data-con-tono className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
             {([
               ["todos", String(cuenta("todos") ?? 0), null, "hr.turno.v.todos", null],
               // «Activos ahora» solo cuenta hoy; otro día lleva a hoy.

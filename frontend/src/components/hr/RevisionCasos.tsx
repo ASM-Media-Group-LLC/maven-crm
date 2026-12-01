@@ -84,7 +84,7 @@ export function RevisionCasos() {
   if ((dias.data ?? []).length === 0) {
     return (
       <MarcoArgos>
-        <CabezaBloque icono={<Scale />} titulo={t("hr.monia.tab.revision")} />
+        <CabezaBloque repiteLaPestana icono={<Scale />} titulo={t("hr.monia.tab.revision")} />
         <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-border/50 p-8 text-center">
           <p className="text-sm font-semibold text-foreground">{t("hr.casos.vacioTitulo")}</p>
           <p className="max-w-md text-sm text-muted-foreground">{t("hr.casos.vacioSub")}</p>
@@ -95,7 +95,7 @@ export function RevisionCasos() {
 
   return (
     <MarcoArgos>
-      <CabezaBloque
+      <CabezaBloque repiteLaPestana
         icono={<Scale />}
         titulo={t("hr.monia.tab.revision")}
         sub={dia ? <span className="first-letter:uppercase">{format(fechaDeDia(dia), "EEEE d MMMM", { locale: f.fechas })}</span> : null}

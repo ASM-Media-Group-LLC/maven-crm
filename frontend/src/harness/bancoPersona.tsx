@@ -85,7 +85,7 @@ function Banco({ pestanaInicial }: { pestanaInicial: Pestana }) {
   ];
   return (
     <div className="mx-auto max-w-6xl">
-      <section className="mt-2 w-full rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-6 md:px-8 md:py-7">
+      <section className="mt-2 w-full">
         <div className="flex flex-col items-center gap-4 text-center md:flex-row md:items-center md:gap-5 md:text-left">
           <div className="shrink-0 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 p-1">
             <UserAvatar name="Laura Méndez" seed="85726405-3037-456a-9af2-c167f707237a:qsv2tq" size="lg" />

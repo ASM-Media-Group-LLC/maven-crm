@@ -119,7 +119,7 @@ export function QuienEstaBajandoVista({ filas, cargando, error, onReintentar, on
       <div className="v-cont flex flex-col gap-3">
         {/* La cabecera de Argos (PiezasArgos → CabezaBloque), 30/11/2026: mismo ícono y misma letra. */}
         <header className="flex items-center gap-2.5 px-1">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
+          <span className="flex shrink-0 items-center justify-center text-muted-foreground">
             {hay ? <TrendingDown className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
           </span>
           <div className="min-w-0 flex-1">

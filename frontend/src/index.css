@@ -1498,9 +1498,34 @@ html:not(.dark) .avatar-iniciales { background: hsl(var(--av-h, 220) 72% 92%); c
 }
 /* El contenido PEGADO al menú (01/12/2026): sin esquinas, borde ni sombra; un
    velo apenas más claro que la atmósfera para que se lea como una sola pieza. */
-.panel-unido { background: rgba(255,255,255,.4); }
-.dark .panel-unido { background: rgba(255,255,255,.018); }
+/* EL MISMO TONO DEL MENÚ (Alvaro, 01/12/2026: «el que manda es el color del menú»):
+   el contenido lleva exactamente el mismo velo que el menú de la izquierda. */
+.panel-unido { background: hsl(var(--sidebar-background) / .6); }
+.dark .panel-unido { background: rgba(255,255,255,.035); }
 :root[data-contrast="high"] .panel-unido { background: hsl(var(--background)); }
+/* ESTILO PLANO (Alvaro, 01/12/2026: «quitar todas esas burbujas… todo plano… demasiados
+   marcos»). Dentro de .estilo-plano las tarjetas pierden fondo, borde y sombra: cada
+   sección es su título y su contenido, separadas por aire. Lo que SÍ conserva su tono
+   (filas de personas, avisos) lleva data-con-tono. Una sola perilla: se enciende por
+   página y, cuando el dueño apruebe, en todo el contenido. */
+.estilo-plano :is(.vidrio:not(.fixed):not(.absolute):not(.sticky), section.tarjeta-ficha):not([data-con-tono]):not([data-con-tono] *):not([role="dialog"] *):not([data-radix-popper-content-wrapper] *) {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0;
+}
+.estilo-plano :is(.vidrio:not(.fixed):not(.absolute):not(.sticky), section.tarjeta-ficha):not([data-con-tono]):not([role="dialog"] *) { padding-left: 0 !important; padding-right: 0 !important; }
+.estilo-plano .vidrio:not(.fixed):not(.absolute):not(.sticky):not([data-con-tono])::before { display: none; }
+/* Sin burbuja detrás de los íconos: el círculo cuadrado (h-6…h-9 / w-6…w-9) con un
+   solo ícono adentro pierde fondo y borde. Las fichas con texto no tienen ese ancho fijo. */
+.estilo-plano :is(.w-6, .w-7, .w-8, .w-9, .w-10, .w-11, .w-12, .w-14, .w-16).rounded-full:has(> svg:only-child):not(button):not(a):not([role="dialog"] *) {
+  background: none !important;
+  border-color: transparent !important;
+  width: auto; height: auto; margin-right: -.25rem;
+  color: hsl(var(--muted-foreground));
+}
 .vidrio-barra {
   border-radius: 16px;
   background: linear-gradient(160deg, rgba(255,255,255,.70), rgba(255,255,255,.50));

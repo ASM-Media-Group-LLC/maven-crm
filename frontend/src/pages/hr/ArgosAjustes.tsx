@@ -157,7 +157,7 @@ function AjustesPermitidos({ enPestana }: { enPestana: boolean }) {
     <div className="flex flex-col gap-5">
       {/* Estado, de un vistazo: la franja de números de Shift. */}
       <MarcoArgos>
-        {enPestana && <CabezaBloque icono={<SlidersHorizontal />} titulo={t("hr.argoscentro.title")} sub={t("hr.argoscentro.subtitle")} />}
+        {enPestana && <CabezaBloque repiteLaPestana icono={<SlidersHorizontal />} titulo={t("hr.argoscentro.title")} sub={t("hr.argoscentro.subtitle")} />}
         <FranjaNumeros etiqueta={t("hr.argoscentro.estado")} casillas={[
           { k: "voz", etq: t("hr.argoscentro.vozTitle"), valor: t("hr.argoscentro.estadoVoz"), punto: "bg-success" },
           { k: "piso", etq: t("hr.argoscentro.enPiso"), valor: String(liveN), sub: t("hr.argoscentro.estadoLive", { n: liveN }), punto: "bg-success" },
