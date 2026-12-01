@@ -7,6 +7,7 @@ import { CabeceraAjustes, CargandoAjuste, ICONO_CABECERA, TarjetaAjuste } from "
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePuedoConfigurarEmpresa } from "@/hooks/usePausas";
 import { ModalidadesPausa } from "@/components/horarios/ModalidadesPausa";
+import { ReglasPausas } from "@/components/horarios/ReglasPausas";
 import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorPuesto";
 import { TurnosEmpresa } from "@/components/horarios/TurnosEmpresa";
 import { AreasEmpresa } from "@/components/horarios/AreasEmpresa";
@@ -50,6 +51,8 @@ export default function Empresa() {
             {/* Marcar entrada y tolerancia para contar tarde (28/11/2026). */}
             <HorarioEmpresaAjuste />
             <ModalidadesPausa />
+            {/* Al pasarse de una pausa: avisar, margen y salida (01/12/2026). */}
+            <ReglasPausas editable />
             {/* El espacio del Drive de cada puesto (27/11/2026). */}
             <DriveEspacioPorPuesto />
           </>
