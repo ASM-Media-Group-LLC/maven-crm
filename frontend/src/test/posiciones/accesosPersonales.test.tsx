@@ -15,11 +15,13 @@ const persona={id:'person1',full_name:'Persona ejemplo'};
 const close=vi.fn();
 function content(props={}){return <EditorAccesosPersona persona={persona} posiciones={positions} asignadas={['support']} onCerrar={close} {...props}/>}
 function paint(props={}){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return render(<QueryClientProvider client={client}>{content(props)}</QueryClientProvider>)}
-const edit=()=>{fireEvent.click(screen.getByRole('checkbox',{name:'Operaciones'}));fireEvent.change(screen.getByRole('textbox'),{target:{value:'llamar'}});fireEvent.click(screen.getByRole('checkbox',{name:'posiciones.personas.editor.bloquearFuncion posiciones.c.llamar'}));};
+// Sin bloqueos sueltos por persona (01/12/2026, «como BLU e Infloww»): el editor solo
+// cambia sus Posiciones, y al aplicar manda la lista de bloqueos vacía.
+const edit=()=>{fireEvent.click(screen.getByRole('checkbox',{name:'Operaciones'}));};
 // Solo cuentan las ESCRITURAS: al abrir, el editor lee cámara/pantalla (exigencias_de_varios).
 const aplicaciones=()=>rpc.mock.calls.filter(c=>c[0]==='persona_aplicar_accesos');
 beforeEach(()=>{cleanup();rpc.mockReset().mockResolvedValue({error:null});close.mockReset()});
-describe('Asignación revisada y restricciones individuales',()=>{
+describe('Asignación revisada (sin bloqueos sueltos por persona)',()=>{
  it('combina sin que el bloqueo pueda recuperarse desde otra posición o acceso total',()=>{
   expect(accesosCombinados(positions,['support','ops'],['N:msg.llamar'])).toMatchObject({'Messenger|*':true,'Oficina|Documentos':true,'N:msg.llamar':false});
   expect(accesosCombinados([{...positions[0],acceso_total:true}],['support'],['N:msg.llamar'])['N:msg.llamar']).toBe(false);
@@ -31,7 +33,7 @@ describe('Asignación revisada y restricciones individuales',()=>{
   fireEvent.click(screen.getByRole('button',{name:'posiciones.revision.aplicar'}));
   await waitFor(()=>expect(close).toHaveBeenCalledTimes(1));
   expect(aplicaciones()).toHaveLength(1);expect(rpc).toHaveBeenCalledWith('persona_aplicar_accesos',{
-   _user_id:'person1',_revision:0,_posiciones:['support','ops'],_denegadas:['N:msg.llamar'],
+   _user_id:'person1',_revision:0,_posiciones:['support','ops'],_denegadas:[],
    _versiones:Object.fromEntries(positions.map(p=>[p.id,p.updated_at])),
   });
  });
@@ -46,6 +48,7 @@ describe('Asignación revisada y restricciones individuales',()=>{
   expect(close).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'posiciones.revision.seguir'}));
   expect(screen.getByRole('checkbox',{name:'Operaciones'})).toBeChecked();
  });
+ it('no ofrece bloquear funciones sueltas a una persona',()=>{paint();expect(screen.queryByRole('checkbox',{name:/bloquearFuncion/})).toBeNull()});
  it('rechaza un cambio de versión de la persona sin reescribir el borrador',()=>{
   const client=new QueryClient();const view=render(<QueryClientProvider client={client}>{content()}</QueryClientProvider>);edit();
   view.rerender(<QueryClientProvider client={client}>{content({revision:{user_id:persona.id,revision:1,denegadas:[]}})}</QueryClientProvider>);

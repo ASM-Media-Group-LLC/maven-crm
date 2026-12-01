@@ -106,6 +106,9 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261201164317_accesos_solo_organigrama.sql":
+    "Accesos solo por organigrama y sin bloqueos sueltos: re-crea posicion_persona_en_alcance y tiene_funcion sobre Posiciones " +
+    "y grupos, que estos fixtures no traen; no toca nada del Messenger.",
   "20261201160513_cowork_sumar_personas.sql":
     "Función «Sumar personas a otros Coworks» (N:cowork.sumar): re-crea posiciones_funciones_catalogo, posicion_clave_valida, " +
     "cowork_resolver_acceso y la regla de un solo Cowork con pg_get_functiondef; esos objetos no están en estos fixtures.",
