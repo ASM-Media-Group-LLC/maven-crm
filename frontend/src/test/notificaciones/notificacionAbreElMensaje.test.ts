@@ -20,7 +20,7 @@ describe("la notificación de Messenger lleva al mensaje", () => {
   });
   it("ChatView abre el hilo del padre si el mensaje es una respuesta de hilo", () => {
     const src = leer("../../pages/messenger/ChatView.tsx");
-    expect(src).toMatch(/if \(!saltarA\) return;[\s\S]{0,1800}is_thread_reply[\s\S]{0,700}setThreadParent\(/);
+    expect(src).toMatch(/if \(!destinoDelSalto\) return;[\s\S]{0,1800}is_thread_reply[\s\S]{0,700}setThreadParent\(/);
     expect(src).toMatch(/resaltada=\{respuestaResaltada\}/);
   });
   it("ThreadPanel resalta la respuesta y la lleva a la vista", () => {

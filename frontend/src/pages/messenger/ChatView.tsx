@@ -18,6 +18,10 @@ import ProfileCard from "./components/ProfileCard";
 import { useDeletedMessages } from "./useDeletedMessages";
 import { puedeVerLaListaDeMiembros } from "./utils";
 import { Upload, Megaphone } from "lucide-react";
+import BarraDeFijados from "./components/BarraDeFijados";
+import InfoDelMensaje from "./components/InfoDelMensaje";
+import { ExtrasDelChatContexto, type ExtrasDelChat } from "./extrasDelChat";
+import { useFijados, puedoFijar } from "@/hooks/useExtrasDelChat";
 
 interface ChatViewProps {
   conversation: ConversationWithDetails;
@@ -52,6 +56,9 @@ interface ChatViewProps {
   /** Abre/cierra la ficha de la derecha (como WhatsApp al tocar el nombre). */
   onToggleInfo?: () => void;
   infoAbierta?: boolean;
+  /** Mis destacados ⭐ (viven en la página: también los usa la lista). */
+  esDestacado?: (messageId: string) => boolean;
+  onAlternarDestacado?: (messageId: string) => void;
   onDelete?: () => void;
   canDelete?: boolean;
   returnTo?: { name: string; onBack: () => void } | null;
@@ -63,7 +70,7 @@ export default function ChatView({
   getReactionsForMessage, onToggleReaction, getReadByUsers, getDeliveredByUsers,
   hasMore, loadingMore, onLoadMore, onMembersChanged,
   saltarA, onSaltoHecho, traerMensaje,
-  isPinned, onTogglePin, onArchive, onDelete, canDelete, returnTo, onToggleInfo, infoAbierta,
+  isPinned, onTogglePin, onArchive, onDelete, canDelete, returnTo, onToggleInfo, infoAbierta, esDestacado, onAlternarDestacado,
 }: ChatViewProps) {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -188,15 +195,19 @@ export default function ChatView({
   // se trae por id.
   const paginasPedidasRef = useRef(0);
   const trayendoPadreRef = useRef(false);
+  // Salto pedido desde ADENTRO del chat (la barrita de fijados); el de afuera manda.
+  const [saltoPropio, setSaltoPropio] = useState<string | null>(null);
+  const destinoDelSalto = saltarA ?? saltoPropio;
+  const terminarSalto = useCallback(() => { setSaltoPropio(null); onSaltoHecho?.(); }, [onSaltoHecho]);
   useEffect(() => {
-    if (!saltarA) return;
-    const destino = messages.find((m) => m.id === saltarA);
+    if (!destinoDelSalto) return;
+    const destino = messages.find((m) => m.id === destinoDelSalto);
     if (!destino) {
       if (hasMore && !loadingMore && paginasPedidasRef.current < 6) {
         paginasPedidasRef.current++;
         onLoadMore?.();
       } else if (!loadingMore) {
-        onSaltoHecho?.();
+        terminarSalto();
       }
       return;
     }
@@ -207,19 +218,19 @@ export default function ChatView({
         setRespuestaResaltada(destino.id);
       };
       const padre = messages.find((m) => m.id === destino.reply_to_id);
-      if (padre) { abrir(padre); onSaltoHecho?.(); return; }
+      if (padre) { abrir(padre); terminarSalto(); return; }
       if (trayendoPadreRef.current) return;
       trayendoPadreRef.current = true;
       void (traerMensaje?.(destino.reply_to_id) ?? Promise.resolve(null)).then((p) => {
         trayendoPadreRef.current = false;
         if (p) abrir(p);
-        onSaltoHecho?.();
+        terminarSalto();
       });
       return;
     }
     setHighlightedMsgId(destino.id);
-    onSaltoHecho?.();
-  }, [saltarA, messages, hasMore, loadingMore, onLoadMore, onSaltoHecho, traerMensaje, closeSidePanels]);
+    terminarSalto();
+  }, [destinoDelSalto, messages, hasMore, loadingMore, onLoadMore, terminarSalto, traerMensaje, closeSidePanels]);
 
   // Drag-and-drop handlers
   const handleDragEnter = useCallback((e: React.DragEvent) => {
@@ -250,6 +261,27 @@ export default function ChatView({
     if (files.length > 0 && messageInputRef.current) {
       messageInputRef.current.addFiles(files);
     }
+  }, []);
+
+  // Fijar / destacar / info, como WhatsApp (01/12/2026).
+  const { fijados, fijar, desfijar } = useFijados(conversation.id);
+  const [infoDe, setInfoDe] = useState<string | null>(null);
+  const puedeFijarAqui = puedoFijar(conversation, user?.id);
+  const extras = useMemo<ExtrasDelChat>(() => ({
+    puedeFijar: puedeFijarAqui,
+    estaFijado: (id) => fijados.some((f) => f.message_id === id),
+    alternarFijado: (id) => {
+      if (fijados.some((f) => f.message_id === id)) { void desfijar(id); return; }
+      void fijar(id).then((ok) => { if (!ok) toast.error(t("messenger.extras.noSeFijo")); });
+    },
+    esDestacado: (id) => esDestacado?.(id) ?? false,
+    alternarDestacado: (id) => onAlternarDestacado?.(id),
+    abrirInfo: setInfoDe,
+  }), [puedeFijarAqui, fijados, fijar, desfijar, esDestacado, onAlternarDestacado, t]);
+  const irAlFijado = useCallback((id: string) => {
+    paginasPedidasRef.current = 0;
+    setSaltoPropio(null);
+    requestAnimationFrame(() => setSaltoPropio(id));
   }, []);
 
   const hasSidePanel = searchOpen || (threadParent && !showSharedFiles) || showSharedFiles || (showGroupMembers && conversation.type === "group");
@@ -302,6 +334,15 @@ export default function ChatView({
         infoAbierta={infoAbierta}
       />
 
+      <BarraDeFijados
+        fijados={fijados}
+        profiles={profiles}
+        puedeQuitar={puedeFijarAqui}
+        onIr={irAlFijado}
+        onQuitar={(id) => void desfijar(id)}
+      />
+
+      <ExtrasDelChatContexto.Provider value={extras}>
       <MessageList
         messages={mainMessages}
         profiles={profiles}
@@ -329,6 +370,15 @@ export default function ChatView({
         hasMore={hasMore}
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
+      />
+      </ExtrasDelChatContexto.Provider>
+
+      <InfoDelMensaje
+        messageId={infoDe}
+        yo={user?.id}
+        participantes={conversation.participants.map((p) => p.user_id)}
+        profiles={profiles}
+        onClose={() => setInfoDe(null)}
       />
 
       <TypingBubble

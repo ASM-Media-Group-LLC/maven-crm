@@ -228,6 +228,7 @@ export const posiciones = {
   "posiciones.c.creadoras_y_ventas": { es: "Creadoras y ventas", en: "Creators and sales" },
   "posiciones.c.creadores": { es: "Creadores", en: "Creators" },
   "posiciones.c.crear_grupos": { es: "Crear grupos", en: "Create groups" },
+  "posiciones.c.difusion": { es: "Mandar a varios (lista de difusión)", en: "Send to many (broadcast list)" },
   "posiciones.c.crear_pedido": { es: "Crear pedido", en: "Create order" },
   "posiciones.c.crear_reunion_gente_de_afuera": { es: "Crear reunión (gente de afuera)", en: "Create meeting (outside guests)" },
   "posiciones.c.crear_sesion": { es: "Crear sesión", en: "Create session" },

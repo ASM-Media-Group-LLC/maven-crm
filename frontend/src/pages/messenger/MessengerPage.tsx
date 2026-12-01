@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ChatSidebar from "./ChatSidebar";
 import ChatView from "./ChatView";
+import { useDestacados } from "@/hooks/useExtrasDelChat";
 import NewChatModal, { type DatosDeGrupo } from "./NewChatModal";
 
 import DeleteChatDialog from "./components/DeleteChatDialog";
@@ -211,6 +212,12 @@ export default function MessengerPage() {
   // (María, 16/09: "me abrió el grupo pero no me llevó al hilo").
   const [mensajeDestino, setMensajeDestino] = useState<string | null>(null);
   const saltoHecho = useCallback(() => setMensajeDestino(null), []);
+  // Destacados ⭐ (como WhatsApp, 01/12/2026): la lista y la estrella de cada burbuja.
+  const { destacados, esDestacado, alternarDestacado } = useDestacados();
+  const abrirMensaje = useCallback((convId: string, msgId: string) => {
+    selectChat(convId);
+    setMensajeDestino(msgId);
+  }, [selectChat]);
   useEffect(() => {
     const c = searchParams.get("c") ?? searchParams.get("chat");
     const m = searchParams.get("m");
@@ -489,6 +496,8 @@ export default function MessengerPage() {
           onMarkRead={markConversationRead}
           // Si es el chat abierto, se cierra antes: abierto se marcaría leído solo.
           onMarkUnread={(id) => { if (id === activeChatId) selectChat(null); return markConversationUnread(id); }}
+          destacados={destacados}
+          onAbrirMensaje={(c, m) => { setVolverA(null); abrirMensaje(c, m); }}
         />
       </div>
 
@@ -539,6 +548,8 @@ export default function MessengerPage() {
               canDelete={isSystemAdmin || activeConv.type !== "group" || activeConv.participants.some(p => p.user_id === user?.id && p.role === "admin")}
               returnTo={returnTo}
               onToggleInfo={alternarFicha}
+              esDestacado={esDestacado}
+              onAlternarDestacado={(id) => void alternarDestacado(id)}
               infoAbierta={fichaAbierta}
             />
           </div>
