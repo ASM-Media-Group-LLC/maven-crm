@@ -114,7 +114,9 @@ const DashboardTopbar = () => {
         // SIN TEXTO (Alvaro, 01/12/2026: «Maven y v2… se mira horrible… todo el header
         // tiene que sentirse parte del mismo diseño»): una franja invisible, del mismo
         // tono, solo para mover la ventana. La versión está al pasar el mouse por el logo.
-        <div className="barra-arrastrable hidden h-7 shrink-0 md:block" aria-hidden title={version ? t("topbar.versionDeLaApp", { version }) : undefined} />
+        // `panel-unido`: el mismo fondo que el contenido de abajo (si no, asomaba el
+        // fondo oscuro de la ventana y la franja se veía de otro tono).
+        <div className="barra-arrastrable panel-unido hidden h-7 shrink-0 md:block" aria-hidden title={version ? t("topbar.versionDeLaApp", { version }) : undefined} />
       )}
 
       <GlobalSearchCommand open={searchOpen} onOpenChange={setSearchOpen} />

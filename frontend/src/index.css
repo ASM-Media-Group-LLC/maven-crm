@@ -1949,10 +1949,12 @@ html.en-escritorio .entrar-barra :is(button, a) { -webkit-app-region: no-drag; }
    (26/11/2026, video de Daniel Ospina). */
 html.en-escritorio .sin-arrastre,
 html.en-escritorio .sin-arrastre * { -webkit-app-region: no-drag; }
-/* Mac: el riel baja para dejarle lugar al semáforo, y ese hueco también arrastra. */
-html.escritorio-mac [data-sidebar="sidebar"] { margin-top: 30px; height: calc(100% - 30px); }
-html.escritorio-mac div[data-variant] > div.fixed { -webkit-app-region: drag; }
-html.escritorio-mac [data-sidebar="sidebar"] { -webkit-app-region: no-drag; }
+/* Mac: el riel le deja lugar al semáforo, y ese hueco también arrastra.
+   01/12/2026 (Alvaro: «el marco de hasta arriba sigue teniendo otra tonalidad»): el
+   hueco era un margen, así que por ahí asomaba el fondo oscuro de la ventana. Ahora
+   es relleno DEL MISMO riel: se pinta de su mismo tono y sigue moviendo la ventana. */
+html.escritorio-mac [data-sidebar="sidebar"] { padding-top: 30px; -webkit-app-region: drag; }
+html.escritorio-mac [data-sidebar="sidebar"] > * { -webkit-app-region: no-drag; }
 /* Windows: los tres botones del sistema ocupan ~140 px arriba a la derecha. */
 html.escritorio-windows .barra-arrastrable { padding-right: 150px; }
 /* App (Alvaro, 18/11/2026): el logo del riel se veía mal; arriba ya dice
