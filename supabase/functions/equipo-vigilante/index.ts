@@ -16,6 +16,7 @@
 // Idempotente: unique (user_id, tipo) mientras no cerrada. Se cierra cuando el
 // motivo desaparece. SILENCIOSO con admins (no se les monitorea).
 
+import { enHoras } from "../_shared/duracion.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -67,7 +68,7 @@ async function detectarTardanzas(): Promise<Nueva[]> {
     const nombre = await nombreDe(t.user_id);
     salidas.push({
       userId: t.user_id, tipo: "tardanza",
-      mensaje: `${nombre} llegó ${t.tarde_min ?? "?"} min tarde`,
+      mensaje: `${nombre} llegó ${t.tarde_min != null ? enHoras(t.tarde_min) : "?"} tarde`,
       url: `${APP_URL}/hr/expediente/${t.user_id}`,
       ref: { tardanza_id: t.id },
     });
@@ -98,7 +99,7 @@ async function detectarCamaraApagada(): Promise<Nueva[]> {
     const nombre = await nombreDe(s.user_id);
     salidas.push({
       userId: s.user_id, tipo: "camara_apagada",
-      mensaje: `${nombre} lleva ${min} min con la cámara apagada`,
+      mensaje: `${nombre} lleva ${enHoras(min)} con la cámara apagada`,
       url: `/hr/en-vivo/${s.user_id}`,
     });
   }
@@ -128,7 +129,7 @@ async function detectarPausaDeMas(): Promise<Nueva[]> {
     const nombreKind = /bano|baño/i.test(b.kind) ? "baño" : /comida|lunch/i.test(b.kind) ? "comida" : b.kind;
     salidas.push({
       userId: b.user_id, tipo: "pausa_de_mas",
-      mensaje: `${nombre} lleva ${min} min en ${nombreKind} (cupo ${cupo})`,
+      mensaje: `${nombre} lleva ${enHoras(min)} en ${nombreKind} (cupo ${cupo})`,
       url: `/hr/en-vivo/${b.user_id}`,
       ref: { kind: b.kind, min },
     });

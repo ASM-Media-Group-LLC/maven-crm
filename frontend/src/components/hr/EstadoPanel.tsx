@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -368,7 +369,7 @@ export function EstadoPanel() {
                           {chips.map((c) => (
                             <span key={c.k} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${c.fuerte ? PASTILLA.aviso : PASTILLA.neutro}`}>{c.txt}</span>
                           ))}
-                          {!varios && e?.clase === "ia" && e.detalle && <span className="min-w-0 text-[11px] italic text-muted-foreground">«{e.detalle}»</span>}
+                          {!varios && e?.clase === "ia" && e.detalle && <span className="min-w-0 text-[11px] italic text-muted-foreground">«{minutosEnHorasEnTexto(e.detalle)}»</span>}
                         </div>
                       )}
                     </div>

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { exportarExpediente } from "@/lib/posiciones/exportarExpediente";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatUI } from "@/lib/formatoHora";
@@ -1399,7 +1400,7 @@ function ExpedientePermitido() {
                   return (
                     <div key={f.id} className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-foreground/[0.03]">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-xs">{lbl ? t(lbl) : f.tipo}{f.detalle ? ` · ${f.detalle}` : ""}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs">{lbl ? t(lbl) : f.tipo}{f.detalle ? ` · ${minutosEnHorasEnTexto(f.detalle)}` : ""}</span>
                       {f.capturaPath && (
                         <button type="button" onClick={() => abrirPath(f.capturaPath!)} className="shrink-0 text-muted-foreground hover:text-primary" title={t("hr.exp.abrir")}><ImageIcon className="h-3.5 w-3.5" /></button>
                       )}

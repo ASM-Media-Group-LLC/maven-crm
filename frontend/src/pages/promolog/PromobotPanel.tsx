@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { enHoras } from "@/lib/duracion";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useFormato } from "@/hooks/useFormato";
@@ -510,7 +511,7 @@ const PromobotPanel = () => {
           : Infinity;
         const stale = staleH > STALE_HOURS;
         const usd = (n: number) => `$${n.toFixed(2)}`;
-        const ago = (h: number) => (h === Infinity ? t("promolog.never") : h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h)} h`);
+        const ago = (h: number) => (h === Infinity ? t("promolog.never") : enHoras(h * 60));
         const gap = totalEligible > 0 ? totalEligible - health.scannedToday : 0;
         return (
           // order-first: en celular lo primero que importa es CÓMO está el bot, no el lanzador.

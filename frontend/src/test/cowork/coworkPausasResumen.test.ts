@@ -48,7 +48,7 @@ describe("totalesPausas / minutosLegibles / fraseDeExcesos", () => {
   it("minutos legibles", () => {
     expect(minutosLegibles(0)).toBe("0 min");
     expect(minutosLegibles(592)).toBe("10 min");
-    expect(minutosLegibles(3900)).toBe("1 h 05 min");
+    expect(minutosLegibles(3900)).toBe("1 h 5 min");
     expect(minutosLegibles(7200)).toBe("2 h");
   });
   it("frase de excesos", () => {
