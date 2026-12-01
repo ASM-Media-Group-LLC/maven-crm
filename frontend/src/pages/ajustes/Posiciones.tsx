@@ -35,6 +35,7 @@ import { TurnoDelPuesto } from "@/components/horarios/TurnosEmpresa";
 import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorPuesto";
 import { DriveDelPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
 import { Chip, chipsDe, GentePosicion, Inicial, PESTANAS_FICHA, ResumenPosicion, type PestanaFicha } from "@/components/posiciones/PestanasFicha";
+import { Organigrama } from "@/components/posiciones/Organigrama";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -120,7 +121,7 @@ export default function Posiciones() {
   const [params] = useSearchParams();
   // 27/11/2026: con un color de marca oscuro, «text-primary» sobre el fondo oscuro no se
   // leía (pestaña «People», chips de posición). Lo seleccionado va en el color del texto.
-  const [pestana, setPestana] = useState<"posiciones" | "personas">(params.has("persona") ? "personas" : "posiciones");
+  const [pestana, setPestana] = useState<"posiciones" | "personas" | "organigrama">(params.has("persona") ? "personas" : params.has("organigrama") ? "organigrama" : "posiciones");
   const [abierta, setAbierta] = useState<string | null>(null);
 
 
@@ -138,7 +139,7 @@ export default function Posiciones() {
               fina, en la píldora de Shift (29/11/2026). */}
           <CabeceraAjustes abajo={
             <PestanasPersona
-              items={(["posiciones", "personas"] as const).map((p) => [p, t(`posiciones.tab.${p}`)] as ["posiciones" | "personas", string])}
+              items={(["posiciones", "personas", "organigrama"] as const).map((p) => [p, t(`posiciones.tab.${p}`)] as ["posiciones" | "personas" | "organigrama", string])}
               valor={pestana}
               onCambio={(k) => setPestana(k as typeof pestana)}
             />
@@ -157,8 +158,10 @@ export default function Posiciones() {
             <div className="h-40 animate-pulse rounded-card bg-muted/40" />
           ) : pestana === "posiciones" ? (
             <ListaPosiciones datos={datos.data} onAbrir={setAbierta} />
-          ) : (
+          ) : pestana === "personas" ? (
             <ListaPersonas datos={datos.data} />
+          ) : (
+            <Organigrama />
           )}
         </>
       )}
