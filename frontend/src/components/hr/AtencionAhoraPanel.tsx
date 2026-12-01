@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { NIVEL_ARGOS, TONO_NIVEL } from "@/lib/argosNiveles";
 import { Siren, CheckCircle2, Loader2, AlertTriangle, RefreshCw, ChevronRight, ScreenShare, Coffee } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -21,11 +22,7 @@ function labelTipo(tipo: TipoAlerta, t: Tr): string {
   return k ? t(k) : tipo;
 }
 
-const TONO_GRAVEDAD: Record<number, string> = {
-  3: "border-destructive/60 bg-destructive/10 text-destructive",
-  2: "border-warning/50 bg-warning/10 text-warning",
-  1: "border-border/50 bg-muted/40 text-muted-foreground",
-};
+const TONO_GRAVEDAD = TONO_NIVEL;
 
 export function AtencionAhoraPanel() {
   const { t } = useLanguage();
@@ -77,7 +74,7 @@ export function AtencionAhoraPanel() {
           (() => {
             // Dos niveles: PROBLEMAS (acción) y PAUSAS/OJO. Una pausa/baño NO es lo
             // mismo que estar fuera de lugar, así que van separadas y con otro color.
-            const esGrave = (p: typeof personas[number]) => p.alertas.some((a) => TIPOS_GRAVES.has(a.tipo));
+            const esGrave = (p: typeof personas[number]) => p.alertas.some((a) => a.gravedad >= 4 || TIPOS_GRAVES.has(a.tipo));
             const graves = personas.filter(esGrave);
             const leves = personas.filter((p) => !esGrave(p));
             const fila = (p: typeof personas[number], grave: boolean) => {
@@ -107,7 +104,7 @@ export function AtencionAhoraPanel() {
                       <span className="truncate text-sm font-semibold">{nombre}</span>
                       {p.alertas.map((a) => (
                         <span key={a.id} className={`inline-flex items-center rounded-control border px-1.5 py-0.5 text-[10px] font-semibold ${TONO_GRAVEDAD[a.gravedad] ?? TONO_GRAVEDAD[2]}`}>
-                          {labelTipo(a.tipo, t)}
+                          {t(NIVEL_ARGOS[a.gravedad] ?? NIVEL_ARGOS[2])} · {labelTipo(a.tipo, t)}
                         </span>
                       ))}
                     </div>

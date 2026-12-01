@@ -29,7 +29,7 @@ describe("catálogo de faltas del monitor", () => {
 
   it("los tipos de la IA son exactamente el contrato del edge monitor-vision", () => {
     // Si esto cambia, hay que cambiar faltaDe() en supabase/functions/monitor-vision.
-    expect([...TIPOS_IA].sort()).toEqual(["celular", "distraido", "no_mira"]);
+    expect([...TIPOS_IA].sort()).toEqual(["celular", "comiendo", "de_espaldas", "distraido", "fuera_de_cuadro", "no_mira"]);
     for (const tipo of TIPOS_IA) expect(TIPOS_FALTA).toContain(tipo);
   });
 });

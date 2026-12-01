@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { enHoras } from "../_shared/duracion.ts";
 
 // argos-vigia — ATENCIÓN AHORA (Álvaro, 02/11).
 //
@@ -51,7 +52,8 @@ function igualesConstante(a: string, b: string): boolean {
 type Tipo =
   | "fuera_de_lugar" | "sin_senal" | "sin_pantalla" | "pausa_de_mas"
   | "camara_apagada" | "camara_tapada" | "se_fue" | "cara_incompleta"
-  | "celular" | "distraido" | "no_mira";
+  | "celular" | "distraido" | "no_mira"
+  | "comiendo" | "de_espaldas" | "fuera_de_cuadro";
 
 // Texto del aviso (el push no pasa por i18n del navegador): español neutro.
 const LABEL: Record<Tipo, string> = {
@@ -66,13 +68,27 @@ const LABEL: Record<Tipo, string> = {
   celular: "En el celular",
   distraido: "Distraído",
   no_mira: "No mira la pantalla",
+  comiendo: "Tomando algo o comiendo",
+  de_espaldas: "De espaldas a la cámara",
+  fuera_de_cuadro: "Fuera del cuadro de la cámara",
 };
+// LOS 4 NIVELES (Alvaro, 01/12/2026, preguntas y respuestas):
+//   1 Leve  — solo queda anotado.            · tomando algo o comiendo
+//   2 Medio — se le avisa a la persona.      · de espaldas, distraído, no mira
+//   3 Alto  — a la persona y a su jefe.      · fuera del cuadro, cara cortada, celular,
+//                                              sin compartir pantalla, pausa de más, sin pantallazos
+//   4 Grave — a los dos + RR. HH. (caso).    · prendida y no aparece, fuera de lugar,
+//                                              cámara apagada, cámara tapada
+// Lo mismo 3 veces en el turno sube un nivel (Grave no sube más).
+const LEVE = 1, MEDIO = 2, ALTO = 3, GRAVE = 4;
 const GRAVEDAD: Record<Tipo, number> = {
-  fuera_de_lugar: 3, se_fue: 3, camara_apagada: 3, celular: 3, sin_pantalla: 3,
-  sin_senal: 2, pausa_de_mas: 2, camara_tapada: 2, distraido: 2, no_mira: 2,
-  cara_incompleta: 1,
+  comiendo: LEVE,
+  de_espaldas: MEDIO, distraido: MEDIO, no_mira: MEDIO,
+  fuera_de_cuadro: ALTO, cara_incompleta: ALTO, celular: ALTO, sin_pantalla: ALTO, pausa_de_mas: ALTO, sin_senal: ALTO,
+  se_fue: GRAVE, fuera_de_lugar: GRAVE, camara_apagada: GRAVE, camara_tapada: GRAVE,
 };
-const FALTAS: Tipo[] = ["camara_apagada", "camara_tapada", "se_fue", "cara_incompleta", "celular", "distraido", "no_mira"];
+const NOMBRE_NIVEL: Record<number, string> = { 1: "Leve", 2: "Medio", 3: "Alto", 4: "Grave" };
+const FALTAS: Tipo[] = ["camara_apagada", "camara_tapada", "se_fue", "cara_incompleta", "celular", "distraido", "no_mira", "comiendo", "de_espaldas", "fuera_de_cuadro"];
 const PAUSA_LABEL: Record<string, string> = { bano: "Baño", break: "Break", almuerzo: "Almuerzo" };
 
 interface Deseada {
@@ -187,15 +203,45 @@ Deno.serve(async (req: Request) => {
     poner({
       user_id: p.user_id,
       tipo: "pausa_de_mas",
-      gravedad: demas > Math.max(10, p.limite_min) ? 3 : GRAVEDAD.pausa_de_mas,
+      gravedad: demas > Math.max(10, p.limite_min) ? GRAVE : GRAVEDAD.pausa_de_mas,
       detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"}: ${demas} min de más (le tocaban ${p.limite_min} en el día)`,
       captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
     });
   }
 
   // 2d. Faltas de cámara/puesto de los últimos minutos (la más reciente por persona y tipo).
+  // CÁMARA APAGADA CON GRACIA (Alvaro, 01/12/2026): mientras le queden minutos de
+  // gracia sin cámara, Argos solo le recuerda A LA PERSONA cada 2 min (esta ronda);
+  // pasada la gracia, alerta Grave al instante. Sin gracia configurada: estricto.
+  const conCamaraApagada = [...new Set(eventos.filter((e) => e.tipo === "camara_apagada" && !enPausa.has(e.user_id)).map((e) => e.user_id))];
+  const enGraciaDeCamara = new Set<string>();
+  const hoyBogota = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(ahora));
+  for (const uid of conCamaraApagada) {
+    const aplica = await admin.rpc("argos_gracia_aplica", { _uid: uid });
+    if (aplica.error || aplica.data !== true) continue;
+    const calc = await admin.rpc("argos_gracia_calculo", { _uid: uid, _turno: hoyBogota });
+    const fila = ((calc.data ?? []) as Array<{ extra_camara_min: number | null; gracia_camara_min: number | null; sin_camara_seg: number | null }>)[0];
+    if (calc.error || !fila) continue;
+    if ((fila.extra_camara_min ?? 0) > 0) continue; // ya se pasó: estricto
+    enGraciaDeCamara.add(uid);
+    const quedan = Math.max(0, Math.round((fila.gracia_camara_min ?? 0) - (fila.sin_camara_seg ?? 0) / 60));
+    await admin.from("notifications").insert({
+      user_id: uid,
+      type: "argos_camara_gracia",
+      title: "Argos: prende tu cámara",
+      message: quedan > 0
+        ? `Tienes la cámara apagada. Te quedan ${enHoras(quedan)} de gracia hoy; después cuenta como falta grave.`
+        : "Tienes la cámara apagada y se te acaba la gracia de hoy: préndela ya.",
+      module_origin: "HR",
+      priority: "high",
+      status: "new",
+      visibility_scope: "personal",
+      deep_link_url: "/cowork",
+    }).then(() => {}, () => {});
+  }
   for (const e of eventos) {
     if (!FALTAS.includes(e.tipo as Tipo) || enPausa.has(e.user_id)) continue;
+    if (e.tipo === "camara_apagada" && enGraciaDeCamara.has(e.user_id)) continue;
     const k = `${e.user_id}|${e.tipo}`;
     if (deseadas.has(k)) continue;
     poner({ user_id: e.user_id, tipo: e.tipo as Tipo, gravedad: GRAVEDAD[e.tipo as Tipo], detalle: e.detalle ?? LABEL[e.tipo as Tipo], captura_path: e.captura_path ?? ultimaPantallaPor.get(e.user_id)?.path ?? null });
@@ -238,7 +284,21 @@ Deno.serve(async (req: Request) => {
     if (error) errores.push(`actualizar: ${error.message}`); else actualizadasN++;
   }
 
-  // 4) Abrir las nuevas y avisar a los dueños (una vez por alerta).
+  // LA 3.ª VEZ SUBE UN NIVEL (Alvaro, 01/12/2026): si hoy ya se le abrió 2 veces la
+  // misma cosa, esta entra un nivel más arriba (Grave no sube más).
+  if (nuevas.length) {
+    const inicioDia = new Date(`${hoyBogota}T05:00:00Z`).toISOString(); // 00:00 en Bogotá
+    const { data: deHoy } = await admin.from("argos_alertas").select("user_id, tipo")
+      .gte("abierta_at", inicioDia).in("user_id", [...new Set(nuevas.map((n) => n.user_id))]).limit(5000);
+    const veces = new Map<string, number>();
+    for (const r of (deHoy ?? []) as Array<{ user_id: string; tipo: string }>) veces.set(`${r.user_id}|${r.tipo}`, (veces.get(`${r.user_id}|${r.tipo}`) ?? 0) + 1);
+    for (const d of nuevas) {
+      const n = veces.get(`${d.user_id}|${d.tipo}`) ?? 0;
+      if (n >= 2 && d.gravedad < GRAVE) { d.gravedad += 1; d.detalle = `${d.detalle} · ${n + 1}.ª vez hoy`; }
+    }
+  }
+
+  // 4) Abrir las nuevas y avisar según el nivel (una vez por alerta).
   for (const d of nuevas) {
     const tenantId = tenantDe.get(d.user_id) ?? null;
     const { data: fila, error } = await admin
@@ -249,26 +309,49 @@ Deno.serve(async (req: Request) => {
     if (error || !fila) { errores.push(`abrir: ${error?.message ?? "sin-fila"}`); continue; }
     abiertasN++;
 
-    // A quién: LA regla de la base. Si no responde, al menos dueño y RR. HH.
-    // (un aviso que falta es peor que uno de menos) y queda anotado.
-    const regla = await admin.rpc("destinatarios_de_aviso", { _target: d.user_id });
-    if (regla.error) await diag("destinatarios_error", { error: regla.error.message });
-    const destinatarios = regla.error
-      ? [...duenos, ...rrhh]
-          .filter((o) => (!tenantId || o.tenant_id === tenantId) && o.user_id !== d.user_id)
-          .map((o) => o.user_id)
-      : ((regla.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id).filter((u) => u && u !== d.user_id);
+    // A QUIÉN, SEGÚN EL NIVEL (Alvaro, 01/12/2026): Leve solo se anota; Medio, la
+    // persona; Alto, la persona y su jefe directo; Grave, además todos los que la
+    // regla destinatarios_de_aviso pone (dueño, admins, RR. HH.) y entra al caso del día.
+    if (d.gravedad <= LEVE) continue;
+    let destinatarios: string[] = [];
+    if (d.gravedad >= ALTO) {
+      const jefes = await admin.rpc("jefes_directos", { _target: d.user_id });
+      if (jefes.error) await diag("jefes_error", { error: jefes.error.message });
+      destinatarios = ((jefes.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id);
+    }
+    if (d.gravedad >= GRAVE) {
+      const regla = await admin.rpc("destinatarios_de_aviso", { _target: d.user_id });
+      if (regla.error) await diag("destinatarios_error", { error: regla.error.message });
+      destinatarios = destinatarios.concat(regla.error
+        ? [...duenos, ...rrhh].filter((o) => !tenantId || o.tenant_id === tenantId).map((o) => o.user_id)
+        : ((regla.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id));
+    }
+    destinatarios = destinatarios.filter((u) => u && u !== d.user_id);
+    // La persona se entera desde Medio, con su nivel.
+    await admin.from("notifications").insert({
+      user_id: d.user_id,
+      type: "argos_para_ti",
+      title: `Argos · ${NOMBRE_NIVEL[d.gravedad]}: ${LABEL[d.tipo]}`,
+      message: d.detalle,
+      reference_id: fila.id,
+      reference_type: "argos_alerta",
+      module_origin: "HR",
+      priority: d.gravedad >= ALTO ? "high" : "medium",
+      status: "new",
+      visibility_scope: "personal",
+      deep_link_url: "/cowork",
+    }).then(() => { avisosN++; }, (e: unknown) => errores.push(`avisar-persona: ${(e as Error)?.message}`));
     if (destinatarios.length === 0) continue;
     const nombre = nombreDe.get(d.user_id) ?? "Alguien";
     const filas = [...new Set(destinatarios)].map((uid) => ({
       user_id: uid,
       type: "argos_alerta",
-      title: `Argos: ${nombre} · ${LABEL[d.tipo]}`,
+      title: `Argos · ${NOMBRE_NIVEL[d.gravedad]}: ${nombre} · ${LABEL[d.tipo]}`,
       message: d.detalle,
       reference_id: fila.id,
       reference_type: "argos_alerta",
       module_origin: "HR",
-      priority: d.gravedad >= 3 ? "high" : "medium",
+      priority: d.gravedad >= GRAVE ? "high" : "medium",
       status: "new",
       visibility_scope: "personal",
       // Tocar el aviso abre la VISTA EN VIVO de la persona con ESTA alerta arriba
@@ -284,23 +367,6 @@ Deno.serve(async (req: Request) => {
     avisosN += filas.length;
     await admin.from("argos_alertas").update({ notificada_at: ahoraISO }).eq("id", fila.id);
 
-    // Pantalla exigida: aviso automático a LA PERSONA (una vez por alerta, no
-    // cada 2 min). Sin required_permission: le llega a ella, con su push.
-    if (d.tipo === "sin_pantalla") {
-      await admin.from("notifications").insert({
-        user_id: d.user_id,
-        type: "argos_pantalla",
-        title: "Argos: comparte tu pantalla",
-        message: "Estás conectado sin compartir pantalla en Cowork. Compártela para que tu trabajo cuente.",
-        reference_id: fila.id,
-        reference_type: "argos_alerta",
-        module_origin: "HR",
-        priority: "high",
-        status: "new",
-        visibility_scope: "personal",
-        deep_link_url: "/cowork",
-      }).then(() => { avisosN++; }, (e: unknown) => errores.push(`avisar-persona: ${(e as Error)?.message}`));
-    }
   }
 
   await diag("fin", { personas_vistas: ultimaPor.size, deseadas: deseadas.size, abiertas: abiertasN, actualizadas: actualizadasN, cerradas: cerradasN, avisos: avisosN, errores: errores.slice(0, 5) });
