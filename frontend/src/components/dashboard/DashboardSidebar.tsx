@@ -41,6 +41,8 @@ import { CollapsibleSidebarGroup } from "@/components/dashboard/CollapsibleSideb
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { cn } from "@/lib/utils";
+import { escritorio } from "@/lib/escritorio";
+import { versionDeLaApp } from "@/lib/novedadesApp";
 import { ACTIVE_CLASS, LINK_CLASS } from "@/components/dashboard/estilosDelMenu";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import { getStatusColor } from "@/pages/messenger/components/StatusPicker";
@@ -95,6 +97,8 @@ const DashboardSidebar = () => {
   }, [pathname, isMobile, setOpenMobile]);
   const navigate = useNavigate();
   const { t } = useLanguage();
+  // En la app de computador, la versión instalada al pasar el mouse por el logo (01/12/2026).
+  const versionApp = escritorio() ? versionDeLaApp(navigator.userAgent) : null;
   const { canAccess, isLoading: permisosCargando, hayError: permisosFallaron, reintentar: reintentarPermisos } = usePermissions();
   // Argos lo ven el dueño, los admins, RR. HH. y los supervisores (Alvaro,
   // 12/11/2026). Lo decide la base (ve_argos); a quién ve cada uno lo filtra la
@@ -474,6 +478,7 @@ const DashboardSidebar = () => {
           <Link
           to="/dashboard"
           aria-label={t("nav.goToDashboard")}
+          title={versionApp ? t("topbar.versionDeLaApp", { version: versionApp }) : undefined}
           className="rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Logo size="sm" collapsed={collapsed} />
