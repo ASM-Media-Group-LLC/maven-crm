@@ -6,6 +6,7 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import { idDePestana } from "@/lib/idDePestana";
 import type { ReglasCowork } from "@/lib/coworkReglas";
 import { manosDesde } from "@/lib/manoVigente";
+import { verComoActual } from "@/lib/verComoPersona";
 
 // La fila de cowork_sessions tal como la lee el hook (select *). Mínima a
 // propósito: solo lo que Cowork consume. `alert_rules` todavía no está en los
