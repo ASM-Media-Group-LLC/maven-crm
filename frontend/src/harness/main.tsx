@@ -39,6 +39,7 @@ import BancoCamaraAnfitrion from "./bancoCamaraAnfitrion";
 import { BancoLlamada } from "./bancoLlamada";
 import { BancoMicro } from "./bancoMicro";
 import { BancoPedido } from "./bancoPedido";
+import { BancoMiniatura } from "./bancoMiniatura";
 import { BancoLinkCreadora } from "./bancoLinkCreadora";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import VirtualOfficePage from "@/pages/oficina-ai/VirtualOfficePage";
@@ -116,6 +117,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "link-creadora" ? (
     <StrictMode>
       <LanguageProvider><BancoLinkCreadora /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=miniatura[&n=7][&pantalla=1] → la ventanita de la llamada (30/11/2026).
+  ver === "miniatura" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMiniatura /></LanguageProvider>
     </StrictMode>
   ) :
   ver === "pedido" ? (

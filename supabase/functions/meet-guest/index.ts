@@ -231,7 +231,7 @@ serve(async (req) => {
     //     dice la fila del link (nunca una que mande el navegador), sin
     //     roomAdmin y solo con micrófono, cámara y pantalla.
     // ═══════════════════════════════════════════════════════════════
-    if (action === "linkInfo" || action === "joinLink") {
+    if (action === "linkInfo" || action === "joinLink" || action === "memberLink") {
       const ipHash = await hashIp(clientIp(req), ipSalt);
       const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
       const { count: recentAttempts } = await admin.from("meet_guest_attempts")
@@ -294,6 +294,22 @@ serve(async (req) => {
 
       if (action === "linkInfo") {
         return json(req, { ok: true, roomName: nombreVisible, scheduledFor: reunion?.scheduled_for ?? null });
+      }
+
+      // COMO ZOOM (30/11/2026): quien abre el link CON su cuenta de Maven (en la
+      // app o el navegador) y es de la agencia del link entra con su cuenta, sin
+      // escribir su nombre. Devuelve con qué entrar; el token lo da la ruta de
+      // siempre (meet-room joinByCode o /call), que revisa sus permisos.
+      if (action === "memberLink") {
+        const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+        const { data: quien } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
+        const uid = quien?.user?.id ?? null;
+        if (!uid || await agenciaDePersona(admin, uid) !== link.tenant_id) return json(req, { ok: false });
+        if (reunion) {
+          const { data: sala } = await admin.from("meet_rooms").select("code").eq("id", reunion.id).maybeSingle();
+          return json(req, { ok: !!sala?.code, tipo: "meet", code: sala?.code ?? null, roomName: nombreVisible });
+        }
+        return json(req, { ok: true, tipo: "llamada", room: link.livekit_room_name, roomName: nombreVisible });
       }
 
       const guestName = nombreDeInvitado(body.name);

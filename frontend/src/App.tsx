@@ -10,6 +10,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AvisoSoloApp } from "@/components/CoworkSoloApp";
+import { EntradaComoZoom } from "@/pages/meet/EntradaComoZoom";
 import { AbrirEnApp } from "@/components/AbrirEnApp";
 import { AvisoActualizacionApp } from "@/components/AvisoActualizacionApp";
 import { CartelVersionNueva } from "@/components/CartelVersionNueva";
@@ -375,10 +376,10 @@ const App = () => (
               <Route path="/subir/:token" element={<PaginaAportar />} />
               {/* Invitado a un Meet sin cuenta en Maven: pide entrada y espera que
                   alguien de adentro lo admita. Pública a propósito. */}
-              <Route path="/entrar/:code" element={<MeetGuestPage />} />
+              <Route path="/entrar/:code" element={<EntradaComoZoom><MeetGuestPage /></EntradaComoZoom>} />
               {/* Link directo de invitado (Meet o llamada del Messenger): escribe
                   su nombre y entra, sin cuenta y sin sala de espera. Pública. */}
-              <Route path="/unirse/:link" element={<MeetLinkPage />} />
+              <Route path="/unirse/:link" element={<EntradaComoZoom><MeetLinkPage /></EntradaComoZoom>} />
 
               {/* Portal de creadoras: entrar y elegir contraseña son públicas; su
                   espacio lo cuida PortalLayout (solo cuentas de creadora). */}

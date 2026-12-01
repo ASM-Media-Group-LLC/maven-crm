@@ -60,9 +60,38 @@ export function debeRefrescarPorMemoria(p: {
 // El modo liviano vive fuera de React (lo leen la llamada y el perfil de cámara
 // en cada tic), igual que la pausa de Cowork (lib/coworkPausa.ts).
 let liviano = false;
+// 30/11/2026: también se prende solo si la llamada se traba (lib/equipoForzado.ts),
+// y la persona lo puede apagar desde el chip «Modo liviano» de la llamada.
+let porTrabas = false;
+const oyentes = new Set<(activo: boolean) => void>();
+const CLAVE_APAGADO = "maven.liviano";
+function apagadoPorLaPersona(): boolean {
+  try { return localStorage.getItem(CLAVE_APAGADO) === "no"; } catch { return false; }
+}
+function avisar() { const a = modoLivianoActivo(); oyentes.forEach((cb) => { try { cb(a); } catch { /* sigue */ } }); }
 export function marcarModoLiviano(valor: boolean): void {
+  if (liviano === valor) return;
   liviano = valor;
+  avisar();
+}
+export function marcarLivianoPorTrabas(valor: boolean): void {
+  if (porTrabas === valor) return;
+  porTrabas = valor;
+  avisar();
 }
 export function modoLivianoActivo(): boolean {
-  return liviano;
+  return (liviano || porTrabas) && !apagadoPorLaPersona();
+}
+/** ¿Lo prendió la llamada por trabas (para decirlo en el chip)? */
+export function livianoPorTrabas(): boolean {
+  return porTrabas && !apagadoPorLaPersona();
+}
+/** La persona lo apaga desde el chip: queda apagado en este equipo. */
+export function apagarModoLiviano(): void {
+  try { localStorage.setItem(CLAVE_APAGADO, "no"); } catch { /* sin almacenamiento */ }
+  avisar();
+}
+export function alCambiarModoLiviano(cb: (activo: boolean) => void): () => void {
+  oyentes.add(cb);
+  return () => { oyentes.delete(cb); };
 }

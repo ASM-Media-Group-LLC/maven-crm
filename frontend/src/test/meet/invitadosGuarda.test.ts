@@ -76,6 +76,7 @@ describe("migración y ruta pública", () => {
   });
 
   it("/unirse/:link es pública (fuera de ProtectedRoute)", () => {
-    expect(APP).toContain('<Route path="/unirse/:link" element={<MeetLinkPage />} />');
+    // 30/11/2026: con la entrada como Zoom (app o navegador) por delante.
+    expect(APP).toContain('<Route path="/unirse/:link" element={<EntradaComoZoom><MeetLinkPage /></EntradaComoZoom>} />');
   });
 });

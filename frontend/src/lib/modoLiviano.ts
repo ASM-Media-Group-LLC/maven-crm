@@ -19,6 +19,7 @@
 // `localStorage["maven.liviano"]` = "si" | "no" lo fuerza (para soporte).
 
 import { escritorio } from "@/lib/escritorio";
+import { alCambiarModoLiviano, livianoPorTrabas } from "@/lib/appLiviana";
 
 export const CLASE_LIVIANO = "liviano";
 
@@ -81,7 +82,7 @@ export function alCambiarALaVista(cb: (aLaVista: boolean) => void): () => void {
 }
 
 // ── La clase en <html> ─────────────────────────────────────────────────────
-const motivos = { debil: false, sinGpu: false, menosMovimiento: false };
+const motivos = { debil: false, sinGpu: false, menosMovimiento: false, trabas: false };
 let ultimaVista = true;
 
 /** Los motivos por los que el modo liviano está prendido ahora mismo. */
@@ -90,6 +91,7 @@ export function motivosLiviano(): string[] {
   if (motivos.debil) m.push("equipo");
   if (motivos.sinGpu) m.push("sin-gpu");
   if (motivos.menosMovimiento) m.push("movimiento");
+  if (motivos.trabas) m.push("trabas");
   if (!paginaALaVista()) m.push("oculta");
   return m;
 }
@@ -128,6 +130,9 @@ export function instalarModoLiviano(): () => void {
       aplicar();
     });
   } catch { /* navegador viejo */ }
+
+  // La llamada se trabó seguido (lib/equipoForzado.ts, 30/11/2026): también sin vidrio ni animaciones.
+  alCambiarModoLiviano(() => { motivos.trabas = livianoPorTrabas(); aplicar(); });
 
   // La app de computador corre sin frenar la página escondida: avisa ella.
   const app = escritorio();

@@ -511,6 +511,7 @@ export const messenger = {
   "messenger.call.levantarMano": { es: "Levantar mano", en: "Raise hand" },
   "messenger.call.colgar": { es: "Colgar", en: "Hang up" },
   "messenger.miniatura.expandir": { es: "Expandir", en: "Expand" },
+  "messenger.miniatura.verTodos": { es: "Ver a todos ({n} más)", en: "See everyone ({n} more)" },
   "messenger.miniatura.anclar": { es: "Mantener encima de otras apps", en: "Keep above other apps" },
   "messenger.miniatura.desanclar": { es: "Desanclar ventana", en: "Unpin window" },
   "messenger.call.masOpciones": { es: "Más opciones", en: "More options" },

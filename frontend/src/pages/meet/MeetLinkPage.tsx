@@ -1,6 +1,8 @@
 import { useMiniaturaLlamada } from "@/pages/messenger/videocall/BarraMiniaturaLlamada";
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Video, Loader2, LinkIcon, WifiOff, DoorClosed, CalendarClock } from "lucide-react";
@@ -23,8 +25,23 @@ export default function MeetLinkPage() {
   const link = (rawLink || "").trim();
   const { estado, error, nombreSala, agendadaPara, miNombre, llamada, revisar, entrar, getToken, salir } = useMeetLink(link);
   const estadoMiniatura = useMiniaturaLlamada(estado === "adentro" && !!llamada);
-  const [nombre, setNombre] = useState("");
+  const navigate = useNavigate();
+  // El invitado de afuera escribe su nombre UNA vez: la próxima ya sale escrito.
+  const [nombre, setNombre] = useState(() => leerNombreGuardado());
   const [sali, setSali] = useState(false);
+  // COMO ZOOM (30/11/2026): con cuenta de Maven de la agencia del link se entra
+  // con la cuenta, sin escribir el nombre. Mientras se revisa, «revisando».
+  const [conCuenta, setConCuenta] = useState<"revisando" | "no">(formaDeLinkOk(link) ? "revisando" : "no");
+  useEffect(() => {
+    if (!formaDeLinkOk(link)) return;
+    let vivo = true;
+    void entrarConMiCuenta(link).then((ruta) => {
+      if (!vivo) return;
+      if (ruta) navigate(ruta, { replace: true });
+      else setConCuenta("no");
+    });
+    return () => { vivo = false; };
+  }, [link, navigate]);
 
   const nombreOk = nombre.trim().length >= 2;
   const cuando = agendadaPara
@@ -54,7 +71,7 @@ export default function MeetLinkPage() {
     );
   }
 
-  if (estado === "revisando") {
+  if (estado === "revisando" || conCuenta === "revisando") {
     return <Marco><Loader2 className="h-6 w-6 animate-spin text-primary/60" /></Marco>;
   }
 
@@ -103,7 +120,7 @@ export default function MeetLinkPage() {
           <Input
             value={nombre}
             onChange={(e) => setNombre(e.target.value.slice(0, 40))}
-            onKeyDown={(e) => e.key === "Enter" && nombreOk && estado === "listo" && void entrar(nombre.trim())}
+            onKeyDown={(e) => { if (e.key === "Enter" && nombreOk && estado === "listo") { guardarNombre(nombre); void entrar(nombre.trim()); } }}
             placeholder={t("meet.link.yourName")}
             aria-label={t("meet.link.yourName")}
             autoFocus
@@ -111,7 +128,7 @@ export default function MeetLinkPage() {
           />
         )}
         <Button
-          onClick={() => { setSali(false); void entrar((miNombre || nombre).trim()); }}
+          onClick={() => { setSali(false); guardarNombre(nombre); void entrar((miNombre || nombre).trim()); }}
           disabled={(!sali && !nombreOk) || estado === "entrando"}
           className="w-full gap-2 rounded-full"
         >
@@ -137,4 +154,45 @@ function Marco({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+// ── Como Zoom (30/11/2026) ──────────────────────────────────────────────────
+
+const CLAVE_NOMBRE = "maven.meet.miNombre";
+function leerNombreGuardado(): string {
+  try { return (localStorage.getItem(CLAVE_NOMBRE) ?? "").slice(0, 40); } catch { return ""; }
+}
+function guardarNombre(n: string) {
+  try { if (n.trim().length >= 2) localStorage.setItem(CLAVE_NOMBRE, n.trim().slice(0, 40)); } catch { /* sin almacenamiento */ }
+}
+const formaDeLinkOk = (l: string) => /^[0-9a-f]{32}\.[A-Za-z0-9_-]{32}$/.test(l);
+
+/** Si hay sesión de Maven y la persona es de la agencia del link: la ruta de la
+ *  llamada con su cuenta. Si no (o algo falla): null y entra como invitado. */
+export async function entrarConMiCuenta(link: string): Promise<string | null> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return null;
+    const cabeceras = { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session.access_token}` };
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/meet-guest`, { method: "POST", headers: cabeceras, body: JSON.stringify({ action: "memberLink", link }) });
+    const j = await r.json().catch(() => ({})) as { ok?: boolean; tipo?: string; code?: string; room?: string; roomName?: string };
+    if (!r.ok || !j.ok) return null;
+    if (j.tipo === "llamada" && j.room) {
+      const p = new URLSearchParams();
+      if (j.roomName) p.set("name", j.roomName);
+      return `/call/${encodeURIComponent(j.room)}?${p.toString()}`;
+    }
+    if (j.tipo === "meet" && j.code) {
+      const m = await fetch(`${SUPABASE_URL}/functions/v1/meet-room`, { method: "POST", headers: cabeceras, body: JSON.stringify({ action: "joinByCode", code: j.code }) });
+      const mj = await m.json().catch(() => ({})) as { room?: { isHost?: boolean; name: string; livekit_room_name: string } };
+      if (!m.ok || !mj.room) return null;
+      const p = new URLSearchParams();
+      if (mj.room.isHost) p.set("admin", "1");
+      p.set("name", mj.room.name);
+      return `/call/${encodeURIComponent(mj.room.livekit_room_name)}?${p.toString()}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }

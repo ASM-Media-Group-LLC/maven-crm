@@ -153,8 +153,9 @@ describe("el invitado de afuera nunca se bloquea", () => {
       expect(p).not.toMatch(/SoloApp/);
     }
     const app = fuente("App.tsx");
-    expect(app).toMatch(/<Route path="\/entrar\/:code" element=\{<MeetGuestPage \/>\} \/>/);
-    expect(app).toMatch(/<Route path="\/unirse\/:link" element=\{<MeetLinkPage \/>\} \/>/);
+    // 30/11/2026: con la entrada como Zoom (app o navegador) por delante, que tampoco mira el bloqueo.
+    expect(app).toMatch(/<Route path="\/entrar\/:code" element=\{<EntradaComoZoom><MeetGuestPage \/><\/EntradaComoZoom>\} \/>/);
+    expect(app).toMatch(/<Route path="\/unirse\/:link" element=\{<EntradaComoZoom><MeetLinkPage \/><\/EntradaComoZoom>\} \/>/);
   });
 });
 

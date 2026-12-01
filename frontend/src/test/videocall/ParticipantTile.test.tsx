@@ -179,8 +179,10 @@ describe("ParticipantTile", () => {
     const { container } = render(
       <ParticipantTile participant={makeMockParticipant({ isCameraOff: true })} room={null} large />
     );
-    const avatar = container.querySelector(".h-24");
+    // 30/11/2026: hasta 96 px, sin pasarse de la mitad del recuadro (ventanita).
+    const avatar = container.querySelector('.aspect-square');
     expect(avatar).toBeInTheDocument();
+    expect(avatar?.className).toContain('h-[min(6rem,55%)]');
   });
 
   it("uses standard avatar when large prop is false and camera off", () => {
