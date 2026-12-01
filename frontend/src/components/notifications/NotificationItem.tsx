@@ -1,4 +1,5 @@
 import { Archive, Trash2 } from "lucide-react";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import type { Notification } from "@/hooks/useNotifications";
@@ -116,7 +117,7 @@ export default function NotificationItem({ notification: n, onClickNotification,
 
       <div className="min-w-0 flex-1">
         <p className={tituloAviso(isUnread)}>{n.title}</p>
-        {n.message && <p className={TEXTO_AVISO}>{n.message}</p>}
+        {n.message && <p className={TEXTO_AVISO}>{minutosEnHorasEnTexto(n.message)}</p>}
         <div className={META_AVISO}>
           <span className="whitespace-nowrap tabular-nums">{cuando(n.created_at)}</span>
           {n.module_origin && (

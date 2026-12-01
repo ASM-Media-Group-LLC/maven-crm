@@ -1,4 +1,5 @@
 import { hoyBogota } from "@/lib/diaBogota"; // «hoy» en Bogotá: después de las 7 p. m. el UTC ya es mañana
+import { enHoras } from "@/lib/duracion";
 import { useState, useMemo } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -1242,7 +1243,7 @@ function ModuleManagementView({ program, onBack }: { program: any; onBack: () =>
                             <span className="text-sm">{etiquetaHr(t, "trainContent", m.content_type) || m.content_type}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-sm">{m.duration_minutes ? `${m.duration_minutes} min` : "—"}</TableCell>
+                        <TableCell className="text-sm">{m.duration_minutes ? enHoras(m.duration_minutes) : "—"}</TableCell>
                         <TableCell>
                           {m.content_url ? (
                             <a href={m.content_url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">{t("common.view")}</a>

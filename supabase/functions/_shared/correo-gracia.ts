@@ -1,3 +1,4 @@
+import { enHoras } from "./duracion.ts";
 // Correo del descuento del día (minutos de gracia de Argos, Alvaro 16/11/2026).
 //
 // Cada turno tiene 15 min sin pantalla y 15 min sin cámara de gracia. Lo que pasa
@@ -34,11 +35,7 @@ export interface CierreGracia {
 
 /** «7 h 05 min», «45 min», «0 min». */
 export function formatoMin(min: number): string {
-  const m = Math.max(0, Math.round(Number(min) || 0));
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, "0")} min`;
+  return enHoras(min);
 }
 
 /** Lo que pasó de la gracia, por separado (pantalla y cámara). */

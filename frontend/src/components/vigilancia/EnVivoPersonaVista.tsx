@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { Camera, Check, CheckCheck, Loader2, Megaphone } from "lucide-react";
 import { FotoConZoom } from "@/components/hr/FotoConZoom";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,7 @@ function ResumenRazon({ razon, razonNoEncontrada, puntos, nombre, t, lang }: {
           )}
         </div>
 
-        {razon.detalle && <p className="text-sm leading-relaxed text-foreground/85">{razon.detalle}</p>}
+        {razon.detalle && <p className="text-sm leading-relaxed text-foreground/85">{minutosEnHorasEnTexto(razon.detalle)}</p>}
       </div>
     </section>
   );

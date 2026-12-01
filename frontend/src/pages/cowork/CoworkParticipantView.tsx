@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { enHoras } from "@/lib/duracion";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { escucharPedidos } from "@/lib/pedidoACowork";
 import { useNavigate } from "react-router-dom";
@@ -472,7 +473,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   const etiquetaPausa = (kind: "bano" | "break" | "almuerzo") => {
     const nombre = t(NOMBRE_PAUSA[kind]);
     const min = limitesPausa[kind];
-    return min != null ? `${nombre} (${min} min)` : nombre;
+    return min != null ? `${nombre} (${enHoras(min)})` : nombre;
   };
 
   // ── Aviso del supervisor (botón "Avisar") ───────────────────────────────────

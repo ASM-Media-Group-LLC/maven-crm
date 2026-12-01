@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,8 +37,7 @@ function getRelativeTime(date: Date): string {
   const diffMin = Math.floor(diffMs / 60000);
   if (diffMin < 1) return "Ahora";
   if (diffMin < 60) return `Hace ${diffMin} min`;
-  const diffH = Math.floor(diffMin / 60);
-  return `Hace ${diffH}h ${diffMin % 60}min`;
+  return `Hace ${enHoras(diffMin)}`;
 }
 
 function computeStatus(lastActivityAt: Date | null): HubstaffAgent["status"] {

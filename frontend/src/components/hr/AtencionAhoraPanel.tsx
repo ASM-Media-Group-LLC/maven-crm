@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { Siren, CheckCircle2, Loader2, AlertTriangle, RefreshCw, ChevronRight, ScreenShare, Coffee } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -89,7 +90,7 @@ export function AtencionAhoraPanel() {
               const porQue = p.alertas
                 .map((a) => {
                   const m = Math.max(0, Math.round((Date.now() - Date.parse(a.abiertaAt)) / 60000));
-                  const det = a.detalle ? ` — ${a.detalle}` : "";
+                  const det = a.detalle ? ` — ${minutosEnHorasEnTexto(a.detalle)}` : "";
                   return `• ${labelTipo(a.tipo, t)}${det} (${t("hr.rondin.desdeHace", { n: m })})`;
                 })
                 .join("\n");
