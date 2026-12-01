@@ -462,3 +462,7 @@ verify_jwt = false
 # verify_jwt=false: la llama el edificio con la llave dedicada X-Kash-Resumen-Token.
 [functions.kash-resumen]
 verify_jwt = false
+
+# «Ver texto» de las notas de voz del Messenger: la pide un usuario con sesión.
+[functions.messenger-transcribir]
+verify_jwt = true

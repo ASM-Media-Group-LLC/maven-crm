@@ -1,6 +1,9 @@
 import { usePermissions } from "@/hooks/usePermissions";
+import { useUserRole } from "@/hooks/useUserRole";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Camera, Check, Loader2, Search, Users, X } from "lucide-react";
+import { ArrowLeft, Camera, Check, Loader2, Megaphone, Search, Trash2, Users, X } from "lucide-react";
+import { toast } from "sonner";
+import { enviarDifusion, useListasDifusion, type ListaDifusion } from "@/hooks/useExtrasDelChat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +42,7 @@ interface NewChatModalProps {
   getStatusFn?: (userId: string) => UserStatus | null;
 }
 
-type Paso = "chat" | "gente" | "datos";
+type Paso = "chat" | "gente" | "datos" | "mensaje";
 const limpiar = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewChatModal(
@@ -49,6 +52,14 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
   const { user } = useAuth();
   const { canFunction } = usePermissions();
   const puedeCrearGrupo = canFunction("N:msg.grupo", true);
+  const { isAdmin } = useUserRole();
+  // Lista de difusión (01/12/2026): solo con el permiso de la Posición (o admin).
+  const puedeDifundir = canFunction("N:msg.difusion", isAdmin);
+  const { listas, guardar: guardarLista, borrar: borrarLista } = useListasDifusion(open && puedeDifundir);
+  const [modo, setModo] = useState<"grupo" | "difusion">("grupo");
+  const [listaId, setListaId] = useState<string | null>(null);
+  const [nombreLista, setNombreLista] = useState("");
+  const [textoDifusion, setTextoDifusion] = useState("");
   const { t } = useLanguage();
   const isOnline = isOnlineFn || (() => false);
   const getStatus = getStatusFn || (() => null);
@@ -89,10 +100,27 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
   const toggleSelect = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const reiniciar = () => {
-    setSearch(""); setSelected([]); setGroupName(""); setDescripcion(""); setSoloAdmins(false); setFoto(null); setError(null); setCreando(false);
+    setSearch(""); setSelected([]); setModo("grupo"); setListaId(null); setNombreLista(""); setTextoDifusion(""); setGroupName(""); setDescripcion(""); setSoloAdmins(false); setFoto(null); setError(null); setCreando(false);
     setPaso(isGroup ? "gente" : "chat");
   };
   const handleClose = () => { onClose(); reiniciar(); };
+
+  const abrirLista = (l: ListaDifusion) => {
+    setModo("difusion"); setListaId(l.id); setNombreLista(l.nombre);
+    setSelected(l.miembros.filter((id) => profiles[id])); setSearch(""); setPaso("mensaje");
+  };
+  const difundir = async () => {
+    const texto = textoDifusion.trim();
+    if (!user || !texto || selected.length === 0) return;
+    setCreando(true); setError(null);
+    if (nombreLista.trim()) await guardarLista(nombreLista.trim(), selected, listaId ?? undefined);
+    const r = await enviarDifusion(user.id, selected, texto);
+    setCreando(false);
+    if (r.enviados === 0) { setError(t("messenger.difusion.noSalio")); return; }
+    if (r.fallidos.length) toast.warning(t("messenger.difusion.algunosNo", { n: r.enviados, m: r.fallidos.length }));
+    else toast.success(t("messenger.difusion.enviado", { n: r.enviados }));
+    handleClose();
+  };
 
   const crear = async () => {
     if (!puedeCrearGrupo || !groupName.trim() || selected.length === 0 || !user) return;
@@ -139,14 +167,17 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
     );
   };
 
-  const titulo = paso === "chat" ? t("messenger.newChat.nuevoChat") : paso === "gente" ? t("messenger.nuevo.agregarGente") : t("messenger.sidebar.nuevoGrupo");
+  const titulo = paso === "chat" ? t("messenger.newChat.nuevoChat")
+    : paso === "gente" ? (modo === "difusion" ? t("messenger.difusion.aQuien") : t("messenger.nuevo.agregarGente"))
+    : paso === "mensaje" ? (nombreLista.trim() || t("messenger.difusion.titulo"))
+    : t("messenger.sidebar.nuevoGrupo");
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
       <DialogContent className="flex max-h-[85dvh] flex-col gap-3 sm:max-w-md sm:rounded-card">
         <DialogHeader className="flex-row items-center gap-2 space-y-0">
           {paso !== "chat" && !(isGroup && paso === "gente") && (
-            <button type="button" onClick={() => setPaso(paso === "datos" ? "gente" : "chat")} aria-label={t("messenger.nuevo.atras")}
+            <button type="button" onClick={() => setPaso(paso === "datos" || paso === "mensaje" ? "gente" : "chat")} aria-label={t("messenger.nuevo.atras")}
               className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -157,7 +188,30 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
           </div>
         </DialogHeader>
 
-        {paso === "datos" ? (
+        {paso === "mensaje" ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-xs text-muted-foreground">{t("messenger.difusion.explica")}</p>
+            <div className="flex max-h-24 shrink-0 flex-wrap gap-1.5 overflow-y-auto">
+              {selected.map((id) => <span key={id} className="rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-xs">{profiles[id]?.full_name ?? "—"}</span>)}
+            </div>
+            <div>
+              <label htmlFor="difusion-texto" className="mb-1 block text-xs text-muted-foreground">{t("messenger.difusion.mensaje")}</label>
+              <Textarea id="difusion-texto" autoFocus rows={4} maxLength={4000} value={textoDifusion}
+                onChange={(e) => setTextoDifusion(e.target.value)} placeholder={t("messenger.difusion.mensajePh")} className="rounded-control" />
+            </div>
+            <div>
+              <label htmlFor="difusion-nombre" className="mb-1 block text-xs text-muted-foreground">{t("messenger.difusion.guardarComo")}</label>
+              <Input id="difusion-nombre" maxLength={80} value={nombreLista} onChange={(e) => setNombreLista(e.target.value)}
+                placeholder={t("messenger.difusion.guardarComoPh")} className="h-10 rounded-control" />
+            </div>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            <div className="flex justify-end">
+              <Button onClick={() => void difundir()} disabled={!textoDifusion.trim() || selected.length === 0 || creando} className="h-10 rounded-full px-5">
+                {creando ? <Loader2 className="h-4 w-4 animate-spin" /> : t("messenger.difusion.enviarA", { n: selected.length })}
+              </Button>
+            </div>
+          </div>
+        ) : paso === "datos" ? (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-4">
               <button type="button" onClick={() => entradaFoto.current?.click()} aria-label={t("messenger.nuevo.foto")}
@@ -213,11 +267,39 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
             </div>
             <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
               {paso === "chat" && puedeCrearGrupo && !q && (
-                <button type="button" onClick={() => setPaso("gente")}
+                <button type="button" onClick={() => { setModo("grupo"); setPaso("gente"); }}
                   className="mb-1 flex w-full items-center gap-3 rounded-panel px-2.5 py-2 text-left transition-colors [@media(hover:hover)]:hover:bg-foreground/[0.04]">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Users className="h-5 w-5" /></span>
                   <span className="text-sm font-semibold">{t("messenger.sidebar.nuevoGrupo")}</span>
                 </button>
+              )}
+              {paso === "chat" && puedeDifundir && !q && (
+                <>
+                  <button type="button" onClick={() => { setModo("difusion"); setListaId(null); setNombreLista(""); setPaso("gente"); }}
+                    className="mb-1 flex w-full items-center gap-3 rounded-panel px-2.5 py-2 text-left transition-colors [@media(hover:hover)]:hover:bg-foreground/[0.04]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Megaphone className="h-5 w-5" /></span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{t("messenger.difusion.nueva")}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{t("messenger.difusion.nuevaAyuda")}</span>
+                    </span>
+                  </button>
+                  {listas.map((l) => (
+                    <div key={l.id} className="group mb-1 flex items-center gap-1 rounded-panel [@media(hover:hover)]:hover:bg-foreground/[0.04]">
+                      <button type="button" onClick={() => abrirLista(l)} className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-2 text-left">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.07] text-muted-foreground"><Megaphone className="h-4 w-4" /></span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{l.nombre}</span>
+                          <span className="block text-xs text-muted-foreground">{t("messenger.difusion.personas", { n: l.miembros.length })}</span>
+                        </span>
+                      </button>
+                      <button type="button" onClick={() => void borrarLista(l.id)} aria-label={t("messenger.difusion.borrarLista", { n: l.nombre })}
+                        title={t("messenger.difusion.borrarLista", { n: l.nombre })}
+                        className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-60 hover:bg-foreground/[0.06] hover:text-destructive hover:opacity-100">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </>
               )}
               {filtrados.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">{t("messenger.newChat.noSeEncontraronUsuarios")}</p>
@@ -234,7 +316,7 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
             </div>
             {paso === "gente" && (
               <div className="flex justify-end">
-                <Button onClick={() => { setSearch(""); setPaso("datos"); }} disabled={selected.length === 0} className="h-10 rounded-full px-5">
+                <Button onClick={() => { setSearch(""); setPaso(modo === "difusion" ? "mensaje" : "datos"); }} disabled={selected.length === 0} className="h-10 rounded-full px-5">
                   {t("messenger.nuevo.siguiente")}
                 </Button>
               </div>

@@ -2,6 +2,8 @@ import InstalarMaven from "@/components/pwa/InstalarMaven";
 import { esTactil } from "@/lib/plataformaPwa";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil, SquarePen } from "lucide-react";
+import type { MensajeDestacado } from "@/hooks/useExtrasDelChat";
+import { resumenDeMensaje } from "./components/BarraDeFijados";
 import { toast } from "sonner";
 import { useLanguage } from "@/hooks/useLanguage";
 import { BotonSilenciarCanal } from "@/components/BotonSilenciarCanal";
@@ -57,6 +59,9 @@ interface ChatSidebarProps {
   onToggleMute: (id: string, muted: boolean) => void;
   onMarkRead: (id: string) => void;
   onMarkUnread: (id: string) => Promise<"ok" | "sin-mensajes" | "error">;
+  /** Mis mensajes destacados ⭐ (todos los chats) y cómo ir a uno. */
+  destacados?: MensajeDestacado[];
+  onAbrirMensaje?: (conversationId: string, messageId: string) => void;
 }
 
 
@@ -75,6 +80,7 @@ export default function ChatSidebar({
   conversations, activeChatId, onSelectChat, onNewChat,
   onSelectContact, onDeleteChat, loading, profiles,
   isPinned, onTogglePin, pinnedOrder, onReorderPinned, isArchived, onToggleArchive, onToggleMute, onMarkRead, onMarkUnread,
+  destacados = [], onAbrirMensaje,
 }: ChatSidebarProps) {
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
@@ -292,7 +298,8 @@ export default function ChatSidebar({
                 { key: "all", icon: Home, label: t("common.all"), badge: 0, canBadge: false },
                 { key: "unread", icon: Mail, label: t("messenger.sidebar.noLeidos"), badge: unreadTotal, canBadge: true },
                 { key: "mentions", icon: AtSign, label: t("messenger.sidebar.menciones"), badge: mentionedIds.size, canBadge: true },
-                { key: "pinned", icon: Star, label: t("messenger.sidebar.fijados"), badge: 0, canBadge: false },
+                { key: "pinned", icon: Pin, label: t("messenger.sidebar.fijados"), badge: 0, canBadge: false },
+                { key: "starred", icon: Star, label: t("messenger.extras.destacados"), badge: 0, canBadge: false },
                 { key: "archived", icon: Archive, label: t("messenger.sidebar.archivados"), badge: archivedCount, canBadge: true },
               ].map(item => {
                 const isActive = tab === item.key;
@@ -390,6 +397,34 @@ export default function ChatSidebar({
                 <div className="mt-1 px-2">
                   <p className="px-2 py-2 text-[11px] font-medium text-muted-foreground">{t("messenger.buscar.chats")}</p>
                   {renderConvs(sorted, "")}
+                </div>
+              );
+            }
+            // DESTACADOS ⭐ (como WhatsApp): los mensajes que marqué, de todos los chats.
+            if (tab === "starred") {
+              const nombreDelChat = (id: string) => conversations.find((c) => c.id === id)?.displayName ?? "—";
+              return (
+                <div className="mt-1 px-2">
+                  <p className="px-2 py-2 text-[11px] font-medium text-muted-foreground">{t("messenger.extras.destacados")}</p>
+                  {destacados.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t("messenger.extras.sinDestacados")}</p>
+                  ) : destacados.map((d) => (
+                    <button key={d.message_id} type="button"
+                      onClick={() => onAbrirMensaje?.(d.conversation_id, d.message_id)}
+                      className="flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-foreground/[0.04]">
+                      <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-current text-warning" />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-xs font-semibold">{nombreDelChat(d.conversation_id)}</span>
+                          <span className="shrink-0 text-[10px] text-muted-foreground">{new Date(d.enviado_at).toLocaleDateString(f.intl(), { day: "numeric", month: "short" })}</span>
+                        </span>
+                        <span className="line-clamp-2 text-xs text-muted-foreground">
+                          <span className="text-foreground/70">{profiles[d.sender_id]?.full_name?.split(" ")[0] ?? ""}: </span>
+                          {resumenDeMensaje(d, t)}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               );
             }

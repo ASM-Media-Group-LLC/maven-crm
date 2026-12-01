@@ -1,7 +1,10 @@
 import { forwardRef, useState, useMemo, memo, useRef, useEffect, useContext } from "react";
 import {
   MoreVertical, File, Reply, Copy, Edit2, Trash2, MessageSquareText, Mic, Play, Clock, RotateCw, Check, Download,
+  Pin, PinOff, Star, StarOff, Info,
 } from "lucide-react";
+import { ExtrasDelChatContexto } from "../extrasDelChat";
+import TextoDeNotaDeVoz from "./TextoDeNotaDeVoz";
 import { descargarArchivo } from "../downloadFile";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -85,6 +88,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   const [lightboxType, setLightboxType] = useState<"image" | "video">("image");
   // Todas las fotos y videos del chat, para las flechas del visor.
   const galeria = useContext(GaleriaDelChat);
+  // Fijar / destacar / info (como WhatsApp). Sin contexto (hilos, ventanita) no salen.
+  const extras = useContext(ExtrasDelChatContexto);
+  const confirmado = !message._localStatus;
+  const destacado = !!extras?.esDestacado(message.id);
+  const fijado = !!extras?.estaFijado(message.id);
   const [showAllImages, setShowAllImages] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -362,12 +370,15 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
 
     if (isVoiceNote || (message.type === "file" && isAudioFile)) {
       return (
-        <NotaDeVoz
-          src={message.file_url!}
-          fileName={message.file_name}
-          contenido={message.content}
-          esMio={isMe}
-        />
+        <div>
+          <NotaDeVoz
+            src={message.file_url!}
+            fileName={message.file_name}
+            contenido={message.content}
+            esMio={isMe}
+          />
+          {confirmado && <TextoDeNotaDeVoz messageId={message.id} esMio={isMe} />}
+        </div>
       );
     }
 
@@ -542,6 +553,27 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                     <Download className="h-3.5 w-3.5 mr-2" /> {t("common.download")}
                   </DropdownMenuItem>
                 )}
+                {extras && confirmado && (
+                  <>
+                    {extras.puedeFijar && (
+                      <DropdownMenuItem onClick={() => extras.alternarFijado(message.id)}>
+                        {fijado
+                          ? <><PinOff className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.desfijar")}</>
+                          : <><Pin className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.fijar")}</>}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => extras.alternarDestacado(message.id)}>
+                      {destacado
+                        ? <><StarOff className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.quitarDestacado")}</>
+                        : <><Star className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.destacar")}</>}
+                    </DropdownMenuItem>
+                    {isMe && (
+                      <DropdownMenuItem onClick={() => extras.abrirInfo(message.id)}>
+                        <Info className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.info")}
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
                 {isMe && (
                   <>
                     {/* Lo que mandó una integración no se edita desde la app (la
@@ -601,6 +633,12 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             <div className="flex items-center gap-1 mt-1 justify-end">
               {esApi && (
                 <EtiquetaApi nombre={senderName} persona={remitente.personaReal} esMio={isMe} sobreColor={isMe} />
+              )}
+              {fijado && (
+                <Pin className={cn("h-3 w-3", isMe ? "text-primary-foreground/60" : "text-muted-foreground")} aria-label={t("messenger.extras.fijado")} />
+              )}
+              {destacado && (
+                <Star className={cn("h-3 w-3 fill-current", isMe ? "text-primary-foreground/70" : "text-warning")} aria-label={t("messenger.extras.destacado")} />
               )}
               {message.is_edited && (
                 <span className={cn("text-[10px]", isMe ? "text-primary-foreground/50" : "text-muted-foreground")}>{t("messenger.bubble.editado")}</span>
