@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList } from "lucide-react";
-import { CasillaNumero } from "@/components/hr/PiezasPersona";
-import { FranjaNumeros, PUNTO_LEYENDA, type Casilla } from "@/components/hr/PiezasArgos";
+import { PUNTO_LEYENDA, type Casilla } from "@/components/hr/PiezasArgos";
 import type { FilaNumero } from "@/components/ui/ListaDeNumeros";
 
 // LOS NÚMEROS DEL INICIO COMO LA FRANJA DE SHIFT (Alvaro, 29/11/2026: «la estética de
@@ -50,43 +48,42 @@ export function NumerosEnFranja({ titulo, filas }: { titulo: string; filas: Fila
   // «Control del turno» (su título como el de Shift, con su ícono redondo); los demás,
   // como «Calidad del turno»: el nombre ADENTRO de la franja, a la izquierda, y las
   // cifras a la derecha, en la misma rejilla de 7. Un solo renglón por casilla.
+  // PLANO Y ALINEADO (Alvaro, 01/12/2026: sin marcos se veía «feo», con huecos y
+  // nombres cortados). Una sola rejilla para todos los grupos: las cifras en las
+  // mismas columnas, alineadas a la izquierda, el nombre entero; cada grupo con su
+  // rótulo chico arriba (el primero no: va justo debajo del título de la página).
   return (
-    <div className="flex flex-col gap-3">
-      {llenos.map((g, gi) => gi === 0 ? (
-        <div key={g.rotulo} className="flex flex-col gap-3">
-          <div className="flex min-w-0 items-center gap-2.5 px-1">
-            <span className="flex shrink-0 items-center justify-center text-muted-foreground">
-              <ClipboardList className="h-4 w-4" />
-            </span>
-            <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{g.rotulo}</h2>
+    <div className="flex flex-col gap-7">
+      {llenos.map((g, gi) => (
+        <section key={g.rotulo} aria-label={g.rotulo} className="flex flex-col gap-3">
+          {gi === 0 ? <h2 className="sr-only">{g.rotulo}</h2>
+            : <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">{g.rotulo}</h3>}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+            {g.filas.map((f, i) => <NumeroPlano key={`${gi}-${i}`} c={aCasilla(f, gi * 100 + i)} />)}
           </div>
-          <FranjaNumeros etiqueta={g.rotulo} casillas={g.filas.map((f, i) => aCasilla(f, i))} />
-        </div>
-      ) : (
-        <FranjaConRotulo key={g.rotulo} rotulo={g.rotulo} casillas={g.filas.map((f, i) => aCasilla(f, gi * 100 + i))} />
+        </section>
       ))}
     </div>
   );
 }
 
-/** Como «Calidad del turno» de Shift (PiezasShift → GrupoShift): el nombre del grupo
- *  ocupa las primeras columnas y las cifras van a la derecha, en la rejilla de 7. */
-function FranjaConRotulo({ rotulo, casillas }: { rotulo: string; casillas: Casilla[] }) {
-  const span = casillas.length >= 4 ? "sm:col-span-3" : "sm:col-span-4";
-  const movil = casillas.length === 4 ? "grid-cols-2 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(odd):not(:first-child)]:border-l" : "grid-cols-3 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l";
-  return (
-    <div role="group" aria-label={rotulo}
-      className={`grid gap-1 sm:grid-cols-7 ${movil.replace(/\S*border-[lt]\b/g, "")}`}>
-      <div className={`${casillas.length === 4 ? "col-span-2" : "col-span-3"} flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>
-        <span className="text-[11px] font-medium text-muted-foreground">{rotulo}</span>
-      </div>
-      {casillas.map((c) => {
-        const clase = "relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition hover:bg-foreground/[0.03] outline-none focus-visible:bg-foreground/[0.05]";
-        const dentro = <CasillaNumero etq={c.etq} valor={c.valor} unidad={c.unidad} sub={c.sub} punto={c.punto} />;
-        return c.href
-          ? <Link key={c.k} to={c.href} title={c.ayuda ?? c.etq} className={clase}>{dentro}</Link>
-          : <div key={c.k} title={c.ayuda ?? c.etq} className={clase.replace(" hover:bg-foreground/[0.03]", "")}>{dentro}</div>;
-      })}
-    </div>
+/** Una cifra suelta: nombre chico (con su puntito si hay algo que mirar), el número
+ *  grande y lo gris debajo, todo a la izquierda. Si abre su pantalla, es un enlace. */
+function NumeroPlano({ c }: { c: Casilla }) {
+  const dentro = (
+    <>
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {c.punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${c.punto}`} aria-hidden />}
+        <span className="leading-tight">{c.etq}</span>
+      </span>
+      <span className="font-display text-2xl font-semibold tabular-nums leading-none tracking-tight">
+        {c.valor}{c.unidad && <span className="ml-1 text-sm font-medium text-muted-foreground">{c.unidad}</span>}
+      </span>
+      {c.sub != null && c.sub !== "" && <span className="text-xs leading-snug text-muted-foreground">{c.sub}</span>}
+    </>
   );
+  const clase = "flex min-w-0 flex-col gap-1.5 rounded-control py-1 text-left";
+  return c.href
+    ? <Link to={c.href} title={c.ayuda ?? c.etq} className={`${clase} -mx-2 px-2 transition hover:bg-foreground/[0.04] outline-none focus-visible:bg-foreground/[0.05]`}>{dentro}</Link>
+    : <div title={c.ayuda ?? c.etq} className={clase}>{dentro}</div>;
 }

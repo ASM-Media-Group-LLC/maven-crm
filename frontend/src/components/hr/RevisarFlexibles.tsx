@@ -103,7 +103,7 @@ export function RevisarFlexibles() {
   const minutosPend = pendientes.reduce((n, x) => n + (x.horasMin ?? 0), 0);
   return (
     <MarcoArgos>
-      <CabezaBloque
+      <CabezaBloque repiteLaPestana
         icono={<CalendarClock />}
         titulo={t("hr.flex.bandeja.titulo")}
         sub={t("hr.flex.bandeja.sub")}

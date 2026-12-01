@@ -18,7 +18,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useMonitorConfig } from "@/hooks/useMonitorConfig";
 import { DondeEstaPanel } from "@/components/hr/DondeEstaPanel";
 import { PestanasPersona, TONO_CHIP } from "@/components/hr/PiezasPersona";
-import { CabezaBloque, MarcoArgos } from "@/components/hr/PiezasArgos";
+import { CabezaBloque, EnPestanaDeArgos, MarcoArgos } from "@/components/hr/PiezasArgos";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { TurnoTabla } from "@/components/hr/TurnoTabla";
 import { useFuncionesCasos } from "@/hooks/useCasosArgos";
@@ -293,6 +293,7 @@ export default function HRMonitorIA() {
         </div>
       </section>
 
+      <EnPestanaDeArgos.Provider value={true}>
       {/* TURNO — una fila por persona: llegada, comida, baño, avisos y conexión. */}
       {tab === "turno" && (
         <div className="mt-5">
@@ -362,6 +363,7 @@ export default function HRMonitorIA() {
         </div>
       )}
       </Suspense>
+      </EnPestanaDeArgos.Provider>
     </Page>
   );
 }
