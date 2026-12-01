@@ -54,7 +54,7 @@ describe("/dashboard · reparto por rol", () => {
     permisos = { canAccess: conVentas, isLoading: false };
     tier = { tier: "manager", isLoading: false };
     pintar();
-    await waitFor(() => expect(screen.getByText("MIO")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("CENTRO")).toBeInTheDocument());
     expect(screen.queryByText("VENTAS")).not.toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("/dashboard · reparto por rol", () => {
     permisos = { canAccess: conVentas, isLoading: false };
     tier = { tier: "supervisor", isLoading: false };
     pintar();
-    await waitFor(() => expect(screen.getByText("MIO")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("CENTRO")).toBeInTheDocument());
     expect(screen.queryByText("VENTAS")).not.toBeInTheDocument();
   });
 
@@ -91,7 +91,7 @@ describe("/dashboard · reparto por rol", () => {
     permisos = { canAccess: conChatters, isLoading: false };
     tier = { tier: "member", isLoading: false };
     pintar();
-    await waitFor(() => expect(screen.getByText("MIO")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("CENTRO")).toBeInTheDocument());
     expect(screen.queryByText("EQUIPO")).not.toBeInTheDocument();
   });
 
@@ -176,10 +176,18 @@ describe("/dashboard · reparto por rol", () => {
     expect(container.querySelector(".animate-spin")).toBeTruthy();
   });
 
-  it("quien no tiene tablero de su área (Finanzas, PR, Warming…) ve solo lo suyo", async () => {
+  // El Dashboard por persona (01/12/2026): quien no tiene tablero de su área cae en el
+  // Centro, que decide adentro (jefe con gente debajo o empleado). «Solo lo tuyo» sigue en ?ver=mio.
+  it("quien no tiene tablero de su área (Finanzas, PR, Warming…) ve el Dashboard por persona", async () => {
     tier = { tier: "supervisor", isLoading: false };
     permisos = { canAccess: conCreadores, isLoading: false };
     pintar();
+    await waitFor(() => expect(screen.getByText("CENTRO")).toBeInTheDocument());
+  });
+
+  it("«Solo lo tuyo» sigue a mano del admin en ?ver=mio", async () => {
+    tier = { tier: "admin", isLoading: false };
+    pintar("/dashboard?ver=mio");
     await waitFor(() => expect(screen.getByText("MIO")).toBeInTheDocument());
   });
 

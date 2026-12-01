@@ -700,3 +700,31 @@ export function numerosDeLaFila(f: Pick<FilaTurno, "conectadoMin" | "franja" | "
     pausasDeMasMin: f.comidaDeMas + Math.max(0, f.banoMin - f.banoTope),
   };
 }
+
+// ─── LOS NÚMEROS DE ARGOS QUE TAMBIÉN VAN EN EL DASHBOARD (01/12/2026) ────────
+// Alvaro: «el Dashboard me decía 2 tarde y Argos 5; eso no puede volver a pasar».
+// Shift (TurnoTabla) y la franja del Dashboard cuentan con ESTAS funciones sobre
+// las MISMAS filas (useTurnoTabla, el mismo día y la misma caché): el número no
+// puede salir distinto en las dos pantallas.
+
+/** No vino (turno terminado) o aún no llega (turno empezado). Sin contar cuentas
+ *  sin uso ni a quien tiene el día libre: la tarjeta y la vista dicen lo mismo. */
+export const noHaVenido = (f: Pick<FilaTurno, "noVino" | "llegada" | "noLlegaMin" | "inactivo" | "diaLibre">): boolean =>
+  (f.noVino || (f.llegada == null && f.noLlegaMin != null)) && !f.inactivo && !f.diaLibre;
+
+/** Con problemas AHORA: conectado sin cámara o sin pantalla, o se le cortó el internet. */
+export const conProblemaAhora = (f: Pick<FilaTurno, "situacion">): boolean =>
+  f.situacion === "sinCamPant" || f.situacion === "sinInternet";
+
+export interface NumerosArgosHoy { activos: number; problemas: number; noVinieron: number }
+
+/** Activos · Con problemas · No vinieron de hoy, en todos los turnos. Con `soloIds`,
+ *  solo esa gente (la de un jefe, igual que Shift con ?gente=mia). */
+export function numerosArgosHoy(filas: FilaTurno[], soloIds?: Set<string> | null): NumerosArgosHoy {
+  const xs = soloIds ? filas.filter((f) => soloIds.has(f.userId)) : filas;
+  return {
+    activos: xs.filter((f) => f.activoAhora).length,
+    problemas: xs.filter(conProblemaAhora).length,
+    noVinieron: xs.filter(noHaVenido).length,
+  };
+}

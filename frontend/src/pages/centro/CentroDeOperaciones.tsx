@@ -1,106 +1,167 @@
-import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { type ReactNode, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowRight, BarChart3, Clock, DoorOpen, MessageCircle, Timer } from "lucide-react";
-import PulsoEquipoVivo, { NumerosDelInicio } from "@/components/centro/PulsoEquipoVivo";
-import QuienEstaBajando from "@/components/vigilancia/QuienEstaBajando";
+import { Activity, ArrowRight, Headset } from "lucide-react";
 import SaludPlataformaBloque from "@/components/centro/SaludPlataformaBloque";
 import EspacioNasLinea from "@/components/centro/EspacioNasLinea";
-import { PuntualidadSemana } from "@/components/centro/PuntualidadSemana";
 import { SesionEnVivo } from "@/components/centro/SesionEnVivo";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
-import { UserAvatar } from "@/components/UserAvatar";
-import { CabezaBloque, FalloArgos, MarcoArgos, VacioArgos } from "@/components/hr/PiezasArgos";
-import { PANEL, RENGLONES, TONO_CHIP, humano, sinMovimiento } from "@/components/hr/PiezasPersona";
+import { FalloArgos, FranjaNumeros, VacioArgos, type Casilla } from "@/components/hr/PiezasArgos";
 import { PageHeader } from "@/components/ui/page-header";
-import { COLOR_BARRA } from "@/components/hr/PiezasShift";
+import { BarraCargando } from "@/components/ui/BarraCargando";
+import { Button } from "@/components/ui/button";
 import { useCoworkSession, type AdminSessionRow } from "@/hooks/useCoworkSession";
 import { useEquipoTiempoCowork } from "@/hooks/useEquipoTiempoCowork";
 import { usePanelMensajeria } from "@/hooks/usePanelMensajeria";
-import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/hooks/useLanguage";
-import { tituloBonito } from "@/lib/tituloBonito";
+import { useAuth } from "@/hooks/useAuth";
+import { useEsDueno } from "@/hooks/useEsDueno";
+import { useRoleTier } from "@/hooks/useRoleTier";
+import { useVeArgos } from "@/hooks/useVeArgos";
+import { useOrganigrama } from "@/hooks/useOrganigrama";
+import { useTurnoTabla } from "@/hooks/useTurnoTabla";
+import { useMiTurno } from "@/hooks/useMiTurno";
+import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
+import { useMyProfile } from "@/hooks/useUserProfile";
+import { useMisPendientes, type Cifra } from "@/hooks/useMisPendientes";
+import { supabase } from "@/integrations/supabase/client";
 import { rutaDeCifra } from "@/lib/cifrasDeHoy";
+import { enHoras } from "@/lib/duracion";
+import { hoyBogota } from "@/lib/diaBogota";
+import { horaBogota, TOLERANCIA_TARDE_MIN } from "@/lib/llegadas";
+import { numerosArgosHoy } from "@/lib/turnoTabla";
+import { enlaceArgos, genteDebajoDe, modoDelTablero, type ModoTablero } from "@/lib/tableroPorPersona";
 
-// CENTRO DE OPERACIONES — el tablero por defecto del admin desde el rediseño
-// Aurora (10/2026, decisión de Alvaro): lo primero son las LLAMADAS y la
-// MENSAJERÍA — quién está conectado, en qué salas, cuánto llevan hoy y cómo
-// respira el chat. Ventas NO se borró: sigue entero en ?ver=ventas y en la
-// tarjeta discreta del final. Nada de murallas de números: tarjetas compactas
-// arriba, el detalle en vivo abajo.
-//
-// Datos: salas/conectados = adminListSessions (edge cowork-session + LiveKit;
-// online null = LiveKit no contestó → se pinta "–", nunca 0). Tiempo de hoy =
-// RPC equipo_tiempo_cowork (día contable America/Bogota, igual que el resto
-// del reloj). Mensajería = RPC messenger_metricas_del_dia (solo admin).
+// EL DASHBOARD, SEGÚN QUIÉN ENTRA (Alvaro, 01/12/2026). Argos es donde vive lo de la
+// gente (asistencia, tardanzas, nota, quién baja la nota): aquí ya NO se repite. Solo
+// una franja corta de Argos (Activos · Con problemas · No vinieron) contada con las
+// MISMAS filas y funciones que Argos · Turno, y cada número abre Argos en esa vista.
+//   · Dueño: el negocio de hoy de toda la empresa, la franja de Argos, sus pendientes,
+//     las salas en vivo y la salud de la plataforma.
+//   · Jefe (admin que no es dueño, o quien tiene gente debajo en el organigrama): lo
+//     mismo pero solo de SU gente, sin la salud de la plataforma.
+//   · Empleado: su turno de hoy, su nota y avisos de Argos, sus pendientes y su sala.
+// Estilo plano: título de sección + contenido, separados por aire. Sin burbujas de ícono.
 
-/** El día contable del reloj de Cowork corre en Bogotá. */
-const hoyBogota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sinTipar = supabase as unknown as { from: (t: string) => any };
 
+const PUNTO = { verde: "bg-success", ambar: "bg-warning", rojo: "bg-destructive" } as const;
+
+function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center justify-between gap-3 px-0.5">
+        <h2 className="font-display text-base font-semibold tracking-tight">{titulo}</h2>
+        {derecha}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// flex-1 min-h-0 overflow-y-auto: el scroll propio de la página; el main del AppShell no tiene scroll.
+const Pagina = ({ children }: { children: ReactNode }) => (
+  <div className="estilo-plano flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">{children}</div>
+  </div>
+);
 
 export default function CentroDeOperaciones() {
+  const { user } = useAuth();
+  const { esDueno, error: errorDueno } = useEsDueno();
+  const { tier, isLoading: tierCargando } = useRoleTier();
+  const org = useOrganigrama();
+  const miGente = useMemo(() => (org.data && user?.id ? genteDebajoDe(org.data, user.id) : null), [org.data, user?.id]);
+  const modo = tierCargando ? null : modoDelTablero({
+    // Un fallo al preguntar si es dueño no lo deja colgado: se le trata como no dueño.
+    esDueno: esDueno ?? (errorDueno ? false : null),
+    esAdmin: tier === "admin",
+    tieneGente: org.isError ? false : miGente ? miGente.size > 0 : null,
+  });
+
+  if (!modo) return <Pagina><BarraCargando className="mt-2" /></Pagina>;
+  if (modo === "empleado") return <TableroEmpleado />;
+  return <TableroDeMando modo={modo} miGente={modo === "jefe" ? miGente ?? new Set() : null} />;
+}
+
+/* ─────────────────────────── Dueño y jefe ─────────────────────────── */
+
+function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "empleado">; miGente: Set<string> | null }) {
   const { t } = useLanguage();
-  // NÚMEROS HUMANOS (Alvaro, 27/11/2026): «3 h», «2½ h», «23 min»; nunca «2 h 49 m».
-  const horasHumanas = (horas: number) => humano(t, horas * 60);
-  const segundosHumanos = (seg: number) => (seg < 60 ? t("dashboard.hoy.seg", { s: Math.round(seg) }) : humano(t, seg / 60));
-  const quieto = sinMovimiento();
   const [params, setParams] = useSearchParams();
+  const dueno = modo === "dueno";
   const hoy = hoyBogota();
 
-  // Sesiones y salas en vivo (el hook se monta sin sesión: solo usamos la
-  // acción de admin, que trae conectados reales desde LiveKit).
+  // Lo del negocio de hoy. El jefe: solo las horas de su gente (la mensajería es de toda la empresa).
+  const { porPersona, cargando: tiempoCargando, fallo: tiempoFallo } = useEquipoTiempoCowork(hoy, hoy);
+  const tiempo = useMemo(() => {
+    let min = 0, personas = 0;
+    for (const [id, x] of porPersona.entries()) {
+      if (miGente && !miGente.has(id)) continue;
+      if (x.horas > 0) { personas++; min += x.horas * 60; }
+    }
+    return { min, personas };
+  }, [porPersona, miGente]);
+  const mensajeria = usePanelMensajeria();
+
+  // Salas en vivo (solo el dueño: la acción de admin trae a toda la empresa).
   const cowork = useCoworkSession(null);
   const sesionesQ = useQuery({
+    enabled: dueno,
     queryKey: ["centro-sesiones-vivo"],
     refetchInterval: 45_000,
     staleTime: 20_000,
     queryFn: () => cowork.adminListSessions(),
   });
-  const sesiones: AdminSessionRow[] = sesionesQ.data ?? [];
-
-  const { porPersona, cargando: tiempoCargando } = useEquipoTiempoCowork(hoy, hoy);
-  const mensajeria = usePanelMensajeria();
-  // Las caras de quién está adentro de cada sala (Alvaro, 18/11/2026).
+  const sesiones: AdminSessionRow[] = useMemo(() => sesionesQ.data ?? [], [sesionesQ.data]);
   const fotosSalas = useFotosDe([...new Set(sesiones.flatMap((s) => s.rooms.flatMap((r) => (r.adentro ?? []).map((p) => p.id))))]).data ?? {};
-
-  // Totales de la cabecera. online null = LiveKit no contestó: se propaga como
-  // desconocido ("–"), jamás como cero.
   const vivo = useMemo(() => {
-    if (!sesiones.length) return { conectados: 0 as number | null, salasConGente: 0, sesiones: 0, hub: 0, desconocido: false };
-    let conectados = 0, salasConGente = 0, hub = 0, desconocido = false;
+    let conectados = 0, salas = 0, desconocido = false;
     for (const s of sesiones) {
       if (s.online == null) desconocido = true; else conectados += s.online;
-      hub += s.hubOnline ?? 0;
-      for (const r of s.rooms) if ((r.online ?? 0) > 0) salasConGente++;
+      for (const r of s.rooms) if ((r.online ?? 0) > 0) salas++;
     }
-    return { conectados: desconocido && conectados === 0 ? null : conectados, salasConGente, sesiones: sesiones.length, hub, desconocido };
+    return { conectados: desconocido && conectados === 0 ? null : conectados, salas };
   }, [sesiones]);
 
-  const equipoHoy = useMemo(() => {
-    const filas = [...porPersona.entries()]
-      .map(([userId, tCw]) => ({ userId, horas: tCw.horas }))
-      .filter((f) => f.horas > 0)
-      .sort((a, b) => b.horas - a.horas);
-    return filas;
-  }, [porPersona]);
-  const top = equipoHoy.slice(0, 8);
-  const maxHoras = top[0]?.horas ?? 0;
-  const totalHoras = equipoHoy.reduce((acc, f) => acc + f.horas, 0);
+  // LA FRANJA DE ARGOS: las mismas filas que Argos · Turno (useTurnoTabla de hoy, misma caché)
+  // y las mismas cuentas (numerosArgosHoy). Solo si esta persona abre Argos.
+  const { veArgos } = useVeArgos();
+  const turnoQ = useTurnoTabla(hoy, true, veArgos === true);
+  const argos = turnoQ.data ? numerosArgosHoy(turnoQ.data.filas, miGente) : null;
 
-  const nombresQ = useQuery({
-    enabled: top.length > 0,
-    queryKey: ["centro-nombres", top.map((f) => f.userId).join(",")],
-    staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, avatar_url")
-        .in("id", top.map((f) => f.userId));
-      if (error) throw new Error(error.message);
-      return new Map((data ?? []).map((p) => [p.id, { nombre: p.full_name, foto: p.avatar_url }]));
-    },
-  });
-  const nombres = nombresQ.data;
+  const pend = useMisPendientes({ decide: true, esDueno: dueno });
+
+  const segundos = (seg: number) => (seg < 60 ? t("dashboard.hoy.seg", { s: Math.round(seg) }) : enHoras(seg / 60));
+  const negocio: Casilla[] = [
+    { k: "cowork", etq: t("dashboard.centro.coworkHoy"), href: rutaDeCifra("cowork-hoy"),
+      valor: tiempoFallo ? "–" : tiempoCargando ? "…" : enHoras(tiempo.min),
+      sub: tiempoCargando || tiempoFallo ? undefined : t("dashboard.centro.personas", { n: tiempo.personas }) },
+  ];
+  if (dueno) {
+    negocio.push(
+      { k: "mensajes", etq: t("dashboard.centro.mensajesHoy"), href: rutaDeCifra("mensajes"),
+        valor: mensajeria.fallo ? "–" : mensajeria.cargando ? "…" : String(mensajeria.datos?.mensajesHoy ?? "–"),
+        sub: mensajeria.fallo ? t("dashboard.porPersona.noCargo") : t("dashboard.centro.chatsActivos", { n: mensajeria.datos?.conversacionesActivas ?? 0 }) },
+      { k: "respuesta", etq: t("dashboard.centro.respuesta"), href: rutaDeCifra("respuesta"),
+        valor: mensajeria.fallo ? "–" : mensajeria.cargando ? "…"
+          : mensajeria.datos?.respuestaPromedioS == null ? t("dashboard.centro.sinMedicion") : segundos(mensajeria.datos.respuestaPromedioS),
+        sub: t("dashboard.centro.corto.respuesta") },
+      { k: "salas", etq: t("dashboard.porPersona.enSalas"),
+        valor: sesionesQ.isError ? "–" : sesionesQ.isLoading ? "…" : vivo.conectados == null ? "–" : String(vivo.conectados),
+        sub: sesionesQ.isLoading || sesionesQ.isError ? undefined : t("dashboard.porPersona.salasConGente", { n: vivo.salas }) },
+    );
+  }
+
+  const argosCasillas: Casilla[] = [
+    { k: "activos", etq: t("hr.turno.v.activos"), valor: argos ? String(argos.activos) : "…", punto: argos?.activos ? PUNTO.verde : null,
+      href: enlaceArgos("activos", !dueno) },
+    { k: "problemas", etq: t("hr.turno.v.problemas"), valor: argos ? String(argos.problemas) : "…", punto: argos?.problemas ? PUNTO.ambar : null,
+      href: enlaceArgos("problemas", !dueno) },
+    { k: "noVinieron", etq: t("hr.turno.num2.noVino"), valor: argos ? String(argos.noVinieron) : "…", punto: argos?.noVinieron ? PUNTO.rojo : null,
+      href: enlaceArgos("noVinieron", !dueno) },
+  ];
 
   const abrirVentas = () => {
     const siguiente = new URLSearchParams(params);
@@ -109,187 +170,229 @@ export default function CentroDeOperaciones() {
   };
 
   return (
-    // flex-1 min-h-0 overflow-y-auto: el scroll propio de la página. El <main>
-    // del AppShell es overflow-hidden (cada página pone su scroll), si no, recorta.
-    <div className="estilo-plano flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-6 space-y-8">
-      {/* Teléfono: lo PRIMERO que se ve al abrir Maven es quién está bajando la
-          nota ahora (Alvaro, 11/11). En la computadora va arriba del Pulso. */}
-      <QuienEstaBajando lugar="arriba" />
+    <Pagina>
+      <PageHeader
+        title={t("dashboard.board.centro.title")}
+        subtitle={dueno ? t("dashboard.porPersona.subDueno") : t("dashboard.porPersona.subJefe")}
+        icon={<Activity className="h-5 w-5" />}
+        iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
+      />
 
-      {/* LA CABECERA, COMO LA DE COWORK Y SHIFT (Alvaro, 29/11/2026: «es lo que manda
-          para la plataforma en general»). Un solo bloque arriba: el ícono redondo, el
-          título y el gris debajo; y los números de hoy en la franja de Shift (antes una
-          lista a la derecha). Sin botones de más (18/11/2026: «que quede más espacio»). */}
-      <section className="w-full">
-        <PageHeader
-          title={
-            <>
-              {t("dashboard.board.centro.title")}
-              {/* En el teléfono «En vivo» va pegado al título, no solo en su renglón (29/11/2026). */}
-              <span role="status" className={`ml-2 inline-flex h-6 translate-y-[-3px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 align-middle font-sans text-[11px] font-medium tracking-normal sm:hidden ${TONO_CHIP.verde}`}>
-                <span className="relative flex h-1.5 w-1.5" aria-hidden>
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
-                </span>
-                {t("dashboard.pulso.enVivo")}
-              </span>
-            </>
-          }
-          subtitle={t("dashboard.centro.subtitulo")}
-          icon={<Activity className="h-5 w-5" />}
-          compacto
-          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
-          actions={
-            // «En vivo» como pastilla de estado (la misma de Argos). En el teléfono, junto al título.
-            <span role="status" className={`hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium sm:inline-flex ${TONO_CHIP.verde}`}>
-              <span className="relative flex h-1.5 w-1.5" aria-hidden>
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
-              </span>
-              {t("dashboard.pulso.enVivo")}
+      <Seccion titulo={dueno ? t("dashboard.porPersona.negocio") : t("dashboard.porPersona.negocioJefe")}>
+        <FranjaNumeros casillas={negocio} etiqueta={t("dashboard.porPersona.negocio")} />
+      </Seccion>
+
+      {veArgos === true && (
+        <Seccion
+          titulo={dueno ? t("dashboard.porPersona.argos") : t("dashboard.porPersona.argosJefe")}
+          derecha={<Link to={enlaceArgos("todos", !dueno)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">{t("dashboard.porPersona.abrirArgos")}<ArrowRight className="h-3.5 w-3.5" /></Link>}
+        >
+          {turnoQ.isError ? (
+            <FalloArgos texto={t("dashboard.centro.fallo").trim()} boton={t("dashboard.centro.reintentar")} onReintentar={() => void turnoQ.refetch()} />
+          ) : turnoQ.isLoading ? <BarraCargando /> : (
+            <FranjaNumeros casillas={argosCasillas} etiqueta={t("dashboard.porPersona.argos")} />
+          )}
+          {!dueno && miGente && miGente.size === 0 && <p className="px-0.5 text-xs text-muted-foreground">{t("dashboard.porPersona.sinGente")}</p>}
+        </Seccion>
+      )}
+
+      <MisPendientes pend={pend} />
+
+      {dueno && (
+        <Seccion titulo={t("dashboard.centro.salasEnVivo")}>
+          {sesionesQ.isError ? (
+            <FalloArgos texto={t("dashboard.centro.fallo").trim()} boton={t("dashboard.centro.reintentar")} onReintentar={() => void sesionesQ.refetch()} />
+          ) : sesionesQ.isLoading ? <BarraCargando /> : sesiones.length === 0 ? (
+            <VacioArgos icono={<Headset />}>{t("dashboard.centro.sinSesiones")}</VacioArgos>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {sesiones.map((s) => <SesionEnVivo key={s.id} s={s} fotos={fotosSalas} />)}
+            </div>
+          )}
+        </Seccion>
+      )}
+
+      {dueno && (
+        <>
+          <SaludPlataformaBloque />
+          <EspacioNasLinea />
+          {/* Ventas sigue entero en ?ver=ventas. */}
+          <button type="button" onClick={abrirVentas} className="group flex items-center justify-between gap-3 border-t border-border/40 pt-4 text-left">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{t("dashboard.centro.ventasTitulo")}</span>
+              <span className="block text-xs text-muted-foreground">{t("dashboard.centro.ventasDetalle")}</span>
             </span>
-          }
-          className="max-sm:gap-y-0"
-        />
-      </section>
-
-      {/* LOS NÚMEROS EN SU TARJETA, COMO «CONTROL DEL TURNO» DE ARGOS (Alvaro, 30/11/2026:
-          «Argos es el mero mero»): la cabecera sola arriba y los números aparte, en la
-          misma tarjeta de vidrio que Shift. */}
-      <section className="vidrio sube p-4 lg:p-5">
-        <div className="v-cont">
-        {/* Los números de hoy: los atajos, el Pulso y Cowork/Messenger; cada casilla abre su pantalla. */}
-        <NumerosDelInicio
-          coworkConectados={sesionesQ.isLoading || sesionesQ.isError ? null : vivo.conectados}
-          extra={[
-            { icono: Clock, tono: "success", etiqueta: t("dashboard.centro.coworkHoy"),
-              valor: tiempoCargando ? "…" : horasHumanas(totalHoras), detalle: t("dashboard.centro.personas", { n: equipoHoy.length }), href: rutaDeCifra("cowork-hoy") },
-            { icono: MessageCircle, etiqueta: t("dashboard.centro.mensajesHoy"),
-              valor: mensajeria.fallo ? "–" : mensajeria.cargando ? "…" : mensajeria.datos?.mensajesHoy ?? "–",
-              detalle: mensajeria.fallo
-                ? (<span>{t("dashboard.centro.fallo")}<button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => mensajeria.reintentar()}>{t("dashboard.centro.reintentar")}</button></span>)
-                : t("dashboard.centro.chatsActivos", { n: mensajeria.datos?.conversacionesActivas ?? 0 }), href: rutaDeCifra("mensajes") },
-            { icono: Timer, etiqueta: t("dashboard.centro.respuesta"),
-              valor: mensajeria.fallo ? "–" : mensajeria.cargando ? "…"
-                : mensajeria.datos?.respuestaPromedioS == null ? t("dashboard.centro.sinMedicion")
-                : segundosHumanos(mensajeria.datos.respuestaPromedioS),
-              detalle: t("dashboard.centro.corto.respuesta"), href: rutaDeCifra("respuesta") },
-          ]}
-        />
-        </div>
-      </section>
-
-      {/* DOS COLUMNAS (Alvaro, 13/11/2026: «una cosa arriba, abajo, cuadro, cuadro,
-          cuadro… no se siente estético»). Izquierda, ancha: lo que pasa con la
-          gente. Derecha, angosta: las salas en vivo. En el teléfono la derecha va
-          primero. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:items-start">
-        <div className="min-w-0 space-y-5">
-          {/* Pulso del equipo en vivo (solo supervisor+): quién la baja. Devuelve null
-              para quien no vigila. Sus números van en la cabecera (NumerosDelInicio). */}
-          <PulsoEquipoVivo coworkConectados={sesionesQ.isLoading ? null : vivo.conectados} conNumeros={false} conCabecera={false} />
-
-          {/* Puntualidad de la semana (Alvaro, 18/11/2026): reemplaza la gráfica de
-              horas totales, que «no tiene ningún sentido». */}
-          <PuntualidadSemana />
-
-          {/* Tiempo del equipo hoy: la gente en un panel, con líneas finas y la barra
-              que se llena al entrar (como Shift). */}
-          <MarcoArgos>
-            <CabezaBloque
-              icono={<Clock />}
-              titulo={t("dashboard.centro.equipoHoy")}
-              sub={!tiempoCargando && equipoHoy.length > 0 ? t("dashboard.centro.equipoHoySub", { n: equipoHoy.length, h: horasHumanas(totalHoras) }) : undefined}
-            />
-            {tiempoCargando ? (
-              <div className={`${PANEL} p-3`}>
-                <div className="space-y-2">
-                  <div className="h-9 animate-pulse rounded-panel bg-muted" />
-                  <div className="h-9 animate-pulse rounded-panel bg-muted" />
-                </div>
-              </div>
-            ) : top.length === 0 ? (
-              <VacioArgos icono={<Clock />}>{t("dashboard.centro.sinReloj")}</VacioArgos>
-            ) : (
-              <div className={PANEL}>
-                <ul className={RENGLONES}>
-                  {top.map((f, i) => {
-                    const perfil = nombres?.get(f.userId);
-                    return (
-                      <li key={f.userId} className="flex items-center gap-3 px-4 py-2.5">
-                        <UserAvatar name={perfil?.nombre || "·"} src={perfil?.foto} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{perfil?.nombre ?? "…"}</span>
-                          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]">
-                            <span
-                              className={`block h-full rounded-full ${COLOR_BARRA.trabajo} ${quieto ? "" : "shift-barra"}`}
-                              style={{ width: `${maxHoras > 0 ? Math.max(6, (f.horas / maxHoras) * 100) : 0}%`, ["--retraso" as string]: `${i * 60}ms` }}
-                            />
-                          </span>
-                        </span>
-                        <span className="w-14 shrink-0 text-right font-display text-sm font-semibold tabular-nums">{horasHumanas(f.horas)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </MarcoArgos>
-
-          {/* Ventas, empujado al fondo pero entero: la tarjeta de Cowork (título, el gris
-              debajo, línea fina y la acción abajo a la derecha). Toda la tarjeta abre. */}
-          <button type="button" onClick={abrirVentas} className="tarjeta-sesion group flex w-full flex-col gap-3 p-5 text-left outline-none">
-            <span className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75"><BarChart3 className="h-4 w-4" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-[15px] font-semibold leading-snug">{t("dashboard.centro.ventasTitulo")}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{t("dashboard.centro.ventasDetalle")}</span>
-              </span>
-            </span>
-            <span className="flex items-center justify-end border-t border-border/40 pt-2.5">
-              <span className="inline-flex items-center gap-1 text-[13px] font-medium text-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
-                {t("dashboard.centro.abrirVentas")}<ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-primary">{t("dashboard.centro.abrirVentas")}<ArrowRight className="h-3.5 w-3.5" /></span>
           </button>
+        </>
+      )}
+    </Pagina>
+  );
+}
+
+/* ─────────────────────────── Mis pendientes ─────────────────────────── */
+
+function MisPendientes({ pend }: { pend: ReturnType<typeof useMisPendientes> }) {
+  const { t, language } = useLanguage();
+  // «…» mientras carga, «–» si no se pudo leer (con la explicación al pasar el mouse).
+  const num = (c: Cifra) => (c.fallo ? "–" : c.n == null ? "…" : String(c.n));
+  const punto = (n: number | null | undefined) => (n ? PUNTO.ambar : null);
+  const ayuda = (c: Cifra) => (c.fallo ? t("dashboard.porPersona.noCargo") : undefined);
+  const casillas: Casilla[] = [
+    { k: "chats", etq: t("dashboard.porPersona.mensajesSinLeer"), valor: String(pend.chatsSinLeer), punto: punto(pend.chatsSinLeer), href: "/messenger" },
+  ];
+  if (pend.correosSinLeer !== undefined) casillas.push({ k: "correo", etq: t("dashboard.porPersona.correosSinLeer"), valor: String(pend.correosSinLeer), punto: punto(pend.correosSinLeer), href: "/correo" });
+  casillas.push({ k: "reuniones", etq: t("dashboard.porPersona.reunionesHoy"), valor: pend.reunionesFallo ? "–" : pend.reuniones ? String(pend.reuniones.length) : "…", href: "/oficina/calendario" });
+  const decision = ([
+    ["flex", pend.flexibles, "dashboard.porPersona.horariosPorAprobar", "/hr/monitor-ia?t=flexibles"],
+    ["ausencias", pend.ausencias, "dashboard.porPersona.ausenciasPorAprobar", "/hr/vacaciones"],
+    ["casos", pend.casos, "dashboard.porPersona.casosPorDecidir", "/hr/monitor-ia?t=revision"],
+  ] as const);
+  for (const [k, c, etq, href] of decision) {
+    if (c) casillas.push({ k, etq: t(etq), valor: num(c), punto: punto(c.n), href, ayuda: ayuda(c) });
+  }
+
+  const locale = language === "es" ? "es-CO" : "en-US";
+  const fecha = (d: string) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "America/Bogota" });
+  const ESTADO: Record<string, string> = {
+    pending: t("dashboard.porPersona.estado.pendiente"), approved: t("dashboard.porPersona.estado.aprobada"), rejected: t("dashboard.porPersona.estado.rechazada"),
+  };
+
+  return (
+    <Seccion titulo={t("dashboard.porPersona.pendientes")}>
+      <FranjaNumeros casillas={casillas} etiqueta={t("dashboard.porPersona.pendientes")} />
+      {(pend.reuniones?.length ?? 0) > 0 && (
+        <ul className="flex flex-col divide-y divide-border/40 px-0.5">
+          {(pend.reuniones ?? []).slice(0, 4).map((r) => (
+            <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
+              <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{r.todoElDia ? t("dashboard.porPersona.todoElDia") : horaBogota(r.inicio)}</span>
+              <span className="min-w-0 flex-1 truncate">{r.titulo}</span>
+              {r.url && <a href={r.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-medium text-primary hover:underline">{t("dashboard.porPersona.entrar")}</a>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pend.misSolicitudes !== undefined && (
+        <div className="flex flex-col gap-1.5 px-0.5">
+          <h3 className="text-xs font-medium text-muted-foreground">{t("dashboard.porPersona.misSolicitudes")}</h3>
+          {pend.misSolicitudes.fallo ? <p className="text-sm text-muted-foreground">{t("dashboard.porPersona.noCargo")}</p>
+          : pend.misSolicitudes.lista == null ? <BarraCargando /> : pend.misSolicitudes.lista.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("dashboard.porPersona.sinSolicitudes")}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border/40">
+              {pend.misSolicitudes.lista.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate first-letter:uppercase">{s.tipo.replace(/_/g, " ")}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{fecha(s.desde)}{s.hasta && s.hasta !== s.desde ? ` – ${fecha(s.hasta)}` : ""}</span>
+                  <span className="w-24 shrink-0 text-right text-xs font-medium">{ESTADO[s.estado] ?? s.estado}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <aside className="order-first min-w-0 space-y-5 lg:order-none">
-          {/* Salas en vivo: cada sesión como una tarjeta de Cowork. */}
-          <MarcoArgos>
-            <CabezaBloque
-              icono={<DoorOpen />}
-              punto={(vivo.conectados ?? 0) > 0}
-              titulo={t("dashboard.centro.salasEnVivo")}
-              sub={!sesionesQ.isLoading && !sesionesQ.isError && sesiones.length > 0
-                ? vivo.conectados == null ? t("dashboard.centro.salasSubSinDato") : t("dashboard.centro.salasSub", { n: vivo.conectados, salas: vivo.salasConGente })
-                : undefined}
-            />
-            {sesionesQ.isError ? (
-              <FalloArgos texto={t("dashboard.centro.fallo").trim()} boton={t("dashboard.centro.reintentar")} onReintentar={() => void sesionesQ.refetch()} />
-            ) : sesionesQ.isLoading ? (
-              <div className="grid gap-2">
-                <div className="h-24 animate-pulse rounded-card bg-muted" />
-                <div className="h-24 animate-pulse rounded-card bg-muted" />
-              </div>
-            ) : sesiones.length === 0 ? (
-              <VacioArgos icono={<DoorOpen />}>{t("dashboard.centro.sinSesiones")}</VacioArgos>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {sesiones.map((s) => (
-                  <SesionEnVivo key={s.id} s={s} fotos={fotosSalas} />
-                ))}
-              </div>
-            )}
-          </MarcoArgos>
-        </aside>
-      </div>
+      )}
+    </Seccion>
+  );
+}
 
-      {/* Salud de la plataforma, A LO ANCHO y al final (Alvaro, 13/11/2026). Solo el dueño. */}
-      <SaludPlataformaBloque />
+/* ─────────────────────────── Empleado ─────────────────────────── */
 
-      {/* Espacio del NAS, CERRADO (Alvaro, 10/11): una línea con lo justo y
-          «Entrar al NAS»; todo el detalle vive en /oficina/espacio-nas. Solo el dueño. */}
-      <EspacioNasLinea />
-    </div>
+interface AvisoArgos { id: string; tipo: string; detalle: string | null; abierta_at: string; cerrada_at: string | null }
+
+function TableroEmpleado() {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const { data: perfil } = useMyProfile();
+  const hoy = hoyBogota();
+
+  const turno = useMiTurno();
+  const tiempo = useEquipoTiempoCowork(hoy, hoy);
+  const horasMin = uid ? (tiempo.porPersona.get(uid)?.horas ?? 0) * 60 : 0;
+  // Mi nota de hoy: la misma de Argos (argos_dia_personas siempre trae la fila propia).
+  const { personas } = useTurnoPersonas(hoy, 0, 24, !!uid);
+  const yo = personas.find((p) => p.userId === uid);
+  const nota = yo && !yo.sinNota ? yo.nota.valor : null;
+
+  // Mis avisos de Argos de hoy.
+  const avisosQ = useQuery({
+    enabled: !!uid,
+    queryKey: ["tablero-mis-avisos-argos", uid, hoy],
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    queryFn: async (): Promise<AvisoArgos[]> => {
+      const { data, error } = await sinTipar.from("argos_alertas")
+        .select("id, tipo, detalle, abierta_at, cerrada_at")
+        .eq("user_id", uid)
+        .gte("abierta_at", `${hoy}T00:00:00-05:00`)
+        .order("abierta_at", { ascending: false })
+        .limit(5);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as AvisoArgos[];
+    },
+  });
+
+  const pend = useMisPendientes({ decide: false, esDueno: false });
+
+  const mt = turno.data;
+  const llegadaTarde = mt?.marca_inicio && mt.turno_inicio
+    ? Math.round((Date.parse(mt.marca_inicio) - Date.parse(mt.turno_inicio)) / 60_000) : null;
+  const tarde = llegadaTarde != null && llegadaTarde > TOLERANCIA_TARDE_MIN;
+  const pausaQueda = mt && mt.cupo_seg > 0 ? Math.max(0, mt.cupo_seg - mt.pausa_usada_seg) / 60 : null;
+  const miTurno: Casilla[] = [
+    { k: "horario", etq: t("dashboard.porPersona.horario"),
+      valor: turno.isError ? "–" : turno.isLoading ? "…" : mt?.turno_inicio ? horaBogota(mt.turno_inicio) : t("dashboard.porPersona.sinTurno"),
+      sub: mt?.turno_inicio && mt.turno_fin ? t("dashboard.porPersona.hasta", { h: horaBogota(mt.turno_fin) }) : undefined },
+    { k: "llegada", etq: t("dashboard.porPersona.llegada"),
+      valor: turno.isLoading ? "…" : mt?.marca_inicio ? horaBogota(mt.marca_inicio) : "—",
+      punto: tarde ? PUNTO.ambar : null,
+      sub: !mt ? undefined : !mt.marca_inicio ? t("dashboard.porPersona.aunNoMarcas")
+        : tarde ? t("dashboard.porPersona.tarde", { m: enHoras(llegadaTarde ?? 0) }) : t("dashboard.porPersona.aTiempo") },
+    { k: "horas", etq: t("dashboard.porPersona.horasTrabajadas"), valor: tiempo.fallo ? "–" : tiempo.cargando ? "…" : enHoras(horasMin) },
+    { k: "pausas", etq: t("dashboard.porPersona.pausasQuedan"), valor: pausaQueda == null ? "—" : enHoras(pausaQueda),
+      sub: mt?.en_pausa ? t("dashboard.porPersona.enPausa") : undefined },
+  ];
+  const avisos = avisosQ.data ?? [];
+  const argos: Casilla[] = [
+    { k: "nota", etq: t("dashboard.porPersona.miNota"), valor: nota == null ? "—" : String(nota),
+      punto: nota == null ? null : nota >= 80 ? PUNTO.verde : nota >= 60 ? PUNTO.ambar : PUNTO.rojo },
+    { k: "avisos", etq: t("dashboard.porPersona.avisosArgos"), valor: avisosQ.isError ? "–" : avisosQ.isLoading ? "…" : String(avisos.length),
+      punto: avisos.length ? PUNTO.ambar : null },
+  ];
+
+  const nombre = perfil?.full_name?.split(" ")[0] ?? "";
+  return (
+    <Pagina>
+      <PageHeader
+        title={nombre ? t("chatters.dash.hello", { name: nombre }) : t("dashboard.title")}
+        subtitle={t("dashboard.porPersona.subEmpleado")}
+        actions={
+          <Button asChild size="lg" className="h-11 rounded-full px-6 text-sm font-semibold">
+            <Link to="/cowork"><Headset className="mr-2 h-4 w-4" />{t("dashboard.porPersona.entrarSala")}</Link>
+          </Button>
+        }
+      />
+
+      <Seccion titulo={t("dashboard.porPersona.miTurno")}>
+        <FranjaNumeros casillas={miTurno} etiqueta={t("dashboard.porPersona.miTurno")} />
+      </Seccion>
+
+      <Seccion titulo={t("dashboard.porPersona.miArgos")}>
+        <FranjaNumeros casillas={argos} etiqueta={t("dashboard.porPersona.miArgos")} />
+        {avisos.length > 0 && (
+          <ul className="flex flex-col divide-y divide-border/40 px-0.5">
+            {avisos.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
+                <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{horaBogota(a.abierta_at)}</span>
+                <span className="min-w-0 flex-1 truncate">{a.detalle || a.tipo.replace(/_/g, " ")}</span>
+                {a.cerrada_at && <span className="shrink-0 text-xs text-muted-foreground">{t("dashboard.porPersona.corregido")}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Seccion>
+
+      <MisPendientes pend={pend} />
+    </Pagina>
   );
 }

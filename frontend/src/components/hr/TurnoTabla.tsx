@@ -25,8 +25,12 @@ import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
   horasRedondas, avanceDeFila, listaDeSalidas, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, SITUACIONES,
+  conProblemaAhora, noHaVenido,
   type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type TipoFranja,
 } from "@/lib/turnoTabla";
+import { useAuth } from "@/hooks/useAuth";
+import { useOrganigrama } from "@/hooks/useOrganigrama";
+import { genteDebajoDe } from "@/lib/tableroPorPersona";
 
 // LA TABLA DEL TURNO — la primera pestaña de Argos (Alvaro, 25/11/2026): «poder
 // ver esto fácil, al grano, echar el chequeo de los empleados… el equivalente a
@@ -41,9 +45,8 @@ import {
 type Tr = (k: TranslationKey, vars?: Record<string, string | number>) => string;
 // La vista de un toque (Alvaro, 27/11/2026: «filtrar los que estuvieron, los que no,
 // los que estuvieron mejor, los que estuvieron peor»).
-/** No vino (turno terminado) o aún no llega (turno empezado). Sin contar cuentas
- *  sin uso ni a quien tiene el día libre: la tarjeta y la vista dicen lo mismo. */
-const noHaVenido = (f: FilaTurno) => (f.noVino || (f.llegada == null && f.noLlegaMin != null)) && !f.inactivo && !f.diaLibre;
+// noHaVenido y conProblemaAhora viven en lib/turnoTabla: el Dashboard cuenta con las
+// mismas (01/12/2026).
 
 
 const PUNTO: Record<Nivel | "ahora", string> = {
@@ -675,11 +678,25 @@ export function TurnoTabla() {
     }
     void qc.invalidateQueries({ queryKey: ["argos-turno-tabla", dia] });
   };
-  const [filtro, setFiltro] = useState<Filtro>(esHoy ? "activos" : "trabajaron");
-  // «Activos ahora» solo existe hoy: en otro día se cae a «Trabajaron», y al volver a hoy, a «Activos ahora».
+  // DESDE EL DASHBOARD (01/12/2026): ?ver=activos|problemas|noVinieron abre esa vista,
+  // en todos los turnos (?turno=todos), para que el número sea el mismo de allá.
+  const verURL = params.get("ver");
+  const VISTAS_URL: Filtro[] = ["activos", "problemas", "noVinieron", "tarde", "ignoro", "trabajaron", "todos"];
+  const vistaURL = verURL && (VISTAS_URL as string[]).includes(verURL) ? (verURL as Filtro) : null;
+  const [filtro, setFiltro] = useState<Filtro>(vistaURL ?? (esHoy ? "activos" : "trabajaron"));
+  // «Activos ahora» y «Con problemas» solo existen hoy: en otro día se cae a «Trabajaron», y al volver a hoy, a «Activos ahora».
   useEffect(() => {
-    setFiltro((f) => (!esHoy && f === "activos" ? "trabajaron" : f));
+    setFiltro((f) => (!esHoy && (f === "activos" || f === "problemas") ? "trabajaron" : f));
   }, [esHoy]);
+  // ?gente=mia (el Dashboard de un jefe): solo la gente que cuelga de su grupo en el organigrama.
+  const { user } = useAuth();
+  const soloMiGente = params.get("gente") === "mia";
+  const org = useOrganigrama();
+  const miGente = useMemo(
+    () => (soloMiGente && org.data && user?.id ? genteDebajoDe(org.data, user.id) : null),
+    [soloMiGente, org.data, user?.id],
+  );
+  const quitarMiGente = () => setParams((prev) => { const n = new URLSearchParams(prev); n.delete("gente"); return n; }, { replace: true });
   // El turno elegido: el id de un turno de la empresa (o «am/pm/madrugada» si la
   // lista de la empresa no carga).
   const [turno, setTurno] = useState<string | null>(null);
@@ -691,7 +708,7 @@ export function TurnoTabla() {
   const [metrica, setMetrica] = useState<Metrica | null>(null);
 
 
-  const filas = useMemo(() => q.data?.filas ?? [], [q.data]);
+  const filas = useMemo(() => (q.data?.filas ?? []).filter((f) => !miGente || miGente.has(f.userId)), [q.data, miGente]);
   // LOS TURNOS DE LA EMPRESA (27/11/2026): los botones salen de la lista de la
   // empresa (Ajustes → Empresa). Cada persona va en el suyo, o en el de su puesto,
   // o en el que contiene su hora de entrada. Sin lista: AM / PM / Madrugada por hora.
@@ -744,7 +761,8 @@ export function TurnoTabla() {
   // PM by default o en la hora que estés»), y en «Activos ahora». Solo hoy (29/11/2026:
   // en un día pasado arranca en «Todos»; si el turno de ahora está vacío y otros no,
   // también «Todos»: lib/turnoTabla → turnoPorDefecto). Si la persona elige un turno, se respeta.
-  const [turnoElegido, setTurnoElegido] = useState(false);
+  // ?turno=todos: arranca en «Todos» (viene del Dashboard).
+  const [turnoElegido, setTurnoElegido] = useState(params.get("turno") === "todos");
   useEffect(() => {
     // Espera a saber la lista de la empresa (si no, elegiría «pm» y luego no casa con sus turnos) y la gente.
     if (turnoElegido || turnosEmp.isLoading || q.isLoading) return;
@@ -764,6 +782,7 @@ export function TurnoTabla() {
   const pasa = (f: FilaTurno, k: Filtro) =>
     k === "todos" ? true
       : k === "activos" ? f.activoAhora
+      : k === "problemas" ? conProblemaAhora(f)
       // «Vinieron» = marcaron entrada (Alvaro, 29/11/2026); conectado sin marcar no cuenta.
       : k === "trabajaron" || k === "mejores" || k === "peores" ? vino(f)
         : k === "noVinieron" ? noHaVenido(f)
@@ -1018,9 +1037,9 @@ export function TurnoTabla() {
           numeros={numeros}
           filtro={filtro}
           // «Activos ahora» siempre visible (Alvaro, 27/11/2026); mirando otro día, lleva a hoy.
-          onFiltro={(k) => { if (k === "activos" && !esHoy) irA(hoy); setFiltro(k); setMetrica(null); }}
-          // CUÁNTOS (27/11/2026): Mejores y Peores son un orden, no un grupo; y «Activos ahora» solo cuenta hoy.
-          cuenta={(k) => (k !== "mejores" && k !== "peores" && (k !== "activos" || esHoy) && q.data ? delTurno.filter((f) => pasa(f, k)).length : null)}
+          onFiltro={(k) => { if ((k === "activos" || k === "problemas") && !esHoy) irA(hoy); setFiltro(k); setMetrica(null); }}
+          // CUÁNTOS (27/11/2026): Mejores y Peores son un orden, no un grupo; y «Activos ahora» y «Con problemas» solo cuentan hoy.
+          cuenta={(k) => (k !== "mejores" && k !== "peores" && ((k !== "activos" && k !== "problemas") || esHoy) && q.data ? delTurno.filter((f) => pasa(f, k)).length : null)}
           turno={turno} opcionesTurno={opcionesTurno}
           // LA JORNADA (27/11/2026): un menú, no la lista de horarios.
           onTurno={(j) => { setTurnoElegido(true); setTurno(j); }}
@@ -1030,6 +1049,13 @@ export function TurnoTabla() {
             onOrden={(o) => setFiltro(o === "atencion" ? (filtro === "mejores" || filtro === "peores" ? "trabajaron" : filtro) : o)}
             situacionesN={opcionesFiltro.sit} areas={opcionesFiltro.areas} posiciones={opcionesFiltro.pos} />}
         />
+
+        {soloMiGente && (
+          <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+            <span>{t("hr.turno.soloMiGente")}</span>
+            <button type="button" onClick={quitarMiGente} className="font-medium text-primary hover:underline">{t("hr.turno.verATodos")}</button>
+          </div>
+        )}
 
         {q.isLoading ? (
           <div className="flex items-center justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>

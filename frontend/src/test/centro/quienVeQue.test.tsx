@@ -93,7 +93,8 @@ describe("el repartidor de tableros", () => {
     const src = fuente("/frontend/src/pages/Dashboard.tsx");
     expect(src).toMatch(/if \(esRh === true\) \{\s*return <Suspense fallback=\{<Cargando \/>\}><TableroRRHH \/>/);
     expect(src).not.toContain("DashboardContent");
-    expect(src).toMatch(/return <MiTablero \/>;\s*\};/);
+    // Desde el 01/12/2026 el resto cae en el Dashboard por persona (el Centro decide adentro).
+    expect(src).toMatch(/return <Suspense fallback=\{<Cargando \/>\}><CentroDeOperaciones \/><\/Suspense>;\s*\};/);
   });
 });
 
