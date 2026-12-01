@@ -127,7 +127,7 @@ describe("PermissionRoute", () => {
 
   // -------------------------------------------------------------------------
   describe("estado de carga", () => {
-    it("should show Loader2 spinner and not redirect while loading", () => {
+    it("shows the loading bar (not a lone spinner) and does not redirect while loading", () => {
       // Arrange — authLoading: true, sin configurar stub (no importa en loading)
 
       // Act
@@ -142,10 +142,10 @@ describe("PermissionRoute", () => {
         }
       );
 
-      // Assert — spinner presente; children y redirects ausentes
-      // Loader2 de lucide-react renderiza un svg con la clase animate-spin
-      const spinner = document.querySelector(".animate-spin");
-      expect(spinner).not.toBeNull();
+      // Assert — la pantalla de carga con su barra (01/12/2026: sin la rueda sola);
+      // children y redirects ausentes
+      expect(screen.getByRole("status", { name: "Cargando Maven" })).toBeInTheDocument();
+      expect(document.querySelector(".animate-spin")).toBeNull();
       expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
       expect(screen.queryByTestId("dashboard-redirect")).not.toBeInTheDocument();
       expect(screen.queryByTestId("login-redirect")).not.toBeInTheDocument();

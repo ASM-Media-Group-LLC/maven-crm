@@ -7,6 +7,7 @@
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
 ## Stack y deploy
+- 01/12/2026 (Claude, rama app-carga-y-tamano): una sola pantalla de carga (components/PantallaDeCarga.tsx: logo + barra verde) también en ProtectedRoute, PermissionRoute y CreadorRosterRoute — ya no queda una rueda sola al abrir («se siente que se trabó»). App de computador abre a 1240×780 («un poco más pequeña»).
 - 01/12/2026 (Claude, rama correo-imagenes): Correo — imágenes de internet: se cargan solas con gente conocida (mi dominio, a quien le escribí, quien me escribe seguido y abro —3+—, o «Siempre de este remitente», en localStorage); con desconocidos siguen bloqueadas pero sin ícono roto; y una imagen que no carga se esconde (lib/correo/remitenteConfiable.ts, components/correo/MailBody.tsx). Caso real: el logo de firma de Gmail Workspace de Grace solo carga con sesión de Google de su empresa — no carga en ningún lector fuera de Gmail.
 - 01/12/2026 (Claude, rama app-tamano-1300): la app de computador abre a 1300×820 centrada (probado en vivo con el dueño en su Mac de 1512×982; en pantallas chicas se achica al 92 %). publicar-mac.sh firma con el .p12 de ~/.config/maven/firma-mac si el llavero no tiene el Developer ID (así salió la 2.1.2612011338).
 - 01/12/2026 (Claude, rama franja-arriba-mismo-tono): app de Mac: la franja de arriba ya no se ve de otro tono. El hueco del semáforo es relleno del riel (no margen) y la franja para mover la ventana lleva panel-unido: los dos pintan el mismo fondo que el menú y el contenido. Windows sin cambios (su overlay sigue #101827).
