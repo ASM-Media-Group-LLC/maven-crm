@@ -211,6 +211,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "N:cowork.verpantallas",
                 "etiqueta": "posiciones.c.ver_pantallas_de_companeros",
                 "nueva": true
+              },
+              {
+                "clave": "N:cowork.sumar",
+                "etiqueta": "posiciones.c.sumar_a_otros_coworks",
+                "nueva": true
               }
             ]
           }
