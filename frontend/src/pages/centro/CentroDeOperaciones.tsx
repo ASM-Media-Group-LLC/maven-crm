@@ -150,7 +150,13 @@ export default function CentroDeOperaciones() {
           }
           className="max-sm:gap-y-0"
         />
-        <div className="mt-5 border-t border-border/40 pt-5">
+      </section>
+
+      {/* LOS NÚMEROS EN SU TARJETA, COMO «CONTROL DEL TURNO» DE ARGOS (Alvaro, 30/11/2026:
+          «Argos es el mero mero»): la cabecera sola arriba y los números aparte, en la
+          misma tarjeta de vidrio que Shift. */}
+      <section className="vidrio sube p-4 lg:p-5">
+        <div className="v-cont">
         {/* Los números de hoy: los atajos, el Pulso y Cowork/Messenger; cada casilla abre su pantalla. */}
         <NumerosDelInicio
           coworkConectados={sesionesQ.isLoading || sesionesQ.isError ? null : vivo.conectados}

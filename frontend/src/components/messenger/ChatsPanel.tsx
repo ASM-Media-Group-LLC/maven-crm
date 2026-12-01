@@ -109,7 +109,7 @@ export default function ChatsPanel({
   return (
     <>
       <div className="flex items-center justify-between px-3 pt-3 pb-2">
-        <p className="text-lg font-bold">Chats</p>
+        <p className="font-display text-[17px] font-semibold tracking-tight">Chats</p>
         <div className="flex items-center gap-0.5">
           <Button
             variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"
@@ -135,25 +135,31 @@ export default function ChatsPanel({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("messenger.dock.buscarEnMessenger")}
-            className="h-9 rounded-full bg-muted/60 pl-8 text-sm"
+            className="h-9 rounded-full border-border/50 bg-background/40 pl-8 text-sm dark:bg-black/20"
           />
         </div>
       </div>
 
-      <div className="flex gap-1.5 px-3 pb-2">
-        {TABS.map((tb) => (
-          <button
-            key={tb.id}
-            type="button"
-            onClick={() => setTab(tb.id)}
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-              tab === tb.id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t(tb.label)}
-          </button>
-        ))}
+      {/* 30/11/2026 (Alvaro: «el diseño es una porquería»): las pestañas en la
+          píldora de Shift, como el resto de la plataforma. */}
+      <div className="px-3 pb-2.5">
+        <div role="tablist" className="inline-flex h-8 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
+          {TABS.map((tb) => (
+            <button
+              key={tb.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === tb.id}
+              onClick={() => setTab(tb.id)}
+              className={cn(
+                "h-7 rounded-full px-3 text-xs font-medium transition",
+                tab === tb.id ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(tb.label)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Altura FIJA, no max-h: radix necesita altura definida para que su
@@ -212,7 +218,7 @@ export default function ChatsPanel({
       </ScrollArea>
 
       <div className="border-t border-border/40 p-2">
-        <Button variant="ghost" size="sm" className="w-full text-xs font-semibold text-primary" onClick={onVerTodo}>
+        <Button variant="ghost" className="h-9 w-full rounded-full text-xs font-medium text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground" onClick={onVerTodo}>
           {t("messenger.dock.verTodo")}
         </Button>
       </div>
@@ -236,11 +242,11 @@ function FilaPersona({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted/60 active:scale-[.985]"
+      className="group flex w-full items-center gap-3 rounded-panel py-2 pl-3 pr-2 text-left transition-colors [@media(hover:hover)]:hover:bg-foreground/[0.04]"
     >
       <div className={HUECO_AVATAR}>
         <span className={ANCLA_AVATAR}>
-        <UserAvatar name={nombre} src={perfil.avatar_url} seed={perfil.avatar_seed ?? undefined} size="sm" />
+        <UserAvatar name={nombre} src={perfil.avatar_url} seed={perfil.avatar_seed ?? undefined} size="md" />
         <span
           className={cn(
             "presence-ring absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-popover",
@@ -284,26 +290,25 @@ function FilaChat({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors active:scale-[.985]",
-        // Fondo en lo NO LEÍDO, no solo el canto y la negrita: mismo valor que
-        // la lista grande del Messenger (0.16), que se subió dos veces hasta que
-        // se notó de verdad sobre el fondo oscuro.
-        hasUnread ? "bg-primary/[0.16] hover:bg-primary/[0.22]" : "hover:bg-muted/60",
+        // 30/11/2026: filas PLANAS como la lista grande del Messenger (#330): lo
+        // no leído se dice con la rayita, el nombre fuerte y el número; un fondo
+        // en cada fila no leída volvía la lista una pared de bloques grises.
+        "group relative flex w-full items-center gap-3 rounded-panel py-2 pl-3 pr-2 text-left transition-colors [@media(hover:hover)]:hover:bg-foreground/[0.04]",
       )}
     >
       {/* Lo no leído en el canto IZQUIERDO, donde entra la vista, y no en un
           punto de 10px al final de la fila. Va junto al nombre en negrita y la
           hora en color: tres señales que apuntan a lo mismo. */}
       {hasUnread && (
-        <span className="pointer-events-none absolute inset-y-3 left-0.5 w-[3px] rounded-full bg-primary" />
+        <span aria-hidden className="pointer-events-none absolute left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary" />
       )}
       <div className={HUECO_AVATAR}>
         {isGroup ? (
-          <Avatar className="h-8 w-8">
+          <Avatar className="h-10 w-10">
             {conversation.avatar_url && (
               <AvatarImage src={conversation.avatar_url} alt={conversation.displayName} className="object-cover" />
             )}
-            <AvatarFallback className="bg-gradient-to-br from-primary to-accent text-xs font-bold text-white">
+            <AvatarFallback className="bg-foreground/[0.06] text-muted-foreground">
               <Users className="h-4 w-4" />
             </AvatarFallback>
           </Avatar>
@@ -314,7 +319,7 @@ function FilaChat({
               name={conversation.displayName}
               src={conversation.avatar_url || otro?.profile?.avatar_url}
               seed={otro?.profile?.avatar_seed}
-              size="sm"
+              size="md"
             />
             <span
               className={cn(
@@ -333,10 +338,10 @@ function FilaChat({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className={cn("truncate text-sm", hasUnread ? "font-bold text-foreground" : "font-medium text-foreground")}>
+          <span className={cn("truncate text-[13px]", hasUnread ? "font-semibold text-foreground" : "font-medium text-foreground/85")}>
             {conversation.displayName}
           </span>
-          <span className={cn("shrink-0 text-[10px]", hasUnread ? "font-semibold text-primary" : "text-muted-foreground")}>
+          <span className={cn("shrink-0 text-[11px] tabular-nums", hasUnread ? "text-foreground/80" : "text-muted-foreground")}>
             {formatTime(conversation.lastMessage?.created_at, t, language)}
           </span>
         </div>
@@ -344,7 +349,7 @@ function FilaChat({
           "truncate text-xs",
           escribiendo
             ? "font-medium text-primary"
-            : hasUnread ? "font-medium text-foreground" : "text-muted-foreground",
+            : hasUnread ? "text-foreground/80" : "text-muted-foreground",
         )}>
           {escribiendo ? t("messenger.sidebar.escribiendo") : truncate(getMessagePreview(conversation, userId, t), 40)}
         </p>
@@ -356,7 +361,7 @@ function FilaChat({
           parecía que el contador estaba roto cuando eran 4 mensajes de un mismo
           grupo, tres de ellos llegados en la misma tanda. */}
       {hasUnread && (
-        <span className="ml-1 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">
+        <span className="ml-1 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-primary-foreground">
           {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
         </span>
       )}

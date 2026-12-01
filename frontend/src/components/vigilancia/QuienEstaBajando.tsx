@@ -117,12 +117,13 @@ export function QuienEstaBajandoVista({ filas, cargando, error, onReintentar, on
       className={cn("vidrio sube p-3.5 sm:p-4 lg:p-5", className)}
     >
       <div className="v-cont flex flex-col gap-3">
-        <header className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-foreground/[0.04] text-foreground/80">
-            {hay ? <TrendingDown className="h-[18px] w-[18px]" /> : <CheckCircle2 className="h-[18px] w-[18px]" />}
+        {/* La cabecera de Argos (PiezasArgos → CabezaBloque), 30/11/2026: mismo ícono y misma letra. */}
+        <header className="flex items-center gap-2.5 px-1">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
+            {hay ? <TrendingDown className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="quien-baja-titulo" className="flex items-center gap-2 text-[15px] font-semibold leading-tight">
+            <h2 id="quien-baja-titulo" className="flex items-center gap-2 font-display text-base font-bold leading-tight tracking-tight">
               <span className="truncate max-sm:whitespace-normal">{t("vigilancia.quien.titulo")}</span>
               {hay && (
                 <span className="shrink-0 rounded-full border border-border/70 bg-foreground/[0.04] px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
@@ -130,7 +131,7 @@ export function QuienEstaBajandoVista({ filas, cargando, error, onReintentar, on
                 </span>
               )}
             </h2>
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />

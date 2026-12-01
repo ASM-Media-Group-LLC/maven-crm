@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { PildoraDeslizable } from "@/components/ui/PildoraDeslizable";
 import { Link, Navigate, useParams } from "react-router-dom";
 import {
   AlarmClock, AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Clock, Gauge, Loader2, LogIn, MessageCircle, RefreshCw,
@@ -291,34 +292,47 @@ function Pantalla({ cifra }: { cifra: Cifra }) {
 
   return (
     <Page>
+      <CentrarFichaElegida cifra={cifra} />
       <div className="flex flex-col gap-5">
         <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit gap-1.5 rounded-full text-muted-foreground">
           <Link to="/dashboard"><ArrowLeft className="h-4 w-4" />{t("dashboard.hoy.volver")}</Link>
         </Button>
-        <PageHeader
-          icon={<Icono className="h-5 w-5" />}
-          title={t(TITULO[cifra])}
-          subtitle={t(DESCRIPCION[cifra])}
-          actions={
-            <div className="flex items-center gap-4">
-              <span className="font-display text-4xl font-semibold tabular-nums">{cargando ? "…" : resumen}</span>
+        {/* COMO ARGOS (Alvaro, 30/11/2026: «empieza a rebotar… el diseño se destruye»):
+            la cabecera de Cowork en su tarjeta y, tras la línea fina, las otras cifras en
+            UNA sola píldora que se desliza de lado (nunca salta a dos renglones). */}
+        <section className="w-full rounded-card border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 md:px-8 md:py-6">
+          <PageHeader
+            icon={<Icono className="h-5 w-5" />}
+            iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+            title={t(TITULO[cifra])}
+            // UN SOLO RENGLÓN (30/11/2026: «sigue rebotando»): con descripciones de largo
+            // distinto la cabecera cambiaba de alto y todo saltaba. Completa al pasar encima.
+            subtitle={<span className="line-clamp-1" title={t(DESCRIPCION[cifra])}>{t(DESCRIPCION[cifra])}</span>}
+          />
+          {/* Las cifras a la izquierda y, SIEMPRE en el mismo lugar, el número y Horarios. */}
+          <div className="mt-5 flex flex-col gap-3 border-t border-border/40 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <PildoraDeslizable className="sm:flex-1" cajaProps={{ "data-pildora-cifras": "" }}
+              etiquetaIzq={t("dashboard.hoy.masIzq")} etiquetaDer={t("dashboard.hoy.masDer")}>
+              <nav aria-label={t("dashboard.hoy.otros")} className="inline-flex h-9 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
+                {CIFRAS.map((c) => (
+                  <Link key={c} to={rutaDeCifra(c)} aria-current={c === cifra ? "page" : undefined}
+                    data-cifra-elegida={c === cifra ? "" : undefined}
+                    className={cn("inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition",
+                      c === cifra ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                    {t(TITULO[c])}
+                  </Link>
+                ))}
+              </nav>
+            </PildoraDeslizable>
+            <div className="flex shrink-0 items-center justify-end gap-3">
+              <span className="min-w-[3.5rem] text-right font-display text-2xl font-semibold tabular-nums">{cargando ? "…" : resumen}</span>
               {/* Los horarios se corrigen ahí (Alvaro, 20/11/2026). */}
-              <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full">
+              <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 rounded-full">
                 <Link to="/hr/horarios-equipo" state={{ volverA }}><CalendarClock className="h-4 w-4" />{t("dashboard.hoy.horarios")}</Link>
               </Button>
             </div>
-          }
-        />
-
-        <nav aria-label={t("dashboard.hoy.otros")} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:flex-wrap">
-          {CIFRAS.map((c) => (
-            <Link key={c} to={rutaDeCifra(c)} aria-current={c === cifra ? "page" : undefined}
-              className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                c === cifra ? "border-foreground/30 bg-foreground/10 text-foreground" : "border-border/40 bg-card/30 text-muted-foreground hover:bg-card/50")}>
-              {t(TITULO[c])}
-            </Link>
-          ))}
-        </nav>
+          </div>
+        </section>
 
         {fallo ? (
           <div className="vidrio flex flex-col items-center gap-3 p-8 text-center">
@@ -345,4 +359,21 @@ function Pantalla({ cifra }: { cifra: Cifra }) {
       </div>
     </Page>
   );
+}
+
+/** Al cambiar de cifra, la ficha elegida se ve en la píldora (en el teléfono no queda
+ *  escondida a la derecha). Solo al cambiar: no pelea con quien desliza la píldora. */
+function CentrarFichaElegida({ cifra }: { cifra: string }) {
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-cifra-elegida]");
+    const caja = document.querySelector<HTMLElement>("[data-pildora-cifras]");
+    if (!el || !caja) return;
+    // Solo si quedó escondida, y lo justo para que se vea: nada de centrar (movía la
+    // píldora de lado en cada cambio, «se siente raro»).
+    const izq = el.offsetLeft - caja.offsetLeft;
+    const der = izq + el.offsetWidth;
+    if (izq < caja.scrollLeft) caja.scrollLeft = izq - 8;
+    else if (der > caja.scrollLeft + caja.clientWidth) caja.scrollLeft = der - caja.clientWidth + 8;
+  }, [cifra]);
+  return null;
 }
