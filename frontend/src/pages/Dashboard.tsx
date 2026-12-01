@@ -145,10 +145,11 @@ const Dashboard = () => {
     return <Suspense fallback={<Cargando />}><CloserDashboard /></Suspense>;
   }
 
-  // El resto (Finanzas, PR, coordinadores, closers, Warming, Básico…): SOLO LO
-  // SUYO (Alvaro, 10/11): sus horas de Cowork, sus avisos y sus accesos. El
-  // tablero genérico mostraba números de toda la empresa y ya no se usa aquí.
-  return <MiTablero />;
+  // El resto (Finanzas, PR, coordinadores, Warming, Básico…): EL DASHBOARD POR
+  // PERSONA (Alvaro, 01/12/2026). El mismo Centro decide qué ve: quien tiene gente
+  // debajo en el organigrama, lo de su gente; el empleado, su turno, su nota de
+  // Argos, sus pendientes y su sala. «Solo lo tuyo» (MiTablero) sigue en ?ver=mio.
+  return <Suspense fallback={<Cargando />}><CentroDeOperaciones /></Suspense>;
 };
 
 export default Dashboard;

@@ -21,7 +21,7 @@ import { EnPestanaDeArgos } from "@/components/hr/PiezasArgos";
 // la cabecera va sobre la tarjeta, con líneas finas donde hacen falta.
 // Solo presentación: los datos y las cuentas siguen en TurnoTabla.
 
-export type Filtro = "todos" | "activos" | "trabajaron" | "noVinieron" | "mejores" | "peores" | "tarde" | "ignoro";
+export type Filtro = "todos" | "activos" | "problemas" | "trabajaron" | "noVinieron" | "mejores" | "peores" | "tarde" | "ignoro";
 
 
 export interface NumerosShift {
@@ -34,7 +34,7 @@ export interface NumerosShift {
 
 // En el teléfono cada casilla dice su nombre corto (29/11/2026: «Active n…», «No-show…»).
 const CORTO: Partial<Record<TranslationKey, TranslationKey>> = {
-  "hr.turno.v.todos": "hr.turno.corto.todos", "hr.turno.v.activos": "hr.turno.corto.activos",
+  "hr.turno.v.todos": "hr.turno.corto.todos", "hr.turno.v.activos": "hr.turno.corto.activos", "hr.turno.v.problemas": "hr.turno.corto.problemas",
   "hr.turno.num2.vinieron": "hr.turno.corto.vinieron", "hr.turno.num2.tarde": "hr.turno.corto.tarde",
   "hr.turno.num2.noVino": "hr.turno.corto.noVino", "hr.turno.num2.ignoraron": "hr.turno.num2.ignoraronCorto",
   "hr.turno.num2.horas": "hr.turno.corto.horas",
@@ -209,11 +209,13 @@ export function CabezaShift({
               un error» tenerlos aparte): cada casilla elige qué gente se ve abajo; la elegida,
               resaltada con una rayita. Mismas cuentas que las pestañas de antes. «Horas» no
               filtra. En el teléfono, de a cuatro y luego tres. */}
-          <div data-con-tono className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
+          <div data-con-tono className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-8 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
             {([
               ["todos", String(cuenta("todos") ?? 0), null, "hr.turno.v.todos", null],
               // «Activos ahora» solo cuenta hoy; otro día lleva a hoy.
               ["activos", cuenta("activos") != null ? String(cuenta("activos")) : "—", null, "hr.turno.v.activos", "verde"],
+              // CON PROBLEMAS AHORA (01/12/2026, venía del Dashboard): sin cámara o pantalla, o sin internet. Solo hoy.
+              ["problemas", cuenta("problemas") != null ? String(cuenta("problemas")) : "—", null, "hr.turno.v.problemas", cuenta("problemas") ? "ambar" : null],
               // Vinieron = marcaron entrada, sobre quienes tenían turno (29/11/2026).
               ["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`, "hr.turno.num2.vinieron", null],
               ["tarde", String(numeros.tarde), null, "hr.turno.num2.tarde", numeros.tarde ? "ambar" : null],
@@ -235,12 +237,13 @@ export function CabezaShift({
                   onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}
                   aria-pressed={k ? elegida : undefined}
                   title={!k && numeros.conectado != null ? t("hr.turno.horasConectado", { h: Math.round(numeros.conectado / 60) }) : undefined}
-                  className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
+                  className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
                 >
                   <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 text-[11px] font-medium max-sm:min-h-[1.75rem] max-sm:justify-center max-sm:leading-tight sm:truncate ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
                     {nivel && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[nivel]}`} aria-hidden />}
-                    {/* En el teléfono el nombre corto, y si no cabe, en dos renglones. */}
-                    <span className="max-sm:break-words sm:hidden">{t(CORTO[etq] ?? etq)}</span><span className="hidden sm:inline">{t(etq)}</span>
+                    {/* El nombre corto hasta pantallas anchas (8 casillas desde el 01/12/2026), y en el
+                        teléfono, si no cabe, en dos renglones. */}
+                    <span className="max-sm:break-words xl:hidden">{t(CORTO[etq] ?? etq)}</span><span className="hidden xl:inline">{t(etq)}</span>
                   </span>
                   <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
                     <span className="text-lg font-semibold text-foreground">{valor}</span>

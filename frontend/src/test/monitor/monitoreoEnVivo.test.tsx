@@ -171,19 +171,16 @@ describe("2 · «Quién está bajando ahora»", () => {
 
   it("es lo PRIMERO de cada inicio en el teléfono, y arriba del Pulso en la computadora", () => {
     for (const ruta of [
-      "/frontend/src/pages/centro/CentroDeOperaciones.tsx",
       "/frontend/src/pages/dashboard/TableroRRHH.tsx",
       "/frontend/src/pages/chatters/dashboard/ChatterDashboard.tsx",
       "/frontend/src/pages/chatters/dashboard/EquipoDashboard.tsx",
     ]) {
       expect(fuente(ruta), ruta).toContain('<QuienEstaBajando lugar="arriba"');
     }
-    // En el Centro va lo primero, antes de las dos columnas. Desde el 18/11/2026
-    // el Centro ya no tiene cabecera (Alvaro: «todo eso no se necesita, volátelo»).
+    // El Dashboard por persona (Alvaro, 01/12/2026): «quién está bajando» vive SOLO en
+    // Argos; el Dashboard ya no vigila gente.
     const centro = fuente("/frontend/src/pages/centro/CentroDeOperaciones.tsx");
-    const quien = centro.indexOf('<QuienEstaBajando lugar="arriba"');
-    expect(quien).toBeGreaterThan(-1);
-    expect(quien).toBeLessThan(centro.indexOf("lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]"));
+    expect(centro).not.toContain("QuienEstaBajando");
     expect(centro).not.toContain("<SelectorDeTablero");
     expect(fuente("/frontend/src/components/centro/PulsoEquipoVivo.tsx")).toContain('<QuienEstaBajando lugar="pulso"');
   });
