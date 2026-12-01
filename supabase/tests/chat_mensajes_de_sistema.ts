@@ -96,6 +96,9 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261201044049_cowork_obedece_accesos.sql":
+    "Cowork obedece los accesos: interruptor por empresa y envuelve cowork_posicion_ver_sala / cowork_puede_supervisar (renombra las " +
+    "viejas a *_antes); usa cowork_sessions, tenant_members y las Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
   "20261201042740_cowork_accesos_asignados.sql":
     "Accesos de Cowork asignados (área por Cowork/sala, «Todas las salas» y lo extra por persona): usa posiciones_borrador, " +
     "areas_empresa, cowork_sessions y tenant_members, que estos fixtures no traen; no toca nada del Messenger.",

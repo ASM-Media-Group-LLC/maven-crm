@@ -12,7 +12,7 @@ import { TurnosEmpresa } from "@/components/horarios/TurnosEmpresa";
 import { AreasEmpresa } from "@/components/horarios/AreasEmpresa";
 import { DriveEspacioPorPuesto } from "@/components/ajustes/DriveEspacioPorPuesto";
 import { HorarioEmpresaAjuste } from "@/components/horarios/HorarioEmpresaAjuste";
-import { CoworkPorArea } from "@/components/posiciones/AccesosCowork";
+import { CoworkObedece, CoworkPorArea } from "@/components/posiciones/AccesosCowork";
 
 // AJUSTES → EMPRESA (Alvaro, 19/11/2026): lo que es de toda la empresa y no de
 // un puesto vive aquí, para que cualquier empresa que use Maven se configure
@@ -42,6 +42,7 @@ export default function Empresa() {
         {/* Las áreas de la empresa (28/11/2026): agrupan posiciones para filtrar Shift. */}
         <AreasEmpresa />
         <CoworkPorArea />
+        <CoworkObedece />
         {puede.isLoading ? (
           <CargandoAjuste />
         ) : puede.data ? (

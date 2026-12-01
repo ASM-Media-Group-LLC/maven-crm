@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Layers, Loader2, Minus, Plus, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -247,6 +249,48 @@ export function CoworkPorArea() {
           })}
         </ul>
       )}
+    </section>
+  );
+}
+
+/* ── El interruptor: «Cowork obedece los accesos» (etapa 3) ─────────────── */
+
+export function CoworkObedece() {
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["cowork-obedece"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown; error: { message: string } | null }> }).rpc("cowork_accesos_estado");
+      if (error) throw new Error(error.message);
+      return data as { activo: boolean; puede: boolean };
+    },
+  });
+  const cambiar = useMutation({
+    mutationFn: async (activo: boolean) => {
+      const { error } = await (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ error: { message: string } | null }> }).rpc("cowork_accesos_activar", { _activo: activo });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["cowork-obedece"] }); },
+  });
+  if (!q.data) return null;
+  return (
+    <section className={cn("vidrio flex flex-col gap-2 p-4", q.data.activo ? "border-success/40" : "")}>
+      <label className="flex items-start justify-between gap-4">
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm font-semibold text-foreground"><Video className="h-4 w-4 text-muted-foreground" />{t("posiciones.cw.obedeceTitulo")}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">{t(q.data.activo ? "posiciones.cw.obedeceSi" : "posiciones.cw.obedeceNo")}</span>
+        </span>
+        <Switch checked={q.data.activo} disabled={!q.data.puede || cambiar.isPending} aria-label={t("posiciones.cw.obedeceTitulo")}
+          onCheckedChange={(v) => {
+            if (v && !window.confirm(t("posiciones.cw.obedeceConfirmar"))) return;
+            cambiar.mutate(v, {
+              onSuccess: () => toast({ title: t(v ? "posiciones.cw.obedecePrendido" : "posiciones.cw.obedeceApagado") }),
+              onError: (e) => toast({ title: t("posiciones.cw.noSeGuardo"), description: (e as Error).message, variant: "destructive" }),
+            });
+          }} />
+      </label>
     </section>
   );
 }
