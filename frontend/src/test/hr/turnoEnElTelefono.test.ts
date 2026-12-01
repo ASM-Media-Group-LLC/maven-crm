@@ -21,8 +21,10 @@ describe("la cabecera de Shift, compacta", () => {
 
   it("línea 1: en el teléfono el título va solo y los controles debajo; desde sm, en un renglón", () => {
     expect(cabeza).toContain('className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
-    // La fila 2 (buscador y píldora) va aparte, con aire.
-    expect(cabeza).toContain('className="mt-4 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4"');
+    // La fila 2 (buscador y píldora): fuera de Argos, aparte y con aire; dentro de Argos
+    // (01/12/2026) es la única fila y lleva también el día a la derecha.
+    expect(cabeza).toContain('${enPestana ? "" : "mt-4 sm:justify-between sm:gap-4"}');
+    expect(cabeza).toContain("{enPestana && controlesDia}");
   });
 
   it("el día va de uno en uno, sin pasar de hoy, con «Hoy»/«Ayer» y el calendario", () => {
