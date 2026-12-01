@@ -93,6 +93,9 @@ function objetivos(sql: string): string[] {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261201155139_accesos_revision_arreglos.sql":
+    "Arreglos de la revisión de accesos (es_dueno por empresa, candados de Cowork y del organigrama, RLS de salas con el " +
+    "interruptor): usa tenant_owners, cowork_* y Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
   "20261201044049_cowork_obedece_accesos.sql":
     "Cowork obedece los accesos: interruptor por empresa y envuelve cowork_posicion_ver_sala / cowork_puede_supervisar (renombra las " +
     "viejas a *_antes); usa cowork_sessions, tenant_members y las Posiciones, que estos fixtures no traen; no toca nada del Messenger.",

@@ -28,5 +28,18 @@ export async function revisarPosicion(db: Base, uid: string, action: string, bod
     if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
     if (data === false) return {ok:false,status:403,error:"No tienes acceso a esta sala"};
   }
+  // Revisión de accesos (01/12/2026): con el interruptor prendido, el anfitrión solo
+  // cambia, cierra o asigna gente a una sala que ve; y entrar como anfitrión (con
+  // código o por ser admin del sistema viejo) también exige ver alguna sala de ese Cowork.
+  if (["updateRoom", "closeRoom", "asignarSala"].includes(action) && typeof body.roomId === "string" && body.roomId) {
+    const {data,error} = await db.rpc("cowork_puede_entrar_sala", {_session:typeof body.sessionId === "string" ? body.sessionId : null,_room:body.roomId});
+    if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
+    if (data === false) return {ok:false,status:403,error:"No tienes acceso a esta sala"};
+  }
+  if (action === "joinSession" && body.role === "host" && typeof body.sessionId === "string") {
+    const {data,error} = await db.rpc("cowork_puede_ser_anfitrion", {_session:body.sessionId});
+    if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
+    if (data === false) return {ok:false,status:403,error:"No tienes salas asignadas en este Cowork"};
+  }
   return {ok:true};
 }

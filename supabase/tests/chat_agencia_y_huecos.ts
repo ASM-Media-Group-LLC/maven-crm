@@ -106,6 +106,9 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261201155139_accesos_revision_arreglos.sql":
+    "Arreglos de la revisión de accesos (es_dueno por empresa, candados de Cowork y del organigrama, RLS de salas con el " +
+    "interruptor): usa tenant_owners, cowork_* y Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
   "20261201044049_cowork_obedece_accesos.sql":
     "Cowork obedece los accesos: interruptor por empresa y envuelve cowork_posicion_ver_sala / cowork_puede_supervisar (renombra las " +
     "viejas a *_antes); usa cowork_sessions, tenant_members y las Posiciones, que estos fixtures no traen; no toca nada del Messenger.",
