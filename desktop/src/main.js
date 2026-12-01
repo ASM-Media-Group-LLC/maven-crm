@@ -176,38 +176,18 @@ function mostrar() {
   ventana.focus();
 }
 
-// ── Tamaño y lugar (Alvaro, 01/12/2026: «abre muy extendido, debería abrir no
-// tan grandote, como Infloww o BLU»). La primera vez: mediana y centrada. Después
-// abre como la dejaste (tamaño, lugar y si estaba maximizada), siempre que ese
-// lugar siga cabiendo en alguna pantalla (si desconectaste un monitor, centrada).
-const TAMANO_INICIAL = { width: 1200, height: 780 };
-function lugarGuardado() {
-  const v = leerAjustes().ventana;
-  if (!v || !Number.isFinite(v.width) || !Number.isFinite(v.height)) return null;
-  const { screen } = require("electron");
-  const cabe = screen.getAllDisplays().some(({ workArea: a }) =>
-    v.x >= a.x - 40 && v.y >= a.y - 40 && v.x + Math.min(v.width, 300) <= a.x + a.width && v.y + 100 <= a.y + a.height);
-  return cabe ? v : { width: v.width, height: v.height, maximizada: v.maximizada };
-}
-let guardarLugarTimer = null;
-function recordarLugar() {
-  clearTimeout(guardarLugarTimer);
-  guardarLugarTimer = setTimeout(() => {
-    // La ventanita flotante no cuenta: al volver se recupera la de antes.
-    if (!ventana || ventana.isDestroyed() || antesDeFlotar || ventana.isFullScreen() || ventana.isMinimized()) return;
-    const maximizada = ventana.isMaximized();
-    const b = maximizada ? (leerAjustes().ventana ?? ventana.getNormalBounds()) : ventana.getBounds();
-    guardarAjustes({ ...leerAjustes(), ventana: { x: b.x, y: b.y, width: b.width, height: b.height, maximizada } });
-  }, 600);
-}
+// ── Tamaño al abrir (Alvaro, 01/12/2026, con captura: «es el tamaño que quiero que
+// salga by default cuando abra la aplicación, no más grande que eso»). Siempre abre
+// así, centrada, como Infloww o BLU; se puede agrandar a mano, pero la próxima vez
+// vuelve a este tamaño.
+const TAMANO_INICIAL = { width: 1000, height: 620 };
 
 // ── La ventana ───────────────────────────────────────────────────────────────
 function crearVentana() {
-  const lugar = lugarGuardado();
   ventana = new BrowserWindow({
-    width: lugar?.width ?? TAMANO_INICIAL.width,
-    height: lugar?.height ?? TAMANO_INICIAL.height,
-    ...(lugar && Number.isFinite(lugar.x) ? { x: lugar.x, y: lugar.y } : { center: true }),
+    width: TAMANO_INICIAL.width,
+    height: TAMANO_INICIAL.height,
+    center: true,
     minWidth: 960,
     minHeight: 620,
     title: "Maven",
@@ -232,11 +212,7 @@ function crearVentana() {
     },
   });
 
-  ventana.once("ready-to-show", () => {
-    if (lugar?.maximizada) ventana.maximize();
-    ventana.show();
-  });
-  for (const ev of ["resize", "move", "maximize", "unmaximize"]) ventana.on(ev, recordarLugar);
+  ventana.once("ready-to-show", () => ventana.show());
 
   // MÁS LIVIANA (Alvaro, 18/11/2026). Con backgroundThrottling apagado la
   // página cree que siempre está a la vista (document.visibilityState queda en

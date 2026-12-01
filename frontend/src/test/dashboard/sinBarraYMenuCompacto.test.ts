@@ -32,7 +32,7 @@ describe("la barra de arriba", () => {
     expect(fuente("DashboardTopbar.tsx")).toMatch(/<header className="barra-arrastrable [^"]*md:hidden[^"]*">/);
   });
   it("en la app queda la franja para arrastrar la ventana", () => {
-    expect(fuente("DashboardTopbar.tsx")).toMatch(/<div className="barra-arrastrable hidden h-7 shrink-0 items-center md:flex">/);
+    expect(fuente("DashboardTopbar.tsx")).toMatch(/<div className="barra-arrastrable hidden h-7 shrink-0 md:block" aria-hidden/);
   });
   it("el buscador se abre también desde el menú", () => {
     expect(fuente("DashboardTopbar.tsx")).toContain("window.addEventListener(EVENTO_ABRIR_BUSCADOR, abrir);");
