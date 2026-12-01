@@ -15,6 +15,7 @@ export const pwa = {
   "pwa.app.abriendo": { es: "Abriendo en la app de Maven…", en: "Opening in the Maven app…" },
   "pwa.app.noSeAbrio": { es: "¿No se abrió? Descarga la app", en: "Didn't open? Download the app" },
   "pwa.instalar.titulo": { es: "Instala Maven en tu teléfono", en: "Install Maven on your phone" },
+  "pwa.instalar.como": { es: "Cómo", en: "How" },
   "pwa.instalar.descripcion": { es: "Abre más rápido y recibe avisos de mensajes aunque esté cerrada.", en: "Opens faster and gets message alerts even when it's closed." },
   "pwa.instalar.boton": { es: "Instalar Maven", en: "Install Maven" },
   "pwa.instalar.androidManual": { es: "Toca el menú ⋮ del navegador (arriba a la derecha) → «Instalar app» o «Añadir a pantalla de inicio»", en: "Tap the browser menu ⋮ (top right) → “Install app” or “Add to Home screen”" },

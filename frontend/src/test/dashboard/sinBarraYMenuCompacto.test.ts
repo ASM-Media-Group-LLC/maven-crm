@@ -29,7 +29,7 @@ const fuente = (fin: string) => Object.entries(fuentes).find(([ruta]) => ruta.en
 
 describe("la barra de arriba", () => {
   it("en computador no está; en el teléfono sí", () => {
-    expect(fuente("DashboardTopbar.tsx")).toMatch(/<header className="barra-arrastrable vidrio-barra[^"]*md:hidden">/);
+    expect(fuente("DashboardTopbar.tsx")).toMatch(/<header className="barra-arrastrable [^"]*md:hidden[^"]*">/);
   });
   it("en la app queda la franja para arrastrar la ventana", () => {
     expect(fuente("DashboardTopbar.tsx")).toMatch(/<div className="barra-arrastrable hidden h-7 shrink-0 items-center md:flex">/);

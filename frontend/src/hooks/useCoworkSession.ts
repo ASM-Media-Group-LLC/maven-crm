@@ -266,6 +266,7 @@ export function useCoworkSession(sessionId: string | null) {
         { data: hReqs, error: eH },
         { data: ssReqs, error: eSS },
         { data: ms, error: eMs },
+        misSalas,
       ] = await Promise.all([
         supabase.from("cowork_sessions").select("*").eq("id", sessionId).single(),
         supabase.from("cowork_rooms").select("*").eq("session_id", sessionId).order("sort_order"),
@@ -278,13 +279,23 @@ export function useCoworkSession(sessionId: string | null) {
         sinTipar.from("cowork_meets")
           .select("*, participantes:cowork_meet_participants(*)")
           .eq("session_id", sessionId).is("ended_at", null).order("started_at", { ascending: false }),
+        // ACCESOS (etapa 3, 01/12/2026): con «Cowork obedece los accesos» prendido en la
+        // empresa, el supervisor ve solo las salas que tiene asignadas. Si esto falla se
+        // muestran todas: el servidor igual no deja entrar ni mirar las que no ve.
+        (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
+          .rpc("cowork_mis_salas", { _session: sessionId }),
       ]);
       if (!vigente()) return;
 
       if (!eSess && sess) { setSession(sess); setSesionNoVisible(false); }
       else if ((eSess as { code?: string } | null)?.code === "PGRST116") setSesionNoVisible(true);
 
-      if (!eRms && rms) setRooms(rms as CoworkRoom[]);
+      if (!eRms && rms) {
+        const mias = !misSalas.error ? (misSalas.data as { mandan?: boolean; todas?: boolean; salas?: string[] } | null) : null;
+        const filtrar = !!mias?.mandan && !mias.todas && Array.isArray(mias.salas);
+        const ve = new Set(mias?.salas ?? []);
+        setRooms((rms as CoworkRoom[]).filter((r) => !filtrar || ve.has(r.id)));
+      }
 
       const memsOk = !eMems && mems ? (mems as CoworkMembership[]) : null;
       if (memsOk) {

@@ -19,5 +19,27 @@ export async function revisarPosicion(db: Base, uid: string, action: string, bod
     if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar el alcance de tu posición"};
     if (data === false) return {ok:false,status:403,error:"Esta sala está fuera de tu alcance de supervisión"};
   }
+  // Etapa 3 de accesos (01/12/2026): con «Cowork obedece los accesos» prendido en la
+  // empresa, entrar a una sala pedida (el anfitrión elige roomId) solo si la ve. null =
+  // el interruptor está apagado y todo sigue como antes. Al participante el servidor
+  // igual lo manda a su propia sala, que siempre ve.
+  if (action === "issueLiveKitToken" && body.purpose === "join_room" && typeof body.roomId === "string" && body.roomId) {
+    const {data,error} = await db.rpc("cowork_puede_entrar_sala", {_session:body.sessionId,_room:body.roomId});
+    if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
+    if (data === false) return {ok:false,status:403,error:"No tienes acceso a esta sala"};
+  }
+  // Revisión de accesos (01/12/2026): con el interruptor prendido, el anfitrión solo
+  // cambia, cierra o asigna gente a una sala que ve; y entrar como anfitrión (con
+  // código o por ser admin del sistema viejo) también exige ver alguna sala de ese Cowork.
+  if (["updateRoom", "closeRoom", "asignarSala"].includes(action) && typeof body.roomId === "string" && body.roomId) {
+    const {data,error} = await db.rpc("cowork_puede_entrar_sala", {_session:typeof body.sessionId === "string" ? body.sessionId : null,_room:body.roomId});
+    if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
+    if (data === false) return {ok:false,status:403,error:"No tienes acceso a esta sala"};
+  }
+  if (action === "joinSession" && body.role === "host" && typeof body.sessionId === "string") {
+    const {data,error} = await db.rpc("cowork_puede_ser_anfitrion", {_session:body.sessionId});
+    if (error || (data !== true && data !== false && data !== null)) return {ok:false,status:503,error:"No se pudo verificar a qué salas tienes acceso"};
+    if (data === false) return {ok:false,status:403,error:"No tienes salas asignadas en este Cowork"};
+  }
   return {ok:true};
 }
