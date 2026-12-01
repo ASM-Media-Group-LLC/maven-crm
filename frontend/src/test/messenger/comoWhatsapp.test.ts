@@ -1,12 +1,23 @@
 // Messenger como WhatsApp, ronda 4 (Alvaro, 01/12/2026).
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { puedoFijar, MAX_FIJADOS } from "@/hooks/useExtrasDelChat";
 import { resumenDeMensaje } from "@/pages/messenger/components/BarraDeFijados";
 
-const RAIZ = process.cwd();
+// Las fuentes con import.meta.glob (?raw): el tsconfig de la app no trae Node.
+type Glob = { glob: (p: string | string[], o: Record<string, unknown>) => Record<string, string> };
+const fuentes = (import.meta as unknown as Glob).glob(
+  [
+    "/frontend/src/pages/messenger/components/MessageBubble.tsx",
+    "/frontend/src/pages/messenger/components/TextoDeNotaDeVoz.tsx",
+    "/frontend/src/pages/messenger/NewChatModal.tsx",
+    "/frontend/src/lib/posiciones/catalogo.ts",
+    "/supabase/migrations/20261201160719_messenger_como_whatsapp.sql",
+  ],
+  { query: "?raw", import: "default", eager: true },
+);
+const fuente = (fin: string) => Object.entries(fuentes).find(([ruta]) => ruta.endsWith(fin))?.[1] ?? "";
 const t = (k: string) => k;
-const leer = (p: string) => readFileSync(`${RAIZ}/frontend/src/${p}`, "utf8");
+const leer = (p: string) => fuente(p);
 
 describe("fijar mensajes arriba", () => {
   const grupo = (rol: string) => ({ type: "group", participants: [{ user_id: "yo", role: rol }, { user_id: "otro", role: "admin" }] });
@@ -22,7 +33,7 @@ describe("fijar mensajes arriba", () => {
   });
   it("como WhatsApp: hasta 3, y la base saca al más viejo", () => {
     expect(MAX_FIJADOS).toBe(3);
-    const sql = readFileSync(`${RAIZ}/supabase/migrations/20261201120000_messenger_como_whatsapp.sql`, "utf8");
+    const sql = fuente("20261201160719_messenger_como_whatsapp.sql");
     expect(sql).toMatch(/order by fijado_at desc offset 3/);
     expect(sql).toMatch(/c\.type <> 'group' or p\.role = 'admin'/);
   });
