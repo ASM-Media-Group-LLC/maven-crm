@@ -1,7 +1,7 @@
 import InstalarMaven from "@/components/pwa/InstalarMaven";
 import { esTactil } from "@/lib/plataformaPwa";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil } from "lucide-react";
+import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/hooks/useLanguage";
 import { BotonSilenciarCanal } from "@/components/BotonSilenciarCanal";
@@ -68,7 +68,7 @@ export function personasQueCoinciden<P extends { id: string; full_name?: string 
   const limpiar = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const q = limpiar(busqueda);
   if (!q) return [];
-  return gente.filter((p) => !conChat.has(p.id) && limpiar(p.full_name || "").includes(q)).slice(0, 20);
+  return gente.filter((p) => !conChat.has(p.id) && limpiar(p.full_name || "").includes(q)).slice(0, 50);
 }
 
 export default function ChatSidebar({
@@ -97,7 +97,6 @@ export default function ChatSidebar({
   const [draggingChatId, setDraggingChatId] = useState<string | null>(null);
   const [dmExpanded, setDmExpanded] = useState(true);
   const [groupsExpanded, setGroupsExpanded] = useState(true);
-  const [contactsExpanded, setContactsExpanded] = useState(false);
 
   const currentUserName = user ? profiles[user.id]?.full_name : null;
 
@@ -107,6 +106,9 @@ export default function ChatSidebar({
   const filtered = useMemo(() => {
     return conversations.filter(c => {
       const matchesSearch = c.displayName.toLowerCase().includes(search.toLowerCase());
+      // BUSCANDO, COMO WHATSAPP (30/11/2026): se busca en todos los chats, sin
+      // importar la pestaña (archivados incluidos).
+      if (search.trim()) return matchesSearch;
       // Tab "Archivados": muestra SOLO los archivados.
       if (tab === "archived") return matchesSearch && isArchived(c.id);
       // En cualquier otro tab, los archivados viven aparte (en su propio tab).
@@ -179,7 +181,6 @@ export default function ChatSidebar({
       });
   }, [profiles, user?.id, isOnline]);
 
-  const onlineCount = useMemo(() => contacts.filter(p => isOnline(p.id)).length, [contacts, isOnline]);
 
   // UN SOLO BUSCADOR (Alvaro, 18/11/2026: «search all chats y el + es pendejada
   // tener dos»). Buscando, además de los chats aparece la GENTE con la que
@@ -244,6 +245,11 @@ export default function ChatSidebar({
           </div>
           <div className="flex items-center gap-1">
             <BotonSilenciarCanal channel="messenger" className={BOTON_BARRA} />
+            {/* «Nuevo chat», como el lápiz de WhatsApp: toda la empresa A–Z y «Nuevo grupo». */}
+            <Button variant="ghost" size="icon" onClick={onNewChat} className={BOTON_BARRA}
+              title={t("messenger.newChat.nuevoChat")} aria-label={t("messenger.newChat.nuevoChat")}>
+              <SquarePen className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
@@ -279,8 +285,8 @@ export default function ChatSidebar({
           {/* Solo en teléfono y solo si Maven no está instalada; en iPhone el push
               de mensajes no existe sin instalarla. Se puede posponer 7 días. */}
           <InstalarMaven variante="banner" className="mx-3 mb-2" />
-          {/* Quick access section */}
-          <CollapsibleSection label={t("messenger.sidebar.accesoRapido")} defaultOpen>
+          {/* Quick access section (escondida mientras se busca, como WhatsApp) */}
+          {!search.trim() && <CollapsibleSection label={t("messenger.sidebar.accesoRapido")} defaultOpen>
             <div className="flex flex-wrap gap-1.5 px-3 pb-2">
               {[
                 { key: "all", icon: Home, label: t("common.all"), badge: 0, canBadge: false },
@@ -324,7 +330,7 @@ export default function ChatSidebar({
                 );
               })}
             </div>
-          </CollapsibleSection>
+          </CollapsibleSection>}
 
           {/* Secciones de conversaciones — estilo Google Chat: "Mensajes directos"
               y después "Grupos". En el tab Archivados va una sola sección combinada. */}
@@ -378,6 +384,15 @@ export default function ChatSidebar({
               </div>
             );
 
+            // BUSCANDO: un solo bloque «Chats» (directos y grupos, por recientes).
+            if (search.trim()) {
+              return (
+                <div className="mt-1 px-2">
+                  <p className="px-2 py-2 text-[11px] font-medium text-muted-foreground">{t("messenger.buscar.chats")}</p>
+                  {renderConvs(sorted, "")}
+                </div>
+              );
+            }
             if (tab === "archived") {
               return (
                 <div className="mt-1 px-2">
@@ -440,7 +455,7 @@ export default function ChatSidebar({
             <div className="mt-1 px-2">
               <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground">
                 <User className="h-3.5 w-3.5" />
-                <span>{t("messenger.sidebar.personas")}</span>
+                <span>{t("messenger.buscar.contactos")}</span>
               </div>
               {personasNuevas.map((p) => {
                 const online = isOnline(p.id);
@@ -521,58 +536,6 @@ export default function ChatSidebar({
             </div>
           )}
 
-          {/* Contacts section */}
-          <div className="mt-1 px-2">
-            <button
-              type="button"
-              onClick={() => setContactsExpanded(!contactsExpanded)}
-              aria-expanded={contactsExpanded}
-              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {contactsExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              <span>{t("messenger.sidebar.contactos")}</span>
-              <span className="ml-auto text-[11px] font-normal text-muted-foreground/80">
-                {t("messenger.sidebar.enLinea", { n: onlineCount })}
-              </span>
-            </button>
-
-            {contactsExpanded && (
-              <div className="space-y-0.5">
-                {contacts.map(p => {
-                  const online = isOnline(p.id);
-                  const status = getStatus(p.id);
-                  const colorPersonal = getStatusColorPersonal(p.id);
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => onSelectContact(p.id)}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-1.5 min-h-[40px] rounded-panel text-left [@media(hover:hover)]:hover:bg-foreground/[0.04] transition-colors"
-                    >
-                      <div className="relative shrink-0">
-                        <UserAvatar
-                          name={p.full_name || "?"}
-                          src={p.avatar_url}
-                          seed={p.avatar_seed}
-                          size="sm"
-                          className="h-7 w-7"
-                        />
-                        <span className={cn(
-                          "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-card",
-                          getStatusColor(status, online, colorPersonal)
-                        )} />
-                      </div>
-                      <span title={p.full_name || undefined} className={cn(
-                        "text-sm truncate",
-                        online ? "text-foreground" : "text-muted-foreground"
-                      )}>
-                        {p.full_name || t("messenger.sidebar.sinNombre")}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </div>
       </ScrollArea>
 

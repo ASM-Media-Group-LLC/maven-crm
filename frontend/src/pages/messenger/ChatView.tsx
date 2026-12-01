@@ -49,6 +49,9 @@ interface ChatViewProps {
   isPinned?: boolean;
   onTogglePin?: () => void;
   onArchive?: () => void;
+  /** Abre/cierra la ficha de la derecha (como WhatsApp al tocar el nombre). */
+  onToggleInfo?: () => void;
+  infoAbierta?: boolean;
   onDelete?: () => void;
   canDelete?: boolean;
   returnTo?: { name: string; onBack: () => void } | null;
@@ -60,7 +63,7 @@ export default function ChatView({
   getReactionsForMessage, onToggleReaction, getReadByUsers, getDeliveredByUsers,
   hasMore, loadingMore, onLoadMore, onMembersChanged,
   saltarA, onSaltoHecho, traerMensaje,
-  isPinned, onTogglePin, onArchive, onDelete, canDelete, returnTo,
+  isPinned, onTogglePin, onArchive, onDelete, canDelete, returnTo, onToggleInfo, infoAbierta,
 }: ChatViewProps) {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -295,6 +298,8 @@ export default function ChatView({
         onDelete={onDelete}
         canDelete={canDelete}
         returnTo={returnTo}
+        onToggleInfo={onToggleInfo}
+        infoAbierta={infoAbierta}
       />
 
       <MessageList

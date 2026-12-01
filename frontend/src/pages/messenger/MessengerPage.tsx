@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ChatSidebar from "./ChatSidebar";
 import ChatView from "./ChatView";
-import NewChatModal from "./NewChatModal";
+import NewChatModal, { type DatosDeGrupo } from "./NewChatModal";
 
 import DeleteChatDialog from "./components/DeleteChatDialog";
 import { ConversationWithDetails, ChatMessage } from "./types";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/EmptyState";
 import { toast } from "sonner";
 import { useLanguage } from "@/hooks/useLanguage";
-import { Bell, BellOff, Archive, Users2, MessageSquare, Plus } from "lucide-react";
+import { Bell, BellOff, Archive, Users2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LINEA } from "./estetica";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -58,7 +58,8 @@ const inicialesDe = (nombre: string | null | undefined) =>
 // videollamada de arriba del chat y se quitó; y el estado y la foto son los
 // MISMOS que arriba (antes decía «online» con ella «Ocupada», y salían sus
 // iniciales teniendo foto).
-function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
+function PanelContexto({ conv, userId, isOnline, onMute, onArchive, onClose }: {
+  onClose: () => void;
   conv: ConversationWithDetails;
   userId: string | undefined;
   isOnline: (id: string) => boolean;
@@ -81,7 +82,11 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive }: {
   const textoSilenciar = silenciado ? t("messenger.sidebar.reactivarNotificaciones") : t("messenger.ctx.mute");
   return (
     // Tercer panel de la tarjeta: separado con la línea fina, sin vidrio propio.
-    <aside className={cn("hidden w-[260px] shrink-0 flex-col overflow-y-auto border-l xl:w-[280px] lg:flex", LINEA)}>
+    <aside className={cn("relative hidden w-[260px] shrink-0 flex-col overflow-y-auto border-l xl:w-[280px] lg:flex", LINEA)}>
+      <button type="button" onClick={onClose} aria-label={t("messenger.ficha.cerrar")} title={t("messenger.ficha.cerrar")}
+        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
+        <X className="h-4 w-4" />
+      </button>
       <div className="flex flex-col items-center gap-3 px-5 py-6 text-center">
         <div className="relative">
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/25 blur-2xl" />
@@ -172,6 +177,15 @@ export default function MessengerPage() {
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const activeChatIdRef = useRef<string | null>(null);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
+  // La ficha de la derecha (silenciar, archivar, archivos): cerrada de entrada, como
+  // WhatsApp. Se abre tocando el nombre del chat y se recuerda la elección.
+  const [fichaAbierta, setFichaAbierta] = useState(() => {
+    try { return localStorage.getItem("messenger.fichaAbierta") === "1"; } catch { return false; }
+  });
+  const alternarFicha = () => setFichaAbierta((v) => {
+    try { localStorage.setItem("messenger.fichaAbierta", v ? "0" : "1"); } catch { /* sin almacenamiento */ }
+    return !v;
+  });
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ConversationWithDetails | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -327,8 +341,8 @@ export default function MessengerPage() {
       ? { name: volverAPagina.nombre || t("messenger.page.atras"), onBack: () => { const r = volverAPagina.ruta; setVolverAPagina(null); navigate(r); } }
       : null;
 
-  const handleCreateGroup = (name: string, memberIds: string[]) => {
-    const convId = createGroupChat(name, memberIds);
+  const handleCreateGroup = (name: string, memberIds: string[], datos?: DatosDeGrupo) => {
+    const convId = createGroupChat(name, memberIds, datos ?? {});
     if (convId) selectChat(convId);
     setNewGroupOpen(false);
   };
@@ -417,15 +431,6 @@ export default function MessengerPage() {
   // El gris debajo del título: cuántos chats esperan (los mismos que cuenta el
   // chip «No leídos»), sin archivados. Mientras carga no se inventa un «todo leído».
   const esTelefono = useIsMobile();
-  const chatsSinLeer = conversations.filter((c) => c.unreadCount > 0 && !isArchived(c.id)).length;
-  const resumen = loading && conversations.length === 0
-    ? t("messenger.page.cargando")
-    : chatsSinLeer === 0
-      ? t("messenger.page.alDia")
-      : chatsSinLeer === 1
-        ? t("messenger.page.sinLeerUno")
-        : t("messenger.page.sinLeerVarios", { n: chatsSinLeer });
-
   return (
     // EL MARCO DE LA PLATAFORMA (Alvaro, 29/11/2026: la página de salas de Cowork «es lo
     // que manda para la plataforma en general»), como el Correo: los mismos bordes que
@@ -433,36 +438,13 @@ export default function MessengerPage() {
     // chat y ficha) dentro de UNA tarjeta de vidrio, separados con líneas finas. En el
     // teléfono, con un chat abierto, la cabecera se va: manda la flecha del chat.
     // Solo presentación: ningún chat, acción ni dato cambia.
+    // COMO WHATSAPP (Alvaro, 30/11/2026): sin la cabecera grande de «Messenger»
+    // («¿para qué quiero ese mensajote?»): todo el alto es para chatear. «Nuevo chat»
+    // vive arriba de la lista, y la ficha de la derecha solo sale al tocar el nombre.
     <div className={cn(
-      "flex h-full min-h-0 flex-col md:gap-4 md:p-6",
-      activeChatId ? "gap-0 p-0" : "gap-3 p-3 sm:gap-4 sm:p-4",
+      "flex h-full min-h-0 flex-col md:p-4",
+      activeChatId ? "p-0" : "p-3 sm:p-4",
     )}>
-      <header className={cn(
-        "shrink-0 rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-3 py-2.5 sm:px-5 sm:py-3 md:px-6",
-        activeChatId ? "hidden md:block" : "block",
-      )}>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 md:h-11 md:w-11">
-            <MessageSquare className="h-5 w-5 text-primary" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl md:text-2xl">{t("nav.messenger")}</h1>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">{resumen}</p>
-          </div>
-          {/* El «+» del Messenger es solo para crear un grupo: a una persona se le
-              escribe buscándola en la lista (Alvaro, 18/11/2026). Ahora es el botón
-              principal de la cabecera, en píldora como «Crear sala» de Cowork. */}
-          <Button
-            onClick={() => setNewGroupOpen(true)}
-            title={t("messenger.sidebar.nuevoGrupo")}
-            aria-label={t("messenger.sidebar.nuevoGrupo")}
-            className="h-9 shrink-0 gap-2 rounded-full px-3 sm:px-5"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("messenger.sidebar.nuevoGrupo")}</span>
-          </Button>
-        </div>
-      </header>
 
       <div className={cn(
         "flex min-h-0 flex-1 overflow-hidden",
@@ -546,6 +528,8 @@ export default function MessengerPage() {
               onDelete={() => setDeleteTarget(activeConv)}
               canDelete={isSystemAdmin || activeConv.type !== "group" || activeConv.participants.some(p => p.user_id === user?.id && p.role === "admin")}
               returnTo={returnTo}
+              onToggleInfo={alternarFicha}
+              infoAbierta={fichaAbierta}
             />
           </div>
         ) : (
@@ -561,8 +545,9 @@ export default function MessengerPage() {
 
       {/* Panel de contexto (Propuesta 3): 3ª columna con la ficha del contacto/
           grupo, acciones y miembros. Solo con un chat abierto y en escritorio ancho. */}
-      {activeConv && (
+      {activeConv && fichaAbierta && (
         <PanelContexto
+          onClose={alternarFicha}
           conv={activeConv}
           userId={user?.id}
           isOnline={isOnline}
@@ -581,6 +566,7 @@ export default function MessengerPage() {
         onClose={() => setNewChatOpen(false)}
         profiles={profiles}
         onSelectUser={(userId) => { handleSelectUser(userId); setNewChatOpen(false); }}
+        onCreateGroup={handleCreateGroup}
         isOnlineFn={isOnline}
         getStatusFn={getStatus}
       />

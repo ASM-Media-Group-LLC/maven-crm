@@ -3,8 +3,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useRef, useEffect } from "react";
 import {
   Video, Phone, Search, MoreVertical, ArrowLeft, Bell, FileText, Users,
-  Pin, PinOff, Archive, Trash2, Settings, Pencil, Check,
-} from "lucide-react";
+  Pin, PinOff, Archive, Trash2, Settings, Pencil, Check, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -45,6 +44,9 @@ interface ChatHeaderProps {
   // Se llegó a este chat desde una MENCIÓN en otro chat: botón para volver a
   // ese grupo (salto y vuelta). Ausente = entrada normal, sin botón.
   returnTo?: { name: string; onBack: () => void } | null;
+  /** Tocar el nombre abre/cierra la ficha de la derecha, como WhatsApp. */
+  onToggleInfo?: () => void;
+  infoAbierta?: boolean;
 }
 
 export default function ChatHeader({
@@ -53,6 +55,7 @@ export default function ChatHeader({
   onOpenNotificationSettings, onOpenSharedFiles, onOpenGroupMembers,
   onAvatarChanged,
   isPinned, onTogglePin, onArchive, onDelete, canDelete,
+  onToggleInfo, infoAbierta,
 }: ChatHeaderProps) {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -262,9 +265,9 @@ export default function ChatHeader({
           ) : (
             <div className="flex items-center gap-1.5 min-w-0">
               <p
-                className={cn("font-display font-semibold text-[15px] text-foreground truncate leading-tight", nameOpensPanel && "cursor-pointer hover:underline")}
-                onClick={nameOpensPanel ? onOpenGroupMembers : undefined}
-                title={nameOpensPanel ? t("messenger.header.verConfigGrupo") : conversation.displayName}
+                className={cn("font-display font-semibold text-[15px] text-foreground truncate leading-tight", (nameOpensPanel || onToggleInfo) && "cursor-pointer hover:underline")}
+                onClick={nameOpensPanel ? onOpenGroupMembers : onToggleInfo}
+                title={nameOpensPanel ? t("messenger.header.verConfigGrupo") : onToggleInfo ? t("messenger.ficha.ver") : conversation.displayName}
               >
                 {conversation.displayName}
               </p>
@@ -296,6 +299,13 @@ export default function ChatHeader({
                 <Video className="h-4 w-4" />
               </Button>
             </>
+          )}
+          {onToggleInfo && (
+            <Button variant="ghost" size="icon" onClick={onToggleInfo}
+              className={cn(BOTON_BARRA, "hidden lg:inline-flex", infoAbierta && "bg-foreground/[0.07] text-foreground")}
+              title={t("messenger.ficha.ver")} aria-label={t("messenger.ficha.ver")} aria-pressed={!!infoAbierta}>
+              <PanelRight className="h-4 w-4" />
+            </Button>
           )}
           <Button
             variant="ghost" size="icon" className={BOTON_BARRA}
