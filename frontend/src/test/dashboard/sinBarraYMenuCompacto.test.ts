@@ -69,8 +69,9 @@ describe("un solo buscador en Mensajes", () => {
   });
   // Desde el 29/11/2026 (estética de Cowork) el «+» es la píldora «Nuevo grupo» de la
   // cabecera del Messenger, y sigue creando un grupo (no un chat nuevo).
-  it("el «+» crea un grupo", () => {
-    expect(fuente("MessengerPage.tsx")).toMatch(/onClick=\{\(\) => setNewGroupOpen\(true\)\}\s*title=\{t\("messenger\.sidebar\.nuevoGrupo"\)\}/);
+  it("arriba hay un solo «Nuevo chat», como WhatsApp (el grupo se arma desde ahí)", () => {
+    expect(fuente("MessengerPage.tsx")).toMatch(/onNewChat=\{\(\) => setNewChatOpen\(true\)\}/);
+    expect(fuente("ChatSidebar.tsx")).toContain('t("messenger.newChat.nuevoChat")');
     expect(fuente("ChatSidebar.tsx")).not.toContain("onNewGroup");
   });
 });

@@ -592,7 +592,7 @@ export function useChat() {
   );
 
   const createGroupChat = useCallback(
-    (name: string, memberIds: string[]): string | null => {
+    (name: string, memberIds: string[], extra: { descripcion?: string | null; soloAdmins?: boolean; fotoUrl?: string | null } = {}): string | null => {
       if (!user) return null;
 
       const newConvId = crypto.randomUUID();
@@ -603,8 +603,10 @@ export function useChat() {
         id: newConvId,
         type: "group",
         name,
-        description: null,
-        avatar_url: null,
+        // Como WhatsApp (30/11/2026): foto, descripción y «solo admins escriben» al crear.
+        description: extra.descripcion ?? null,
+        avatar_url: extra.fotoUrl ?? null,
+        msg_permission: extra.soloAdmins ? "admins" : "all",
         created_by: user.id,
         created_at: now,
         updated_at: now,
@@ -623,7 +625,11 @@ export function useChat() {
       (async () => {
         const { error: createConvError } = await supabase
           .from("chat_conversations")
-          .insert({ id: newConvId, type: "group", name, created_by: user.id });
+          .insert({
+            id: newConvId, type: "group", name, created_by: user.id,
+            description: extra.descripcion ?? null, avatar_url: extra.fotoUrl ?? null,
+            msg_permission: extra.soloAdmins ? "admins" : "all",
+          });
 
         if (createConvError) {
           setConversations(prev => prev.filter(c => c.id !== newConvId));
