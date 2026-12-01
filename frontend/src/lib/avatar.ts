@@ -3,8 +3,47 @@
 // esta es la versión más completa (portada de WaContactAvatar) y es la que
 // debe usarse en adelante. El muñequito es un SVG determinista de DiceBear
 // generado en el cliente: mismo seed → mismo dibujo, sin llamadas externas.
-import { createAvatar } from "@dicebear/core";
-import { adventurer, bottts } from "@dicebear/collection";
+//
+// 01/12/2026 («Maven pesado» en computadoras viejas): DiceBear (≈370 kB) ya no va
+// en el arranque. Se baja aparte la primera vez que hace falta un muñequito;
+// mientras tanto se dibuja un cuadro transparente (el círculo del avatar ya
+// pone su fondo) y los componentes que usan `useMunequitos()` se repintan solos
+// al llegar.
+import { useSyncExternalStore } from "react";
+
+type Dicebear = {
+  createAvatar: typeof import("@dicebear/core").createAvatar;
+  adventurer: typeof import("@dicebear/adventurer");
+  bottts: typeof import("@dicebear/bottts");
+};
+let dicebear: Dicebear | null = null;
+let cargandoDicebear: Promise<void> | null = null;
+const alLlegarDicebear = new Set<() => void>();
+const VACIO = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** Baja DiceBear (una sola vez). */
+export function cargarMunequitos(): Promise<void> {
+  return (cargandoDicebear ??= Promise.all([
+    import("@dicebear/core"),
+    import("@dicebear/adventurer"),
+    import("@dicebear/bottts"),
+  ]).then(([core, adventurer, bottts]) => {
+    dicebear = { createAvatar: core.createAvatar, adventurer, bottts };
+    alLlegarDicebear.forEach((f) => f());
+  }).catch(() => {
+    cargandoDicebear = null; // sin internet: se reintenta la próxima vez
+  }));
+}
+
+function suscribirMunequitos(f: () => void) {
+  alLlegarDicebear.add(f);
+  return () => { alLlegarDicebear.delete(f); };
+}
+
+/** true cuando los muñequitos ya se pueden dibujar; repinta al llegar. */
+export function useMunequitos(): boolean {
+  return useSyncExternalStore(suscribirMunequitos, () => dicebear !== null, () => false);
+}
 
 /** La primera LETRA (o dígito) de un texto, salteando emojis y símbolos.
  *
@@ -45,7 +84,8 @@ const diceCache = new Map<string, string>();
 export function dicebearUri(seed: string): string {
   const hit = diceCache.get(seed);
   if (hit) return hit;
-  const uri = createAvatar(adventurer, {
+  if (!dicebear) { void cargarMunequitos(); return VACIO; }
+  const uri = dicebear.createAvatar(dicebear.adventurer, {
     seed,
     // Sin fondo propio: el círculo del avatar pone el suyo y así el muñequito
     // se ve igual sobre cualquier superficie (sidebar, cards, chat).
@@ -69,7 +109,8 @@ export function dicebearSistemaUri(): string {
   const clave = "sistema:maven";
   const hit = diceCache.get(clave);
   if (hit) return hit;
-  const uri = createAvatar(bottts, {
+  if (!dicebear) { void cargarMunequitos(); return VACIO; }
+  const uri = dicebear.createAvatar(dicebear.bottts, {
     seed: "maven-asistente",
     backgroundColor: [],
   }).toDataUri();

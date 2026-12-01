@@ -108,8 +108,9 @@ export const CAPTURA_COWORK: Pick<ScreenShareCaptureOptions, "resolution" | "con
 
 /** Debajo de esto (subida medida de verdad, en Mbps) se comparte con el perfil liviano. */
 export const SUBIDA_PARA_PANTALLA_NORMAL_MBPS = 1.5;
-/** Una prueba de velocidad más vieja que esto ya no dice nada del internet de ahora. */
-export const PRUEBA_VIGENTE_MS = 60 * 60_000;
+import { PRUEBA_VIGENTE_MS } from "@/lib/perfilDeCamara";
+/** Una prueba de velocidad más vieja que esto ya no dice nada del internet de ahora (vive en perfilDeCamara.ts). */
+export { PRUEBA_VIGENTE_MS };
 
 export type PerfilDePantalla = "normal" | "liviano";
 

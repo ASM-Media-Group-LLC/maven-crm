@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import QuienesEstan, { fraseDeQuienesEstan } from "@/pages/messenger/videocall/QuienesEstan";
+import { cargarMunequitos } from "@/lib/avatar";
 import type { PersonaEnSala } from "@/hooks/useQuienesEstanEnLaSala";
 
 vi.mock("@/hooks/useLanguage", (original) =>
@@ -49,7 +50,9 @@ describe("QuienesEstan", () => {
     expect(screen.getByText("LP")).toBeInTheDocument();
   });
 
-  it("usa el muñequito DiceBear cuando la persona eligió uno", () => {
+  it("usa el muñequito DiceBear cuando la persona eligió uno", async () => {
+    // DiceBear se baja aparte (lib/avatar.ts, 01/12/2026): se espera a que llegue.
+    await cargarMunequitos();
     render(<QuienesEstan personas={[persona("1", "Ana Gómez", { seed: "gatito" })]} />);
     const img = screen.getByAltText("Ana Gómez") as HTMLImageElement;
     // El muñequito se dibuja localmente como SVG embebido, no desde la red.

@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowUpRight, Check, Info, X } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/UserAvatar";
-import { dicebearSistemaUri } from "@/lib/avatar";
+import { dicebearSistemaUri, useMunequitos } from "@/lib/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { useMyProfile } from "@/hooks/useUserProfile";
 import { cn } from "@/lib/utils";
@@ -122,6 +122,7 @@ export function avisarPersona({ nombre, foto, seed, titulo, detalle, tono = "neu
  *  de tipo de la app lo usan sin tocar los ~100 archivos que los disparan. */
 export function IconoSistema({ tono }: { tono: TonoAviso }) {
   const Glifo = GLIFO[tono];
+  useMunequitos(); // repinta cuando llega DiceBear (lib/avatar.ts)
   return (
     <span className="relative inline-flex h-8 w-8 shrink-0">
       <span className="h-full w-full rounded-full bg-gradient-to-br from-primary to-accent p-[2px]">

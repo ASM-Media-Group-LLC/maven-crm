@@ -3,7 +3,7 @@
 // Solo presentación: la condición de "está vacío" la decide quien lo usa.
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { dicebearUri } from "@/lib/avatar";
+import { dicebearUri, useMunequitos } from "@/lib/avatar";
 
 interface EmptyStateProps {
   title: string;
@@ -18,6 +18,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ title, description, icon, seed, action, className }: EmptyStateProps) {
+  useMunequitos(); // repinta cuando llega DiceBear (lib/avatar.ts)
   return (
     <div className={cn("flex flex-col items-center justify-center gap-4 px-6 py-14 text-center", className)}>
       {seed ? (
