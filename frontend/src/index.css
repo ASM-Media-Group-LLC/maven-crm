@@ -1962,6 +1962,13 @@ html.escritorio-windows .barra-arrastrable { padding-right: 150px; }
    sobre el borde de la barra de arriba: la barra se corre a la derecha. */
 html.en-escritorio .riel-logo { display: none; }
 html.escritorio-mac:has(.peer[data-state="collapsed"]) .barra-arrastrable { margin-left: 26px; }
+/* Ventana de la reunión (01/12/2026): sin barra del sistema. La barra de la llamada
+   deja lugar al semáforo (Mac) o a los botones (Windows); la sala de espera tiene
+   su franja para mover la ventana. */
+html.ventana-reunion.escritorio-mac .barra-de-llamada { padding-left: 84px; }
+html.ventana-reunion.escritorio-windows .barra-de-llamada { padding-right: 150px; }
+.franja-sala-de-espera { display: none; }
+html.en-escritorio .franja-sala-de-espera { display: block; }
 /* En la app no hay «Volver al inicio» (la portada es para el navegador). */
 html.en-escritorio .entrar-volver { display: none; }
 

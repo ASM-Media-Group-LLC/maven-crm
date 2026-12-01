@@ -100,6 +100,18 @@ async function withTimeout<T>(task: Promise<T>, timeoutMs: number, label: string
   }
 }
 
+const CLAVE_CAM = "maven.sala-de-espera.camara";
+const CLAVE_MIC = "maven.sala-de-espera.microfono";
+function leerPreferencia(clave: string, porDefecto: boolean): boolean {
+  try {
+    const v = localStorage.getItem(clave);
+    return v === "1" ? true : v === "0" ? false : porDefecto;
+  } catch { return porDefecto; }
+}
+function guardarPreferencia(clave: string, valor: boolean) {
+  try { localStorage.setItem(clave, valor ? "1" : "0"); } catch { /* sin almacenamiento: no pasa nada */ }
+}
+
 export default function PreJoinLobby({ roomName, displayName, callDisplayName, onJoin, quienesEstan }: PreJoinLobbyProps) {
   const { t } = useLanguage();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -117,8 +129,11 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
   const bgApplyQueueRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const bgFailureCooldownUntilRef = useRef(0);
 
-  const [micOn, setMicOn] = useState(false);
-  const [camOn, setCamOn] = useState(false);
+  // Como Zoom (Alvaro, 01/12/2026: «no me deja ver cómo voy a entrar»): la cámara
+  // arranca PRENDIDA en la vista previa —solo la ve la persona— para que vea su
+  // fondo antes de entrar. Se recuerda lo último elegido.
+  const [micOn, setMicOn] = useState(() => leerPreferencia(CLAVE_MIC, false));
+  const [camOn, setCamOn] = useState(() => leerPreferencia(CLAVE_CAM, true));
   const [joining, setJoining] = useState(false);
   // Arranca con lo último elegido (09/09/2026). Inicializador perezoso: leer
   // localStorage en cada render sería trabajo al vicio, y bajarlo por prop
@@ -514,6 +529,8 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
     setJoining(true);
 
 
+    guardarPreferencia(CLAVE_MIC, micOn);
+    guardarPreferencia(CLAVE_CAM, camOn);
     await disposeBackgroundProcessor();
     stopVideoTrack();
     stopAudioTrack();
@@ -545,11 +562,13 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
   const mostrarAbriendoCamara = camOn && abriendoCamara;
 
   return (
-    <div className="h-dvh w-full bg-background flex items-center justify-center p-4 md:p-8">
-      <div className="flex flex-col lg:flex-row items-center gap-6 lg:gap-10 max-w-5xl w-full">
+    <div className="relative h-dvh w-full overflow-y-auto bg-background">
+      {/* En la app de computador: la franja para mover la ventana (sin barra del sistema). */}
+      <div className="franja-sala-de-espera barra-arrastrable absolute inset-x-0 top-0 h-10" aria-hidden />
+      <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col items-center justify-center gap-6 px-4 pb-6 pt-12 sm:flex-row sm:gap-8 md:gap-10 md:px-8">
 
         {/* ── Left: Camera preview ── */}
-        <div className="flex flex-col items-center gap-5 flex-1 w-full max-w-[640px]">
+        <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-4 md:gap-5 max-w-[min(640px,calc(60dvh*16/9))]">
           <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-card">
             {/* Background template preview fallback */}
             {selectedBackgroundTemplate && (backgroundPreviewUnsupported || showBackgroundWarmupOverlay) && (
@@ -684,7 +703,7 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
         </div>
 
         {/* ── Right: Join panel ── */}
-        <div className="flex flex-col items-center gap-5 text-center min-w-[260px] max-w-[320px]">
+        <div className="flex w-full shrink-0 flex-col items-center gap-4 text-center sm:w-[220px] md:w-[280px] md:gap-5">
           <h1 className="text-xl md:text-2xl font-normal text-white">
             {t("messenger.lobby.listo")}
           </h1>
@@ -701,7 +720,7 @@ export default function PreJoinLobby({ roomName, displayName, callDisplayName, o
             disabled={joining}
             className={cn(
               "w-full max-w-[260px] h-12 rounded-full font-medium text-sm tracking-wide transition-all",
-              "bg-primary text-white hover:bg-primary/90 hover:shadow-lg",
+              "bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-lg",
               "disabled:opacity-60 disabled:cursor-not-allowed",
               "flex items-center justify-center gap-2"
             )}

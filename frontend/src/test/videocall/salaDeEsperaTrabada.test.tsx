@@ -60,6 +60,8 @@ let hayPermiso = false;
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
+  // Estas pruebas prenden la cámara a mano: parten de «apagada» (lo último elegido).
+  localStorage.setItem("maven.sala-de-espera.camara", "0");
   procesadores.length = 0;
   hayPermiso = false;
   createLocalTracks.mockReset();
