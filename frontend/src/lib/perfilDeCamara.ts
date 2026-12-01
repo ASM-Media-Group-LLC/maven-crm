@@ -1,6 +1,10 @@
 import { esTelefono } from "@/lib/telefonoEnLlamada";
 import type { TrackPublishOptions } from "livekit-client";
-import { PRUEBA_VIGENTE_MS } from "@/lib/perfilDePantalla";
+// Vive acá y no en perfilDePantalla.ts (01/12/2026, «Maven pesado»): ese archivo
+// importa livekit-client (≈400 kB) y este va en el arranque de la app; importarlo
+// desde acá metía la librería de video entera en la pantalla de entrar.
+/** Una prueba de velocidad más vieja que esto ya no dice nada del internet de ahora. */
+export const PRUEBA_VIGENTE_MS = 60 * 60_000;
 
 // CON QUÉ CALIDAD SE PUBLICA LA CÁMARA, SEGÚN EL INTERNET DE QUIEN LA PUBLICA
 // (Alvaro, 13/11/2026). Es la hermana de lib/perfilDePantalla.ts.

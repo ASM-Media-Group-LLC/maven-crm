@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { dicebearUri } from "@/lib/avatar";
+import { dicebearUri, useMunequitos } from "@/lib/avatar";
 import { useLanguage } from "@/hooks/useLanguage";
 
 interface AvatarUploadProps {
@@ -50,6 +50,7 @@ export default function AvatarUpload({
   const { t } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  useMunequitos(); // repinta cuando llega DiceBear (lib/avatar.ts)
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

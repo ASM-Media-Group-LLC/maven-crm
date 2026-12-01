@@ -10,7 +10,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { tonoDeAvatar } from "@/lib/avatarColor";
 import type { CSSProperties } from "react";
-import { dicebearUri, initials } from "@/lib/avatar";
+import { dicebearUri, initials, useMunequitos } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
 export type UserAvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
@@ -57,6 +57,7 @@ export function UserAvatar({
   className,
 }: UserAvatarProps) {
   const s = SIZES[size];
+  useMunequitos(); // repinta cuando llega DiceBear (lib/avatar.ts)
   const fallbackSeed = seed || null;
 
   // El muñequito elegido lleva anillo siempre; `ring` lo fuerza para el resto.
