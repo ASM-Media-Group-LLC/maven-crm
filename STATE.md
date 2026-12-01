@@ -7,6 +7,7 @@
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
 ## Stack y deploy
+- 01/12/2026 (Claude, rama app-tamano-1300): la app de computador abre a 1300×820 centrada (probado en vivo con el dueño en su Mac de 1512×982; en pantallas chicas se achica al 92 %). publicar-mac.sh firma con el .p12 de ~/.config/maven/firma-mac si el llavero no tiene el Developer ID (así salió la 2.1.2612011338).
 - 01/12/2026 (Claude, rama franja-arriba-mismo-tono): app de Mac: la franja de arriba ya no se ve de otro tono. El hueco del semáforo es relleno del riel (no margen) y la franja para mover la ventana lleva panel-unido: los dos pintan el mismo fondo que el menú y el contenido. Windows sin cambios (su overlay sigue #101827).
 - 01/12/2026 (Claude): arreglo urgente (PR 351): useCoworkSession usaba verComoActual sin importarlo (PR 349) y la carga de salas de Cowork tiraba error.
 - 01/12/2026 (Claude, rama maven-mas-liviano): «Maven pesado» en computadoras viejas: el arranque baja 1,4 MB de JS en vez de 2,2 MB (-36 %). livekit-client ya no entra por perfilDeCamara→perfilDePantalla (PRUEBA_VIGENTE_MS vive en perfilDeCamara) y DiceBear se baja al primer muñequito (lib/avatar.ts, useMunequitos). Guarda: test/rendimiento/arranqueLiviano.test.ts. DECISIÓN DEL DUEÑO: no tocar Realtime, publicación de tablas, sondeos ni avisos de Argos/turno/vigilancia (memoria maven-no-tocar-vigilancia). Pendiente opcional: partir el paquete de idioma (≈1 MB).

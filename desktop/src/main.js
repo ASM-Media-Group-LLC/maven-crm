@@ -176,17 +176,24 @@ function mostrar() {
   ventana.focus();
 }
 
-// ── Tamaño al abrir (Alvaro, 01/12/2026, con captura: «es el tamaño que quiero que
-// salga by default cuando abra la aplicación, no más grande que eso»). Siempre abre
-// así, centrada, como Infloww o BLU; se puede agrandar a mano, pero la próxima vez
-// vuelve a este tamaño.
-const TAMANO_INICIAL = { width: 1000, height: 620 };
+// ── Tamaño al abrir (Alvaro, 01/12/2026: probado en vivo en su Mac de 1512×982 —
+// 1000×620 «muy pequeño», 1200×760 «un poco más grande», 1300×820 «así está bien»).
+// Siempre abre así, centrada; en una pantalla más chica se achica para caber (92 %).
+// Se puede agrandar a mano, pero la próxima vez vuelve a este tamaño.
+const TAMANO_INICIAL = { width: 1300, height: 820 };
+function tamanoAlAbrir() {
+  const { screen } = require("electron");
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  return {
+    width: Math.max(960, Math.min(TAMANO_INICIAL.width, Math.round(area.width * 0.92))),
+    height: Math.max(620, Math.min(TAMANO_INICIAL.height, Math.round(area.height * 0.92))),
+  };
+}
 
 // ── La ventana ───────────────────────────────────────────────────────────────
 function crearVentana() {
   ventana = new BrowserWindow({
-    width: TAMANO_INICIAL.width,
-    height: TAMANO_INICIAL.height,
+    ...tamanoAlAbrir(),
     center: true,
     minWidth: 960,
     minHeight: 620,
