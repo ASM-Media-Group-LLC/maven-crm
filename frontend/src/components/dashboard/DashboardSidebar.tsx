@@ -469,7 +469,7 @@ const DashboardSidebar = () => {
   // qué pasó y se puede reintentar sin recargar la página.
   if (permisosCargando || permisosFallaron) {
     return (
-      <Sidebar collapsible="icon" variant="floating">
+      <Sidebar collapsible="icon" variant="sidebar">
         <SidebarHeader className="riel-logo flex h-14 flex-row items-center justify-start px-5 border-b border-border shrink-0">
           <Link
           to="/dashboard"
@@ -516,7 +516,7 @@ const DashboardSidebar = () => {
   };
 
   return (
-    <Sidebar collapsible="icon" variant="floating">
+    <Sidebar collapsible="icon" variant="sidebar">
       {/* Compacto (Alvaro, 18/11/2026: «está muy grande»): la marca más chica a
           la izquierda y, al lado, la lupa del buscador (⌘K) y el botón para
           plegar el menú, que vivían en la barra de arriba (ya no está en

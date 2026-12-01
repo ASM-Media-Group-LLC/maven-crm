@@ -449,7 +449,8 @@ export default function MessengerPage() {
     // («¿para qué quiero ese mensajote?»): todo el alto es para chatear. «Nuevo chat»
     // vive arriba de la lista, y la ficha de la derecha solo sale al tocar el nombre.
     <div className={cn(
-      "flex h-full min-h-0 flex-col md:p-4",
+      // Pegado al menú (01/12/2026): sin margen ni tarjeta propia en la computadora.
+      "flex h-full min-h-0 flex-col md:p-0",
       activeChatId ? "p-0" : "p-3 sm:p-4",
     )}>
 
@@ -457,7 +458,7 @@ export default function MessengerPage() {
         "flex min-h-0 flex-1 overflow-hidden",
         // En el teléfono con un chat abierto el chat ocupa la pantalla entera (sin
         // tarjeta ni bordes); en la lista y desde md, la tarjeta de vidrio.
-        activeChatId && esTelefono ? "" : "vidrio",
+        activeChatId && esTelefono ? "" : "vidrio md:rounded-none md:border-0 md:bg-transparent md:shadow-none md:[backdrop-filter:none]",
       )}>
       {/* Sidebar. El corte lista→chat es `md` (768), el MISMO umbral de useIsMobile
           y del Sheet del sidebar: con `sm` (640), entre 640 y 767 px se veían dos
