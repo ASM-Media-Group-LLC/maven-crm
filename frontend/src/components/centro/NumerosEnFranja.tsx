@@ -55,7 +55,7 @@ export function NumerosEnFranja({ titulo, filas }: { titulo: string; filas: Fila
       {llenos.map((g, gi) => gi === 0 ? (
         <div key={g.rotulo} className="flex flex-col gap-3">
           <div className="flex min-w-0 items-center gap-2.5 px-1">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
+            <span className="flex shrink-0 items-center justify-center text-muted-foreground">
               <ClipboardList className="h-4 w-4" />
             </span>
             <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{g.rotulo}</h2>
@@ -76,7 +76,7 @@ function FranjaConRotulo({ rotulo, casillas }: { rotulo: string; casillas: Casil
   const movil = casillas.length === 4 ? "grid-cols-2 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(odd):not(:first-child)]:border-l" : "grid-cols-3 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l";
   return (
     <div role="group" aria-label={rotulo}
-      className={`grid overflow-hidden rounded-card border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 sm:[&>*:not(:first-child)]:border-l ${movil}`}>
+      className={`grid gap-1 sm:grid-cols-7 ${movil.replace(/\S*border-[lt]\b/g, "")}`}>
       <div className={`${casillas.length === 4 ? "col-span-2" : "col-span-3"} flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>
         <span className="text-[11px] font-medium text-muted-foreground">{rotulo}</span>
       </div>

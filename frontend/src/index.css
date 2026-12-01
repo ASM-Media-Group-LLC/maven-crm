@@ -1501,6 +1501,34 @@ html:not(.dark) .avatar-iniciales { background: hsl(var(--av-h, 220) 72% 92%); c
 .panel-unido { background: rgba(255,255,255,.4); }
 .dark .panel-unido { background: rgba(255,255,255,.018); }
 :root[data-contrast="high"] .panel-unido { background: hsl(var(--background)); }
+/* ESTILO PLANO (Alvaro, 01/12/2026: «quitar todas esas burbujas… todo plano… demasiados
+   marcos»). Dentro de .estilo-plano las tarjetas pierden fondo, borde y sombra: cada
+   sección es su título y su contenido, separadas por aire. Lo que SÍ conserva su tono
+   (filas de personas, avisos) lleva data-con-tono. Una sola perilla: se enciende por
+   página y, cuando el dueño apruebe, en todo el contenido. */
+.estilo-plano :is(.vidrio, .tarjeta-ficha):not([data-con-tono]):not([data-con-tono] *) {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0;
+}
+.estilo-plano .vidrio:not([data-con-tono]) { padding-left: 0 !important; padding-right: 0 !important; }
+.estilo-plano :is(.vidrio, .tarjeta-ficha):not([data-con-tono])::before { display: none; }
+/* Números sueltos, sin marcos: las franjas de números (rejilla con borde redondo y
+   líneas entre casillas) pierden el marco y las líneas. */
+.estilo-plano .grid.overflow-hidden:is(.rounded-2xl, .rounded-card).border:not([data-con-tono]),
+.estilo-plano .grid.overflow-hidden:is(.rounded-2xl, .rounded-card).border:not([data-con-tono]) > * {
+  border-color: transparent !important;
+}
+/* Sin burbuja detrás de los íconos: el círculo cuadrado (h-6…h-9 / w-6…w-9) con un
+   solo ícono adentro pierde fondo y borde. Las fichas con texto no tienen ese ancho fijo. */
+.estilo-plano :is(.w-6, .w-7, .w-8, .w-9).rounded-full.border:has(> svg:only-child):not(button) {
+  background: none !important;
+  border-color: transparent !important;
+  width: auto; margin-right: -.25rem;
+}
 .vidrio-barra {
   border-radius: 16px;
   background: linear-gradient(160deg, rgba(255,255,255,.70), rgba(255,255,255,.50));

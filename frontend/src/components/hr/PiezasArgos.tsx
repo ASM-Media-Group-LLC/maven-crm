@@ -34,7 +34,8 @@ export function CabezaBloque({ icono, titulo, sub, derecha, punto }: {
     // si caben (un solo botón), se quedan a la derecha del título.
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1">
       <div className="flex min-w-0 flex-1 basis-[13rem] items-center gap-2.5">
-        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75 [&>svg]:h-4 [&>svg]:w-4">
+        {/* Sin burbuja detrás del ícono (Alvaro, 01/12/2026: «quitar todas esas burbujas»). */}
+        <span className="relative flex shrink-0 items-center justify-center text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">
           {icono}
           {punto && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success" aria-hidden />}
         </span>
@@ -105,12 +106,13 @@ const REJILLA: Record<number, string> = {
  *  el valor grande y lo gris debajo; todas del mismo alto. Las que se tocan filtran (la
  *  elegida con la rayita de color, como en Shift). */
 export function FranjaNumeros({ casillas, etiqueta, dosLineas }: { casillas: Casilla[]; etiqueta?: string; dosLineas?: boolean }) {
-  const rejilla = REJILLA[Math.min(8, Math.max(1, casillas.length))];
+  // Números sueltos en fila, sin marcos (01/12/2026): solo las columnas, sin líneas.
+  const rejilla = REJILLA[Math.min(8, Math.max(1, casillas.length))].replace(/\S*border-[lt]\b/g, "");
   return (
     <div role="group" aria-label={etiqueta}
-      className={`grid overflow-hidden rounded-card border border-border/80 dark:border-border/40 [&>*]:border-border/70 dark:[&>*]:border-border/40 ${rejilla}`}>
+      className={`grid gap-1 ${rejilla}`}>
       {casillas.map((c) => {
-        const clase = `relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition ${
+        const clase = `relative flex min-w-0 flex-col items-center gap-1 rounded-control px-2 py-2.5 text-center transition ${
           c.elegida ? "bg-foreground/[0.06] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : c.onClick || c.href ? "hover:bg-foreground/[0.03]" : ""}`;
         const dentro = <CasillaNumero etq={c.etq} valor={c.valor} unidad={c.unidad} sub={c.sub} punto={c.punto} dosLineas={dosLineas} />;
         if (c.href) return <Link key={c.k} to={c.href} title={c.ayuda ?? c.etq} className={`${clase} outline-none focus-visible:bg-foreground/[0.05]`}>{dentro}</Link>;

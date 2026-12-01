@@ -233,17 +233,17 @@ export default function HRMonitorIA() {
   const horariosEq = useHorariosEquipo();
 
   return (
-    <Page>
+    <Page className="estilo-plano">
       {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
           plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
           y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
           la misma píldora de Shift. Un solo bloque arriba, sin cajas dentro de cajas. */}
-      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-5 max-sm:px-4 md:px-8 md:py-6">
+      <section className="mt-2 w-full">
         <PageHeader
           title={t("hr.monia.title")}
           subtitle={t("hr.monia.subtitle")}
           icon={<Eye className="h-5 w-5" />}
-          iconClassName="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6"
+          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-6 [&_svg]:w-6"
           actions={
             // EN EL TELÉFONO (29/11/2026: eran tres círculos sin nombre): una fila de
             // píldoras chicas con su nombre. Van en un solo bloque para que PageHeader no
