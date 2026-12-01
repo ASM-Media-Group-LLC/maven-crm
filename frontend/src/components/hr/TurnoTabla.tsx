@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -1032,7 +1033,7 @@ export function TurnoTabla() {
         />
 
         {q.isLoading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          <BarraCargando className="py-16" />
         ) : q.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
             <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />

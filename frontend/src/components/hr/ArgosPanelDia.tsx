@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useNavigate } from "react-router-dom";
 import { LayoutDashboard, Loader2, AlertTriangle, RefreshCw, ChevronRight, ChevronLeft, ChevronDown, Camera, ScreenShare, Clock, CalendarDays } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -314,7 +315,7 @@ export function ArgosPanelDia({ sinTendencia = false }: { sinTendencia?: boolean
         {error ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><AlertTriangle className="h-7 w-7 text-destructive/70" /><p className="text-sm">{t("hr.panel.error")}</p></div>
         ) : cargando && personas.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+          <BarraCargando className="py-12" />
         ) : personas.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><LayoutDashboard className="h-7 w-7 opacity-40" /><p className="text-sm">{t("hr.panel.vacio")}</p></div>
         ) : (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useNavigate } from "react-router-dom";
 import { MonitorPlay, Loader2, AlertTriangle, RefreshCw, LayoutGrid, Grid3x3, X, FileClock, ArrowRight, ChevronDown } from "lucide-react";
 import { horaUI } from "@/lib/formatoHora";
@@ -107,7 +108,7 @@ export function PantallazosVivoPanel() {
       {error ? (
         <FalloArgos texto={t("hr.pantallazos.error")} boton={t("hr.pantallazos.reintentar")} onReintentar={() => void refrescar()} />
       ) : cargando && personas.length === 0 ? (
-        <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <BarraCargando />
       ) : personas.length === 0 ? (
         <VacioArgos icono={<MonitorPlay />}>{t("hr.pantallazos.vacio")}</VacioArgos>
       ) : modo === "muralla" ? (

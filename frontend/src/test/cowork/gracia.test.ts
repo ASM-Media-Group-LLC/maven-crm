@@ -47,7 +47,7 @@ describe("minutos de gracia", () => {
 
   it("formatea minutos y segundos", () => {
     expect(formatoMinutos(45)).toBe("45 min");
-    expect(formatoMinutos(425)).toBe("7 h 05 min");
+    expect(formatoMinutos(425)).toBe("7 h 5 min");
     expect(formatoMinutos(120)).toBe("2 h");
     expect(minDeSeg(89)).toBe(1);
     expect(minDeSeg(-5)).toBe(0);

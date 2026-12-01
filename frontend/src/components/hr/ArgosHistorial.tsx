@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea } from "recharts";
 import { Clock, Loader2, AlertTriangle, ChevronLeft, ChevronRight, Sunrise, Sun, Moon, Eye } from "lucide-react";
@@ -397,7 +398,7 @@ function PersonasConFiltro({ personas, cargando, t, onPersona, agruparPorEquipo 
         ))}
       </div>
       {cargando ? (
-        <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <BarraCargando className="py-6" />
       ) : mostradas.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted-foreground">{filtroTipo === "todos" ? t("hr.hist.sinGente") : t("hr.hist.sinFallas")}</p>
       ) : grupos ? (
@@ -478,7 +479,7 @@ function EquiposVista({ dia, t, onPersona, equipoSel, setEquipoSel, posiciones }
       </div>
     );
   }
-  if (cargando) return <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  if (cargando) return <BarraCargando className="py-10" />;
   if (equipos.length === 0) return <p className="py-8 text-center text-sm text-muted-foreground">{t("hr.hist.sinGente")}</p>;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -577,7 +578,7 @@ export function ArgosHistorial() {
         ) : error ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><AlertTriangle className="h-7 w-7 text-destructive/70" /><button type="button" onClick={() => void refrescar()} className="text-sm text-primary hover:underline">{t("hr.pantallazos.reintentar")}</button></div>
         ) : cargando && horas.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+          <BarraCargando className="py-12" />
         ) : horas.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><Clock className="h-7 w-7 opacity-40" /><p className="text-sm">{t("hr.hist.vacio")}</p></div>
         ) : (

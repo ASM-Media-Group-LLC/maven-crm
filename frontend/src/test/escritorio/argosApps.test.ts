@@ -24,7 +24,7 @@ describe("resumen de apps del día (app de computador)", () => {
   it("duración legible", () => {
     expect(duracion(40)).toBe("40 s");
     expect(duracion(720)).toBe("12 min");
-    expect(duracion(7500)).toBe("2 h 05 min");
+    expect(duracion(7500)).toBe("2 h 5 min");
   });
 });
 

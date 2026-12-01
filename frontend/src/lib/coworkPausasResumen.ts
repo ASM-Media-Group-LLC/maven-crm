@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 // Vista "Pausas" del supervisor: qué se muestra por persona a partir de las
 // filas por día que devuelve la RPC `cowork_pausas_resumen`. Puro, para probarlo.
 //
@@ -75,10 +76,7 @@ export function totalesPausas(personas: PersonaPausas[]) {
 
 /** "12 min", "1 h 05 min", "0 min". */
 export function minutosLegibles(seg: number): string {
-  const m = Math.round(Math.max(0, seg) / 60);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60), r = m % 60;
-  return r ? `${h} h ${String(r).padStart(2, "0")} min` : `${h} h`;
+  return enHoras(Math.max(0, seg) / 60);
 }
 
 /** Frase corta del exceso de una persona, o null si va bien. */
