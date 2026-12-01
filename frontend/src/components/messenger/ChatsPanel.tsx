@@ -218,7 +218,7 @@ export default function ChatsPanel({
       </ScrollArea>
 
       <div className="border-t border-border/40 p-2">
-        <Button variant="ghost" size="md" className="h-9 w-full rounded-full text-xs font-medium text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground" onClick={onVerTodo}>
+        <Button variant="ghost" className="h-9 w-full rounded-full text-xs font-medium text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground" onClick={onVerTodo}>
           {t("messenger.dock.verTodo")}
         </Button>
       </div>
