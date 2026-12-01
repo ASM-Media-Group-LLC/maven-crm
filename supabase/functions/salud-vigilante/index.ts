@@ -14,6 +14,7 @@
 //
 // Autorización: cron (X-Cron-Token). No requiere jwt.
 
+import { enHoras } from "../_shared/duracion.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -101,7 +102,7 @@ async function chequearCrons(): Promise<Senal> {
   }
   const parados = resultados.filter((r) => r.hace_min != null && r.hace_min > 120);
   if (parados.length) {
-    const lista = parados.map((p) => `${p.nombre} (${Math.round(p.hace_min!)} min)`).join(", ");
+    const lista = parados.map((p) => `${p.nombre} (${enHoras(p.hace_min!)})`).join(", ");
     return { tipo: "cron_parado", mal: true, mensaje: `Robot(s) parado(s): ${lista}` };
   }
   return { tipo: "cron_parado", mal: false, mensaje: "Robots al día" };

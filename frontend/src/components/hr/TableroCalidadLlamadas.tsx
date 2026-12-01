@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Activity, Loader2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -93,7 +94,7 @@ export function TableroCalidadLlamadas() {
       />
 
       {diasQ.isLoading ? (
-        <div className="flex items-center justify-center py-10 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <BarraCargando className="py-10" />
       ) : diasQ.isError ? (
         <FalloArgos texto={t("hr.calidad.falloDias")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void diasQ.refetch()} />
       ) : (
@@ -131,7 +132,7 @@ export function TableroCalidadLlamadas() {
           />
         </div>
         {personasQ.isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          <BarraCargando className="py-8" />
         ) : personasQ.isError ? (
           <FalloArgos texto={t("hr.calidad.falloPersonas")} boton={t("hr.llamadas.reintentar")} onReintentar={() => void personasQ.refetch()} />
         ) : !personas.length ? (

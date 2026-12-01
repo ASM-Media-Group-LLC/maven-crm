@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { enHoras } from "../_shared/duracion.ts";
 import { adminClient, authorizeCronOrJwt, BOT_LIDS, logEvent, neutralizarVoseo, proximaOcurrencia, redactPhones, whatsappCors } from "../_shared/whatsapp.ts";
 import { desescaparSaltosLiterales } from "../_shared/agent-output-guards.ts";
 
@@ -365,7 +366,7 @@ async function barrerBorradores(sb: ReturnType<typeof adminClient>): Promise<{ a
     }
     const edad = (creado: unknown) => {
       const mins = Math.round((ahora.getTime() - Date.parse(String(creado))) / 60_000);
-      return mins >= 120 ? `${Math.round(mins / 60)}h` : `${mins} min`;
+      return enHoras(mins);
     };
     for (const [origen, pendientes] of porOrigen) {
       const items = pendientes.map((p) => {

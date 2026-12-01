@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, ChevronDown, Loader2, MapPin, RefreshCw, Search, X } from "lucide-react";
@@ -238,7 +239,7 @@ export function DondeEstaPanel() {
     : vistas;
 
   if (q.isLoading) {
-    return <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>;
+    return <BarraCargando />;
   }
   if (q.isError) {
     // Un fallo no es «todos están bien»: se dice y se ofrece reintentar.

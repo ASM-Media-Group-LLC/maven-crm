@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 // Minutos de gracia de Argos (Alvaro, 16/11/2026).
 //
 // Desde el 27/11/2026: cada turno trae UN bolsillo de gracia para estar sin cámara
@@ -92,11 +93,7 @@ export function resumenGracia(g: GraciaTurno): ResumenGracia {
 
 /** «7 h 05 min», «45 min», «0 min». */
 export function formatoMinutos(min: number): string {
-  const m = Math.max(0, Math.round(Number(min) || 0));
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, "0")} min`;
+  return enHoras(Number(min) || 0);
 }
 
 /** Tono del contador: bien, se le está acabando (≤ 5 min), o ya se descuenta. */

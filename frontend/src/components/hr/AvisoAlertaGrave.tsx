@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { AppWindow, MousePointerClick, ShieldAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -65,7 +66,7 @@ export function AvisoAlertaGrave() {
           {alerta.tipo === "sin_actividad" ? t("hr.grave.tituloSinActividad", { n: alerta.minutos }) : t("hr.grave.tituloFuera", { n: alerta.minutos })}
         </p>
         <p className="text-xs text-muted-foreground">
-          {alerta.tipo === "fuera_del_trabajo" && alerta.detalle ? `${alerta.detalle} · ` : ""}
+          {alerta.tipo === "fuera_del_trabajo" && alerta.detalle ? `${minutosEnHorasEnTexto(alerta.detalle)} · ` : ""}
           {alerta.escalada ? <span className="font-semibold text-destructive">{t("hr.grave.yaAviso")}</span> : t("hr.grave.antesDeAvisar")}
           {alerta.obligatorio && alerta.tipo === "sin_actividad" && <span className="ml-1">{t("hr.grave.noSePaga")}</span>}
         </p>

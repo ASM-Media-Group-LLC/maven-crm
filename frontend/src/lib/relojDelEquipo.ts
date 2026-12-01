@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 // ¿La hora del computador está bien?
 //
 // El 07/10/2026 un reloj atrasado dos horas y media dejó a una persona sin
@@ -43,9 +44,5 @@ export const relojMal = (desfase: number | null): desfase is number => desfase !
 
 /** «2 h 30 min», «45 min», «3 h». Redondeado al minuto. */
 export function duracionLegible(ms: number): string {
-  const minutos = Math.round(Math.abs(ms) / 60_000);
-  const h = Math.floor(minutos / 60);
-  const m = minutos % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return enHoras(Math.abs(ms) / 60_000);
 }

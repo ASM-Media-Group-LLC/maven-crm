@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -32,7 +33,7 @@ const hhmmBog = (ms: number | string | null | undefined): string | null => {
 /** ¿ms cae entre a y b (inclusive)? */
 const entre = (ms: number, a: number, b: number): boolean => Math.min(Math.max(ms, a), b) === ms;
 
-const durTxt = (min: number): string => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
+const durTxt = (min: number): string => enHoras(min);
 
 const TITULO: Record<Exclude<EstadoTramo, "ok" | "tarde">, TranslationKey> = {
   sinCamara: "hr.exp.cron.sinCamara",

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useNavigate } from "react-router-dom";
 import { Radio, Loader2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -89,7 +90,7 @@ export function ConectadosAhoraPanel() {
       {error ? (
         <FalloArgos texto={t("hr.pantallazos.error")} boton={t("hr.pantallazos.reintentar")} onReintentar={() => void refrescar()} />
       ) : cargando && personas.length === 0 ? (
-        <div className={CARGANDO}><Loader2 className="h-6 w-6 animate-spin" /></div>
+        <BarraCargando />
       ) : personas.length === 0 ? (
         <VacioArgos icono={<Radio />}>{t("hr.conectados.vacio")}</VacioArgos>
       ) : orden.length === 0 ? (

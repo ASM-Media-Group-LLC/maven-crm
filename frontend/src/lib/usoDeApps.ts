@@ -1,3 +1,4 @@
+import { enTiempo } from "@/lib/duracion";
 // Resumen del día de argos_uso_apps (lo que manda la app de computador):
 // cuánto tiempo en cada app, cuánto de eso sin tocar nada, y las páginas o
 // ventanas donde más estuvo dentro de cada app.
@@ -46,9 +47,5 @@ export function resumirUso(filas: FilaUso[], paginasPorApp = 5): ResumenUso {
 
 /** «2 h 05 min», «12 min», «40 s». */
 export function duracion(segundos: number): string {
-  const s = Math.round(segundos);
-  if (s < 60) return `${s} s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+  return enTiempo(segundos);
 }

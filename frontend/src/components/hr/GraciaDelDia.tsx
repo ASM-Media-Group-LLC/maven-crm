@@ -1,6 +1,7 @@
 // Minutos de gracia de una persona en un día, en el Expediente (Alvaro, 16/11/2026).
 // RR. HH., admins y el dueño pueden devolver minutos (se dañó la cámara, etc.):
 // la base vuelve a contar y, si el correo del día ya salió, manda la corrección.
+import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useState } from "react";
 import { Hourglass, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -32,7 +33,7 @@ export function VistaGracia({ userId, fecha, estado, formAbierto = false }: { us
 
   let cuerpo: React.ReactNode;
   if (cargando && gracia === undefined) {
-    cuerpo = <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+    cuerpo = <BarraCargando className="py-6" />;
   } else if (gracia === null) {
     // Un fallo no es «sin datos»: se dice y se ofrece reintentar.
     cuerpo = (
