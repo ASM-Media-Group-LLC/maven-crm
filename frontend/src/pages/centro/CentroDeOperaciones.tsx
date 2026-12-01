@@ -249,7 +249,8 @@ function MisPendientes({ pend }: { pend: ReturnType<typeof useMisPendientes> }) 
     ["casos", pend.casos, "dashboard.porPersona.casosPorDecidir", "/hr/monitor-ia?t=revision"],
   ] as const);
   for (const [k, c, etq, href] of decision) {
-    if (c) casillas.push({ k, etq: t(etq), valor: num(c), punto: punto(c.n), href, ayuda: ayuda(c) });
+    // Si esa cifra no se pudo leer, la casilla no sale (01/12/2026: un «–» se ve roto).
+    if (c && !c.fallo) casillas.push({ k, etq: t(etq), valor: num(c), punto: punto(c.n), href, ayuda: ayuda(c) });
   }
 
   const locale = language === "es" ? "es-CO" : "en-US";
