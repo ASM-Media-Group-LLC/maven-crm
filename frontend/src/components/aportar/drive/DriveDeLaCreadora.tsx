@@ -318,7 +318,7 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
       <main className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
         {/* LA CABECERA DE COWORK (el diseño de Maven): tarjeta con degradé, ícono
             redondo, el saludo grande y, tras la línea fina, buscar y las migas. */}
-        <header className="mx-3 mt-3 flex flex-col gap-4 rounded-card border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-4 py-4 sm:mx-6 sm:mt-5 sm:px-6 sm:py-5">
+        <header className="mx-3 mt-3 flex flex-col gap-4 sm:mx-6 sm:mt-5">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
               {seccion === "equipo" ? <Inbox className="h-6 w-6" /> : seccion === "recientes" ? <Clock className="h-6 w-6" /> : seccion === "favoritos" ? <Star className="h-6 w-6" />

@@ -431,7 +431,7 @@ function CoworkPorSesion() {
             (pedido de Jhon, 03/09/2026). Al dejar de ser un pie se le bajó el
             alto: si no, en un portátil el título se comía la pantalla y había
             que scrollear para ver a qué sala entrar. */}
-        <div className="w-full rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-6 md:px-8 md:py-7">
+        <div className="w-full">
           {/* En pantalla ancha el encabezado es una FILA (icono + título a la
               izquierda, acciones a la derecha): en columna se comía media
               pantalla y había que scrollear para ver las salas. En móvil se

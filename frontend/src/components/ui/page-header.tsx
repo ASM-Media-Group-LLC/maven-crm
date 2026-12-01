@@ -59,7 +59,7 @@ function muestraTextoEnMovil(nodo: React.ReactNode): boolean {
   });
 }
 
-export function PageHeader({ title, subtitle, icon, actions, className, iconClassName, compacto }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, icon, actions, className, iconClassName, compacto = true }: PageHeaderProps) {
   const isMobile = useIsMobile();
   const t = useTSiHay();
   const lista = React.useMemo(() => aplanar(actions), [actions]);
@@ -77,7 +77,7 @@ export function PageHeader({ title, subtitle, icon, actions, className, iconClas
           tres puntos quede en su misma fila, arriba a la derecha. */}
       <div className={cn(plegar ? "flex min-w-0 flex-1 gap-3" : "flex max-w-full shrink-0 gap-3", compacto ? "items-center gap-2.5" : "items-start")}>
         {icon != null && (
-          <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:h-5 [&_svg]:w-5", iconClassName)}>
+          <div className={cn("flex shrink-0 items-center justify-center text-muted-foreground [&_svg]:h-5 [&_svg]:w-5", iconClassName)}>
             {icon}
           </div>
         )}

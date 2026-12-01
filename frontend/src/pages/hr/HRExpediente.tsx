@@ -1031,7 +1031,7 @@ function ExpedientePermitido() {
       {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
           plataforma en general»): una tarjeta grande con la foto redonda, el nombre grande y
           el gris debajo, la acción a la derecha en píldora y, tras una línea fina, el día. */}
-      <section className="mt-2 w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-5 py-6 md:px-8 md:py-7">
+      <section className="mt-2 w-full">
           {/* El nombre con el encabezado canónico (PageHeader, contrato de diseño), dentro
               de la tarjeta grande como la de Cowork: foto redonda, nombre y el gris debajo. */}
           <PageHeader

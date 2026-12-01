@@ -27,7 +27,7 @@ export function CabezaOficina({ titulo, sub, icono, acciones, children, classNam
   className?: string;
 }) {
   return (
-    <section className={`w-full rounded-panel border border-primary/10 bg-gradient-to-br from-primary/10 via-accent/5 to-transparent px-4 py-5 sm:px-5 md:px-8 md:py-6 ${className}`}>
+    <section className={`w-full ${className}`}>
       {/* El gris con tope de ancho: si no, una frase larga empuja los botones a otro renglón. */}
       <PageHeader title={titulo} subtitle={sub != null ? <span className="block max-w-xl">{sub}</span> : undefined}
         icon={icono} iconClassName={ICONO_REDONDO} actions={acciones} />

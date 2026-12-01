@@ -1508,7 +1508,7 @@ html:not(.dark) .avatar-iniciales { background: hsl(var(--av-h, 220) 72% 92%); c
    sección es su título y su contenido, separadas por aire. Lo que SÍ conserva su tono
    (filas de personas, avisos) lleva data-con-tono. Una sola perilla: se enciende por
    página y, cuando el dueño apruebe, en todo el contenido. */
-.estilo-plano :is(.vidrio, .tarjeta-ficha):not([data-con-tono]):not([data-con-tono] *) {
+.estilo-plano :is(.vidrio:not(.fixed):not(.absolute):not(.sticky), section.tarjeta-ficha):not([data-con-tono]):not([data-con-tono] *):not([role="dialog"] *):not([data-radix-popper-content-wrapper] *) {
   background: none !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -1516,20 +1516,15 @@ html:not(.dark) .avatar-iniciales { background: hsl(var(--av-h, 220) 72% 92%); c
   backdrop-filter: none !important;
   border-radius: 0;
 }
-.estilo-plano .vidrio:not([data-con-tono]) { padding-left: 0 !important; padding-right: 0 !important; }
-.estilo-plano :is(.vidrio, .tarjeta-ficha):not([data-con-tono])::before { display: none; }
-/* Números sueltos, sin marcos: las franjas de números (rejilla con borde redondo y
-   líneas entre casillas) pierden el marco y las líneas. */
-.estilo-plano .grid.overflow-hidden:is(.rounded-2xl, .rounded-card).border:not([data-con-tono]),
-.estilo-plano .grid.overflow-hidden:is(.rounded-2xl, .rounded-card).border:not([data-con-tono]) > * {
-  border-color: transparent !important;
-}
+.estilo-plano :is(.vidrio:not(.fixed):not(.absolute):not(.sticky), section.tarjeta-ficha):not([data-con-tono]):not([role="dialog"] *) { padding-left: 0 !important; padding-right: 0 !important; }
+.estilo-plano .vidrio:not(.fixed):not(.absolute):not(.sticky):not([data-con-tono])::before { display: none; }
 /* Sin burbuja detrás de los íconos: el círculo cuadrado (h-6…h-9 / w-6…w-9) con un
    solo ícono adentro pierde fondo y borde. Las fichas con texto no tienen ese ancho fijo. */
-.estilo-plano :is(.w-6, .w-7, .w-8, .w-9).rounded-full.border:has(> svg:only-child):not(button) {
+.estilo-plano :is(.w-6, .w-7, .w-8, .w-9, .w-10, .w-11, .w-12, .w-14, .w-16).rounded-full:has(> svg:only-child):not(button):not(a):not([role="dialog"] *) {
   background: none !important;
   border-color: transparent !important;
-  width: auto; margin-right: -.25rem;
+  width: auto; height: auto; margin-right: -.25rem;
+  color: hsl(var(--muted-foreground));
 }
 .vidrio-barra {
   border-radius: 16px;

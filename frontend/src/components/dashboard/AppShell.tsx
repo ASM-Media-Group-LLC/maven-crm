@@ -150,7 +150,7 @@ const AppShell = () => {
           <AvisoAlertaGrave />
           {/* Desde el 20/11 se marca entrada, pausa y salida: el aviso, una vez. */}
           <AvisoNovedadTurno />
-          <main className="panel-unido relative flex flex-1 flex-col min-h-0 overflow-hidden">
+          <main className="panel-unido estilo-plano relative flex flex-1 flex-col min-h-0 overflow-hidden">
             <Suspense fallback={<ContentLoadingFallback />}>
               {irACowork ? <Navigate to="/cowork" replace /> : <Outlet />}
             </Suspense>

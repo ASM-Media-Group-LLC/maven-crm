@@ -238,7 +238,7 @@ export default function HRMonitorIA() {
           plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
           y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
           la misma píldora de Shift. Un solo bloque arriba, sin cajas dentro de cajas. */}
-      <section className="mt-2 w-full">
+      <section className="w-full">
         <PageHeader
           title={t("hr.monia.title")}
           subtitle={t("hr.monia.subtitle")}
