@@ -209,7 +209,7 @@ export function CabezaShift({
               un error» tenerlos aparte): cada casilla elige qué gente se ve abajo; la elegida,
               resaltada con una rayita. Mismas cuentas que las pestañas de antes. «Horas» no
               filtra. En el teléfono, de a cuatro y luego tres. */}
-          <div className="mt-7 grid grid-cols-4 gap-x-6 gap-y-5 px-1 sm:grid-cols-7">
+          <div data-con-tono className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
             {([
               ["todos", String(cuenta("todos") ?? 0), null, "hr.turno.v.todos", null],
               // «Activos ahora» solo cuenta hoy; otro día lleva a hoy.
@@ -235,20 +235,20 @@ export function CabezaShift({
                   onClick={() => k && onFiltro(elegida && k !== "todos" ? "todos" : k)}
                   aria-pressed={k ? elegida : undefined}
                   title={!k && numeros.conectado != null ? t("hr.turno.horasConectado", { h: Math.round(numeros.conectado / 60) }) : undefined}
-                  className={`relative flex min-w-0 flex-col items-start gap-1.5 pb-2 text-left transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
+                  className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition disabled:cursor-default ${!k ? "max-sm:col-span-2" : ""} ${elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}
                 >
-                  <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 text-xs leading-tight ${elegida ? "text-foreground" : "text-muted-foreground"}`}>
+                  <span title={t(etq)} className={`flex max-w-full items-center gap-1.5 text-[11px] font-medium max-sm:min-h-[1.75rem] max-sm:justify-center max-sm:leading-tight sm:truncate ${elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
                     {nivel && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[nivel]}`} aria-hidden />}
                     {/* En el teléfono el nombre corto, y si no cabe, en dos renglones. */}
                     <span className="max-sm:break-words sm:hidden">{t(CORTO[etq] ?? etq)}</span><span className="hidden sm:inline">{t(etq)}</span>
                   </span>
                   <span className="flex items-baseline gap-1 whitespace-nowrap font-display tabular-nums leading-none">
-                    <span className="cifra text-2xl font-semibold text-foreground transition-colors">{valor}</span>
+                    <span className="text-lg font-semibold text-foreground">{valor}</span>
                     {/* «27 /47» es una fracción: al lado. Las horas, debajo (29/11/2026). */}
                     {extra && k && <span className="text-xs font-normal text-muted-foreground">{extra}</span>}
                   </span>
                   {/* Segundo renglón reservado en todas: etiquetas y valores en línea (29/11/2026). */}
-                  {extra && !k && <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{extra}</span>}
+                  <span className="h-4 whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground">{extra && !k ? extra : ""}</span>
                 </button>
               );
             })}
