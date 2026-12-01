@@ -1,3 +1,4 @@
+import { enHoras } from "@/lib/duracion";
 import { useState, type ReactNode } from "react";
 import {
   Camera, Clock, Coffee, EyeOff, Loader2, LogIn, Moon, Pause, Play, ScreenShare, ShieldCheck, Square, Users,
@@ -27,8 +28,7 @@ export function reloj(seg: number): string {
 }
 /** «2 h 14 min» / «14 min» */
 export function duracion(seg: number): string {
-  const m = Math.max(0, Math.round(seg / 60));
-  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`;
+  return enHoras(Math.max(0, seg) / 60);
 }
 
 function BotonVerde({ onClick, disabled, children, className = "" }: { onClick?: () => void; disabled?: boolean; children: ReactNode; className?: string }) {

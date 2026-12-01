@@ -30,7 +30,7 @@ Deno.test("formatoMin: minutos y horas", () => {
   assertEquals(formatoMin(0), "0 min");
   assertEquals(formatoMin(45), "45 min");
   assertEquals(formatoMin(60), "1 h");
-  assertEquals(formatoMin(425), "7 h 05 min");
+  assertEquals(formatoMin(425), "7 h 5 min");
   assertEquals(formatoMin(-3), "0 min");
 });
 

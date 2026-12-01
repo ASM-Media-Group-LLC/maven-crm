@@ -1,4 +1,5 @@
 import CoworkAccesosDialog from "./CoworkAccesosDialog";
+import { tiempoHablado } from "@/lib/duracion";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -1503,7 +1504,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       // de golpe es lo que traba el motor de voz de Chromium. La cola agrupa
       // por persona y habla de a una.
       // La voz, en español (ver VOZ_PROBLEMA); el cartel, en el idioma de la interfaz.
-      encolarVoz(quien, `lleva ${Math.floor(pasadoSeg / 60)} minutos pasado de su ${p.kind === "break" ? "break" : p.kind === "almuerzo" ? "almuerzo" : "baño"}`,
+      encolarVoz(quien, `lleva ${tiempoHablado(pasadoSeg / 60)} pasado de su ${p.kind === "break" ? "break" : p.kind === "almuerzo" ? "almuerzo" : "baño"}`,
         { volumen: 0.85 });
       toast.warning(traducir(p.kind === "break" ? "cowork.host.alert.overBreak" : p.kind === "almuerzo" ? "cowork.host.alert.overLunch" : "cowork.host.alert.overBathroom", { name: quien }), {
         description: traducir("cowork.host.alert.overDesc", { time: p.cuenta.texto.replace("−", "") }),
@@ -1574,7 +1575,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
         // Con nombre y apellido, igual que el de encuadre: en una grilla de
         // nueve salas, saber A QUIÉN mirar es la mitad del aviso. Y en el
         // equipo hay dos Álvaro Mejía.
-        encolarVoz(quien, `lleva ${minutos} minutos sin compartir pantalla`, { volumen: 0.85 });
+        encolarVoz(quien, `lleva ${tiempoHablado(minutos)} sin compartir pantalla`, { volumen: 0.85 });
         const seg = Math.floor((now - (st.screenShareSince as number)) / 1000);
         toast.warning(traducir("cowork.host.alert.noScreen", { name: quien }), {
           description: traducir("cowork.host.alert.noScreenDesc", {

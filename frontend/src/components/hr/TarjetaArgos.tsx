@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { enHoras } from "@/lib/duracion";
 import { format } from "date-fns";
 import {
   Bot, Monitor, CameraOff, ScreenShareOff, Loader2, Sparkles, X, ChevronDown,
@@ -326,7 +327,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
     const turnoNocturno = entMin != null && salMin != null && salMin <= entMin;
     const turnoTerminado = dia.fecha !== hoyB || (!turnoNocturno && salMin != null && ahoraMin >= salMin);
     const tarde = noEntro ? ahoraMin - entMin! : 0;
-    const titular: Frase = noEntro ? { k: "hr.exp.mgr.noEntro", p: { n: nom, h: horario.entrada!, d: tarde < 60 ? `${tarde} min` : `${Math.floor(tarde / 60)} h ${String(tarde % 60).padStart(2, "0")} min` } }
+    const titular: Frase = noEntro ? { k: "hr.exp.mgr.noEntro", p: { n: nom, h: horario.entrada!, d: enHoras(tarde) } }
       : banda === "bien" ? { k: "hr.exp.mgr.bien", p: { n: nom } }
       : banda === "ojo" ? { k: "hr.exp.mgr.ojo", p: { n: nom } }
       : banda === "mal" ? { k: "hr.exp.mgr.mal", p: { n: nom } }

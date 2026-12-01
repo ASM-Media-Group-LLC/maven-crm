@@ -1,4 +1,5 @@
 import { formatUI } from "@/lib/formatoHora";
+import { enHoras } from "@/lib/duracion";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -129,7 +130,7 @@ const CategoryAuditLog = ({ open }: Props) => {
                 const isSuspicious = (c.hours_since_creation ?? 0) > 24;
                 const hoursLabel = c.hours_since_creation != null
                   ? c.hours_since_creation < 1
-                    ? `${Math.round(c.hours_since_creation * 60)} min`
+                    ? enHoras(c.hours_since_creation * 60)
                     : `${Math.round(c.hours_since_creation)}h`
                   : "—";
 

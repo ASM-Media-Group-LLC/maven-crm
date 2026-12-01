@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { ChevronRight, Eye } from "lucide-react";
 import type { Notification } from "@/hooks/useNotifications";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -56,7 +57,7 @@ export function AvisoCasoArgos({ n, onClick, acciones }: { n: Notification; onCl
       <IconoAviso tono={colores.circulo}><Eye /></IconoAviso>
       <div className="min-w-0 flex-1">
         <p className={tituloAviso(noLeido)}>{n.title}</p>
-        {n.message && <p className={TEXTO_AVISO}>{n.message}</p>}
+        {n.message && <p className={TEXTO_AVISO}>{minutosEnHorasEnTexto(n.message)}</p>}
         <div className={META_AVISO}>
           <span className="whitespace-nowrap tabular-nums">{cuando(n.created_at)}</span>
           <span aria-hidden className="opacity-50">·</span>

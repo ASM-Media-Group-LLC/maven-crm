@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { enHoras } from "../_shared/duracion.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // argos-vigia — ATENCIÓN AHORA (Álvaro, 02/11).
@@ -157,7 +158,7 @@ Deno.serve(async (req: Request) => {
   for (const [userId, ult] of ultimaPor) {
     const hace = Math.round((ahora - Date.parse(ult.created_at)) / 60_000);
     if (hace >= SIN_SENAL_MIN && !enPausa.has(userId)) {
-      poner({ user_id: userId, tipo: "sin_senal", gravedad: GRAVEDAD.sin_senal, detalle: `Sin pantallazos hace ${hace} min`, captura_path: ultimaPantallaPor.get(userId)?.path ?? null });
+      poner({ user_id: userId, tipo: "sin_senal", gravedad: GRAVEDAD.sin_senal, detalle: `Sin pantallazos hace ${enHoras(hace)}`, captura_path: ultimaPantallaPor.get(userId)?.path ?? null });
     }
     // PANTALLA EXIGIDA (Alvaro): conectado (señal fresca) pero sin compartir
     // pantalla hace ≥ PANTALLA_MIN y sin pausa abierta → alerta + aviso a la persona.
@@ -168,7 +169,7 @@ Deno.serve(async (req: Request) => {
         user_id: userId,
         tipo: "sin_pantalla",
         gravedad: GRAVEDAD.sin_pantalla,
-        detalle: p ? `Conectado sin compartir pantalla hace ${haceP} min` : "Conectado sin compartir pantalla",
+        detalle: p ? `Conectado sin compartir pantalla hace ${enHoras(haceP)}` : "Conectado sin compartir pantalla",
         captura_path: p?.path ?? null,
       });
     }
@@ -181,6 +182,22 @@ Deno.serve(async (req: Request) => {
   // 2c. Pausas que pasaron su tiempo (el del día, según empresa → Posición → persona).
   //     Dentro de su tiempo, Argos no dice nada; si la empresa no quiere caso, tampoco.
   for (const p of pausas) {
+    const sesion = p.session_id ? sesiones.get(p.session_id) : undefined;
+    const clave = p.kind === "break" ? "breakMin" : p.kind === "almuerzo" ? "almuerzoMin" : "banoMin";
+    const deSala = Number(sesion?.alert_rules?.pausas?.[clave] ?? NaN);
+    const deEmpresa = limites.find((l) => l.kind === p.kind && (!sesion?.tenant_id || l.tenant_id === sesion.tenant_id))?.minutos;
+    const limite = Number.isFinite(deSala) && deSala > 0 ? deSala : deEmpresa;
+    if (!limite) continue;
+    const minutos = Math.round((ahora - Date.parse(p.started_at)) / 60_000);
+    if (minutos > limite) {
+      poner({
+        user_id: p.user_id,
+        tipo: "pausa_de_mas",
+        gravedad: minutos > limite * 2 ? 3 : GRAVEDAD.pausa_de_mas,
+        detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"} ${enHoras(minutos)} (límite ${enHoras(limite)})`,
+        captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
+      });
+    }
     const vence = Date.parse(p.vence_at);
     if (!p.abrir_caso || !(ahora > vence)) continue;
     const demas = Math.round((ahora - vence) / 60_000);
