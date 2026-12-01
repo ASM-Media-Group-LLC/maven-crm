@@ -14,7 +14,10 @@ export type FaltaTipo =
   | "cara_incompleta"
   | "celular"
   | "distraido"
-  | "no_mira";
+  | "no_mira"
+  | "comiendo"
+  | "de_espaldas"
+  | "fuera_de_cuadro";
 
 export const TIPOS_FALTA: readonly FaltaTipo[] = [
   "camara_apagada",
@@ -24,6 +27,9 @@ export const TIPOS_FALTA: readonly FaltaTipo[] = [
   "celular",
   "distraido",
   "no_mira",
+  "comiendo",
+  "de_espaldas",
+  "fuera_de_cuadro",
 ];
 
 // Faltas GRATIS: las saca el detector de cara del navegador (useFaceWatch). El
@@ -37,7 +43,7 @@ export const TIPO_POR_CARA: Partial<Record<FaceState, FaltaTipo>> = {
 };
 
 // Las que produce la IA (deben coincidir con faltaDe() del edge monitor-vision).
-export const TIPOS_IA: readonly FaltaTipo[] = ["celular", "distraido", "no_mira"];
+export const TIPOS_IA: readonly FaltaTipo[] = ["celular", "distraido", "no_mira", "comiendo", "de_espaldas", "fuera_de_cuadro"];
 
 export const LABEL_FALTA: Record<FaltaTipo, TranslationKey> = {
   camara_apagada: "hr.monia.tipo.camApagada",
@@ -47,4 +53,7 @@ export const LABEL_FALTA: Record<FaltaTipo, TranslationKey> = {
   celular: "hr.monia.tipo.celular",
   distraido: "hr.monia.tipo.distraido",
   no_mira: "hr.monia.tipo.noMira",
+  comiendo: "hr.monia.tipo.comiendo",
+  de_espaldas: "hr.monia.tipo.deEspaldas",
+  fuera_de_cuadro: "hr.monia.tipo.fueraDeCuadro",
 };

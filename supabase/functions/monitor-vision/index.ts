@@ -38,43 +38,59 @@ function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
+// NIVELES (Alvaro, 01/12/2026): la IA separa lo leve de lo grave para que Argos
+// tenga sentido — tomar agua no es lo mismo que estar de espaldas ni que salirse
+// del cuadro. Cada cosa vuelve en su propio campo y faltaDe() la vuelve un tipo.
 const VISION_PROMPT =
   `Eres un monitor de RRHH. En la foto hay (o debería haber) un trabajador en su puesto, atendiendo una pantalla de trabajo.
-Juzga SOLO su atención y si usa el teléfono. NO juzgues iluminación ni encuadre (eso ya se mide aparte).
+Juzga su atención, si usa el teléfono, y cómo está en el cuadro. NO juzgues la iluminación.
 
 Devuelve JSON estricto con esta forma exacta:
 {
   "presente": true | false,            // hay una persona visible
+  "fuera_de_cuadro": true | false,     // la persona está pero mal encuadrada: medio cuerpo o media cara fuera de la imagen
+  "de_espaldas": true | false,         // de espaldas o claramente volteado hacia otro lado
+  "comiendo_o_bebiendo": true | false, // tomando agua/café o comiendo algo
   "mirando_pantalla": true | false,    // mira al frente/pantalla, no a los lados ni abajo
   "usando_celular": true | false,      // tiene un teléfono en la mano o lo está mirando
-  "distraido": true | false,           // claramente distraído (hablando con otros, comiendo, dormido, de espaldas)
+  "distraido": true | false,           // claramente distraído (hablando con otros, dormido)
   "detalle": "una frase corta y neutral de qué se ve"
 }
 
 REGLAS:
-- Ante la duda, marca lo MENOS acusatorio (usando_celular=false, distraido=false). Solo true si es evidente.
+- Ante la duda, marca lo MENOS acusatorio (todo en false). Solo true si es evidente.
 - Mirar hacia abajo, a un lado o a otro monitor NO es estar distraído: la gente trabaja con teclado y varias pantallas.
-- "distraido" = true SOLO si se ve claramente: dormido, de espaldas, hablando con otra persona, comiendo o fuera de su puesto.
+- "comiendo_o_bebiendo" NO cuenta como distraído: es algo leve y aparte.
+- "de_espaldas" solo si se le ve la espalda o el perfil completamente volteado, no una mirada de lado.
+- "fuera_de_cuadro" solo si una parte grande de la persona (media cara o más) queda fuera de la imagen.
+- "distraido" = true SOLO si se ve claramente: dormido o hablando con otra persona.
 - "usando_celular" = true SOLO si se ve el teléfono en la mano o frente a la cara.
 - "detalle" en español neutro, máximo una frase.
 - OUTPUT: solo JSON. Sin markdown, sin explicaciones.`;
 
 interface Veredicto {
   presente: boolean;
+  fuera_de_cuadro: boolean;
+  de_espaldas: boolean;
+  comiendo_o_bebiendo: boolean;
   mirando_pantalla: boolean;
   usando_celular: boolean;
   distraido: boolean;
   detalle: string;
 }
 
-// Del veredicto a una falta registrable. Solo lo fino (la IA); null = todo bien.
+// Del veredicto a una falta registrable, de la más seria a la más leve; null = todo bien.
+// (Grave/«no aparece» lo cubre el detector del navegador: se_fue.)
 function faltaDe(v: Veredicto): { tipo: string; detalle: string } | null {
-  if (!v.presente) return null; // "se fue" lo cubre el detector gratis del navegador
+  if (!v.presente) return null;
   if (v.usando_celular) return { tipo: "celular", detalle: v.detalle || "parece estar en el celular" };
+  if (v.fuera_de_cuadro) return { tipo: "fuera_de_cuadro", detalle: v.detalle || "no está bien encuadrado en la cámara" };
+  if (v.de_espaldas) return { tipo: "de_espaldas", detalle: v.detalle || "está de espaldas a la cámara" };
   if (v.distraido) return { tipo: "distraido", detalle: v.detalle || "se ve distraído" };
+  if (v.comiendo_o_bebiendo) return { tipo: "comiendo", detalle: v.detalle || "tomando algo o comiendo" };
   // «No mira la pantalla» YA NO es falta (11/11/2026): con Flash-Lite salían
   // 57 faltas en 15 minutos, casi todas de gente mirando su segundo monitor o
-  // el teclado. Solo cuentan el celular y la distracción evidente.
+  // el teclado.
   return null;
 }
 
@@ -112,6 +128,9 @@ async function callVision(dataUri: string): Promise<{ v: Veredicto } | { error: 
     return {
       v: {
         presente: p.presente === true,
+        fuera_de_cuadro: p.fuera_de_cuadro === true,
+        de_espaldas: p.de_espaldas === true,
+        comiendo_o_bebiendo: p.comiendo_o_bebiendo === true,
         mirando_pantalla: p.mirando_pantalla === true,
         usando_celular: p.usando_celular === true,
         distraido: p.distraido === true,
@@ -182,7 +201,7 @@ Deno.serve(async (req: Request) => {
   }
   // Rondín: registra el latido de ESTA ronda (haya falta o no) para el cartel
   // "última ronda · N en sala" del panel. Nunca bloquea: si falla, se ignora.
-  const trabajando = res.v.presente && res.v.mirando_pantalla && !res.v.usando_celular && !res.v.distraido;
+  const trabajando = res.v.presente && res.v.mirando_pantalla && !res.v.usando_celular && !res.v.distraido && !res.v.de_espaldas && !res.v.fuera_de_cuadro;
   await admin.from("monitor_rondas").upsert({
     user_id: user.id,
     room_nombre: body.room_nombre ?? null,
