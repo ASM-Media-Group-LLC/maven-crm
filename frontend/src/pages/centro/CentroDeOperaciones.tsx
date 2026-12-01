@@ -137,7 +137,8 @@ export default function CentroDeOperaciones() {
           }
           subtitle={t("dashboard.centro.subtitulo")}
           icon={<Activity className="h-5 w-5" />}
-          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-6 [&_svg]:w-6"
+          compacto
+          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
           actions={
             // «En vivo» como pastilla de estado (la misma de Argos). En el teléfono, junto al título.
             <span role="status" className={`hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium sm:inline-flex ${TONO_CHIP.verde}`}>

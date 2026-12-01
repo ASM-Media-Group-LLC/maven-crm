@@ -243,7 +243,8 @@ export default function HRMonitorIA() {
           title={t("hr.monia.title")}
           subtitle={t("hr.monia.subtitle")}
           icon={<Eye className="h-5 w-5" />}
-          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-6 [&_svg]:w-6"
+          compacto
+          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
           actions={
             // EN EL TELÉFONO (29/11/2026: eran tres círculos sin nombre): una fila de
             // píldoras chicas con su nombre. Van en un solo bloque para que PageHeader no
@@ -251,12 +252,12 @@ export default function HRMonitorIA() {
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:gap-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
               {/* Horarios del equipo (19/11/2026): solo si tiene a alguien a cargo. */}
               {(horariosEq.data?.length ?? 0) > 0 && (
-                <Button asChild variant="outline" className="h-9 shrink-0 gap-1.5 rounded-full px-3 max-sm:h-8 max-sm:text-xs sm:gap-2 sm:px-4" title={t("hr.horEq.abrir")}>
+                <Button asChild variant="ghost" className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground" title={t("hr.horEq.abrir")}>
                   <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" />{t("hr.horEq.abrir")}</Link>
                 </Button>
               )}
               {vistaCompleta && (
-                <Button className="h-9 shrink-0 gap-1.5 rounded-full px-3 shadow-md max-sm:h-8 max-sm:text-xs sm:gap-2 sm:px-5" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
+                <Button variant="ghost" className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
                   {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
                   <span className="sm:hidden">{t("hr.monia.exportarCorto")}</span>
                   <span className="hidden sm:inline">{t("hr.monia.exportarHoras")}</span>
@@ -266,7 +267,7 @@ export default function HRMonitorIA() {
               <span
                 role="status"
                 title={monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium max-sm:h-8 ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
               >
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${monitorOff ? "bg-warning" : "bg-success"}`} aria-hidden />
                 {monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
@@ -276,7 +277,7 @@ export default function HRMonitorIA() {
         />
 
         {/* Las pestañas, tras la línea fina (como «Entrar con el código» en Cowork). */}
-        <div className="mt-5 border-t border-border/40 pt-4">
+        <div className="mt-4">
           <PestanasPersona
             items={([
               ["turno", t("hr.monia.tab.turno")],

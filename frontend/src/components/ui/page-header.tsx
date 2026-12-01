@@ -16,6 +16,8 @@ interface PageHeaderProps {
   className?: string;
   /** Para cambiar el cuadro del ícono (p. ej. redondo, como en Cowork). */
   iconClassName?: string;
+  /** Cabecera más chica (01/12/2026: «es muy grande, no es estético»). */
+  compacto?: boolean;
 }
 
 // Encabezado de página CANÓNICO de Maven. Escala de título única (text-2xl font-semibold),
@@ -57,7 +59,7 @@ function muestraTextoEnMovil(nodo: React.ReactNode): boolean {
   });
 }
 
-export function PageHeader({ title, subtitle, icon, actions, className, iconClassName }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, icon, actions, className, iconClassName, compacto }: PageHeaderProps) {
   const isMobile = useIsMobile();
   const t = useTSiHay();
   const lista = React.useMemo(() => aplanar(actions), [actions]);
@@ -73,18 +75,18 @@ export function PageHeader({ title, subtitle, icon, actions, className, iconClas
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-3", className)}>
       {/* Plegado (teléfono): el bloque del título cede ancho para que el botón de
           tres puntos quede en su misma fila, arriba a la derecha. */}
-      <div className={plegar ? "flex min-w-0 flex-1 items-start gap-3" : "flex max-w-full shrink-0 items-start gap-3"}>
+      <div className={cn(plegar ? "flex min-w-0 flex-1 gap-3" : "flex max-w-full shrink-0 gap-3", compacto ? "items-center gap-2.5" : "items-start")}>
         {icon != null && (
           <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:h-5 [&_svg]:w-5", iconClassName)}>
             {icon}
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold leading-tight tracking-tight">{title}</h1>
+          <h1 className={cn("font-display font-bold leading-tight tracking-tight", compacto ? "text-xl" : "text-2xl")}>{title}</h1>
           {/* div, no p: el subtítulo puede ser una frase o una fila de contexto
               (estado + selector de semana en la Parrilla) sin anidar bloques en un p. */}
           {subtitle != null && (
-            <div className="mt-0.5 text-sm text-muted-foreground">{subtitle}</div>
+            <div className={cn("mt-0.5 text-muted-foreground", compacto ? "text-xs" : "text-sm")}>{subtitle}</div>
           )}
         </div>
       </div>
