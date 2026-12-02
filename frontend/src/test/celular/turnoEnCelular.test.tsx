@@ -10,7 +10,7 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "persona" } })
 vi.mock("@/hooks/useLanguage", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock("@/hooks/useMiTurno", () => ({ useMiTurno: () => ({ data: turno }), useAccionesTurno: () => ({ entrar: { mutate: vi.fn() }, salir: { mutate: vi.fn() }, sigo: { mutate: vi.fn() } }) }));
 vi.mock("@/hooks/useJornada", () => ({ useJornadaConfig: () => ({ data: { configurada: false } }), useJornadaAcciones: () => ({}) }));
-vi.mock("@/hooks/usePausas", () => ({ useMiPausa: () => ({ data: null }) }));
+vi.mock("@/hooks/usePausas", () => ({ useMiPausa: () => ({ data: null }), usePausaAbierta: () => ({ data: null }) }));
 vi.mock("@/hooks/useTurnoEnCelular", async (orig) => ({ ...(await orig<typeof import("@/hooks/useTurnoEnCelular")>()), useTurnoBloqueadoEnCelular: () => bloqueado }));
 vi.mock("@/components/turno/RegistrosJornada", () => ({ RegistrosJornada: () => <div /> }));
 vi.mock("@/lib/ahoraCompartido", () => ({ useAhoraCadaSegundo: () => Date.parse("2026-12-02T13:00:00Z") }));
