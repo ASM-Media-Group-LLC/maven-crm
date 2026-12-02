@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { ReglasDeUso } from "@/components/ReglasDeUso";
 import { Toaster } from "@/components/ui/toaster";
 import AvisoMudanzaDominio from "@/components/AvisoMudanzaDominio";
 import AvisoRelojDesfasado from "@/components/AvisoRelojDesfasado";
@@ -324,6 +325,8 @@ const App = () => (
             <HorariosObligatorios />
             {/* RR. HH.: juzgar los casos de Argos de días que ya terminaron (19/11/2026). */}
             <CasosObligatorios />
+            {/* App de iPhone: reglas de uso, se aceptan una vez (Apple, guía 1.2). */}
+            <ReglasDeUso />
             {/* La hora que eligió el dueño (AM/PM o militar), 18/11/2026. */}
             <RelojDeLaEmpresa />
             <NovedadesApp />
