@@ -50,7 +50,11 @@ describe("resumen de un mensaje en la barrita y en Destacados", () => {
 
 describe("decisiones del dueño", () => {
   it("«Info» solo en mis propios mensajes", () => {
-    expect(leer("pages/messenger/components/MessageBubble.tsx")).toMatch(/\{isMe && \(\s*<DropdownMenuItem onClick=\{\(\) => extras\.abrirInfo/);
+    const burbuja = leer("pages/messenger/components/MessageBubble.tsx");
+    // Solo mis mensajes ya confirmados; el menú y los ✓ usan el mismo `abrirInfo`.
+    expect(burbuja).toMatch(/const abrirInfo = isMe && confirmado && abrirInfoCtx/);
+    expect(burbuja).toMatch(/\{abrirInfo && \(\s*<DropdownMenuItem onClick=\{abrirInfo\}/);
+    expect(burbuja).toMatch(/onAbrirInfo=\{abrirInfo\}/);
   });
   it("audios a texto solo bajo pedido (botón), nunca automático", () => {
     const burbuja = leer("pages/messenger/components/TextoDeNotaDeVoz.tsx");

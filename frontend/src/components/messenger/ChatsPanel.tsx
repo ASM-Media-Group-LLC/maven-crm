@@ -12,6 +12,7 @@ import { useOnlinePresence, type UserStatus } from "@/hooks/useOnlinePresence";
 import { useTypingInbox } from "@/hooks/useTypingInbox";
 import { getStatusColor } from "@/pages/messenger/components/StatusPicker";
 import { formatTime, truncate, getMessagePreview } from "@/pages/messenger/preview";
+import VistoEnLaLista from "@/pages/messenger/components/VistoEnLaLista";
 import type { ConversationWithDetails } from "@/pages/messenger/types";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -345,14 +346,17 @@ function FilaChat({
             {formatTime(conversation.lastMessage?.created_at, t, language)}
           </span>
         </div>
-        <p className={cn(
-          "truncate text-xs",
-          escribiendo
-            ? "font-medium text-primary"
-            : hasUnread ? "text-foreground/80" : "text-muted-foreground",
-        )}>
-          {escribiendo ? t("messenger.sidebar.escribiendo") : truncate(getMessagePreview(conversation, userId, t), 40)}
-        </p>
+        <div className="flex min-w-0 items-center gap-1">
+          {!escribiendo && <VistoEnLaLista conversation={conversation} userId={userId} className="h-3 w-3" />}
+          <p className={cn(
+            "truncate text-xs",
+            escribiendo
+              ? "font-medium text-primary"
+              : hasUnread ? "text-foreground/80" : "text-muted-foreground",
+          )}>
+            {escribiendo ? t("messenger.sidebar.escribiendo") : truncate(getMessagePreview(conversation, userId, t), 40)}
+          </p>
+        </div>
       </div>
 
       {/* El NÚMERO, no un punto: el contador del icono suma MENSAJES (igual que

@@ -79,6 +79,11 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        // «Visto» azul como WhatsApp: el ✓✓ leído (ver index.css).
+        visto: {
+          DEFAULT: "hsl(var(--visto))",
+          burbuja: "hsl(var(--visto-burbuja))",
+        },
         // Colores de canal: solo marcan canal (icono, chip, burbuja de Telegram).
         // Nunca significan estado; para eso están success/warning/destructive.
         whatsapp: "hsl(var(--whatsapp))",

@@ -3,8 +3,8 @@ import {
   MoreVertical, File, Reply, Copy, Edit2, Trash2, MessageSquareText, Mic, Play, Clock, RotateCw, Check, Download,
   Pin, PinOff, Star, StarOff, Info, Flag, Ban,
 } from "lucide-react";
+import { AbrirInfoContexto, ExtrasDelChatContexto } from "../extrasDelChat";
 import { abrirBloqueo, abrirReporte, useBloqueados } from "./Moderacion";
-import { ExtrasDelChatContexto } from "../extrasDelChat";
 import TextoDeNotaDeVoz from "./TextoDeNotaDeVoz";
 import { descargarArchivo } from "../downloadFile";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   const galeria = useContext(GaleriaDelChat);
   // Fijar / destacar / info (como WhatsApp). Sin contexto (hilos, ventanita) no salen.
   const extras = useContext(ExtrasDelChatContexto);
+  const abrirInfoDelDock = useContext(AbrirInfoContexto);
   const confirmado = !message._localStatus;
+  // «Info» del mensaje propio: desde el menú y tocando los ✓ (01/12/2026).
+  const abrirInfoCtx = abrirInfoDelDock ?? extras?.abrirInfo;
+  const abrirInfo = isMe && confirmado && abrirInfoCtx ? () => abrirInfoCtx(message.id) : undefined;
   const destacado = !!extras?.esDestacado(message.id);
   const fijado = !!extras?.estaFijado(message.id);
   // Bloqueos (Moderacion.tsx): el mensaje de alguien que bloqueé se oculta, con «Ver».
@@ -586,12 +590,12 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                         ? <><StarOff className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.quitarDestacado")}</>
                         : <><Star className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.destacar")}</>}
                     </DropdownMenuItem>
-                    {isMe && (
-                      <DropdownMenuItem onClick={() => extras.abrirInfo(message.id)}>
-                        <Info className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.info")}
-                      </DropdownMenuItem>
-                    )}
                   </>
+                )}
+                {abrirInfo && (
+                  <DropdownMenuItem onClick={abrirInfo}>
+                    <Info className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.info")}
+                  </DropdownMenuItem>
                 )}
                 {/* Reportar y bloquear (exigencia de la App Store): en mensajes de otra persona. */}
                 {!isMe && !esApi && message.sender_id && (
@@ -699,6 +703,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                   readByUsers={readByUsers}
                   profiles={profiles}
                   totalParticipants={totalParticipants}
+                  onAbrirInfo={abrirInfo}
                 />
               )}
             </div>

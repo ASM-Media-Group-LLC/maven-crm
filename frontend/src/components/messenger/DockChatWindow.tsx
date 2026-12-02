@@ -16,6 +16,8 @@ import MessageInput, { type MessageInputHandle } from "@/pages/messenger/compone
 import { ProgramadosDelChat, useProgramarEnChat } from "@/pages/messenger/components/ProgramadosDelChat";
 import type { ChatMessage, ConversationWithDetails } from "@/pages/messenger/types";
 import { puedeVerLaListaDeMiembros } from "@/pages/messenger/utils";
+import { AbrirInfoContexto } from "@/pages/messenger/extrasDelChat";
+import InfoDelMensaje from "@/pages/messenger/components/InfoDelMensaje";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 
@@ -75,6 +77,8 @@ export default function DockChatWindow({
   const { getReadBy, getDeliveredBy } = useReadReceipts(conversation.id, messages);
 
   const isGroup = conversation.type === "group";
+  // «Info» del mensaje propio también acá: tocando los ✓ o desde el menú.
+  const [infoDe, setInfoDe] = useState<string | null>(null);
 
   // Mismo texto que el header de la pantalla grande (ChatHeader): si hay dos
   // formas de decir "está escribiendo" se terminan desincronizando.
@@ -175,30 +179,40 @@ export default function DockChatWindow({
           `flex-1 relative overflow-hidden` y su scroller es `absolute inset-0`.
           Envolverlo en un div que no fuera flex le dejaba altura 0 y la ventana
           salía vacía aunque los mensajes estuvieran cargados. Igual que ChatView. */}
-      <MessageList
-        className="bg-card/85"
-        messages={messages}
+      <AbrirInfoContexto.Provider value={setInfoDe}>
+        <MessageList
+          className="bg-card/85"
+          messages={messages}
+          profiles={profiles}
+          chatType={conversation.type}
+          currentUserId={user?.id}
+          searchQuery=""
+          loading={loading}
+          onReply={setReplyTo}
+          onCopy={(c) => navigator.clipboard?.writeText(c)}
+          onEdit={editMessage}
+          onDelete={deleteMessage}
+          onRetry={retryMessage}
+          getReactionsForMessage={getReactionsForMessage}
+          onToggleReaction={toggleReaction}
+          getReadByUsers={getReadBy}
+          getDeliveredByUsers={getDeliveredBy}
+          totalParticipants={conversation.participants.length}
+          // Los hilos son de la pantalla grande: en 336px no entra el panel.
+          onOpenThread={() => navigate(`/messenger?c=${conversation.id}`)}
+          getThreadCount={() => 0}
+          hasMore={hasMore}
+          loadingMore={loadingMore}
+          onLoadMore={loadOlderMessages}
+        />
+      </AbrirInfoContexto.Provider>
+      <InfoDelMensaje
+        messageId={infoDe}
+        yo={user?.id}
+        participantes={conversation.participants.map((p) => p.user_id)}
         profiles={profiles}
-        chatType={conversation.type}
-        currentUserId={user?.id}
-        searchQuery=""
-        loading={loading}
-        onReply={setReplyTo}
-        onCopy={(c) => navigator.clipboard?.writeText(c)}
-        onEdit={editMessage}
-        onDelete={deleteMessage}
-        onRetry={retryMessage}
-        getReactionsForMessage={getReactionsForMessage}
-        onToggleReaction={toggleReaction}
-        getReadByUsers={getReadBy}
-        getDeliveredByUsers={getDeliveredBy}
-        totalParticipants={conversation.participants.length}
-        // Los hilos son de la pantalla grande: en 336px no entra el panel.
-        onOpenThread={() => navigate(`/messenger?c=${conversation.id}`)}
-        getThreadCount={() => 0}
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        onLoadMore={loadOlderMessages}
+        aCiegas={!puedeVerLaListaDeMiembros(conversation, user?.id)}
+        onClose={() => setInfoDe(null)}
       />
 
       <ProgramadosDelChat

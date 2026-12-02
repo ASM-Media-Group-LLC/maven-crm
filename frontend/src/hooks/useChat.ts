@@ -19,6 +19,7 @@ import {
 } from "@/pages/messenger/types";
 import { profileName } from "@/pages/messenger/utils";
 import { markMessagesDelivered } from "@/hooks/useReadReceipts";
+import { recibosDeLaLista, vistosDeLaLista, idsPorPedir, type VistoDeLaLista } from "@/hooks/vistosDeLaLista";
 import { addPending, removePending, pendingForConversation } from "@/pages/messenger/pendingQueue";
 import { perfilesGarantizados } from "@/hooks/perfilesGarantizados";
 import { queHacerConLaCarga, esperaDeReintento } from "@/hooks/queHacerConLaCarga";
@@ -118,6 +119,15 @@ export function useChat() {
       // ⚠️ `.then((r) => r)`: el builder de supabase no sale hasta que alguien
       // le hace then; sin esto la petición esperaría al await de más abajo.
       const lastMsgsP = supabase.rpc("get_last_messages", { _user_id: user.id }).then((r) => r);
+      // Los ✓ de la lista (como WhatsApp): recibos SOLO de mis últimos mensajes
+      // aún no leídos, colgados de la misma recarga. Ver vistosDeLaLista.
+      const vistosAntes: Record<string, VistoDeLaLista | undefined> = {};
+      for (const c of conversationsRef.current) vistosAntes[c.id] = c.ultimoVisto;
+      const recibosP = Promise.resolve(lastMsgsP).then((r) => {
+        if (r.error || !r.data) return null;
+        const ids = idsPorPedir(user.id, r.data as ChatMessage[], vistosAntes);
+        return ids.length ? recibosDeLaLista(ids) : [];
+      }).catch(() => null);
       const noLeidosP = supabase.rpc("get_unread_counts", { _user_id: user.id }).then((r) => r);
       const participaciones = await supabase
         .from("chat_participants")
@@ -197,6 +207,17 @@ export function useChat() {
       }
 
       const perfiles = await perfilesP;
+      const participantesPorConversacion: Record<string, number> = {};
+      for (const p of (allParticipants || []) as { conversation_id: string }[]) {
+        participantesPorConversacion[p.conversation_id] = (participantesPorConversacion[p.conversation_id] ?? 0) + 1;
+      }
+      const vistos = vistosDeLaLista({
+        yo: user.id,
+        ultimos: (lastMsgsResult.data ?? []) as ChatMessage[],
+        participantesPorConversacion,
+        filas: await recibosP,
+        anteriores: vistosAntes,
+      });
       const enriched: ConversationWithDetails[] = convs.map((conv: any) => {
         const convParticipants = (allParticipants || []).filter(
           (p: any) => p.conversation_id === conv.id
@@ -221,6 +242,7 @@ export function useChat() {
             profile: perfiles[p.user_id],
           })),
           lastMessage,
+          ultimoVisto: vistos[conv.id],
           unreadCount: unreadMap[conv.id] || 0,
           displayName,
         } as ConversationWithDetails;
@@ -311,6 +333,8 @@ export function useChat() {
         const updated = {
           ...conv,
           lastMessage: msg as ChatMessage,
+          // Mío y recién salido: ✓ hasta que la próxima recarga traiga sus recibos.
+          ultimoVisto: isMine ? { messageId: msg.id, estado: "enviado" as const } : undefined,
           updated_at: msg.created_at,
           unreadCount: isMine ? conv.unreadCount : conv.unreadCount + 1,
         };
