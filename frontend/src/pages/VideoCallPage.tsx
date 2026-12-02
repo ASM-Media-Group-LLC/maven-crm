@@ -28,6 +28,7 @@ import { useAnunciarLlamada } from "@/hooks/useAnunciarLlamada";
 import { BloqueoSoloApp, useLlamadasSoloApp } from "@/components/CoworkSoloApp";
 import { salaPideApp } from "@/lib/coworkSoloApp";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { abrirLlamadaEnMismaVentana } from "@/lib/abrirLlamada";
 import { escritorio } from "@/lib/escritorio";
 
 export default function VideoCallPage() {
@@ -192,6 +193,13 @@ export default function VideoCallPage() {
   // suelte); una app vieja contesta null y queda el camino de siempre.
   const handleLeave = () => {
     const deSiempre = () => {
+      // En el celular la llamada se abrió en la MISMA pantalla (lib/abrirLlamada.ts):
+      // colgar vuelve a donde estaba, no intenta cerrar una ventana que no existe.
+      if (abrirLlamadaEnMismaVentana()) {
+        if (window.history.length > 1) window.history.back();
+        else window.location.href = "/messenger";
+        return;
+      }
       window.close();
       setTimeout(() => {
         window.location.href = "/messenger";

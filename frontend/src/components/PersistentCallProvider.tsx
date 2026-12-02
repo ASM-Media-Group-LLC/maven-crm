@@ -60,6 +60,12 @@ interface Ctx {
 
 const PersistentCallContext = createContext<Ctx | null>(null);
 
+/** Igual que usePersistentCall, pero null fuera del provider (piezas que también
+ *  se dibujan sin llamada, como la burbuja del Messenger). */
+export function usePersistentCallOpcional(): Ctx | null {
+  return useContext(PersistentCallContext);
+}
+
 export function usePersistentCall(): Ctx {
   const ctx = useContext(PersistentCallContext);
   if (!ctx) throw new Error("usePersistentCall fuera del PersistentCallProvider");
@@ -131,7 +137,13 @@ function tiempoHumano(ms: number, t: typeof traducir): string {
 }
 
 /** Dónde va la mini en esa esquina (siempre entera dentro de la pantalla). */
-function lugarDeEsquina(e: Esquina, ancho: number, alto: number, tam: { w: number; h: number } = TAMANO_MINI) {
+// En el teléfono (02/12/2026) la mini de 320×180 tapaba casi media pantalla: allá va
+// de 176×99 (la misma proporción), y «normal» es la pantalla entera.
+const ANCHO_TELEFONO = 640;
+const TAMANO_MINI_TELEFONO = { w: 176, h: 99 } as const;
+function tamanoMini(ancho: number) { return ancho < ANCHO_TELEFONO ? TAMANO_MINI_TELEFONO : TAMANO_MINI; }
+
+function lugarDeEsquina(e: Esquina, ancho: number, alto: number, tam: { w: number; h: number } = tamanoMini(ancho)) {
   const w = Math.min(tam.w, ancho - 16);
   const h = Math.min(tam.h, alto - 16);
   return {
@@ -465,7 +477,9 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   posMiniRef.current = mini;
   const pildoraEsq = lugarDeEsquina(esquina, anchoPantalla, altoPantalla, TAMANO_PILDORA);
   const pildora = { ...pildoraEsq, ...apartarDeZonas({ x: pildoraEsq.x, y: pildoraEsq.y, width: pildoraEsq.w, height: pildoraEsq.h }, zonas, pantalla) };
-  const normal = lugarNormal({ x: 0, y: 0, width: anchoPantalla, height: altoPantalla });
+  const normal = anchoPantalla < ANCHO_TELEFONO
+    ? { x: 0, y: 0, width: anchoPantalla, height: altoPantalla }
+    : lugarNormal({ x: 0, y: 0, width: anchoPantalla, height: altoPantalla });
   const caja2 = modo === "mini"
     ? { left: (arrastre ?? mini).x, top: (arrastre ?? mini).y, width: mini.w, height: mini.h }
     : modo === "normal"

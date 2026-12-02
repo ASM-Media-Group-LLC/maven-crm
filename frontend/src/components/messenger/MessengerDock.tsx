@@ -22,6 +22,7 @@ const ClariAiFab = lazy(() => import("@/components/ClariAiFab"));
 import ChatsPanel from "./ChatsPanel";
 import type { ConversationWithDetails } from "@/pages/messenger/types";
 import { cn } from "@/lib/utils";
+import { usePersistentCallOpcional } from "@/components/PersistentCallProvider";
 import { useLanguage } from "@/hooks/useLanguage";
 
 /** Tope duro de ventanas abiertas; abajo se recorta además por ancho real. */
@@ -67,10 +68,14 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
   const puedeMessenger = canAccess("Messenger");
   // En Messenger ya está la conversación completa. En el resto de la app,
   // abrir un chat encima de la pantalla conserva la página y la sala activas.
-  const mostrarMessenger = puedeMessenger && !enMessenger;
+  // En el teléfono, durante una llamada la burbuja se esconde (02/12/2026: «orden
+  // fijo»): la ventanita de la llamada manda abajo y no se pelean.
+  const llamada = usePersistentCallOpcional();
+  const enLlamadaTelefono = isMobile && !!llamada?.activeKey;
+  const mostrarMessenger = puedeMessenger && !enMessenger && !enLlamadaTelefono;
   // En el teléfono, dentro del Messenger, el botón de Clari se montaba sobre la
   // barra del composer (grabar nota de voz quedaba debajo). Ahí no va.
-  const mostrarClari = CLARI_VISIBLE && isAdmin && !(isMobile && enMessenger);
+  const mostrarClari = CLARI_VISIBLE && isAdmin && !(isMobile && enMessenger) && !enLlamadaTelefono;
 
   // EL HUECO DEL MUELLE EN EL TELÉFONO (29/11/2026: la burbuja tapaba el «⋯» de Meet y
   // las flechas de Shift). Mientras se ve, las páginas dejan abajo un espacio de su alto

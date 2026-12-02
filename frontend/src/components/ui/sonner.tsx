@@ -51,6 +51,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // Sobre la barra de inicio del iPhone instalado (vale 16px donde no hay
       // área segura).
       offset="calc(16px + env(safe-area-inset-bottom, 0px))"
+      // Teléfono (02/12/2026: «los avisos salen ARRIBA»): abajo se peleaban con la
+      // burbuja del chat, la ventanita de la llamada y la barra del iPhone.
+      position={typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches ? "top-center" : undefined}
+      mobileOffset={{ top: "calc(8px + env(safe-area-inset-top, 0px))" }}
       // El botón de cerrar, a la derecha y DENTRO de la tarjeta. De fábrica
       // sonner lo pone a la izquierda y medio afuera; como la tarjeta recorta
       // lo que sobresale (`overflow-hidden`, que necesita la barra de color),

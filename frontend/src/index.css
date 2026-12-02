@@ -2070,3 +2070,14 @@ body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .shift-barra, .argos-columna { animation: none; }
 }
+
+/* TELÉFONO: NADA DEBAJO DE LA BURBUJA (02/12/2026). Mientras la burbuja del chat se ve,
+   toda lista o página con su propio scroll deja abajo el alto de la burbuja
+   (--muelle-hueco, 0 cuando no hay burbuja): lo último —«Entrar», «Unirse», un
+   interruptor— se puede subir por encima y nunca queda tapado. Antes solo lo hacían
+   las páginas armadas con <Page>; Cowork, Meet, Ajustes y Argos no. */
+@media (max-width: 639px) {
+  .panel-unido :is(.overflow-y-auto, .overflow-auto):not([data-radix-scroll-area-viewport]):not([role="listbox"]):not([role="menu"]):not([role="dialog"] *) {
+    padding-bottom: max(var(--pb-propio, 0px), var(--muelle-hueco, 0px));
+  }
+}

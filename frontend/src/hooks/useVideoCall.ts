@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { SUENA_MS, invitarALaLlamada } from "@/lib/llamadaInvitar";
 import { urlDeLaLlamada } from "@/lib/urlDeLaLlamada";
+import { abrirLlamada } from "@/lib/abrirLlamada";
 import { enlaceDeApp } from "@/lib/abrirEnApp";
 
 export type CallStatus = "idle" | "ringing" | "accepted" | "ended" | "declined";
@@ -135,7 +136,7 @@ export function useVideoCall() {
         setIncomingCall(null);
         setActiveCall({ ...fromOther, call_status: "accepted" });
         setCalling(false);
-        window.open(urlDeLaLlamada(roomId, { nombre: receiverName, directo: true, audio: callType === "audio" }), `call-${roomId}`, "noopener");
+        abrirLlamada(urlDeLaLlamada(roomId, { nombre: receiverName, directo: true, audio: callType === "audio" }), `call-${roomId}`);
         return;
       }
 
@@ -145,7 +146,7 @@ export function useVideoCall() {
       if (mine) {
         setActiveCall(mine);
         setCalling(false);
-        window.open(urlDeLaLlamada(roomId, { nombre: receiverName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`, "noopener");
+        abrirLlamada(urlDeLaLlamada(roomId, { nombre: receiverName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`);
         return;
       }
 
@@ -180,7 +181,7 @@ export function useVideoCall() {
       setCalling(false);
 
       // Quien llama entra directo (sin sala previa) y ve el nombre de a quién llama.
-      window.open(urlDeLaLlamada(roomId, { nombre: receiverName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`, "noopener");
+      abrirLlamada(urlDeLaLlamada(roomId, { nombre: receiverName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`);
 
       // Push al receptor: si tiene Maven cerrado o en otra pestaña, igual le
       // suena. Best-effort — el modal in-app cubre "Maven abierto".
@@ -244,7 +245,7 @@ export function useVideoCall() {
           call = data as Call;
           await (supabase.from("call_participants") as any).insert({ call_id: call.id, user_id: user.id, status: "accepted" });
         }
-        window.open(urlDeLaLlamada(roomId, { nombre: groupName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`, "noopener");
+        abrirLlamada(urlDeLaLlamada(roomId, { nombre: groupName, admin: true, directo: true, audio: callType === "audio" }), `call-${roomId}`);
         // Tope de 20 timbres a la vez: un grupo de 60 no se llama entero de golpe.
         await invitarALaLlamada(
           { id: call.id, caller_id: call.caller_id, room_id: roomId, conversation_id: conversationId, call_status: call.call_status, call_type: callType, is_group: true },
@@ -296,7 +297,7 @@ export function useVideoCall() {
 
     // Contestar = entrar ya a la llamada (sin sala previa), con el nombre de
     // quien llama arriba.
-    window.open(ruta, `call-${incomingCall.room_id}`, "noopener");
+    abrirLlamada(ruta, `call-${incomingCall.room_id}`);
   }, [incomingCall, user]);
 
   // ── Decline call ─────────────────────────────────────────────────

@@ -67,10 +67,24 @@ self.addEventListener("push", function (event) {
   } catch (e) {
     data = {};
   }
-  if (!data || !data.type) return;
+  // CADA push tiene que dibujar algo (02/12/2026): el iPhone le corta los avisos a
+  // la app que recibe pushes «mudos» (sin notificación), y Chrome muestra «el sitio
+  // se actualizó en segundo plano». Era una causa de «no me suenan los mensajes».
+  if (!data || !data.type) {
+    event.waitUntil(mostrarSilencioso());
+    return;
+  }
 
   if (data.type === "incoming_call") {
-    event.waitUntil(mostrarLlamada(data));
+    // Con Maven a la vista ya suena su propia pantalla de llamada: el aviso del
+    // sistema sería doble. Igual se dibuja uno silencioso (regla de arriba).
+    event.waitUntil(hayVentanaVisible().then(function (visible) {
+      return visible ? mostrarSilencioso() : mostrarLlamada(data);
+    }));
+    return;
+  }
+  if (!data.title) {
+    event.waitUntil(mostrarSilencioso());
     return;
   }
   if (data.title) {
@@ -146,9 +160,20 @@ function hayVentanaVisible() {
     });
 }
 
+// Un aviso que se dibuja y se quita enseguida: cumple la regla de «cada push muestra
+// algo» sin repetir lo que la persona ya está viendo en Maven.
+function mostrarSilencioso() {
+  var tag = "maven-en-pantalla";
+  return self.registration
+    .showNotification("Maven", { tag: tag, silent: true, body: "", icon: "/icon-192.png?v=6", badge: "/favicon.ico" })
+    .then(function () { return self.registration.getNotifications({ tag: tag }); })
+    .then(function (ns) { ns.forEach(function (n) { n.close(); }); })
+    .catch(function () { /* nada que hacer */ });
+}
+
 function mostrarAviso(data) {
   return hayVentanaVisible().then(function (visible) {
-    if (visible) return;
+    if (visible) return mostrarSilencioso();
     var tag = data.tag || "maven-" + data.type;
     return self.registration
       .getNotifications({ tag: tag })
