@@ -143,6 +143,113 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // La papelera (30 días), en un solo lugar: la usan «Eliminar» del panel y «Borrar mi
+    // cuenta» (la persona misma desde la app de iPhone; Apple lo exige, 01/12/2026).
+    const suspenderCuenta = async (user_id: string, extra: Record<string, unknown> = {}): Promise<Response> => {
+      console.log(`[delete_user] suspendiendo user_id=${user_id}`);
+
+      const { data: auDel } = await adminClient.auth.admin.getUserById(user_id);
+      const { data: perfilDel } = await adminClient
+        .from("profiles").select("full_name, deleted_at").eq("id", user_id).maybeSingle();
+
+      if ((perfilDel as { deleted_at?: string } | null)?.deleted_at) {
+        return new Response(JSON.stringify({ error: "Esa cuenta ya está en la papelera" }), {
+          status: 409,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+
+      // La casilla que se va a borrar al purgar. Se pregunta ANTES de marcar la
+      // baja, con la credencial todavía vigente. Solo informa (queda en la
+      // bitácora y en la respuesta): si falla, la baja sigue igual, y la purga
+      // la vuelve a averiguar con la misma regla.
+      const casilla = await casillaDeLaCuenta(adminClient, user_id);
+      if (!casilla.ok) console.error("[delete_user] no pude averiguar la casilla:", casilla.error);
+
+      // 1. Fuera de la sesión YA. Banear frena el refresh del token, pero el
+      // access token que ya tiene en el navegador le sirve hasta que vence.
+      const { error: revErr } = await adminClient.rpc("app_revoke_user_sessions", {
+        p_user_id: user_id,
+      });
+      if (revErr) console.error("[delete_user] no pude cerrar sesiones:", revErr.message);
+
+      // 2. Bloquear la entrada. 100 años ~ para siempre; restaurar lo quita.
+      const { error: banErr } = await adminClient.auth.admin.updateUserById(user_id, {
+        ban_duration: "876000h",
+      });
+      if (banErr) {
+        return new Response(JSON.stringify({ error: `No pude bloquear la cuenta: ${banErr.message}` }), {
+          status: 500,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+
+      // 3. Marcar el perfil. Esto es lo que la esconde de los listados.
+      const eliminadaEl = new Date();
+      const { error: markErr } = await adminClient
+        .from("profiles")
+        .update({ deleted_at: eliminadaEl.toISOString(), deleted_by: callerId })
+        .eq("id", user_id)
+        .select("id");
+      if (markErr) {
+        // Revertimos el baneo: una cuenta bloqueada que sigue apareciendo como
+        // activa es el peor de los dos mundos.
+        await adminClient.auth.admin.updateUserById(user_id, { ban_duration: "none" });
+        return new Response(JSON.stringify({ error: `No pude marcar la baja: ${markErr.message}` }), {
+          status: 500,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+
+      // 4. El buzón de Zoho NO se toca: se conserva con todo su correo y se
+      // borra al purgar la cuenta. Queda dicho en la bitácora, con la fecha.
+      const direccion = casilla.ok ? casilla.direccion : null;
+      const seBorraEl = fechaDeBorrado(eliminadaEl).toISOString();
+      await anotarEvento(adminClient, "eliminada",
+        { id: user_id, email: auDel?.user?.email ?? null, full_name: (perfilDel as { full_name?: string } | null)?.full_name ?? null },
+        { id: callerId, email: callerEmail },
+        {
+          casilla_zoho: direccion,
+          casilla_zoho_liberada: null,
+          casilla_zoho_se_borra_el: direccion ? seBorraEl : null,
+          // Un null sin motivo fue lo que dejó el bug escondido nueve bajas.
+          ...extra,
+          casilla_zoho_motivo: !casilla.ok
+            ? `no se pudo averiguar la casilla: ${casilla.error}`
+            : direccion
+            ? `se conserva en la papelera y se borra al purgar la cuenta (desde el ${seBorraEl.slice(0, 10)})`
+            : "la cuenta no tenía casilla de correo de Maven",
+          dias_de_papelera: DIAS_DE_PAPELERA,
+        });
+
+      console.log(`[delete_user] suspendida user_id=${user_id}, recuperable ${DIAS_DE_PAPELERA} días`);
+      return new Response(JSON.stringify({
+        success: true,
+        // Ya no se borra al suspender: siempre null. Se deja el campo para no
+        // romper a quien lo lea.
+        mailbox_removed: null,
+        mailbox_kept: direccion,
+        mailbox_delete_after: direccion ? seBorraEl : null,
+        recuperable_hasta_dias: DIAS_DE_PAPELERA,
+      }), { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+    };
+
+    // === BORRAR MI CUENTA (la persona misma) ===
+    // Va ANTES del permiso de gestionar usuarios: cualquiera puede mandar SU cuenta a
+    // la papelera, y nadie la de otro por aquí. El dueño no: dejaría la empresa sin
+    // dueño; primero pasa la empresa a otra persona.
+    const body = await req.json();
+    if (body?.action === "borrar_mi_cuenta") {
+      const { data: esDueno } = await adminClient.rpc("es_dueno", { _uid: callerId });
+      if (esDueno === true) {
+        return new Response(JSON.stringify({ error: "El dueño no puede borrar su cuenta desde aquí", reason: "es_dueno" }), {
+          status: 409,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      return await suspenderCuenta(callerId, { pedida_por_la_persona: true });
+    }
+
     // Verify caller is admin
     // Gate de ENTRADA: permiso de GESTIONAR USUARIOS, ya no el literal role='admin'.
     // La jerarquía por acción se valida abajo, rama por rama, con assertCanManage.
@@ -156,7 +263,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json();
     const {
       action, user_id, full_name, email, first_name, last_name, role,
       ai_daily_quota_override,
@@ -879,91 +985,7 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders(req), "Content-Type": "application/json" },
         });
       }
-      console.log(`[delete_user] suspendiendo user_id=${user_id}`);
-
-      const { data: auDel } = await adminClient.auth.admin.getUserById(user_id);
-      const { data: perfilDel } = await adminClient
-        .from("profiles").select("full_name, deleted_at").eq("id", user_id).maybeSingle();
-
-      if ((perfilDel as { deleted_at?: string } | null)?.deleted_at) {
-        return new Response(JSON.stringify({ error: "Esa cuenta ya está en la papelera" }), {
-          status: 409,
-          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-        });
-      }
-
-      // La casilla que se va a borrar al purgar. Se pregunta ANTES de marcar la
-      // baja, con la credencial todavía vigente. Solo informa (queda en la
-      // bitácora y en la respuesta): si falla, la baja sigue igual, y la purga
-      // la vuelve a averiguar con la misma regla.
-      const casilla = await casillaDeLaCuenta(adminClient, user_id);
-      if (!casilla.ok) console.error("[delete_user] no pude averiguar la casilla:", casilla.error);
-
-      // 1. Fuera de la sesión YA. Banear frena el refresh del token, pero el
-      // access token que ya tiene en el navegador le sirve hasta que vence.
-      const { error: revErr } = await adminClient.rpc("app_revoke_user_sessions", {
-        p_user_id: user_id,
-      });
-      if (revErr) console.error("[delete_user] no pude cerrar sesiones:", revErr.message);
-
-      // 2. Bloquear la entrada. 100 años ~ para siempre; restaurar lo quita.
-      const { error: banErr } = await adminClient.auth.admin.updateUserById(user_id, {
-        ban_duration: "876000h",
-      });
-      if (banErr) {
-        return new Response(JSON.stringify({ error: `No pude bloquear la cuenta: ${banErr.message}` }), {
-          status: 500,
-          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-        });
-      }
-
-      // 3. Marcar el perfil. Esto es lo que la esconde de los listados.
-      const eliminadaEl = new Date();
-      const { error: markErr } = await adminClient
-        .from("profiles")
-        .update({ deleted_at: eliminadaEl.toISOString(), deleted_by: callerId })
-        .eq("id", user_id)
-        .select("id");
-      if (markErr) {
-        // Revertimos el baneo: una cuenta bloqueada que sigue apareciendo como
-        // activa es el peor de los dos mundos.
-        await adminClient.auth.admin.updateUserById(user_id, { ban_duration: "none" });
-        return new Response(JSON.stringify({ error: `No pude marcar la baja: ${markErr.message}` }), {
-          status: 500,
-          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-        });
-      }
-
-      // 4. El buzón de Zoho NO se toca: se conserva con todo su correo y se
-      // borra al purgar la cuenta. Queda dicho en la bitácora, con la fecha.
-      const direccion = casilla.ok ? casilla.direccion : null;
-      const seBorraEl = fechaDeBorrado(eliminadaEl).toISOString();
-      await anotarEvento(adminClient, "eliminada",
-        { id: user_id, email: auDel?.user?.email ?? null, full_name: (perfilDel as { full_name?: string } | null)?.full_name ?? null },
-        { id: callerId, email: callerEmail },
-        {
-          casilla_zoho: direccion,
-          casilla_zoho_liberada: null,
-          casilla_zoho_se_borra_el: direccion ? seBorraEl : null,
-          // Un null sin motivo fue lo que dejó el bug escondido nueve bajas.
-          casilla_zoho_motivo: !casilla.ok
-            ? `no se pudo averiguar la casilla: ${casilla.error}`
-            : direccion
-            ? `se conserva en la papelera y se borra al purgar la cuenta (desde el ${seBorraEl.slice(0, 10)})`
-            : "la cuenta no tenía casilla de correo de Maven",
-          dias_de_papelera: DIAS_DE_PAPELERA,
-        });
-
-      console.log(`[delete_user] suspendida user_id=${user_id}, recuperable ${DIAS_DE_PAPELERA} días`);
-      return new Response(JSON.stringify({
-        success: true,
-        // Ya no se borra al suspender: siempre null. Se deja el campo para no
-        // romper a quien lo lea.
-        mailbox_removed: null,
-        mailbox_kept: direccion,
-        mailbox_delete_after: direccion ? seBorraEl : null,
-        recuperable_hasta_dias: DIAS_DE_PAPELERA,
-      }), { headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+      return await suspenderCuenta(user_id);
     }
 
     // === RESTAURAR: sacar de la papelera ===

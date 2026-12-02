@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { esAppNativa } from "@/lib/appNativa";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import AuthLayout from "@/components/auth/AuthLayout";
+import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { conexionDe } from "@/lib/conexionSupabase";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -42,13 +45,11 @@ const Login = () => {
     ? crudo
     : inicioTrasEntrar(destinoDeEstaPestana());
   const { toast } = useToast();
-  // LA PUERTA (vagón 7): prendida, el login pide primero el correo y el directorio del
-  // edificio dice si va a Kash (lo de siempre) o al edificio. Apagada, esta pantalla es
-  // exactamente la de siempre (paso «clave» con el correo editable).
+  // UN SOLO PASO (Alvaro, 01/12/2026: «email y password una vez, como todas»): correo y
+  // contraseña juntos, siempre. Con LA PUERTA prendida, al tocar «Entrar» se pregunta al
+  // directorio a qué base va ese correo; si es de la otra, se entra ahí mismo y se recarga.
   const puerta = puertaActiva(envDeLaApp());
   const recordado = puerta ? correoGuardado(almacenDelNavegador()) : null;
-  const [paso, setPaso] = useState<"correo" | "clave">(puerta && !recordado ? "correo" : "clave");
-  const [buscando, setBuscando] = useState(false);
   const [email, setEmail] = useState(recordado ?? "");
   // El correo con el que ya se eligió la base (el recordado o el que pasó por el
   // directorio). Si se escribe otro, al entrar se vuelve a preguntar (25/11/2026).
@@ -89,34 +90,38 @@ const Login = () => {
     return <Navigate to={destino} replace />;
   }
 
-  /** Pregunta al directorio a qué base va ese correo. true = hay que recargar contra otra base. */
-  const elegirBase = async (correo: string): Promise<boolean> => {
-    setBuscando(true);
+  /** Pregunta al directorio a qué base va ese correo. Un fallo del directorio NO saca a
+   *  nadie de Kash: sigue por la entrada de siempre. */
+  const elegirBase = async (correo: string) => {
     const respuesta = await preguntarDirectorio(correo, envDeLaApp());
-    setBuscando(false);
-    // Un fallo del directorio NO saca a nadie de Kash: sigue por la entrada de siempre.
     if (respuesta === "error") toast({ title: t("cobros.puerta.sinRespuesta") });
-    const destinoBase = destinoDeRespuesta(respuesta);
-    guardarDestino(almacenDelNavegador(), destinoBase, correo);
     setCorreoElegido(correo);
-    if (destinoBase !== destinoDeEstaPestana()) {
-      // Cambiar de base = arrancar de nuevo contra la otra (client.ts lee la elección al cargar).
-      const vuelta = destino !== inicioTrasEntrar(destinoDeEstaPestana()) ? `?returnTo=${encodeURIComponent(destino)}` : "";
-      window.location.replace(`/login${vuelta}`);
-      return true;
-    }
-    return false;
+    return destinoDeRespuesta(respuesta);
   };
 
-  const continuarConCorreo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const correo = email.trim().toLowerCase();
-    if (!correo) {
-      toast({ title: t("auth.requiredFields"), description: t("auth.requiredFieldsDesc"), variant: "destructive" });
-      return;
+  /** El correo es de la OTRA base: se entra allá con un cliente de un solo uso (la sesión
+   *  queda guardada con la llave de esa base) y la página arranca de nuevo contra ella. */
+  const entrarEnLaOtraBase = async (destinoBase: "kash" | "edificio", correo: string): Promise<boolean> => {
+    const conexion = conexionDe(destinoBase);
+    if (!conexion) return false;
+    const otra = createClient(conexion.url, conexion.llave, {
+      auth: { storage: localStorage, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { error } = await entrarConReintentos(
+      () => otra.auth.signInWithPassword({ email: correo, password }),
+      { alReintentar: () => setReintentando(true) },
+    );
+    if (error) {
+      // El próximo intento vuelve a preguntar la base (si no, iría contra la de esta pestaña).
+      setCorreoElegido("");
+      toast({ title: t("auth.loginError"), description: traducirErrorAuth(error), variant: "destructive" });
+      return true;
     }
-    if (await elegirBase(correo)) return;
-    setPaso("clave");
+    guardarDestino(almacenDelNavegador(), destinoBase, correo);
+    void accesoDeLaApp?.guardar(correo, password).catch(() => { /* no frena la entrada */ });
+    const vuelta = crudo && crudo.startsWith("/") && !crudo.startsWith("//") ? crudo : inicioTrasEntrar(destinoBase);
+    window.location.replace(vuelta);
+    return true;
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -131,15 +136,20 @@ const Login = () => {
     // recuerde está bien, pero no de esa manera»). Si es otro, primero se pregunta a
     // qué base va; si es de otra base, la página se recarga contra ella.
     const correo = email.trim().toLowerCase();
-    if (puerta && correo !== correoElegido) {
-      setLoading(true);
-      const recargar = await elegirBase(correo);
-      setLoading(false);
-      if (recargar) return;
-    }
-
     setLoading(true);
     setReintentando(false);
+    if (puerta && correo !== correoElegido) {
+      const destinoBase = await elegirBase(correo);
+      if (destinoBase !== destinoDeEstaPestana()) {
+        const resuelto = await entrarEnLaOtraBase(destinoBase, correo);
+        setLoading(false);
+        setReintentando(false);
+        if (resuelto) return;
+        setLoading(true);
+      }
+      guardarDestino(almacenDelNavegador(), destinoBase, correo);
+    }
+
     const { error } = await entrarConReintentos(
       () => supabase.auth.signInWithPassword({ email: email.trim(), password }),
       { alReintentar: () => setReintentando(true) },
@@ -167,7 +177,7 @@ const Login = () => {
           <p className="text-center text-sm text-white/50">{t("auth.loginSubtitle")}</p>
         </div>
 
-        <form onSubmit={paso === "correo" ? continuarConCorreo : handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email" className="text-white/70">{t("auth.email")}</Label>
             <Input
@@ -177,11 +187,10 @@ const Login = () => {
               placeholder={t("auth.emailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete={paso === "clave" ? "username" : "email"}
+              autoComplete="username"
               className="bg-white/10 border-white/10 text-white placeholder:text-white/30"
             />
           </div>
-          {paso === "clave" && (
           <div className="space-y-2">
             <Label htmlFor="password" className="text-white/70">{t("auth.password")}</Label>
             <div className="relative">
@@ -207,18 +216,10 @@ const Login = () => {
               </Button>
             </div>
           </div>
-          )}
-          {paso === "clave" ? (
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {t("auth.loginButton")}
-            </Button>
-          ) : (
-            <Button type="submit" className="w-full" disabled={buscando}>
-              {buscando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {buscando ? t("cobros.puerta.buscando") : t("cobros.puerta.continuar")}
-            </Button>
-          )}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {t("auth.loginButton")}
+          </Button>
           {reintentando && (
             <p role="status" aria-live="polite" className="text-center text-sm text-white/60">
               {t("auth.muchaGenteReintentando")}
@@ -236,9 +237,13 @@ const Login = () => {
               base (guard `bloquear_alta_publica`). Ofrecerlo aquí mandaba a la
               gente a una puerta que no abre. Quien no tiene cuenta y quiere
               probar Maven pide una demo desde la portada. */}
-          <Link to="/#demo" className="inline-flex min-h-11 items-center justify-center px-2 text-center text-white/40 hover:text-white hover:underline">
-            {t("auth.pideDemo")}
-          </Link>
+          {/* En la app de iPhone solo se entra con la cuenta que da la empresa
+              (Alvaro, 01/12/2026): la demo y el registro viven en la web. */}
+          {!esAppNativa() && (
+            <Link to="/#demo" className="inline-flex min-h-11 items-center justify-center px-2 text-center text-white/40 hover:text-white hover:underline">
+              {t("auth.pideDemo")}
+            </Link>
+          )}
         </div>
       </div>
     </AuthLayout>

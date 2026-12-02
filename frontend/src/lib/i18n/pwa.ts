@@ -84,6 +84,7 @@ export const pwa = {
   "push.dispositivo.activas": { es: "Activas", en: "On" },
   "push.dispositivo.inactivas": { es: "Inactivas", en: "Off" },
   "push.dispositivo.bloqueadas": { es: "Bloqueadas en el navegador", en: "Blocked in the browser" },
+  "push.dispositivo.bloqueadasApp": { es: "Los avisos están apagados. Actívalos en Ajustes del iPhone → Maven → Notificaciones.", en: "Notifications are off. Turn them on in iPhone Settings → Maven → Notifications." },
   "push.dispositivo.noSoportado": { es: "No disponible en este navegador", en: "Not available in this browser" },
   "push.dispositivo.necesitaInstalar": { es: "En iPhone, los avisos solo llegan con Maven instalada en la pantalla de inicio.", en: "On iPhone, alerts only arrive with Maven installed on the Home Screen." },
   "push.dispositivo.activar": { es: "Activar en este dispositivo", en: "Turn on for this device" },
@@ -95,4 +96,5 @@ export const pwa = {
   "push.dispositivo.ayudaEmergenteAndroid": { es: "¿El aviso solo aparece al bajar la barra de notificaciones y no como ventana emergente? Es un ajuste de Android: Ajustes → Notificaciones → Maven (o Chrome → Notificaciones de sitios) → activa «Emergente» o «Mostrar en pantalla».", en: "Does the alert only show when you pull down the notification shade, not as a pop-up? It's an Android setting: Settings → Notifications → Maven (or Chrome → Site notifications) → turn on “Pop on screen”." },
   "push.dispositivo.exito": { es: "Avisos activados en este dispositivo", en: "Alerts turned on for this device" },
   "push.dispositivo.error": { es: "No se pudo activar. Intenta de nuevo.", en: "Couldn't turn it on. Try again." },
+  "pwa.app.soloEnComputadora": { es: "Disponible en la computadora", en: "Available on desktop" },
 } as const satisfies Record<string, { es: string; en: string }>;

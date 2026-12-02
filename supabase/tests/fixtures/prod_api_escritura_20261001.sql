@@ -502,6 +502,13 @@ revoke all on function public.api_keys_validar_actua_como() from public, anon, a
 revoke all on function public.get_karma_profile(uuid) from public, anon;
 revoke all on function public.send_karma(uuid) from public, anon;
 
+-- es_admin_o_dueno (agregada el 01/12/2026 para reportar_y_bloquear): en prod es
+-- es_dueno(uid) OR rol admin. Aquí solo el rol admin (el fixture no trae es_dueno).
+create function public.es_admin_o_dueno(_uid uuid) returns boolean
+  language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from public.user_roles ur where ur.user_id = _uid and lower(ur.role) = 'admin');
+$$;
+
 -- ─── Triggers ────────────────────────────────────────────────────────────────
 CREATE TRIGGER api_keys_actua_como_inmutable BEFORE UPDATE OF acts_as_user_id ON public.api_keys FOR EACH ROW EXECUTE FUNCTION api_keys_actua_como_inmutable();
 CREATE TRIGGER api_keys_agencia_inmutable BEFORE UPDATE OF tenant_id ON public.api_keys FOR EACH ROW EXECUTE FUNCTION api_keys_agencia_inmutable();
