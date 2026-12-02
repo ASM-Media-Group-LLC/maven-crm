@@ -74,7 +74,9 @@ export default function CallTopBar({
   }
 
   return (
-    <div className={cn("shrink-0 flex items-center justify-between bg-background", compact ? "px-2 py-1" : "px-4 py-2")}>
+    // `barra-arrastrable`: en la app de computador mueve la ventana (sus botones no);
+    // `barra-de-llamada`: deja lugar al semáforo de la Mac (index.css). 01/12/2026.
+    <div className={cn("barra-arrastrable barra-de-llamada shrink-0 flex items-center justify-between bg-background", compact ? "px-2 py-1" : "px-4 py-2")}>
       {/* `min-w-0`: en la ventanita el nombre se recorta y el conteo de gente
           sigue a la vista (antes lo empujaba fuera). */}
       <div className={cn("flex min-w-0 items-center", compact ? "gap-2" : "gap-3")}>

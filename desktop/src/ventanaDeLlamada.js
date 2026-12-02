@@ -113,6 +113,8 @@ function prepararVentanaDeLlamada(hija) {
     if (hija.isMinimized()) hija.restore();
     if (hija.isMaximized()) hija.unmaximize();
     modo = nuevo;
+    // En la mini no se ven los tres botoncitos de la Mac encima del video.
+    llamar("setWindowButtonVisibility", nuevo !== "mini");
     if (nuevo === "completa") {
       encima(false);
       llamar("setResizable", true); // macOS no entra a pantalla completa si no se puede estirar

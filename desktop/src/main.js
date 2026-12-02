@@ -149,7 +149,13 @@ function abrirVentanaDeReunion(url) {
   // (mini, normal, completa) los maneja ventanaDeLlamada.js (01/12/2026).
   const hija = new BrowserWindow({
     width: 1100, height: 700, center: true, resizable: false, maximizable: false, fullscreenable: true,
-    backgroundColor: "#101827", show: false,
+    backgroundColor: "#0a0a0a", show: false,
+    // Sin la barra blanca del sistema (Alvaro, 01/12/2026: «sigue con el marco blanco
+    // arriba»), igual que la ventana principal: la página llega hasta arriba y su
+    // barra (sala de espera o barra de la llamada) mueve la ventana.
+    ...(esMac
+      ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 14, y: 14 } }
+      : { titleBarStyle: "hidden", titleBarOverlay: { color: "#0a0a0a", symbolColor: "#c9d1e0", height: 40 } }),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true,
       nodeIntegration: false, sandbox: true, backgroundThrottling: false,
@@ -159,6 +165,11 @@ function abrirVentanaDeReunion(url) {
   hija.setMenuBarVisibility(false);
   hija.webContents.setUserAgent(`${hija.webContents.getUserAgent()} MavenEscritorio/${app.getVersion()}`);
   hija.once("ready-to-show", () => mostrarVentana(hija));
+  // La página sabe que es la ventana de la reunión (sin barra del sistema): su barra
+  // de la llamada deja lugar al semáforo / a los botones de Windows (index.css).
+  hija.webContents.on("did-finish-load", () => {
+    hija.webContents.executeJavaScript('document.documentElement.classList.add("ventana-reunion")').catch(() => {});
+  });
   hija.webContents.setWindowOpenHandler(({ url: destino }) => {
     if (/^https?:|^mailto:|^tel:/.test(destino)) shell.openExternal(destino);
     return { action: "deny" };

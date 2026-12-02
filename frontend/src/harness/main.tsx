@@ -28,6 +28,7 @@ import BancoCorreo from "./bancoCorreo";
 import BancoMessenger from "./bancoMessenger";
 import BancoOficina from "./bancoOficina";
 import BancoMeet from "./bancoMeet";
+import BancoSalaDeEspera from "./bancoSalaDeEspera";
 import BancoCampana from "./bancoCampana";
 import BancoCasos from "./bancoCasos";
 import BancoGuiaConexion from "./bancoGuiaConexion";
@@ -114,6 +115,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   // /harness.html?ver=guia-app[&sistema=mac][&en=app|celular] · ?ver=app-equipo → la app de Maven (18/11).
   // /harness.html?ver=llamada[&estado=llamando|grupo|entrante|en-curso][&tipo=audio] → llamada del Messenger (18/11).
   // /harness.html?ver=link-creadora[&tema=claro] → el Drive de la creadora por su link (30/11/2026).
+  // /harness.html?ver=sala-de-espera[&app=mac] → la sala de espera de la reunión (01/12/2026).
+  ver === "sala-de-espera" ? (
+    <StrictMode>
+      <LanguageProvider><BancoSalaDeEspera /></LanguageProvider>
+    </StrictMode>
+  ) :
   ver === "link-creadora" ? (
     <StrictMode>
       <LanguageProvider><BancoLinkCreadora /></LanguageProvider>
