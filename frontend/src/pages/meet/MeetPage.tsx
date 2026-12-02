@@ -21,6 +21,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useRoleTier } from "@/hooks/useRoleTier";
 import { invocarMeetRoom } from "@/lib/meetLinkInvitado";
 import AgendarMeet from "./AgendarMeet";
+import { abrirLlamada } from "@/lib/abrirLlamada";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, CabezaMeet, cuandoSeCreo } from "./PiezasMeet";
 
 // El link que se COMPARTE es /entrar/<código>, no /call/<sala>: esa página manda
@@ -40,7 +41,7 @@ function openCall(room: MeetRoom) {
   params.set("name", room.name);
   const url = `/call/${encodeURIComponent(room.livekit_room_name)}?${params.toString()}`;
   const target = `call-${room.livekit_room_name}`.replace(/[^a-zA-Z0-9_-]/g, "-");
-  window.open(url, target, "noopener");
+  abrirLlamada(url, target);
 }
 
 export default function MeetPage() {

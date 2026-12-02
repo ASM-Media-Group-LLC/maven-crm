@@ -32,6 +32,7 @@ import { useWaInboxNotifications } from "@/hooks/useWaInboxNotifications";
 import { useTgInboxNotifications } from "@/hooks/useTgInboxNotifications";
 import { useMessengerNotifications } from "@/hooks/useMessengerNotifications";
 import { PausaDelServidor } from "@/components/horarios/PausaDelServidor";
+import { TarjetaAvisosCelular } from "@/components/pwa/TarjetaAvisosCelular";
 import { useNavegarDesdeNotificacion } from "@/hooks/useNavegarDesdeNotificacion";
 
 // Persistent shell for protected pages. Mounting Sidebar + Topbar (plus
@@ -145,6 +146,8 @@ const AppShell = () => {
           <BarraDeLlamada />
           <BackToDashboardBar />
           <AvisoNasCaido />
+          {/* Celular: «¿Activar avisos en este celular?» hasta que estén activos (02/12/2026). */}
+          <TarjetaAvisosCelular />
           {/* Pendientes y funciones sin usar, para quien cuadra a los empleados (27/11/2026). */}
           {/* Hora de comida del plan o de RR. HH.: un recordatorio al día, en turno (27/11/2026). */}
           <RecordatorioComida />

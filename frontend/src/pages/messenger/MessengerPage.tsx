@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { LINEA } from "./estetica";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { UserAvatar } from "@/components/UserAvatar";
+import { abrirLlamada } from "@/lib/abrirLlamada";
 import { getStatusColor, getStatusLabel } from "./components/StatusPicker";
 
 function openCallInNewTab(roomName: string, isAdmin: boolean, displayName?: string) {
@@ -36,7 +37,7 @@ function openCallInNewTab(roomName: string, isAdmin: boolean, displayName?: stri
   const qs = params.toString();
   const url = `/call/${encodeURIComponent(roomName)}${qs ? `?${qs}` : ""}`;
   const target = `call-${roomName}`.replace(/[^a-zA-Z0-9_-]/g, "-");
-  window.open(url, target, "noopener");
+  abrirLlamada(url, target);
 }
 
 /** Solo rutas internas: "/algo". Corta "//host", "http…" y cualquier absoluta. */

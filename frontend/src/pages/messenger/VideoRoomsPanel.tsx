@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { useMeetRooms, MeetRoom } from "@/hooks/useMeetRooms";
 import { parseJoinInput } from "@/lib/meetJoinInput";
+import { abrirLlamada } from "@/lib/abrirLlamada";
 import { useLanguage } from "@/hooks/useLanguage";
 
 interface VideoRoomsPanelProps {
@@ -40,7 +41,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
     params.set("name", room.name);
     const url = `/call/${encodeURIComponent(room.livekit_room_name)}?${params.toString()}`;
     const target = `call-${room.livekit_room_name}`.replace(/[^a-zA-Z0-9_-]/g, "-");
-    window.open(url, target, "noopener");
+    abrirLlamada(url, target);
   };
 
   // El link que se comparte es /entrar/<código>: sirve con cuenta (entra directo)
