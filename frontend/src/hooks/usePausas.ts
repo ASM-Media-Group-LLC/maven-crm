@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { EleccionPausa, FilaPausaEquipo } from "@/lib/pausasEquipo";
 
 // MODALIDADES DE PAUSA (Alvaro, 19/11/2026): cada empresa define las suyas
 // (almuerzo + baño) en Ajustes → Empresa; cada PUESTO trae una y la pausa de una
@@ -277,6 +278,55 @@ export function usePausasDeMiGente(activo: boolean) {
       const { data, error } = await db.rpc("pausas_de_mi_gente");
       if (error) throw new Error(error.message);
       return new Map(((data ?? []) as PausaDeMiGente[]).map((p) => [p.user_id, p]));
+    },
+  });
+}
+
+// ── PAUSAS DEL EQUIPO (Alvaro, 02/12/2026) ──────────────────────────────────
+// RR. HH. decide quién tiene 1 hora, 30 minutos o sin pausa. Por defecto, lo de su
+// Posición. Solo el Dueño y quien tenga N:pausas.equipo; nadie cambia la suya (la
+// base lo vuelve a revisar en pausas_equipo_asignar).
+
+/** ¿Puede cambiar las pausas del equipo? Un fallo = no (la base vuelve a mirar). */
+export function usePuedoCambiarPausasEquipo() {
+  return useQuery<boolean>({
+    queryKey: ["puedo-cambiar-pausas-equipo"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("puedo_cambiar_pausas_equipo");
+      if (error) return false;
+      return data === true;
+    },
+  });
+}
+
+export function usePausasEquipo(activo: boolean) {
+  return useQuery<FilaPausaEquipo[]>({
+    queryKey: ["pausas-equipo-lista"],
+    enabled: activo,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("pausas_equipo_lista");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as FilaPausaEquipo[];
+    },
+  });
+}
+
+export function useAsignarPausasEquipo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { uids: string[] } & EleccionPausa) => {
+      const { data, error } = await db.rpc("pausas_equipo_asignar", {
+        _uids: v.uids, _modalidad_id: v.modalidadId, _comida: v.comida, _bano: v.bano,
+      });
+      if (error) throw new Error(error.message);
+      return Number(data ?? 0);
+    },
+    onSuccess: () => {
+      for (const k of ["pausas-equipo-lista", "pausas-del-equipo", "mi-pausa", "pausa-abierta", "pausas-de-mi-gente", "pausas-excepcion"]) {
+        void qc.invalidateQueries({ queryKey: [k] });
+      }
     },
   });
 }

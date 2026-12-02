@@ -8,6 +8,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePuedoConfigurarEmpresa } from "@/hooks/usePausas";
 import { ModalidadesPausa } from "@/components/horarios/ModalidadesPausa";
 import { ReglasPausas } from "@/components/horarios/ReglasPausas";
+import { TarjetaPausasEquipo } from "@/components/ajustes/TarjetaPausasEquipo";
 import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorPuesto";
 import { TurnosEmpresa } from "@/components/horarios/TurnosEmpresa";
 import { AreasEmpresa } from "@/components/horarios/AreasEmpresa";
@@ -44,6 +45,8 @@ export default function Empresa() {
         <AreasEmpresa />
         <CoworkPorArea />
         <CoworkObedece />
+        {/* Quién tiene 1 hora o 30 minutos (02/12/2026): Dueño y RR. HH. */}
+        <TarjetaPausasEquipo />
         {puede.isLoading ? (
           <CargandoAjuste />
         ) : puede.data ? (

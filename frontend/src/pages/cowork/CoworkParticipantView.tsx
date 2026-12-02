@@ -31,8 +31,8 @@ import { resumenGracia } from "@/lib/gracia";
 import { minutosDisponibles, momentoPrivadoGuardado } from "@/lib/momentoPrivado";
 import { BotonMomentoPrivado, ItemMomentoPrivado, useAvisoFinMomentoPrivado } from "@/components/cowork/BotonMomentoPrivado";
 import { cn } from "@/lib/utils";
-import { rpcBanoConsumido, rpcConsumoPausas, leerLimitesPausa } from "@/lib/coworkTablas";
-import MiPausa, { type TipoPausa } from "./MiPausa";
+import { rpcBanoConsumido, leerLimitesPausa } from "@/lib/coworkTablas";
+import MiPausa from "./MiPausa";
 import { cuentaPausa, clasesPausa, fraseFinDePausa, REPETIR_FIN_PAUSA_MS, fraseDiaAgotado, LIMITE_DIARIO_AGOTADO_MS } from "@/lib/pausaCowork";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
@@ -52,7 +52,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { usePausaAbierta } from "@/hooks/usePausas";
+import { useMiPausa, usePausaAbierta } from "@/hooks/usePausas";
+import { restanteDePausa, topeDeEstaPausa } from "@/lib/pausasEquipo";
 import { useEnTurno } from "@/lib/turnoActivo";
 
 interface Props {
@@ -99,7 +100,6 @@ function exigenciasParaPresencia(): { exigeCamara: boolean; exigePantalla: boole
 // Qué pausas muestra el resumen "Hoy en pausas" de la pantalla de pausa propia.
 // Hoy: Baño y Break (los dos tipos que existen). El Almuerzo separado llega
 // después: necesita su propio tipo en la base y su botón para marcarlo.
-const KINDS_RESUMEN_PAUSA: readonly TipoPausa[] = ["bano", "break", "almuerzo"];
 
 export default function CoworkParticipantView({ cowork, userId }: Props) {
   // Los métodos del meet grupal sueltos: los callbacks dependen de ellos, no de `cowork` entero.
@@ -373,9 +373,6 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   // Lo cuenta el SERVIDOR: el navegador de quien está siendo medido no puede
   // ser la fuente, y además el presupuesto cruza sesiones y salas.
   const [banoConsumido, setBanoConsumido] = useState(0);
-  // Segundos por tipo de pausa consumidos HOY (pausas cerradas), para el resumen
-  // "Hoy en pausas" de la pantalla de pausa propia.
-  const [consumoHoy, setConsumoHoy] = useState<Record<string, number>>({});
 
   // El reloj que contesta el servidor viaja por presencia para que el
   // supervisor vea el MISMO número que la persona. Presence reemplaza el payload
@@ -396,14 +393,8 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   const recargarConsumido = useCallback(async () => {
     if (!userId) return;
     try {
-      const [bano, porTipo] = await Promise.all([
-        rpcBanoConsumido(supabase, [userId]),
-        rpcConsumoPausas(supabase, [userId]),
-      ]);
+      const bano = await rpcBanoConsumido(supabase, [userId]);
       setBanoConsumido(bano.data?.[0]?.segundos ?? 0);
-      const mapa: Record<string, number> = {};
-      for (const f of porTipo.data ?? []) mapa[f.kind] = (mapa[f.kind] ?? 0) + f.segundos;
-      setConsumoHoy(mapa);
     } catch { /* si el servidor no responde, se quedan los valores que había */ }
   }, [userId]);
   // Al entrar, y cada vez que se cierra una pausa (ahí cambia el acumulado).
@@ -431,11 +422,18 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   const miPausa = usePausaAbierta(!!breakStartedAt);
   const miPausaRef = useRef(miPausa.data);
   miPausaRef.current = miPausa.data;
+  // UNA cuenta para todo (02/12/2026): el tope de ESTA pausa sale de la base
+  // (mi_pausa.vence_at: los minutos de la persona según su Posición o lo que eligió
+  // RR. HH., menos lo ya usado hoy). Si aún no llegó, el que dio el servidor al
+  // abrirla. La pantalla, los relojes de la barra y el aviso de voz leen este mismo.
+  const topeVivo = breakStartedAt
+    ? topeDeEstaPausa({ venceAt: miPausa.data?.vence_at, inicioBase: miPausa.data?.inicio, inicioLocal: breakStartedAt, limiteMin: breakLimite })
+    : null;
   useEffect(() => {
-    if (!breakStartedAt || breakLimite == null) { avisoFinPausa.current = 0; return; }
+    if (!breakStartedAt || topeVivo == null) { avisoFinPausa.current = 0; return; }
     const revisar = () => {
       const transcurrido = Math.floor((Date.now() - breakStartedAt) / 1000) + consumidoDe(breakKind);
-      const pasadoMs = (transcurrido - breakLimite * 60) * 1000;
+      const pasadoMs = (transcurrido - topeVivo * 60) * 1000;
       if (pasadoMs < 0) return;                       // todavía le queda tiempo
       const ahora = Date.now();
       if (ahora - avisoFinPausa.current < REPETIR_FIN_PAUSA_MS) return;
@@ -468,11 +466,15 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
     revisar();
     const id = window.setInterval(revisar, 5_000);
     return () => window.clearInterval(id);
-  }, [breakStartedAt, breakLimite, breakKind, banoConsumido]);
+  }, [breakStartedAt, topeVivo, breakKind, banoConsumido]);
 
+  // Los minutos del menú («Almuerzo (1 h)») son los de la PERSONA (su Posición o lo
+  // que eligió RR. HH.), los mismos que manda el servidor al abrir la pausa. La tabla
+  // vieja de la empresa solo queda si la base no contesta.
+  const miCupo = useMiPausa(userId).data;
   const etiquetaPausa = (kind: "bano" | "break" | "almuerzo") => {
     const nombre = t(NOMBRE_PAUSA[kind]);
-    const min = limitesPausa[kind];
+    const min = miCupo ? (kind === "bano" ? miCupo.bano : miCupo.comida) : limitesPausa[kind];
     return min != null ? `${nombre} (${enHoras(min)})` : nombre;
   };
 
@@ -1081,7 +1083,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
                 <Coffee className="h-4 w-4" />
                 <span>{t(NOMBRE_PAUSA[breakKind ?? "bano"])} ·</span>
                 <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => {
-                  const c = cuentaPausa(breakElapsed, breakLimite, consumidoDe(breakKind));
+                  const c = cuentaPausa(breakElapsed, topeVivo, consumidoDe(breakKind));
                   return (
                     <span className={cn("tabular-nums", clasesPausa(c.estado))}>
                       {c.texto}
@@ -1120,7 +1122,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
             </button>
           )}
           {breakStartedAt && <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => {
-            const c = cuentaPausa(breakElapsed, breakLimite, consumidoDe(breakKind));
+            const c = cuentaPausa(breakElapsed, topeVivo, consumidoDe(breakKind));
             return (
               <button
                 type="button"
@@ -1171,7 +1173,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
                   <Coffee className="h-4 w-4 mr-2" />
                   <span>{t(NOMBRE_PAUSA[breakKind ?? "bano"])} ·&nbsp;</span>
                   <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => {
-                    const c = cuentaPausa(breakElapsed, breakLimite, consumidoDe(breakKind));
+                    const c = cuentaPausa(breakElapsed, topeVivo, consumidoDe(breakKind));
                     return <span className={cn("tabular-nums", clasesPausa(c.estado))}>{c.texto}</span>;
                   }}</SegundosDesde>
                 </DropdownMenuItem>
@@ -1313,22 +1315,15 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
           </div>
         )}
 
-        {/* La pantalla de pausa propia (mini dashboard). Tapa el video —la cámara
-            ya está apagada en pausa— con el avatar en el anillo, el tiempo grande
-            y el resumen del día. En meet o llamada privada NO se tapa: ahí la
+        {/* La pantalla de pausa propia, plana como Cowork. Tapa el video —la cámara
+            ya está apagada en pausa— con el tiempo grande, lo que le queda y «Ya volví». En meet o llamada privada NO se tapa: ahí la
             persona está en una llamada activa aunque haya marcado pausa. */}
         {breakStartedAt && !meetRoom && !isInOneOnOne && (
           <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => (
             <MiPausa
-              nombre={displayName}
               kind={breakKind}
               segundos={breakElapsed}
-              desde={breakStartedAt}
-              limiteMin={breakLimite}
-              consumidoPrevio={consumidoDe(breakKind)}
-              consumoHoy={consumoHoy}
-              limites={limitesPausa}
-              kindsResumen={KINDS_RESUMEN_PAUSA}
+              restanteSeg={restanteDePausa(topeVivo, breakElapsed + consumidoDe(breakKind))}
               horaDesde={new Date(breakStartedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
               onVolver={() => toggleBreak()}
               t={t}

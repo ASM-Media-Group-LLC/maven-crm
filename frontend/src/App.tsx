@@ -204,6 +204,7 @@ const HROffboardingNew = lazy(() => import("./pages/hr/HROffboardingNew"));
 const HRMonitoring = lazy(() => import("./pages/hr/HRMonitoring"));
 const HRMonitorIA = lazy(() => import("./pages/hr/HRMonitorIA"));
 const HorariosEquipo = lazy(() => import("./pages/hr/HorariosEquipo"));
+const PausasEquipo = lazy(() => import("./pages/hr/PausasEquipo"));
 const CasoArgos = lazy(() => import("./pages/argos/CasoArgos"));
 const ResumenArgos = lazy(() => import("./pages/argos/ResumenArgos"));
 const HRExpediente = lazy(() => import("./pages/hr/HRExpediente"));
@@ -557,6 +558,8 @@ const App = () => (
                 <Route path="/hr/monitoreo" element={<PermissionRoute module="HR" submodule="Monitoreo"><HRLayout><HRMonitoring /></HRLayout></PermissionRoute>} />
                 {/* Argos: dueño, admins, RR. HH. y supervisores (ve_argos); la RLS filtra a quién ve cada uno. Ajustes, solo el dueño. */}
                 <Route path="/hr/monitor-ia" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HRMonitorIA /></HRLayout></PermissionRoute>} />
+                {/* Pausas del equipo (02/12/2026): la página y la base piden Dueño o N:pausas.equipo. */}
+                <Route path="/hr/pausas-del-equipo" element={<HRLayout><PausasEquipo /></HRLayout>} />
                 <Route path="/hr/horarios-equipo" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HorariosEquipo /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/expediente/:userId" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HRExpediente /></HRLayout></PermissionRoute>} />
                 {/* La vista en vivo de una persona (Alvaro, 11/11): a donde llevan los avisos

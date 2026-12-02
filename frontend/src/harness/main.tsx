@@ -19,6 +19,7 @@ import BancoConexionEquipo from "./bancoConexionEquipo";
 import BancoCostos from "./bancoCostos";
 import BancoGracia from "./bancoGracia";
 import BancoTurno from "./bancoTurno";
+import BancoMiPausa from "./bancoMiPausa";
 import BancoShift from "./bancoShift";
 import BancoPersona from "./bancoPersona";
 import BancoArgos from "./bancoArgos";
@@ -247,6 +248,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "shift" ? (
     <StrictMode>
       <LanguageProvider><BancoShift diaInicial={params.get("dia")} /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=mi-pausa[&tema=claro] → la pantalla de pausa plana (02/12/2026).
+  ver === "mi-pausa" ? (
+    <StrictMode>
+      <LanguageProvider><BancoMiPausa /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=turno[&tema=claro] → marcar entrada / salida (19/11/2026).

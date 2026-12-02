@@ -371,6 +371,7 @@ export const posiciones = {
   "posiciones.pausaDesc": { es: "Los minutos de almuerzo y baño pagados de este puesto. Las modalidades se crean en Ajustes → Empresa.", en: "The paid lunch and bathroom minutes of this position. Break plans are created in Settings → Company." },
   "posiciones.pausaSinDefinir": { es: "Sin definir (la de antes)", en: "Not set (the previous one)" },
   // LA FICHA DE CADA POSICIÓN (30/11/2026): una ficha con pestañas.
+  "posiciones.c.cambiar_pausas_equipo": { es: "Cambiar las pausas del equipo (quién tiene 1 hora, 30 minutos o sin pausa; nunca la propia)", en: "Change the team's breaks (who gets 1 hour, 30 minutes or no break; never their own)" },
   "posiciones.c.es_de_rrhh": { es: "Es de RR. HH. (ve y gestiona a todo el equipo como Recursos Humanos)", en: "Is HR (sees and manages the whole team as Human Resources)" },
   "posiciones.ficha.tab.resumen": { es: "Resumen", en: "Overview" },
   "posiciones.ficha.tab.gente": { es: "Gente", en: "People" },

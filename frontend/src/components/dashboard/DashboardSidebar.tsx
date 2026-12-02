@@ -38,6 +38,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { ClientesEnElMenu } from "@/components/dashboard/ClientesEnElMenu";
 import { useVeArgos } from "@/hooks/useVeArgos";
+import { usePuedoCambiarPausasEquipo } from "@/hooks/usePausas";
 import { CollapsibleSidebarGroup } from "@/components/dashboard/CollapsibleSidebarGroup";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import TelegramIcon from "@/components/icons/TelegramIcon";
@@ -114,6 +115,8 @@ const DashboardSidebar = () => {
   // En la app de iPhone no van las secciones del dueño (NAS, costos…) ni Argos.
   const esDueno = nativa ? false : esDuenoDb;
   const veArgos = !nativa && veArgosDb === true;
+  // Pausas del equipo: solo el Dueño y quien tenga N:pausas.equipo (02/12/2026).
+  const puedePausasEquipo = usePuedoCambiarPausasEquipo().data === true;
 
   const unreadChatCount = useUnreadChatCount();
   const { promologCount, leadgenCount, closersCount, waInboxCount, tgInboxCount, coworkRequestsCount, correoUnreadCount } = useSidebarBadges();
@@ -189,7 +192,9 @@ const DashboardSidebar = () => {
   // los links guardados, y en ese caso el menú marca "Dashboard".
   const enDashboardVentas = pathname === "/dashboard2";
 
-  type HRItem = { title: string; url: string | null; submodule?: string };
+  // `visible: false` esconde un ítem que no depende de un submódulo sino de un permiso
+  // de Posición (Pausas del equipo: Dueño o N:pausas.equipo).
+  type HRItem = { title: string; url: string | null; submodule?: string; visible?: boolean };
   type HRSubGroup = { label: string; key: string; items: HRItem[] };
   type HRGroup = {
     label: string;
@@ -225,6 +230,7 @@ const DashboardSidebar = () => {
             // «Horarios» = los de Argos (horario_semanal). Los tres viejos
             // (work_schedules) redirigen ahí (28/11/2026). Misma puerta que Argos.
             { title: t("nav.hr.schedules"), url: "/hr/horarios-equipo", submodule: "Monitor IA" },
+            { title: t("nav.hr.teamBreaks"), url: "/hr/pausas-del-equipo", visible: puedePausasEquipo },
             { title: t("nav.hr.overtime"), url: "/hr/horarios/horas-extras", submodule: "Horas Extra" },
             { title: t("nav.hr.hoursBank"), url: "/hr/horarios/banco-horas", submodule: "Banco de Horas" },
           ],
@@ -291,7 +297,7 @@ const DashboardSidebar = () => {
   // Filter HR items the role can't actually reach so the sidebar
   // doesn't show entries that just bounce back to /dashboard.
   const filterHRItems = (items?: HRItem[]) =>
-    items?.filter((i) => !i.submodule || (canAccess("HR", i.submodule) && (i.submodule !== "Monitor IA" || veArgos)));
+    items?.filter((i) => i.visible !== false && (!i.submodule || (canAccess("HR", i.submodule) && (i.submodule !== "Monitor IA" || veArgos))));
   const hrGroups: HRGroup[] = hrGroupsAll
     .map((g) => ({
       ...g,
