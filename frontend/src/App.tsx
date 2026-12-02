@@ -339,6 +339,8 @@ const App = () => (
                 <Route key={l} path={`/${l}`} element={<Portada idiomaDeRuta={l} />} />
               ))}
               <Route path="/privacidad" element={<Privacidad />} />
+              {/* En inglés: el enlace de la ficha de la App Store (01/12/2026). */}
+              <Route path="/privacy" element={<Privacidad idiomaDeRuta="en" />} />
               <Route path="/documentation" element={<Documentacion />} />
               {/* Medidas del dispositivo para depurar la PWA en teléfonos (pública). */}
               <Route path="/diagnostico-pantalla" element={<DiagnosticoPantalla />} />
