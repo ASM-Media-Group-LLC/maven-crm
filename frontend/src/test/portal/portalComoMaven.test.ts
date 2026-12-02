@@ -71,9 +71,9 @@ describe("Ajustes del portal", () => {
   // sigue siendo siempre lo último (06/10): la última opción del riel.
   it("riel como en Maven: secciones y, al final, «Cerrar sesión»", () => {
     const ajustes = fuente("PortalAjustes.tsx");
-    const maven = fuente("Settings.tsx");
+    // Desde el 02/12/2026 Ajustes de Maven va sin riel (pestañas en píldora y cerrar
+    // sesión en el menú de la persona); el portal conserva su riel.
     for (const clase of ["sub-rail", "sidebar-glass-hover", "sidebar-glass-active"]) {
-      expect(maven, `Maven usa ${clase}`).toContain(clase);
       expect(ajustes, `el portal usa ${clase}`).toContain(clase);
     }
     const riel = ajustes.slice(ajustes.indexOf("<aside"), ajustes.indexOf("</aside>"));

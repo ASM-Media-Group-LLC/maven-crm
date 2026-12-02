@@ -20,7 +20,7 @@ import { BOTON_SECUNDARIO } from "./PiezasMeet";
 // (Alvaro, 17/11/2026). La edge meet-room (acción schedule) crea la reunión,
 // el link directo de invitado y manda el correo armado del lado del servidor.
 // Si el correo no está configurado, la reunión igual queda y el link se copia.
-export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void }) {
+export default function AgendarMeet({ onAgendada, claseBoton }: { onAgendada?: () => void; claseBoton?: string }) {
   const { t } = useLanguage();
   const formato = useFormato();
   const [abierto, setAbierto] = useState(false);
@@ -73,7 +73,7 @@ export default function AgendarMeet({ onAgendada }: { onAgendada?: () => void })
 
   return (
     <>
-      <Button variant="outline" className={`${BOTON_SECUNDARIO} bg-card/40`} onClick={() => setAbierto(true)}>
+      <Button variant={claseBoton ? "ghost" : "outline"} className={claseBoton ?? `${BOTON_SECUNDARIO} bg-card/40`} onClick={() => setAbierto(true)}>
         <CalendarPlus className="h-4 w-4" />
         {t("meet.schedule.button")}
       </Button>

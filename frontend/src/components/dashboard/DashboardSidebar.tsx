@@ -1,7 +1,9 @@
 import {
   Activity, AlertTriangle, BarChart3, Bell, BookOpen, Bot, Briefcase, Calculator, CalendarDays, CalendarRange, ChevronRight, Clapperboard, ClipboardCheck, Clock, DollarSign, Eye, FileSpreadsheet, FileText, Gauge, Gift, GraduationCap, HardDrive, Headphones, Home, Inbox, LayoutDashboard, Mail, Map, Megaphone, MessageCircle, Moon, Palette, Phone, Presentation, RefreshCw, Rocket, Search, Settings, Shield, Smartphone, Sun, Ticket, UserCheck, UserCog, UserPlus, Users, Users2, Video, Wallet, Wifi, MonitorDown,
- MoreHorizontal,
+ MoreHorizontal, Check, ChevronsUpDown, Globe, LogOut, User as UserIcon,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { IDIOMAS, NOMBRE_IDIOMA } from "@/lib/idiomas";
 import { TurnoEnMenu } from "@/components/turno/TurnoEnMenu";
 import { Fragment, useEffect, useState } from "react";
 import { useIncidentesSalud } from "@/hooks/useIncidentesSalud";
@@ -22,6 +24,7 @@ import Logo from "@/components/Logo";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Sidebar, SidebarContent,
@@ -30,7 +33,6 @@ import {
 } from "@/components/ui/sidebar";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import MessagesBell from "@/components/messenger/MessagesBell";
-import SelectorDeIdioma from "./SelectorDeIdioma";
 import { MedidorEquipo } from "@/components/MedidorEquipo";
 import { abrirBuscador } from "./DashboardTopbar";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -541,7 +543,7 @@ const DashboardSidebar = () => {
           computador). Plegado: la baldosa y los dos botones uno debajo del otro. */}
       <SidebarHeader className={cn(
         "shrink-0",
-        collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex h-14 flex-row items-center gap-1 pl-4 pr-2",
+        collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex h-14 flex-row items-center gap-1 pl-4 pr-1.5",
       )}>
         <Link
           to="/dashboard"
@@ -551,18 +553,26 @@ const DashboardSidebar = () => {
           <Logo size="sm" collapsed={collapsed} />
         </Link>
         {!isMobile && (
-          <div className={cn("flex items-center gap-0.5 text-muted-foreground", collapsed ? "flex-col" : "ml-auto")}>
+          <div className={cn("flex items-center text-muted-foreground", collapsed ? "flex-col gap-0.5" : "ml-auto gap-0")}>
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full"
+              className={cn("rounded-full", collapsed ? "h-8 w-8" : "h-7 w-7")}
               onClick={abrirBuscador}
               title={t("topbar.search")}
               aria-label={t("topbar.search")}
             >
               <Search className="h-4 w-4" />
             </Button>
-            <SidebarTrigger className="h-8 w-8 rounded-full" title={t("sidebar.plegarMenu")} />
+            {/* Mensajes y avisos arriba, junto a la lupa (02/12/2026): el pie queda
+                solo para la persona. Mismo tamaño y gris que la lupa. */}
+            {!collapsed && (
+              <div className="contents [&_button]:h-7 [&_button]:w-7 [&_button]:rounded-full [&_button]:bg-transparent [&_button]:text-muted-foreground [&_button:hover]:bg-foreground/[0.08] [&_button:hover]:text-foreground [&_button_svg]:h-4 [&_button_svg]:w-4">
+                <MessagesBell />
+                <NotificationBell />
+              </div>
+            )}
+            <SidebarTrigger className={cn("rounded-full", collapsed ? "h-8 w-8" : "h-7 w-7")} title={t("sidebar.plegarMenu")} />
           </div>
         )}
       </SidebarHeader>
@@ -1023,14 +1033,15 @@ const DashboardSidebar = () => {
       <SidebarFooter className="border-t border-border p-2.5">
         {/* Lo que estaba en la barra de arriba: idioma, mensajes, campana (y en
             la app, el medidor del equipo). En el teléfono siguen arriba. */}
-        {!isMobile && (
-          <div className={cn("flex items-center justify-center gap-1", collapsed && "flex-col")}>
+        {/* Plegado: los iconos apilados. Desplegado van en la barrita de abajo. */}
+        {!isMobile && collapsed && (
+          <div className="flex flex-col items-center justify-center gap-1">
             <MedidorEquipo />
-            <SelectorDeIdioma />
             <MessagesBell />
             <NotificationBell />
           </div>
         )}
+        {!isMobile && !collapsed && <MedidorEquipo />}
         {/* Marcar entrada / pausa / salida (19/11/2026): solo a quien marca turno. */}
         <div className={cn(collapsed ? "py-1" : "pb-1")}>
           <TurnoEnMenu compacto={collapsed} />
@@ -1046,11 +1057,12 @@ const DashboardSidebar = () => {
 // muestra los iconos apilados para que el rail siga siendo usable cuando
 // el usuario lo pone en modo icon-only.
 const UserFooterBlock = ({ collapsed }: { collapsed: boolean }) => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const { toast: notifyToast } = useToast();
   const { myStatus, myStatusColor } = useOnlinePresence();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   const profileQ = useMyProfile();
   const [mounted, setMounted] = useState(false);
@@ -1076,6 +1088,12 @@ const UserFooterBlock = ({ collapsed }: { collapsed: boolean }) => {
       } catch { /* no-op: storage bloqueado / SSR */ }
       navigate("/settings");
     }
+  };
+
+  const salir = async () => {
+    await signOut();
+    notifyToast({ title: t("topbar.logoutSuccess"), description: t("topbar.logoutDesc") });
+    navigate("/login");
   };
 
   const fullName =
@@ -1124,63 +1142,69 @@ const UserFooterBlock = ({ collapsed }: { collapsed: boolean }) => {
     );
   }
 
+  // EL PIE ES SOLO LA PERSONA (Alvaro, 02/12/2026: la barrita de iconos «muy
+  // apretado» y el «Log out» de Ajustes «se ve raro»). Como Slack o Linear: la cara
+  // y el nombre; al tocarlo, un menú con Mi cuenta, idioma, claro/oscuro y cerrar
+  // sesión. Mensajes y avisos subieron junto a la lupa.
   return (
-    <div className="space-y-2">
-      {/* Identity row — avatar (con dot de presencia), name, theme toggle.
-          Antes mostraba "Sesión activa" como texto verde a tamaño completo;
-          ahora el estado de presencia vive como un dot 2.5px verde sobre el
-          borde inferior-derecho del avatar (patrón estándar Slack/Discord/
-          Linear) y el nombre tiene su línea completa, más limpio. */}
-      <div className="flex items-center gap-2 rounded-2xl border border-border bg-card/70 p-2">
-        <div className="shrink-0" title={t("nav.activeSession")} aria-label={t("nav.activeSession")}>
-          {/* El del sidebar DESPLEGADO. Va aparte del de arriba (el plegado):
-              son dos avatares distintos y los dos tienen que seguir el estado. */}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.06] data-[state=open]:bg-foreground/[0.06]"
+          title={t("nav.activeSession")}>
           <UserAvatar
             name={fullName}
             src={avatarUrl}
             seed={profileQ.data?.avatar_seed}
-            size="md"
+            size="sm"
             status="online"
             statusClassName={getStatusColor(myStatus, myStatus !== "offline", myStatusColor)}
           />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold leading-tight">{fullName}</div>
-        </div>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium leading-tight">{fullName}</span>
+            {user?.email && <span className="block truncate text-[11px] leading-tight text-muted-foreground">{user.email}</span>}
+          </span>
+          <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-56">
+        <DropdownMenuLabel className="font-normal">
+          <div className="truncate text-sm font-medium">{fullName}</div>
+          {user?.email && <div className="truncate text-xs text-muted-foreground">{user.email}</div>}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate("/settings")}>
+          <UserIcon className="mr-2 h-4 w-4" /> {t("settings.myAccount")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSettingsToggle}>
+          <Settings className="mr-2 h-4 w-4" /> {t("nav.settings")}
+        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Globe className="mr-2 h-4 w-4" /> {t("topbar.idioma")}
+            <span className="ml-auto pl-3 text-xs text-muted-foreground">{NOMBRE_IDIOMA[language]}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-40">
+            {IDIOMAS.map((lang) => (
+              <DropdownMenuItem key={lang} onClick={() => setLanguage(lang)} className="flex items-center justify-between">
+                {NOMBRE_IDIOMA[lang]}
+                {language === lang && <Check className="h-4 w-4 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         {mounted && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            title={theme === "dark" ? t("topbar.lightMode") : t("topbar.darkMode")}
-          >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+          <DropdownMenuItem onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+            {theme === "dark" ? t("topbar.lightMode") : t("topbar.darkMode")}
+          </DropdownMenuItem>
         )}
-        {/* Settings — icon button al lado del theme toggle.
-            Antes ocupaba su propia fila full-width pero la jerarquía
-            era demasiado equivalente a Salir; como icono entra en la
-            fila de identidad y libera vertical.
-            Comporta como toggle: si ya estás en /settings se muestra
-            activo (color primary) y el click te lleva al tab anterior
-            guardado. */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "h-8 w-8 shrink-0 rounded-full",
-            isOnSettings
-              ? "bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary"
-              : "text-muted-foreground",
-          )}
-          onClick={handleSettingsToggle}
-          title={isOnSettings ? "Volver" : "Settings"}
-        >
-          <Settings className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void salir()}>
+          <LogOut className="mr-2 h-4 w-4" /> {t("topbar.logout")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 

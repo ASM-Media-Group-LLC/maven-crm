@@ -50,6 +50,13 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
     --success: 145 63% 32%;
     --success-foreground: 0 0% 100%;
 
+    /* EL VERDE DE LA M DE MAVEN (#bed161), «un poquito de vida… en el verde de la M»
+       (Alvaro, 02/12/2026). Fijo: no cambia con la piel. `marca-texto` es el mismo
+       verde, más oscuro en claro y más vivo en oscuro, para letras legibles. */
+    --marca: 70 55% 60%;
+    --marca-foreground: 75 45% 11%;
+    --marca-texto: 72 60% 30%;
+
     --warning: 40 96% 40%;
     --warning-foreground: 0 0% 100%;
 
@@ -168,6 +175,7 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
        perder contraste. Ver reskin S4 (tokens semánticos). */
     --success: 150 56% 47%;
     --success-foreground: 145 80% 8%;
+    --marca-texto: 70 60% 64%;
 
     --warning: 40 92% 56%;
     --warning-foreground: 40 90% 10%;
