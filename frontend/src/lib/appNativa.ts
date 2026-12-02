@@ -90,7 +90,7 @@ export function rutaDeAviso(datos: unknown): string | null {
 
 /** Rutas que abre la app (prefijos exactos: "/messenger" cubre "/messenger/reportes"). */
 export const RUTAS_DE_LA_APP = [
-  "/login", "/forgot-password", "/reset-password", "/crear-contrasena", "/privacidad",
+  "/login", "/forgot-password", "/reset-password", "/crear-contrasena", "/privacidad", "/privacy",
   "/dashboard", "/hoy", "/messenger", "/call", "/meet", "/unirse", "/entrar", "/cowork",
   "/oficina/calendario", "/correo", "/notificaciones", "/settings", "/ajustes/notificaciones", "/conexion",
 ] as const;
