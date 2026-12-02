@@ -39,6 +39,10 @@ describe("PreJoinLobby", () => {
     // La sala de espera arranca con el ÚLTIMO fondo elegido (localStorage), así
     // que sin limpiar, un test que elige fondo le cambia el arranque al siguiente.
     localStorage.clear();
+    // Estas pruebas parten de la cámara APAGADA (lo que la persona eligió la vez
+    // anterior). Sin nada guardado arranca prendida: ver «como Zoom» abajo.
+    localStorage.setItem("maven.sala-de-espera.camara", "0");
+    localStorage.removeItem("maven.sala-de-espera.microfono");
   });
 
   // El nombre AMIGABLE de la llamada SÍ se dibuja: lo volvió a poner el rediseño
@@ -127,6 +131,20 @@ describe("PreJoinLobby", () => {
     await vi.waitFor(() => {
       expect(defaultProps.onJoin).toHaveBeenCalledTimes(1);
     });
+  });
+
+  // Como Zoom (Alvaro, 01/12/2026: «no me deja ver cómo voy a entrar»): sin nada
+  // guardado, la vista previa arranca con la cámara prendida, y se recuerda.
+  it("como Zoom: sin preferencia guardada la cámara arranca prendida, y se recuerda lo elegido", async () => {
+    localStorage.removeItem("maven.sala-de-espera.camara");
+    const { unmount } = render(<PreJoinLobby {...defaultProps} />);
+    expect(screen.getByTitle("Desactivar cámara")).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Desactivar cámara"));
+    fireEvent.click(screen.getByText("Unirse ahora"));
+    await vi.waitFor(() => expect(localStorage.getItem("maven.sala-de-espera.camara")).toBe("0"));
+    unmount();
+    render(<PreJoinLobby {...defaultProps} />);
+    expect(screen.getByTitle("Activar cámara")).toBeInTheDocument();
   });
 
   it("passes correct options to onJoin (defaults to mic/cam OFF)", async () => {
