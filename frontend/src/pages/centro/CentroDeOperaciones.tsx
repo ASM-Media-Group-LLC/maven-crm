@@ -1,10 +1,11 @@
 import { type ReactNode, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowRight, Headset } from "lucide-react";
+import { Activity, ArrowRight, CalendarCheck, CalendarClock, Eye, Headset, Mail, MessageCircle, ShieldAlert, Video } from "lucide-react";
+import { UserAvatar } from "@/components/UserAvatar";
 import SaludPlataformaBloque from "@/components/centro/SaludPlataformaBloque";
 import EspacioNasLinea from "@/components/centro/EspacioNasLinea";
-import { SesionEnVivo } from "@/components/centro/SesionEnVivo";
+import { tituloBonito } from "@/lib/tituloBonito";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
 import { FalloArgos, FranjaNumeros, VacioArgos, type Casilla } from "@/components/hr/PiezasArgos";
 import { PageHeader } from "@/components/ui/page-header";
@@ -29,7 +30,7 @@ import { rutaDeCifra } from "@/lib/cifrasDeHoy";
 import { enHoras } from "@/lib/duracion";
 import { hoyBogota } from "@/lib/diaBogota";
 import { horaBogota, TOLERANCIA_TARDE_MIN } from "@/lib/llegadas";
-import { numerosArgosHoy } from "@/lib/turnoTabla";
+import { conProblemaAhora, noHaVenido, numerosArgosHoy, type FilaTurno } from "@/lib/turnoTabla";
 import { enlaceArgos, genteDebajoDe, modoDelTablero, type ModoTablero } from "@/lib/tableroPorPersona";
 
 // EL DASHBOARD, SEGÚN QUIÉN ENTRA (Alvaro, 01/12/2026). Argos es donde vive lo de la
@@ -52,7 +53,7 @@ function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: Reac
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-3 px-0.5">
-        <h2 className="font-display text-base font-semibold tracking-tight">{titulo}</h2>
+        <h2 className="font-display text-sm font-semibold tracking-tight sm:text-base">{titulo}</h2>
         {derecha}
       </div>
       {children}
@@ -60,10 +61,119 @@ function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: Reac
   );
 }
 
+// ── Al estilo de Argos (Alvaro, 02/12/2026: «Argos es el que me gusta. Dashboard no») ──
+// Un panel ejecutivo: UNA franja con los números de hoy (con sus puntos de color), lo que
+// pide tu atención en filas con pastilla de color, y la gente que necesita atención ahora
+// con su cara, como la lista de Argos. Nada de filas de casillas grises iguales.
+const BOTON_CABEZA = "h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground";
+const PANEL_FILAS = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-xl border border-border/50 bg-foreground/[0.02]";
+type Tono = "rojo" | "ambar" | "gris" | "verde";
+const PILDORA: Record<Tono, string> = {
+  rojo: "bg-destructive/15 text-destructive",
+  ambar: "bg-warning/15 text-warning",
+  gris: "bg-foreground/[0.06] text-muted-foreground",
+  verde: "bg-success/15 text-success",
+};
+function Pastilla({ tono, children }: { tono: Tono; children: ReactNode }) {
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PILDORA[tono]}`}>{children}</span>;
+}
+
+interface Atencion { k: string; icono: ReactNode; titulo: string; sub?: string; n: number; tono: Tono; href: string }
+function FilasAtencion({ filas, vacio }: { filas: Atencion[]; vacio: string }) {
+  if (filas.length === 0) return <p className="px-0.5 text-sm text-muted-foreground">{vacio}</p>;
+  return (
+    <ul className={PANEL_FILAS}>
+      {filas.map((a) => (
+        <li key={a.k}>
+          <Link to={a.href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-foreground/[0.04]">
+            <span className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{a.icono}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{a.titulo}</span>
+              {a.sub && <span className="block truncate text-xs text-muted-foreground">{a.sub}</span>}
+            </span>
+            <Pastilla tono={a.tono}>{a.n}</Pastilla>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Las salas en vivo como filas de Argos (02/12/2026: las tarjetas grandes con degradado
+// no se parecían a nada del resto): nombre, salas, las caras de quien está adentro y
+// cuántos en línea; las que tienen gente arriba.
+function SalasEnFilas({ sesiones, fotos }: { sesiones: AdminSessionRow[]; fotos: Record<string, { foto: string | null; seed: string | null }> }) {
+  const { t } = useLanguage();
+  const orden = [...sesiones].sort((a, b) => (b.online ?? 0) - (a.online ?? 0) || tituloBonito(a.name).localeCompare(tituloBonito(b.name)));
+  return (
+    <ul className={PANEL_FILAS}>
+      {orden.map((s) => {
+        const caras = s.rooms.flatMap((r) => r.adentro ?? []);
+        const enLinea = s.online ?? 0;
+        return (
+          <li key={s.id}>
+            <Link to={`/cowork?session=${s.id}&spy=1`} title={t("dashboard.salas.mirarSesion")}
+              className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.04]">
+              <Headset className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{tituloBonito(s.name)}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {s.rooms.length === 1 ? t("cowork.page.oneRoom") : t("cowork.page.roomsCount", { n: s.rooms.length })}
+                </span>
+              </span>
+              {caras.length > 0 && (
+                <span className="hidden shrink-0 -space-x-2 sm:flex">
+                  {caras.slice(0, 5).map((c) => (
+                    <UserAvatar key={c.id} name={c.nombre} src={fotos[c.id]?.foto ?? null} seed={fotos[c.id]?.seed ?? null} size="xs" className="ring-2 ring-background" />
+                  ))}
+                </span>
+              )}
+              <Pastilla tono={enLinea > 0 ? "verde" : "gris"}>
+                {enLinea > 0 ? t("dashboard.ejecutivo.enLinea", { n: enLinea }) : t("dashboard.ejecutivo.vacia")}
+              </Pastilla>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Números humanos: «30 min», «2 h», nunca «2 h 30 min».
+const tiempoRedondo = (min: number) => (min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
+
+function GenteAhora({ filas, fotos, href }: { filas: FilaTurno[]; fotos: Record<string, { foto: string | null; seed: string | null }>; href: (f: FilaTurno) => string }) {
+  const { t } = useLanguage();
+  return (
+    <ul className={PANEL_FILAS}>
+      {filas.map((f) => {
+        const falta = noHaVenido(f);
+        const sub = falta
+          ? (f.noLlegaMin != null ? t("dashboard.ejecutivo.noLlegaDesde", { tiempo: tiempoRedondo(f.noLlegaMin) }) : t("dashboard.ejecutivo.noVino"))
+          : t(f.situacion === "sinInternet" ? "hr.filtro.sit.sinInternet" : "hr.filtro.sit.sinCamPant");
+        return (
+          <li key={f.userId}>
+            <Link to={href(f)} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.04]">
+              <UserAvatar name={f.nombre} src={fotos[f.userId]?.foto ?? null} seed={fotos[f.userId]?.seed ?? null} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{f.nombre}</span>
+                <span className="block truncate text-xs text-muted-foreground">{sub}</span>
+              </span>
+              <Pastilla tono={falta ? "rojo" : f.situacion === "sinInternet" ? "gris" : "ambar"}>
+                {falta ? t("dashboard.ejecutivo.pastillaNoLlego") : t("dashboard.ejecutivo.pastillaRevisar")}
+              </Pastilla>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 // flex-1 min-h-0 overflow-y-auto: el scroll propio de la página; el main del AppShell no tiene scroll.
 const Pagina = ({ children }: { children: ReactNode }) => (
   <div className="estilo-plano flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-6">
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">{children}</div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">{children}</div>
   </div>
 );
 
@@ -163,6 +273,29 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
       href: enlaceArgos("noVinieron", !dueno) },
   ];
 
+  // UNA franja como la de Argos: lo de Argos primero (con sus puntos), después el negocio.
+  const hoyCasillas: Casilla[] = [...(veArgos === true && !turnoQ.isError ? argosCasillas : []), ...negocio];
+
+  // Lo que pide tu atención: solo lo que tiene algo (en color), lo urgente primero.
+  const atencion: Atencion[] = [];
+  const n = (c: Cifra | undefined) => (c && !c.fallo && c.n ? c.n : 0);
+  if (n(pend.casos)) atencion.push({ k: "casos", icono: <ShieldAlert />, titulo: t("dashboard.porPersona.casosPorDecidir"), sub: t("dashboard.ejecutivo.casosSub"), n: n(pend.casos), tono: "rojo", href: "/hr/monitor-ia?t=revision" });
+  if (n(pend.ausencias)) atencion.push({ k: "ausencias", icono: <CalendarCheck />, titulo: t("dashboard.porPersona.ausenciasPorAprobar"), n: n(pend.ausencias), tono: "ambar", href: "/hr/vacaciones" });
+  if (n(pend.flexibles)) atencion.push({ k: "flex", icono: <CalendarClock />, titulo: t("dashboard.porPersona.horariosPorAprobar"), n: n(pend.flexibles), tono: "ambar", href: "/hr/monitor-ia?t=flexibles" });
+  if (pend.chatsSinLeer) atencion.push({ k: "chats", icono: <MessageCircle />, titulo: t("dashboard.porPersona.mensajesSinLeer"), n: pend.chatsSinLeer, tono: "gris", href: "/messenger" });
+  if (pend.correosSinLeer) atencion.push({ k: "correo", icono: <Mail />, titulo: t("dashboard.porPersona.correosSinLeer"), n: pend.correosSinLeer, tono: "gris", href: "/correo" });
+  if (pend.reuniones?.length) atencion.push({ k: "reuniones", icono: <Video />, titulo: t("dashboard.porPersona.reunionesHoy"), sub: pend.reuniones.slice(0, 2).map((r) => `${r.todoElDia ? t("dashboard.porPersona.todoElDia") : horaBogota(r.inicio)} ${r.titulo}`).join(" · "), n: pend.reuniones.length, tono: "gris", href: "/oficina/calendario" });
+
+  // La gente que necesita atención AHORA (como la lista de Argos): primero quien no llegó.
+  const genteAhora = useMemo(() => {
+    const filas = turnoQ.data?.filas ?? [];
+    return filas
+      .filter((f) => (!miGente || miGente.has(f.userId)) && (noHaVenido(f) || conProblemaAhora(f)))
+      .sort((a, b) => Number(noHaVenido(b)) - Number(noHaVenido(a)) || a.nombre.localeCompare(b.nombre))
+      .slice(0, 6);
+  }, [turnoQ.data, miGente]);
+  const fotosGente = useFotosDe(genteAhora.map((f) => f.userId)).data ?? {};
+
   const abrirVentas = () => {
     const siguiente = new URLSearchParams(params);
     siguiente.set("ver", "ventas");
@@ -171,32 +304,62 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
 
   return (
     <Pagina>
-      <PageHeader
-        title={t("dashboard.board.centro.title")}
-        subtitle={dueno ? t("dashboard.porPersona.subDueno") : t("dashboard.porPersona.subJefe")}
-        icon={<Activity className="h-5 w-5" />}
-        iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
-      />
+      <div className="hidden sm:block">
+        <PageHeader
+          title={t("dashboard.board.centro.title")}
+          subtitle={dueno ? t("dashboard.porPersona.subDueno") : t("dashboard.porPersona.subJefe")}
+          icon={<Activity className="h-5 w-5" />}
+          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
+          actions={veArgos === true ? (
+            <Button asChild variant="ghost" className={BOTON_CABEZA}>
+              <Link to={enlaceArgos("todos", !dueno)}><Eye className="h-4 w-4" />{t("dashboard.porPersona.abrirArgos")}</Link>
+            </Button>
+          ) : undefined}
+        />
+      </div>
+      {/* Teléfono (02/12/2026: «sin cosotas grandes como los títulos»): una línea chica. */}
+      <div className="flex items-center justify-between gap-3 sm:hidden">
+        <h1 className="flex min-w-0 items-center gap-2 font-display text-base font-semibold tracking-tight">
+          <Activity className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{t("dashboard.board.centro.title")}</span>
+        </h1>
+        {veArgos === true && (
+          <Link to={enlaceArgos("todos", !dueno)} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <Eye className="h-3.5 w-3.5" />{t("dashboard.porPersona.abrirArgos")}
+          </Link>
+        )}
+      </div>
 
-      <Seccion titulo={dueno ? t("dashboard.porPersona.negocio") : t("dashboard.porPersona.negocioJefe")}>
-        <FranjaNumeros casillas={negocio} etiqueta={t("dashboard.porPersona.negocio")} />
-      </Seccion>
+      <section className="flex min-w-0 flex-col gap-3">
+        {/* Computadora: UNA franja como la de Argos. Teléfono: dos franjas parejas (Argos de
+            a 3, el negocio de a 2×2), sin celdas sueltas ni etiquetas cortadas. Mientras
+            carga, las casillas dicen «…» (sin una barra que ocupe media pantalla). */}
+        <div className="hidden sm:block">
+          <FranjaNumeros dosLineas casillas={hoyCasillas} etiqueta={dueno ? t("dashboard.porPersona.negocio") : t("dashboard.porPersona.negocioJefe")} />
+        </div>
+        <div className="flex flex-col gap-3 sm:hidden">
+          {veArgos === true && !turnoQ.isError && <FranjaNumeros casillas={argosCasillas} etiqueta={t("dashboard.porPersona.argos")} />}
+          <FranjaNumeros casillas={negocio} etiqueta={dueno ? t("dashboard.porPersona.negocio") : t("dashboard.porPersona.negocioJefe")} />
+        </div>
+        {turnoQ.isError && <FalloArgos texto={t("dashboard.centro.fallo").trim()} boton={t("dashboard.centro.reintentar")} onReintentar={() => void turnoQ.refetch()} />}
+        {!dueno && miGente && miGente.size === 0 && <p className="px-0.5 text-xs text-muted-foreground">{t("dashboard.porPersona.sinGente")}</p>}
+      </section>
 
-      {veArgos === true && (
-        <Seccion
-          titulo={dueno ? t("dashboard.porPersona.argos") : t("dashboard.porPersona.argosJefe")}
-          derecha={<Link to={enlaceArgos("todos", !dueno)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">{t("dashboard.porPersona.abrirArgos")}<ArrowRight className="h-3.5 w-3.5" /></Link>}
-        >
-          {turnoQ.isError ? (
-            <FalloArgos texto={t("dashboard.centro.fallo").trim()} boton={t("dashboard.centro.reintentar")} onReintentar={() => void turnoQ.refetch()} />
-          ) : turnoQ.isLoading ? <BarraCargando /> : (
-            <FranjaNumeros casillas={argosCasillas} etiqueta={t("dashboard.porPersona.argos")} />
-          )}
-          {!dueno && miGente && miGente.size === 0 && <p className="px-0.5 text-xs text-muted-foreground">{t("dashboard.porPersona.sinGente")}</p>}
+      <div className="grid min-w-0 gap-8 lg:grid-cols-2">
+        <Seccion titulo={t("dashboard.ejecutivo.atencion")}>
+          <FilasAtencion filas={atencion} vacio={t("dashboard.ejecutivo.todoAlDia")} />
         </Seccion>
-      )}
-
-      <MisPendientes pend={pend} />
+        {veArgos === true && !turnoQ.isError && (
+          <Seccion
+            titulo={dueno ? t("dashboard.ejecutivo.genteAhora") : t("dashboard.ejecutivo.genteAhoraJefe")}
+            derecha={<Link to={enlaceArgos("problemas", !dueno)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">{t("dashboard.ejecutivo.verTodos")}<ArrowRight className="h-3.5 w-3.5" /></Link>}
+          >
+            {turnoQ.isLoading ? <BarraCargando /> : genteAhora.length === 0
+              ? <p className="px-0.5 text-sm text-muted-foreground">{t("dashboard.ejecutivo.nadieConProblemas")}</p>
+              : <GenteAhora filas={genteAhora} fotos={fotosGente} href={(f) => `/hr/en-vivo/${f.userId}`} />}
+          </Seccion>
+        )}
+      </div>
 
       {dueno && (
         <Seccion titulo={t("dashboard.centro.salasEnVivo")}>
@@ -205,9 +368,7 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
           ) : sesionesQ.isLoading ? <BarraCargando /> : sesiones.length === 0 ? (
             <VacioArgos icono={<Headset />}>{t("dashboard.centro.sinSesiones")}</VacioArgos>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {sesiones.map((s) => <SesionEnVivo key={s.id} s={s} fotos={fotosSalas} />)}
-            </div>
+            <SalasEnFilas sesiones={sesiones} fotos={fotosSalas} />
           )}
         </Seccion>
       )}
