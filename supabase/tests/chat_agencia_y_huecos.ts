@@ -106,6 +106,8 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261202205915_celular_no_cuenta_horas.sql":
+    "El celular no marca turno: parchea funciones de turno/Cowork que estos fixtures no tienen",
   "20261201210741_pausas_hub_y_casos.sql":
     "Pausas y Argos (hub y casos): parchea funciones de Hub/Argos que estos fixtures no tienen",
   "20261201205122_pausas_reglas_y_vigilante.sql":

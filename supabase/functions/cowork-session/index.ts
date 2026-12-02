@@ -199,6 +199,12 @@ async function topeDeLaPersona(admin: { rpc: (f: string, a?: Record<string, unkn
   }
 }
 
+/** ¿El pedido viene de un celular (iPhone, iPad, Android, app de iPhone)? La app
+ *  de computador (Electron) y los navegadores de computador no entran. */
+export function esCelular(ua: string | null): boolean {
+  return !!ua && /(iPhone|iPod|iPad|Android|Mobile|Windows Phone)/i.test(ua);
+}
+
 function minutosDePausaDeSesion(alertRules: unknown, kind: string): number | null {
   const pausas = alertRules && typeof alertRules === "object"
     ? (alertRules as Record<string, unknown>).pausas
@@ -866,7 +872,20 @@ serve(async (req) => {
           sinConexionPagadaMs(tramos, ahora, vigente && abierto?.estado === "sin_conexion"),
         );
       }
-      const { estado, detalle } = estadoDeTiempo(latido, ahora, umbralMs, exige, caidaPagada);
+      const veredicto = estadoDeTiempo(latido, ahora, umbralMs, exige, caidaPagada);
+      let estado = veredicto.estado;
+      let detalle = veredicto.detalle;
+      // EL CELULAR NO CUENTA HORAS (Alvaro, 02/12/2026: «no puede cobrar por ser
+      // conectado en el teléfono, es prohibido»). Desde un celular puede estar en la
+      // sala, pero ese rato va como «sin conexión larga» con detalle «celular»: no se
+      // paga y Argos lo toma como fuera de la compu. La pausa manda igual. Una empresa
+      // puede permitirlo a ciertas Posiciones (celular_cuenta_horas). Lo dice el
+      // User-Agent que ve el servidor, no un dato que mande la pantalla.
+      if (esCelular(req.headers.get("user-agent")) && estado !== "pausa") {
+        const { data: permitido, error: errCel } = await admin.rpc("celular_cuenta_horas", { _uid: userId });
+        if (errCel) console.error("cowork-session: celular_cuenta_horas", errCel.message);
+        if (permitido !== true) { estado = "sin_conexion_larga"; detalle = "celular"; }
+      }
 
       const ahoraIso = new Date(ahora).toISOString();
       if (abierto) {

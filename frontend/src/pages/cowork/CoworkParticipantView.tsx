@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePausaAbierta } from "@/hooks/usePausas";
+import { useTurnoBloqueadoEnCelular } from "@/hooks/useTurnoEnCelular";
 import { useEnTurno } from "@/lib/turnoActivo";
 
 interface Props {
@@ -172,6 +173,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   };
 
   const myAssignment = cowork.myAssignment;
+  const celularNoCuenta = useTurnoBloqueadoEnCelular();
   const myRoom = cowork.rooms.find(r => r.id === myAssignment?.room_id);
 
   // Sin asignación activa, buscamos la última sala en la que estuvo para ofrecerle
@@ -1024,6 +1026,10 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
+      {/* En el celular el tiempo no cuenta (02/12/2026): se dice claro, una línea. */}
+      {celularNoCuenta && (
+        <div className="shrink-0 bg-warning/15 px-3 py-1.5 text-center text-[11px] font-medium text-warning">{t("cowork.celular.noCuenta")}</div>
+      )}
       {/* Top bar */}
       <div className="flex items-center justify-between px-3 md:px-4 py-1 md:py-2 bg-card border-b border-border z-10 shrink-0">
         <div className="flex items-center gap-2 md:gap-3 min-w-0">
