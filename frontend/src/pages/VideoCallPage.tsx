@@ -15,7 +15,8 @@ import InvitarDeAfuera from "./meet/InvitarDeAfuera";
 import { salaAdmiteInvitados } from "@/lib/meetLinkInvitado";
 import { useRoleTier } from "@/hooks/useRoleTier";
 import type { BackgroundEffect } from "./messenger/videocall/BackgroundSelector";
-import { Loader2, Maximize2, Minimize2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import BotonPantallaCompleta from "./messenger/videocall/BotonPantallaCompleta";
 import { leerFondoGuardado } from "@/lib/fondoDeLlamada";
 import { buscarLlamadaViva, conversacionDeLaSala } from "@/lib/llamadaInvitar";
 import { guardarArchivoDeLlamada, guardarMensajeDeLlamada } from "@/lib/chatDeLaLlamada";
@@ -27,6 +28,7 @@ import { useAnunciarLlamada } from "@/hooks/useAnunciarLlamada";
 import { BloqueoSoloApp, useLlamadasSoloApp } from "@/components/CoworkSoloApp";
 import { salaPideApp } from "@/lib/coworkSoloApp";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { escritorio } from "@/lib/escritorio";
 
 export default function VideoCallPage() {
   const { t } = useLanguage();
@@ -95,17 +97,6 @@ export default function VideoCallPage() {
       } catch { /* contestar es un extra: la llamada sigue igual */ }
     })();
   }, [conectada, esDelMessenger, roomName, user?.id]);
-  const [pantallaCompleta, setPantallaCompleta] = useState(false);
-  useEffect(() => {
-    const alCambiar = () => setPantallaCompleta(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", alCambiar);
-    return () => document.removeEventListener("fullscreenchange", alCambiar);
-  }, []);
-  const alternarPantallaCompleta = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else void document.documentElement.requestFullscreen?.().catch(() => {});
-  };
-
   // Detect cowork rooms and redirect to cowork dashboard
   useEffect(() => {
     if (!roomName) return;
@@ -196,11 +187,19 @@ export default function VideoCallPage() {
     !!user && !joined && !coworkRedirecting,
   );
 
+  // Colgar cierra la ventana en cualquier tamaño. En la app se lo pide a ella
+  // («cerrar»: sale de la pantalla completa y la cierra aunque la página no
+  // suelte); una app vieja contesta null y queda el camino de siempre.
   const handleLeave = () => {
-    window.close();
-    setTimeout(() => {
-      window.location.href = "/messenger";
-    }, 300);
+    const deSiempre = () => {
+      window.close();
+      setTimeout(() => {
+        window.location.href = "/messenger";
+      }, 300);
+    };
+    const pedir = escritorio()?.miniaturaLlamada;
+    if (!pedir) return deSiempre();
+    void Promise.resolve(pedir("cerrar")).then((r) => { if (!r) deSiempre(); }, deSiempre);
   };
   // Maven muestra «En llamada con… · Volver · Colgar» mientras esta pestaña vive.
   useAnunciarLlamada({ sala: roomName, nombre: callDisplayName, activa: conectada, alColgar: handleLeave });
@@ -309,15 +308,7 @@ export default function VideoCallPage() {
                 />
               )}
               {isSupervisorOrAbove && salaAdmiteInvitados(roomName) && <InvitarDeAfuera livekitRoom={roomName} />}
-              <button
-                type="button"
-                onClick={alternarPantallaCompleta}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/60 text-foreground hover:bg-primary/10"
-                title={t(pantallaCompleta ? "messenger.enLlamada.pantallaCompleta.salir" : "messenger.enLlamada.pantallaCompleta.entrar")}
-                aria-label={t(pantallaCompleta ? "messenger.enLlamada.pantallaCompleta.salir" : "messenger.enLlamada.pantallaCompleta.entrar")}
-              >
-                {pantallaCompleta ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              </button>
+              <BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />
             </>
           }
           guardarChat={

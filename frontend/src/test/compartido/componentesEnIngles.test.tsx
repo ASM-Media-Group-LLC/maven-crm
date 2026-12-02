@@ -307,13 +307,17 @@ describe("la ventanita de la llamada en inglés", () => {
   it("cabecera y botones de la ventanita flotante", async () => {
     montar(<PersistentCallProvider><ArrancarLlamada /></PersistentCallProvider>);
     await act(async () => { await new Promise((r) => setTimeout(r, 320)); });
+    // Arranca en mini (01/12/2026): sin cabecera. Tocarla abre la normal.
+    const tarjeta = document.querySelector("[data-llamada-flotante]") as HTMLElement;
+    expect(tarjeta.dataset.modo).toBe("mini");
+    expect(enEspanol()).toEqual([]);
+    fireEvent.click(tarjeta);
+    expect(tarjeta.dataset.modo).toBe("normal");
     expect(screen.getByText("In a call")).toBeTruthy();
     expect(screen.getByLabelText("Mute for me")).toBeTruthy();
-    expect(screen.getByLabelText("Pop out of the browser")).toBeTruthy();
+    expect(screen.getByLabelText("Full screen")).toBeTruthy();
     expect(screen.getByLabelText("Hang up")).toBeTruthy();
     expect(enEspanol()).toEqual([]);
-    fireEvent.click(screen.getByLabelText("Minimize"));
-    expect(screen.getByLabelText("Expand")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Mute for me"));
     expect(screen.getByLabelText("Hear them again")).toBeTruthy();
     expect(enEspanol()).toEqual([]);

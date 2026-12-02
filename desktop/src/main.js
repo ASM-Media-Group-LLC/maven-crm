@@ -145,8 +145,11 @@ function abrirVentanaDeReunion(url) {
   const existente = BrowserWindow.getAllWindows().find((w) =>
     w !== ventana && !w.isDestroyed() && w.webContents.getURL() === url);
   if (existente) return mostrarVentana(existente);
+  // Nace en el tamaño «normal» y sin poder estirarse a mano: los tres tamaños
+  // (mini, normal, completa) los maneja ventanaDeLlamada.js (01/12/2026).
   const hija = new BrowserWindow({
-    width: 1100, height: 760, backgroundColor: "#101827", show: false,
+    width: 1100, height: 700, center: true, resizable: false, maximizable: false, fullscreenable: true,
+    backgroundColor: "#101827", show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true,
       nodeIntegration: false, sandbox: true, backgroundThrottling: false,
@@ -264,8 +267,8 @@ function crearVentana() {
     if (/^https?:|^mailto:|^tel:/.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
-  // La ventana de una llamada no se esconde detrás de Maven: al perder el foco
-  // se achica a una ventanita siempre encima (ventanaDeLlamada.js, 18/11/2026).
+  // La ventana de una llamada tiene tres tamaños fijos (mini, normal, completa)
+  // y al perder el foco pasa a mini, siempre encima (ventanaDeLlamada.js, 01/12/2026).
   ventana.webContents.on("did-create-window", (hija, { url }) => {
     if (esDeMaven(url) && esLlamada(url)) prepararVentanaDeLlamada(hija);
   });

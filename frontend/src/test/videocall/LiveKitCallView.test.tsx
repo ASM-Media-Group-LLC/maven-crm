@@ -288,13 +288,14 @@ describe("LiveKitCallView", () => {
     }
   });
 
-  it("muestra el video remoto y la cámara propia en la miniatura sin reinstalar la llamada", async () => {
-    type Estado = { miniatura: boolean; anclada: boolean };
+  it("la mini muestra solo a quien habla; tocarla pide la normal, arrastrarla no, y Esc baja un paso (01/12/2026)", async () => {
+    type Estado = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
     const host = window as Window & { mavenEscritorio?: unknown };
     let evento: ((estado: Estado) => void) | undefined;
-    const miniaturaLlamada = vi.fn(async () => ({ miniatura: true, anclada: true }));
+    const miniaturaLlamada = vi.fn(async (_accion: string) => ({ miniatura: true, anclada: true, modo: "mini" as const }));
+    const arrastrarMiniaturaLlamada = vi.fn();
     host.mavenEscritorio = {
-      esApp: true, plataforma: "windows", miniaturaLlamada,
+      esApp: true, plataforma: "windows", miniaturaLlamada, arrastrarMiniaturaLlamada,
       alCambiarMiniaturaLlamada: (cb: (estado: Estado) => void) => {
         evento = cb;
         return () => { evento = undefined; };
@@ -308,28 +309,49 @@ describe("LiveKitCallView", () => {
       const estadoMiniatura = useMiniaturaLlamada(true);
       return <LiveKitCallView {...defaultProps} estadoMiniatura={estadoMiniatura} />;
     }
+    // jsdom no trae PointerEvent: uno mínimo con pointerId, button y screenX/Y.
+    const conPuntero = window as unknown as { PointerEvent?: unknown };
+    const puntoAntes = conPuntero.PointerEvent;
+    conPuntero.PointerEvent = class extends MouseEvent {
+      pointerId: number;
+      constructor(tipo: string, init: PointerEventInit = {}) { super(tipo, init); this.pointerId = init.pointerId ?? 0; }
+    };
     try {
       render(<VistaDePrueba />);
       const videos = await screen.findByTestId("video-miniatura-llamada");
       expect(within(videos).getByText("Remote User")).toBeInTheDocument();
-      // 30/11/2026 (como Zoom): tu cámara va en la fila de abajo, nunca encima de nadie.
-      expect(within(videos).getByText("Tú")).toBeInTheDocument();
-      expect(within(screen.getByTestId("video-miniatura-principal")).queryByText("Tú")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Desanclar ventana" }));
-      expect(miniaturaLlamada).toHaveBeenCalledWith("anclaje");
-      fireEvent.click(screen.getByRole("button", { name: "Expandir" }));
+      // Solo quien habla: sin fila de caras, sin tu cámara, sin barra ni anclar.
+      expect(within(videos).queryByText("Tú")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /anclar/i })).not.toBeInTheDocument();
+      // A lo sumo micrófono y colgar.
+      expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(2);
+
+      // Arrastrarla la mueve (la app) y NO la agranda.
+      fireEvent.pointerDown(videos, { button: 0, pointerId: 1, screenX: 10, screenY: 10 });
+      fireEvent.pointerMove(videos, { pointerId: 1, screenX: 80, screenY: 40 });
+      fireEvent.pointerUp(videos, { pointerId: 1, screenX: 80, screenY: 40 });
+      expect(arrastrarMiniaturaLlamada).toHaveBeenCalledWith("inicio");
+      expect(arrastrarMiniaturaLlamada).toHaveBeenLastCalledWith("fin");
+      expect(miniaturaLlamada).not.toHaveBeenCalledWith("expandir");
+      // Tocarla sí.
+      fireEvent.pointerDown(videos, { button: 0, pointerId: 2, screenX: 10, screenY: 10 });
+      fireEvent.pointerUp(videos, { pointerId: 2, screenX: 11, screenY: 10 });
       expect(miniaturaLlamada).toHaveBeenCalledWith("expandir");
-      act(() => evento?.({ miniatura: false, anclada: false }));
+
+      act(() => evento?.({ miniatura: false, anclada: false, modo: "normal" }));
       expect(screen.queryByTestId("video-miniatura-llamada")).not.toBeInTheDocument();
       expect(screen.getByText("Remote User")).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(miniaturaLlamada).toHaveBeenCalledWith("atras");
       expect(lkState.connect).toHaveBeenCalledTimes(1);
       expect(lkState.disconnect).not.toHaveBeenCalled();
     } finally {
       delete host.mavenEscritorio;
+      conPuntero.PointerEvent = puntoAntes;
     }
   });
 
-  it("durante una presentación muestra su pantalla en grande y abajo a todos (su cámara, la tuya y los demás)", () => {
+  it("durante una presentación la mini muestra solo la pantalla, en grande", () => {
     lkState.participants = [
       makeParticipant(),
       makeParticipant({ sid: "camara-remota", identity: "user-2", name: "Presentadora", isLocal: false }),
@@ -339,11 +361,8 @@ describe("LiveKitCallView", () => {
     render(<LiveKitCallView {...defaultProps} estadoMiniatura={{ miniatura: true, anclada: true }} />);
     const mini = within(screen.getByTestId("video-miniatura-llamada"));
     expect(within(screen.getByTestId("video-miniatura-principal")).getByText("Pantalla presentada")).toBeInTheDocument();
-    // 30/11/2026 (como Zoom): mientras alguien presenta, la fila sigue con TODOS:
-    // la cámara de quien presenta, la tuya y la de los demás. Nadie se pierde.
-    expect(mini.getByText("Presentadora")).toBeInTheDocument();
-    expect(mini.getByText("Tú")).toBeInTheDocument();
-    expect(mini.getByText("Otra persona")).toBeInTheDocument();
+    expect(mini.queryByText("Presentadora")).not.toBeInTheDocument();
+    expect(mini.queryByText("Otra persona")).not.toBeInTheDocument();
   });
 
   it("sigue una voz sostenida solo en la miniatura grupal y restaura la vista completa", () => {
@@ -357,8 +376,8 @@ describe("LiveKitCallView", () => {
       const mini = { miniatura: true, anclada: true };
       const { rerender } = render(<LiveKitCallView {...defaultProps} estadoMiniatura={mini} />);
       const principal = () => within(screen.getByTestId("video-miniatura-principal"));
-      const camaraDeCamilo = screen.getByTestId("participant-user-3");
       expect(principal().getByText("Ana")).toBeInTheDocument();
+      expect(screen.queryByTestId("participant-user-3")).not.toBeInTheDocument();
 
       lkState.activeSpeaker = "user-3";
       rerender(<LiveKitCallView {...defaultProps} estadoMiniatura={mini} />);
@@ -372,7 +391,6 @@ describe("LiveKitCallView", () => {
       rerender(<LiveKitCallView {...defaultProps} estadoMiniatura={mini} />);
       act(() => { vi.advanceTimersByTime(750); });
       expect(principal().getByText("Camilo")).toBeInTheDocument();
-      expect(screen.getByTestId("participant-user-3")).toBe(camaraDeCamilo);
       lkState.activeSpeaker = "user-1";
       rerender(<LiveKitCallView {...defaultProps} estadoMiniatura={mini} />);
       act(() => { vi.advanceTimersByTime(800); });

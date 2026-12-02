@@ -399,14 +399,18 @@ const ParticipantTile = memo(function ParticipantTile({
             autoPlay
             playsInline
             muted={participant.isLocal}
-            // `contain` y NO `cover`, tambien para la camara. `cover` rellena la
-            // caja RECORTANDO lo que sobra, y como la caja se estira a lo que
-            // le de la grilla, en una pantalla ancha su proporcion no tiene
-            // nada que ver con la de la camara: a Jhon le cortaba la cabeza.
-            // En una herramienta de supervision, ver a la persona entera vale
-            // mas que llenar el rectangulo — las franjas oscuras son el precio
-            // y son baratas.
-            className={cn("absolute inset-0 w-full h-full object-contain", participant.isScreenSharing ? "bg-black" : "bg-black/40")}
+            // LA CÁMARA LLENA SU CUADRO, COMO ZOOM (Alvaro, 01/12/2026: «franjas
+            // negras, se ve mal»): `cover` recorta los bordes en vez de dejar
+            // franjas. Para no cortar la cabeza (lo que le pasaba a Jhon con
+            // `cover` centrado en una grilla ancha) el recorte se apoya arriba
+            // (object-position 50% 30%). La PANTALLA compartida sigue entera
+            // (`contain`): ahí no se puede perder nada de lo que se muestra.
+            // El tablero de supervisión de Cowork usa su propio video
+            // (CoworkRoomMonitor), que sigue en `contain`.
+            className={cn(
+              "absolute inset-0 w-full h-full",
+              participant.isScreenSharing ? "object-contain bg-black" : "object-cover [object-position:50%_30%] bg-black/40",
+            )}
             style={
               participant.isScreenSharing
                 ? zoom.style

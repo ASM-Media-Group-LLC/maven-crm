@@ -2,13 +2,14 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Minimize2, Maximize2, PhoneOff, PictureInPicture2, GripHorizontal, Volume2, VolumeX, Scaling, Undo2 } from "lucide-react";
+import { Minimize2, Maximize2, PhoneOff, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import LiveKitCallView from "@/components/VistaDeLlamadaDiferida";
 import { usePipWindow, docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useLanguageSiHay } from "@/hooks/useLanguage";
 import { traducir } from "@/lib/i18n";
-import { TAMANOS_FLOTANTE, acotarTamano, siguienteTamano } from "@/lib/ventanitaFlotante";
+import { TAMANO_MINI, MARGEN_MINI, esquinaMasCercana, lugarNormal, escEsDeOtro, type ModoLlamada } from "@/lib/modoDeLlamada";
+import { MiniaturaNavegadorProvider } from "@/components/LlamadaEnVentanaFlotante";
 import { instalarLlamadaSiempreClicable } from "@/lib/llamadaSiempreClicable";
 
 // Llamada que SOBREVIVE a cambiar de página.
@@ -87,19 +88,44 @@ export function CallOutlet({ className }: { className?: string }) {
   return <div ref={ref} className={className ?? "w-full h-full"} />;
 }
 
-const POS_KEY = "maven.call.float.pos";
-const SIZE_KEY = "maven.call.float.size";
+// LOS TRES TAMAÑOS, COMO ZOOM (Alvaro, 01/12/2026: «se estira, salta y se
+// esconde»). Ya no se estira a mano ni hay botones de tamaño, minimizar ni
+// «sacar del navegador» (la llamada sale sola a la ventana del sistema al
+// cambiar de app: useAutoFlotante). Medidas y pasos: lib/modoDeLlamada.ts.
+//   · mini     — 320×180 en una esquina, solo quien habla; se arrastra y al
+//                soltarla se pega a la esquina más cercana; tocarla abre la normal.
+//   · normal   — centrada, 1100×700 o el 92 % de la pantalla.
+//   · completa — la pantalla completa del navegador (Esc vuelve a la normal).
+// ↗ sube un paso; Esc baja uno. En completa nada la cambia sola.
+const ESQUINA_KEY = "maven.call.float.esquina";
+type Esquina = "tl" | "tr" | "bl" | "br";
 
-/** Dónde va la ventanita sin mover: abajo a la derecha, con 16 px de aire. */
-function esquinaAbajoDerecha(t: { w: number; h: number }, ancho: number, alto: number): { x: number; y: number } {
-  return { x: Math.max(8, ancho - t.w - 16), y: Math.max(8, alto - t.h - 16) };
-}
-function leerPosGuardada(): boolean {
-  try { return !!window.localStorage.getItem(POS_KEY); } catch { return false; }
+function leerEsquina(): Esquina {
+  try {
+    const e = window.localStorage.getItem(ESQUINA_KEY);
+    if (e === "tl" || e === "tr" || e === "bl" || e === "br") return e;
+  } catch { /* sin esquina guardada */ }
+  return "br"; // abajo a la derecha, como siempre
 }
 
-// Tamaños de la ventanita (tres fijos + mínimo + acotar): lib/ventanitaFlotante.ts.
-const TAMANO_INICIAL = TAMANOS_FLOTANTE[1];
+/** Dónde va la mini en esa esquina (siempre entera dentro de la pantalla). */
+function lugarDeEsquina(e: Esquina, ancho: number, alto: number) {
+  const w = Math.min(TAMANO_MINI.w, ancho - 16);
+  const h = Math.min(TAMANO_MINI.h, alto - 16);
+  return {
+    ...esquinaMasCercana(
+      { x: e[1] === "l" ? 0 : ancho - w, y: e[0] === "t" ? 0 : alto - h, width: w, height: h },
+      { x: 0, y: 0, width: ancho, height: alto },
+      ancho - w >= 2 * MARGEN_MINI ? MARGEN_MINI : 8, // en un teléfono angosto, menos aire
+    ),
+    w, h,
+  };
+}
+
+/** La esquina más cercana a donde se soltó la mini. */
+function esquinaDe(p: { x: number; y: number }, w: number, h: number, ancho: number, alto: number): Esquina {
+  return `${p.y + h / 2 < alto / 2 ? "t" : "b"}${p.x + w / 2 < ancho / 2 ? "l" : "r"}` as Esquina;
+}
 
 /** Deja en la ref el navigate del router. Va aparte porque el provider también
  *  se monta sin router (en las pruebas) y useNavigate ahí revienta. */
@@ -133,86 +159,39 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
 
   const [config, setConfig] = useState<CallConfig | null>(null);
   const [outlet, setOutlet] = useState<HTMLElement | null>(null);
-  const [minimizada, setMinimizada] = useState(false);
+  const [modo, setModo] = useState<ModoLlamada>("mini");
   // El panel flotante y su hueco interno van en ESTADO, no en refs: el portal
   // necesita re-renderizar cuando el nodo aparece, y una ref no lo dispara.
   const [floatEl, setFloatEl] = useState<HTMLDivElement | null>(null);
   const [floatSlot, setFloatSlot] = useState<HTMLDivElement | null>(null);
   const { pipWindow, openPip, closePip } = usePipWindow();
 
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    try {
-      const raw = window.localStorage.getItem(POS_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch { /* sin posición guardada */ }
-    return esquinaAbajoDerecha(TAMANO_INICIAL, window.innerWidth, window.innerHeight);
-  });
-  // Mientras nadie la mueva, vive en la esquina de abajo a la derecha y se
-  // queda AHÍ aunque cambie la pantalla (Alvaro, 26/11/2026: «se descuadra»).
-  // Al arrastrarla, recuerda dónde la dejaste.
-  const anclada = useRef(!leerPosGuardada());
-
-  // En una pantalla angosta la ventanita de 340px no entra; se achica al ancho
-  // disponible en vez de salirse. Va en ESTADO, no leído en el render: lo único
-  // que re-renderiza al cambiar de tamaño es `acotar`, y `acotar` devuelve el
-  // mismo objeto —y React corta el render— cuando la posición ya estaba
-  // acotada. Leerlo en el render lo dejaba viejo justo en ese caso.
+  const [esquina, setEsquina] = useState<Esquina>(leerEsquina);
+  // Mientras se arrastra la mini, dónde va; al soltarla, se pega a una esquina.
+  const [arrastre, setArrastre] = useState<{ x: number; y: number } | null>(null);
   const [anchoPantalla, setAnchoPantalla] = useState(() => window.innerWidth);
   const [altoPantalla, setAltoPantalla] = useState(() => window.innerHeight);
-  const [tamano, setTamano] = useState<{ w: number; h: number }>(() => {
-    try {
-      const raw = window.localStorage.getItem(SIZE_KEY);
-      if (raw) {
-        const t = JSON.parse(raw) as { w?: unknown; h?: unknown };
-        if (typeof t.w === "number" && typeof t.h === "number") return { w: t.w, h: t.h };
-      }
-    } catch { /* sin tamaño guardado */ }
-    return { w: TAMANO_INICIAL.w, h: TAMANO_INICIAL.h };
-  });
-  const guardarTamano = useCallback((t: { w: number; h: number }) => {
-    try { window.localStorage.setItem(SIZE_KEY, JSON.stringify(t)); } catch { /* noop */ }
-  }, []);
-  // Lo que se dibuja: el tamaño elegido, acotado a la pantalla de ahora.
-  const tamanoVisible = acotarTamano(tamano, anchoPantalla, altoPantalla);
-  const anchoFlotante = minimizada ? Math.min(220, anchoPantalla - 16) : tamanoVisible.w;
-  const altoFlotante = minimizada ? 44 : tamanoVisible.h;
-  const tamanoRef = useRef(tamanoVisible);
-  tamanoRef.current = tamanoVisible;
   const enRouter = useInRouterContext();
   const navegarRef = useRef<((ruta: string) => void) | null>(null);
 
-  // Traerla de vuelta a la pantalla: al montar (la posición guardada puede ser
-  // de un monitor mucho más ancho) y cada vez que la ventana cambia de tamaño
-  // o el teléfono rota.
+  // Las medidas salen de la pantalla de ahora: la mini sigue en su esquina y
+  // la normal centrada aunque la ventana cambie de tamaño o el teléfono rote.
   useEffect(() => {
-    const acotar = () => {
+    const medir = () => {
       setAnchoPantalla(window.innerWidth);
       setAltoPantalla(window.innerHeight);
-      setPos((p) => {
-      const t = acotarTamano(tamanoRef.current, window.innerWidth, window.innerHeight);
-      const ancho = minimizada ? Math.min(220, window.innerWidth - 16) : t.w;
-      const alto = minimizada ? 44 : t.h;
-      if (anclada.current) {
-        const e = esquinaAbajoDerecha({ w: ancho, h: alto }, window.innerWidth, window.innerHeight);
-        return e.x === p.x && e.y === p.y ? p : e;
-      }
-      const x = Math.min(Math.max(8, p.x), Math.max(8, window.innerWidth - ancho - 8));
-      const y = Math.min(Math.max(8, p.y), Math.max(8, window.innerHeight - alto - 8));
-      return x === p.x && y === p.y ? p : { x, y };
-      });
     };
-    acotar();
-    window.addEventListener("resize", acotar);
-    window.addEventListener("orientationchange", acotar);
+    window.addEventListener("resize", medir);
+    window.addEventListener("orientationchange", medir);
     return () => {
-      window.removeEventListener("resize", acotar);
-      window.removeEventListener("orientationchange", acotar);
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("orientationchange", medir);
     };
-  }, [minimizada, tamano]);
+  }, []);
 
   const startCall = useCallback((next: CallConfig) => {
     setConfig(next);
-    setMinimizada(false);
+    setModo("mini");
   }, []);
 
   const endCall = useCallback(() => {
@@ -242,69 +221,46 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   // silenciar…) y tocarla no cierra esa ventana (28/11/2026).
   useEffect(() => { if (config) instalarLlamadaSiempreClicable(); }, [config]);
 
-  // Arrastre de la ventanita, con la posición recordada entre sesiones.
+  // Arrastrar la mini (solo la mini: la normal va centrada). Al soltarla se
+  // pega a la esquina más cercana, que se recuerda. Sin moverla, el toque lo
+  // atiende la mini misma (VideosEnMiniatura) y abre la normal.
+  const recienMovida = useRef(false);
   const onDragStart = useCallback((e: React.PointerEvent) => {
-    const inicio = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y };
+    if (modo !== "mini" || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("button, a, input")) return;
+    const base = lugarDeEsquina(esquina, window.innerWidth, window.innerHeight);
+    const inicio = { x: e.clientX, y: e.clientY };
+    let ultimo = { x: base.x, y: base.y };
+    let movida = false;
+    recienMovida.current = false;
     const mover = (ev: PointerEvent) => {
-      const ancho = floatEl?.offsetWidth ?? 340;
-      const alto = floatEl?.offsetHeight ?? 240;
-      const x = Math.max(8, Math.min(window.innerWidth - ancho - 8, inicio.px + (ev.clientX - inicio.x)));
-      const y = Math.max(8, Math.min(window.innerHeight - alto - 8, inicio.py + (ev.clientY - inicio.y)));
-      setPos({ x, y });
+      const dx = ev.clientX - inicio.x;
+      const dy = ev.clientY - inicio.y;
+      if (!movida && Math.hypot(dx, dy) < 4) return;
+      movida = true;
+      recienMovida.current = true;
+      ultimo = {
+        x: Math.max(0, Math.min(window.innerWidth - base.w, base.x + dx)),
+        y: Math.max(0, Math.min(window.innerHeight - base.h, base.y + dy)),
+      };
+      setArrastre(ultimo);
     };
     const soltar = () => {
       window.removeEventListener("pointermove", mover);
       window.removeEventListener("pointerup", soltar);
       window.removeEventListener("pointercancel", soltar);
-      anclada.current = false;
-      setPos((p) => {
-        try { window.localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch { /* noop */ }
-        return p;
-      });
+      if (!movida) return;
+      const nueva = esquinaDe(ultimo, base.w, base.h, window.innerWidth, window.innerHeight);
+      setEsquina(nueva);
+      setArrastre(null);
+      try { window.localStorage.setItem(ESQUINA_KEY, nueva); } catch { /* noop */ }
     };
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);
     // Sin esto, un gesto que el navegador se queda como scroll dejaba el
     // listener de pointermove pegado a window para siempre.
     window.addEventListener("pointercancel", soltar);
-  }, [pos, floatEl]);
-
-  // Estirar la ventanita desde la esquina inferior derecha (mismo gesto que la
-  // del Hub dentro de Cowork: CoworkHostDashboard › startWindowResize).
-  const onResizeStart = useCallback((e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const inicio = { x: e.clientX, y: e.clientY, w: tamanoRef.current.w, h: tamanoRef.current.h };
-    let ultimo: { w: number; h: number } | null = null;
-    const mover = (ev: PointerEvent) => {
-      // Que no se salga por la derecha ni por abajo desde donde está.
-      const t = acotarTamano(
-        { w: inicio.w + (ev.clientX - inicio.x), h: inicio.h + (ev.clientY - inicio.y) },
-        anclada.current ? window.innerWidth : window.innerWidth - Math.max(0, pos.x - 8),
-        anclada.current ? window.innerHeight : window.innerHeight - Math.max(0, pos.y - 8),
-      );
-      ultimo = t;
-      setTamano(t);
-    };
-    const soltar = () => {
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      window.removeEventListener("pointercancel", soltar);
-      if (ultimo) guardarTamano(ultimo);
-    };
-    window.addEventListener("pointermove", mover);
-    window.addEventListener("pointerup", soltar);
-    window.addEventListener("pointercancel", soltar);
-  }, [pos, guardarTamano]);
-
-  // Los tres tamaños fijos, uno por clic.
-  const ciclarTamano = useCallback(() => {
-    const p = siguienteTamano(tamanoRef.current);
-    const t = { w: p.w, h: p.h };
-    setTamano(t);
-    guardarTamano(t);
-    setMinimizada(false);
-  }, [guardarTamano]);
+  }, [modo, esquina]);
 
   const ctx = useMemo<Ctx>(
     () => ({
@@ -398,7 +354,55 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
     if (navegarRef.current) navegarRef.current(volverA);
     else window.location.assign(volverA);
   }, [volverA]);
-  const siguiente = siguienteTamano(tamanoVisible);
+  const enMini = enFlotante && modo === "mini";
+  // Fuera de la ventanita (de vuelta en el hueco o en la ventana del sistema)
+  // se olvida el tamaño: la próxima vez arranca en mini. Si estaba en
+  // pantalla completa, se sale.
+  useEffect(() => {
+    if (enFlotante) return;
+    setModo("mini");
+    setArrastre(null);
+    if (document.fullscreenElement && floatEl && document.fullscreenElement === floatEl) void document.exitFullscreen().catch(() => {});
+  }, [enFlotante, floatEl]);
+  // Esc sale de la pantalla completa (lo hace el navegador) y el estado lo
+  // sigue: vuelve a la normal, nunca a otra cosa.
+  useEffect(() => {
+    const alCambiar = () => {
+      if (!document.fullscreenElement) setModo((m) => (m === "completa" ? "normal" : m));
+    };
+    document.addEventListener("fullscreenchange", alCambiar);
+    return () => document.removeEventListener("fullscreenchange", alCambiar);
+  }, []);
+  // Esc en la normal: un paso abajo, a la mini (salvo que cierre un menú o diálogo).
+  useEffect(() => {
+    if (!enFlotante || modo !== "normal") return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.repeat || escEsDeOtro(document)) return;
+      setModo("mini");
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [enFlotante, modo]);
+  // ↗ en la normal: pantalla completa (dentro del clic: el navegador lo exige).
+  const pedirCompleta = () => {
+    if (!floatEl?.requestFullscreen) return;
+    setModo("completa");
+    void floatEl.requestFullscreen().catch(() => setModo("normal"));
+  };
+  const salirDeCompleta = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else setModo("normal");
+  };
+  const colgar = useCallback(() => { config?.onLeave?.(); endCall(); }, [config, endCall]);
+  const miniCtx = useMemo(() => ({ miniatura: enMini, expandir: () => setModo("normal") }), [enMini]);
+
+  const mini = lugarDeEsquina(esquina, anchoPantalla, altoPantalla);
+  const normal = lugarNormal({ x: 0, y: 0, width: anchoPantalla, height: altoPantalla });
+  const caja2 = modo === "mini"
+    ? { left: (arrastre ?? mini).x, top: (arrastre ?? mini).y, width: mini.w, height: mini.h }
+    : modo === "normal"
+      ? { left: normal.x, top: normal.y, width: normal.width, height: normal.height }
+      : { left: 0, top: 0, width: "100%", height: "100%" };
 
   return (
     <PersistentCallContext.Provider value={ctx}>
@@ -409,15 +413,19 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
         <div
           ref={setFloatEl}
           data-llamada-flotante
+          data-modo={modo}
           className="sin-arrastre fixed z-[150] pointer-events-auto rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
-          style={{ left: pos.x, top: pos.y, width: anchoFlotante, height: altoFlotante }}
+          style={{ ...caja2, ...(modo === "completa" ? { borderRadius: 0 } : {}) }}
+          onPointerDown={modo === "mini" ? onDragStart : undefined}
+          // Tocar la mini (sin arrastrarla) abre la normal.
+          onClick={modo === "mini" ? (e) => {
+            if (recienMovida.current || (e.target as HTMLElement).closest("button, a, input")) return;
+            setModo("normal");
+          } : undefined}
         >
-          <div
-            className="flex items-center justify-between gap-1 px-2 py-1.5 bg-muted border-b border-border shrink-0 touch-none cursor-grab active:cursor-grabbing"
-            onPointerDown={onDragStart}
-          >
+          {modo !== "mini" && (
+          <div className="flex items-center justify-between gap-1 px-2 py-1.5 bg-muted border-b border-border shrink-0">
             <span className="flex items-center gap-1.5 text-[11px] text-foreground/80 truncate">
-              <GripHorizontal className="h-3 w-3 shrink-0 text-muted-foreground" />
               {config.callDisplayName || t("shared.floatCall.inCall")}
             </span>
             <span className="flex items-center gap-0.5 shrink-0">
@@ -430,7 +438,7 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
                   className="h-6 flex items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-primary hover:bg-primary/10"
                 >
                   <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                  {anchoFlotante >= 400 && <span>{t("shared.floatCall.backToCowork")}</span>}
+                  <span>{t("shared.floatCall.backToCowork")}</span>
                 </button>
               )}
               {/* Silencio local del audio entrante (p.ej. el Hub de Cowork).
@@ -456,66 +464,37 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
                   {config.incomingAudioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 </button>
               )}
-              {docPipSupported() && (
-                <button
-                  type="button"
-                  title={t("shared.floatCall.popOut")}
-                  aria-label={t("shared.floatCall.popOut")}
-                  onClick={() => { void openPip({ width: 420, height: 300 }); }}
-                  className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-background/60"
-                >
-                  <PictureInPicture2 className="h-3.5 w-3.5" />
-                </button>
-              )}
               <button
                 type="button"
-                title={t("shared.floatCall.size", { tamano: t(`shared.floatCall.${siguiente.id}`) })}
-                aria-label={t("shared.floatCall.size", { tamano: t(`shared.floatCall.${siguiente.id}`) })}
-                onClick={ciclarTamano}
+                title={t(modo === "completa" ? "messenger.enLlamada.pantallaCompleta.salir" : "messenger.enLlamada.pantallaCompleta.entrar")}
+                aria-label={t(modo === "completa" ? "messenger.enLlamada.pantallaCompleta.salir" : "messenger.enLlamada.pantallaCompleta.entrar")}
+                onClick={modo === "completa" ? salirDeCompleta : pedirCompleta}
                 className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background/60"
               >
-                <Scaling className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title={minimizada ? t("shared.window.expand") : t("shared.window.minimize")}
-                aria-label={minimizada ? t("shared.window.expand") : t("shared.window.minimize")}
-                onClick={() => setMinimizada((v) => !v)}
-                className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background/60"
-              >
-                {minimizada ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
+                {modo === "completa" ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
                 title={t("shared.floatCall.hangUp")}
                 aria-label={t("shared.floatCall.hangUp")}
-                onClick={() => { config.onLeave?.(); endCall(); }}
+                onClick={colgar}
                 className="h-6 w-6 rounded-md flex items-center justify-center text-destructive hover:bg-destructive/10"
               >
                 <PhoneOff className="h-3.5 w-3.5" />
               </button>
             </span>
           </div>
+          )}
           {/* Acá adentro se porta la llamada cuando está flotante. Doble clic
               sobre el video (no sobre un botón) = volver a Cowork. */}
           <div
             ref={setFloatSlot}
-            className={minimizada ? "hidden" : "flex-1 min-h-0"}
-            onDoubleClick={volverA ? (e) => {
+            className="flex-1 min-h-0"
+            onDoubleClick={volverA && modo !== "mini" ? (e) => {
               if ((e.target as HTMLElement).closest("button, a, input, select, textarea, [role='button'], [role='dialog']")) return;
               volver();
             } : undefined}
           />
-          {!minimizada && (
-            <div
-              role="separator"
-              aria-label={t("shared.floatCall.resize")}
-              title={t("shared.floatCall.resize")}
-              onPointerDown={onResizeStart}
-              className="absolute bottom-0 right-0 z-[5] h-4 w-4 cursor-nwse-resize touch-none"
-              style={{ background: "linear-gradient(135deg, transparent 50%, hsl(var(--muted-foreground) / 0.55) 50%)" }}
-            />
-          )}
         </div>
       )}
 
@@ -547,8 +526,17 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
       {/* La llamada se monta UNA sola vez, siempre dentro de la MISMA caja: así
           cambiar de página mueve el video, no lo reinicia. La caja es la que
           viaja al hueco / a la ventanita / a la ventana del sistema. */}
+      {/* En la mini, colgar va en la mini misma (micrófono y colgar encima del
+          video), siempre: colgar funciona en todos los tamaños. */}
       {config && createPortal(
-        <LiveKitCallView {...sinVolverA(config)} compact={enFlotante || !!pipWindow} autoPip={!docPipSupported()} />,
+        <MiniaturaNavegadorProvider value={miniCtx}>
+          <LiveKitCallView
+            {...sinVolverA(config)}
+            {...(enMini ? { hideLeaveButton: false, onLeave: colgar } : {})}
+            compact={!!pipWindow}
+            autoPip={!docPipSupported()}
+          />
+        </MiniaturaNavegadorProvider>,
         caja,
       )}
     </PersistentCallContext.Provider>

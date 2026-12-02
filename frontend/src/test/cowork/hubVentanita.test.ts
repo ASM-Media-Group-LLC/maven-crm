@@ -2,8 +2,8 @@
 //
 //  1. «Tu internet está débil» solo cuando la llamada se cae de verdad
 //     (reconectando o LOST más de 20 s). Un bajón a POOR no muestra nada.
-//  2. La ventanita flotante se agranda (esquina + tres tamaños), no baja del
-//     mínimo, no se sale de la pantalla y vuelve a Cowork.
+//  2. La ventanita flotante tiene tres tamaños fijos (mini, normal, completa;
+//     01/12/2026) y vuelve a Cowork.
 //  3. Las flechas < > de cambiar de sala preguntan antes.
 //  5. Quien comparte ve su propia pantalla en un cuadrito, con «Dejar de compartir».
 //
@@ -11,7 +11,7 @@
 import { describe, it, expect } from "vitest";
 import { ConnectionQuality, ConnectionState } from "livekit-client";
 import { DEBIL_INICIAL, DEBIL_SOSTENIDO_MS, MIRAR_DEBIL_CADA_MS, llamadaCaida, siguienteDebil } from "@/lib/internetDebil";
-import { MINIMO_FLOTANTE, TAMANOS_FLOTANTE, acotarTamano, siguienteTamano } from "@/lib/ventanitaFlotante";
+import { modoAnterior, modoSiguiente } from "@/lib/modoDeLlamada";
 
 const fuentes = import.meta.glob([
   "/frontend/src/pages/messenger/videocall/LiveKitCallView.tsx",
@@ -57,29 +57,22 @@ describe("1. internet débil: solo con la llamada caída de verdad", () => {
   });
 });
 
-describe("2. la ventanita flotante se agranda y vuelve a Cowork", () => {
-  it("tres tamaños que van en ciclo", () => {
-    expect(TAMANOS_FLOTANTE).toHaveLength(3);
-    const [chica, mediana, grande] = TAMANOS_FLOTANTE;
-    expect(siguienteTamano(chica)).toBe(mediana);
-    expect(siguienteTamano(mediana)).toBe(grande);
-    expect(siguienteTamano(grande)).toBe(chica);
+describe("2. la ventanita flotante: tres tamaños fijos y vuelve a Cowork (01/12/2026)", () => {
+  it("mini → normal → completa con ↗, Esc baja un paso; sin estirar a mano", () => {
+    expect(modoSiguiente("mini")).toBe("normal");
+    expect(modoSiguiente("normal")).toBe("completa");
+    expect(modoAnterior("completa")).toBe("normal");
+    expect(modoAnterior("normal")).toBe("mini");
+    const s = leer("components/PersistentCallProvider.tsx");
+    expect(s).not.toContain("onResizeStart");
+    expect(s).not.toContain("cursor-nwse-resize");
+    expect(s).toContain("floatEl.requestFullscreen()");
   });
 
-  it("nunca baja del mínimo ni se sale de la pantalla", () => {
-    expect(acotarTamano({ w: 100, h: 100 }, 1440, 900)).toEqual(MINIMO_FLOTANTE);
-    expect(acotarTamano({ w: 5000, h: 5000 }, 1440, 900)).toEqual({ w: 1424, h: 884 });
-    expect(MINIMO_FLOTANTE.w).toBeGreaterThanOrEqual(320);
-    expect(MINIMO_FLOTANTE.h).toBeGreaterThanOrEqual(260);
-  });
-
-  it("botón «Volver a Cowork», doble clic, esquina para estirar y tamaño recordado", () => {
+  it("botón «Volver a Cowork» y doble clic en la normal", () => {
     const s = leer("components/PersistentCallProvider.tsx");
     expect(s).toContain('t("shared.floatCall.backToCowork")');
-    expect(s).toContain("onDoubleClick={volverA ?");
-    expect(s).toContain("onPointerDown={onResizeStart}");
-    expect(s).toContain("onClick={ciclarTamano}");
-    expect(s).toMatch(/localStorage\.setItem\(SIZE_KEY/);
+    expect(s).toContain("onDoubleClick={volverA && modo !== \"mini\" ?");
     // El Hub dice a dónde volver: a su misma sesión de Cowork.
     expect(leer("cowork/CoworkHostDashboard.tsx")).toContain("volverA: cowork.session?.id ? `/cowork?session=${cowork.session.id}` : \"/cowork\"");
   });
