@@ -75,7 +75,7 @@ describe("la semana se recalcula desde el lunes", () => {
 });
 
 describe("el permiso y la base", () => {
-  const migs = import.meta.glob("../../../../supabase/migrations/20261202150000_pausas_del_equipo.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const migs = import.meta.glob("../../../../supabase/migrations/20261202210127_pausas_del_equipo.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const sql = Object.values(migs)[0] ?? "";
 
   it("el permiso está en Ajustes → Posiciones", () => {
