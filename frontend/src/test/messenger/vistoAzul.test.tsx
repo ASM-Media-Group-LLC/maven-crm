@@ -10,7 +10,9 @@
 //      un fallo no hace parpadear a ✓ (la tabla de recibos es la que más escribe);
 //   5. Info del mensaje: Leído / Entregado / Sin entregar, y sin nombres para
 //      quien no puede ver la lista de miembros.
+// @ts-expect-error: el tsconfig de la app no trae los tipos de Node; vitest sí corre en Node.
 import { readFileSync } from "node:fs";
+// @ts-expect-error: el tsconfig de la app no trae los tipos de Node; vitest sí corre en Node.
 import { resolve } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -64,7 +66,8 @@ describe("una sola regla", () => {
 // ── 2. contraste con los tokens reales ──────────────────────────────────────
 // En jsdom import.meta.url no es file://: se resuelve desde la raíz del repo
 // (donde vive vitest.config.ts).
-const css = readFileSync(resolve(process.cwd(), "frontend/src/index.css"), "utf8");
+// @ts-expect-error: el tsconfig de la app no trae los tipos de Node; vitest sí corre en Node.
+const css: string = readFileSync(resolve(process.cwd(), "frontend/src/index.css"), "utf8");
 
 /** Valor de un token dentro del PRIMER bloque que empieza con `selector {`. */
 const token = (selector: string, nombre: string): [number, number, number] => {
