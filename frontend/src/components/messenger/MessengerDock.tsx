@@ -159,6 +159,8 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
 
       {mostrarMessenger && !isMobile && ventanas.length > 0 && (
         <div
+          // La mini de la llamada (Cowork) no tapa las ventanitas de chat.
+          data-esquina-reservada
           className={cn("pointer-events-none fixed z-50 flex items-end gap-2", haciaIzquierda && "flex-row-reverse")}
           style={estiloVentanas}
         >
@@ -187,6 +189,7 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
               isMobile ? "inset-x-0 bottom-0 rounded-t-2xl pb-safe" : "w-[360px] rounded-2xl",
             )}
             style={isMobile ? undefined : { ...anclarPanel(360, 520), width: 360 }}
+            data-esquina-reservada
             role="dialog"
             aria-label="Chats"
           >
@@ -230,6 +233,9 @@ export function MessengerDockProvider({ children }: { children: ReactNode }) {
           capture punteros. */}
       {(mostrarClari || mostrarMessenger) && (
       <div
+        // La nubecita y su pila: la mini de la llamada se apila encima, nunca
+        // la tapa (lib/modoDeLlamada.ts, apartarDeZonas).
+        data-esquina-reservada
         className={cn(
           "fixed flex touch-none cursor-grab flex-col-reverse items-center gap-2 active:cursor-grabbing",
           isMobile && (panelAbierto || (chatEnHoja && porId[chatEnHoja])) ? "z-30" : "z-50",

@@ -63,3 +63,54 @@ export function esquinaMasCercana(caja: Area, area: Area, margen = MARGEN_MINI):
 export function escEsDeOtro(doc: Document): boolean {
   return !!doc.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]');
 }
+
+// QUE LA MINI NUNCA TAPE BOTONES (02/12/2026, empleado en la app de Windows:
+// «la ventanita se queda fija en la esquina y tapa la burbuja del chat»).
+// Los botones fijos de las esquinas (la nubecita del Messenger con su pila, el
+// «Hub») se marcan con `data-esquina-reservada`; la mini y la píldora se
+// corren para no quedar encima: primero hacia arriba/abajo (se apilan sobre la
+// burbuja), y si así no caben, hacia el costado.
+
+/** Marca de los botones fijos que la mini y la píldora no pueden tapar. */
+export const ATRIBUTO_RESERVADA = "data-esquina-reservada";
+
+/** Tamaño de la píldora (la mini recogida). */
+export const TAMANO_PILDORA = { w: 216, h: 40 } as const;
+
+const seTocan = (a: Area, b: Area, aire: number) =>
+  a.x < b.x + b.width + aire && b.x < a.x + a.width + aire
+  && a.y < b.y + b.height + aire && b.y < a.y + a.height + aire;
+
+/** Dónde poner `caja` (que ya está en su esquina) para no tocar ninguna zona. */
+export function apartarDeZonas(caja: Area, zonas: Area[], area: Area, aire = 12): { x: number; y: number } {
+  const dentro = (p: { x: number; y: number }) => Math.min(
+    p.x - area.x, p.y - area.y, area.x + area.width - p.x - caja.width, area.y + area.height - p.y - caja.height,
+  ) >= 0;
+  const abajo = caja.y + caja.height / 2 >= area.y + area.height / 2;
+  const derecha = caja.x + caja.width / 2 >= area.x + area.width / 2;
+  const libre = (p: { x: number; y: number }) =>
+    dentro(p) && !zonas.some((z) => seTocan({ ...caja, ...p }, z, aire));
+  const tocadas = zonas.filter((z) => seTocan(caja, z, aire));
+  if (tocadas.length === 0) return { x: caja.x, y: caja.y };
+  // Primero apilarse encima (o debajo, en las esquinas de arriba) de lo que tapa.
+  let p = { x: caja.x, y: caja.y };
+  for (let i = 0; i <= zonas.length; i++) {
+    const z = zonas.find((zz) => seTocan({ ...caja, ...p }, zz, aire));
+    if (!z) break;
+    p = { x: p.x, y: abajo ? z.y - caja.height - aire : z.y + z.height + aire };
+  }
+  if (libre(p)) return p;
+  // Si no cabe, al costado.
+  p = { x: caja.x, y: caja.y };
+  for (let i = 0; i <= zonas.length; i++) {
+    const z = zonas.find((zz) => seTocan({ ...caja, ...p }, zz, aire));
+    if (!z) break;
+    p = { x: derecha ? z.x - caja.width - aire : z.x + z.width + aire, y: p.y };
+  }
+  if (libre(p)) return p;
+  // Sin lugar libre (pantalla muy chica): al menos entera dentro de la pantalla.
+  return {
+    x: Math.max(area.x, Math.min(caja.x, area.x + area.width - caja.width)),
+    y: Math.max(area.y, Math.min(caja.y, area.y + area.height - caja.height)),
+  };
+}

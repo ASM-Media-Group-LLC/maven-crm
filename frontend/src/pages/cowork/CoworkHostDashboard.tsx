@@ -3176,6 +3176,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                 title={t("cowork.host.showHub")}
                 aria-label={t("cowork.host.showHub")}
                 onClick={() => setHubMinimized(false)}
+                data-esquina-reservada
                 className={cn(
                   "glass-panel group flex h-10 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-foreground",
                   "ring-1 ring-warning/35 shadow-[0_8px_22px_-10px_hsl(var(--warning)/.55)]",

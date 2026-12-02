@@ -32,7 +32,13 @@ import { useReanudarMedia } from "@/hooks/useReanudarMedia";
 // `window` nunca se enteraban). Cualquier cosa nueva que use objetos globales
 // para posicionar, medir o escuchar teclas hay que mirarla dos veces.
 
-const MiniaturaNavegador = createContext<{ miniatura: boolean; expandir: () => void } | null>(null);
+const MiniaturaNavegador = createContext<{
+  miniatura: boolean;
+  expandir: () => void;
+  /** Solo la ventanita de Cowork: la mini recogida en una píldora. Ahí la
+   *  llamada pone su micrófono y colgar (la llamada sigue igual, escondida). */
+  pildora?: HTMLElement | null;
+} | null>(null);
 export const useMiniaturaNavegador = () => useContext(MiniaturaNavegador);
 /** La ventanita de Cowork (PersistentCallProvider) usa el mismo aviso para su mini. */
 export const MiniaturaNavegadorProvider = MiniaturaNavegador.Provider;

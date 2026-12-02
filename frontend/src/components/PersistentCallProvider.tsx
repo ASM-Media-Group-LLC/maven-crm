@@ -2,13 +2,14 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Minimize2, Maximize2, PhoneOff, Volume2, VolumeX, Undo2 } from "lucide-react";
+import { Minimize2, Maximize2, Minus, PhoneOff, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import LiveKitCallView from "@/components/VistaDeLlamadaDiferida";
 import { usePipWindow, docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useLanguageSiHay } from "@/hooks/useLanguage";
 import { traducir } from "@/lib/i18n";
-import { TAMANO_MINI, MARGEN_MINI, esquinaMasCercana, lugarNormal, escEsDeOtro, type ModoLlamada } from "@/lib/modoDeLlamada";
+import { TAMANO_MINI, TAMANO_PILDORA, MARGEN_MINI, ATRIBUTO_RESERVADA, apartarDeZonas, esquinaMasCercana, lugarNormal, escEsDeOtro, type ModoLlamada } from "@/lib/modoDeLlamada";
+import { useZonasReservadas } from "@/hooks/useZonasReservadas";
 import { MiniaturaNavegadorProvider } from "@/components/LlamadaEnVentanaFlotante";
 import { instalarLlamadaSiempreClicable } from "@/lib/llamadaSiempreClicable";
 
@@ -108,10 +109,31 @@ function leerEsquina(): Esquina {
   return "br"; // abajo a la derecha, como siempre
 }
 
+// LA MINI SE RECOGE (02/12/2026, empleado en la app de Windows: «se queda fija,
+// no se puede minimizar y tapa lo de atrás y la burbuja del chat»). Con «–» la
+// mini pasa a una PÍLDORA en el borde: puntito verde + «En Cowork · 12 min»,
+// micrófono y colgar. Tocar la píldora (no sus botones) trae la mini de vuelta.
+// Recoger es SOLO visual: la mini sigue montada (transparente y sin recibir
+// toques), así la llamada, la cámara, la pantalla compartida y el monitoreo de
+// Argos siguen exactamente igual. Ni la mini ni la píldora tapan los botones
+// marcados con `data-esquina-reservada` (la nubecita del chat, el «Hub»).
+const RECOGIDA_KEY = "maven.call.float.recogida";
+function leerRecogida(): boolean {
+  try { return window.localStorage.getItem(RECOGIDA_KEY) === "1"; } catch { return false; }
+}
+
+/** «12 min» o «2 h»: nada de «1 h 07» (números humanos). */
+function tiempoHumano(ms: number, t: typeof traducir): string {
+  const min = Math.max(0, Math.floor(ms / 60_000));
+  if (min < 1) return t("shared.floatCall.pildora.recien");
+  if (min < 60) return t("shared.floatCall.pildora.minutos", { n: min });
+  return t("shared.floatCall.pildora.horas", { n: Math.round(min / 60) });
+}
+
 /** Dónde va la mini en esa esquina (siempre entera dentro de la pantalla). */
-function lugarDeEsquina(e: Esquina, ancho: number, alto: number) {
-  const w = Math.min(TAMANO_MINI.w, ancho - 16);
-  const h = Math.min(TAMANO_MINI.h, alto - 16);
+function lugarDeEsquina(e: Esquina, ancho: number, alto: number, tam: { w: number; h: number } = TAMANO_MINI) {
+  const w = Math.min(tam.w, ancho - 16);
+  const h = Math.min(tam.h, alto - 16);
   return {
     ...esquinaMasCercana(
       { x: e[1] === "l" ? 0 : ancho - w, y: e[0] === "t" ? 0 : alto - h, width: w, height: h },
@@ -167,6 +189,10 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   const { pipWindow, openPip, closePip } = usePipWindow();
 
   const [esquina, setEsquina] = useState<Esquina>(leerEsquina);
+  const [recogida, setRecogida] = useState<boolean>(leerRecogida);
+  const [pildoraBotones, setPildoraBotones] = useState<HTMLSpanElement | null>(null);
+  // Desde cuándo está en la llamada (para «En Cowork · 12 min» en la píldora).
+  const [inicioLlamada, setInicioLlamada] = useState<number>(() => Date.now());
   // Mientras se arrastra la mini, dónde va; al soltarla, se pega a una esquina.
   const [arrastre, setArrastre] = useState<{ x: number; y: number } | null>(null);
   const [anchoPantalla, setAnchoPantalla] = useState(() => window.innerWidth);
@@ -190,7 +216,10 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   }, []);
 
   const startCall = useCallback((next: CallConfig) => {
-    setConfig(next);
+    setConfig((prev) => {
+      if (!prev) setInicioLlamada(Date.now());
+      return next;
+    });
     setModo("mini");
   }, []);
 
@@ -225,10 +254,12 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   // pega a la esquina más cercana, que se recuerda. Sin moverla, el toque lo
   // atiende la mini misma (VideosEnMiniatura) y abre la normal.
   const recienMovida = useRef(false);
-  const onDragStart = useCallback((e: React.PointerEvent) => {
+  const posMiniRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const onDragStart = useCallback((e: { button: number; target: EventTarget | null; clientX: number; clientY: number }) => {
     if (modo !== "mini" || e.button !== 0) return;
     if ((e.target as HTMLElement).closest("button, a, input")) return;
-    const base = lugarDeEsquina(esquina, window.innerWidth, window.innerHeight);
+    // Desde donde se ve ahora (ya corrida para no tapar la burbuja del chat).
+    const base = posMiniRef.current ?? lugarDeEsquina(esquina, window.innerWidth, window.innerHeight);
     const inicio = { x: e.clientX, y: e.clientY };
     let ultimo = { x: base.x, y: base.y };
     let movida = false;
@@ -261,6 +292,19 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
     // listener de pointermove pegado a window para siempre.
     window.addEventListener("pointercancel", soltar);
   }, [modo, esquina]);
+  // EL ARRASTRE SE ESCUCHA EN EL DOM, NO CON onPointerDown DE REACT (02/12/2026:
+  // «la ventanita se queda fija»). El video entra a la mini por un portal cuyo
+  // padre en React es el provider, no esta tarjeta: los eventos de React del
+  // video nunca llegaban aquí, y como el video ocupa la mini entera, solo el
+  // borde de 1 px la arrastraba. En el DOM el video SÍ está dentro de la tarjeta.
+  const onDragStartRef = useRef(onDragStart);
+  onDragStartRef.current = onDragStart;
+  useEffect(() => {
+    if (!floatEl || modo !== "mini") return;
+    const alApretar = (e: PointerEvent) => onDragStartRef.current(e);
+    floatEl.addEventListener("pointerdown", alApretar);
+    return () => floatEl.removeEventListener("pointerdown", alApretar);
+  }, [floatEl, modo]);
 
   const ctx = useMemo<Ctx>(
     () => ({
@@ -394,9 +438,33 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
     else setModo("normal");
   };
   const colgar = useCallback(() => { config?.onLeave?.(); endCall(); }, [config, endCall]);
-  const miniCtx = useMemo(() => ({ miniatura: enMini, expandir: () => setModo("normal") }), [enMini]);
+  const cambiarRecogida = useCallback((v: boolean) => {
+    setRecogida(v);
+    try { window.localStorage.setItem(RECOGIDA_KEY, v ? "1" : "0"); } catch { /* noop */ }
+  }, []);
+  const enPildora = enMini && recogida;
+  const miniCtx = useMemo(
+    () => ({ miniatura: enMini, expandir: () => setModo("normal"), pildora: enPildora ? pildoraBotones : null }),
+    [enMini, enPildora, pildoraBotones],
+  );
 
-  const mini = lugarDeEsquina(esquina, anchoPantalla, altoPantalla);
+  // El reloj de la píldora: cada 30 s, solo mientras se ve.
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enPildora) return;
+    setAhora(Date.now());
+    const id = window.setInterval(() => setAhora(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [enPildora]);
+
+  // Los botones fijos de las esquinas que no se pueden tapar.
+  const zonas = useZonasReservadas(enMini);
+  const pantalla = { x: 0, y: 0, width: anchoPantalla, height: altoPantalla };
+  const enEsquina = lugarDeEsquina(esquina, anchoPantalla, altoPantalla);
+  const mini = { ...enEsquina, ...apartarDeZonas({ x: enEsquina.x, y: enEsquina.y, width: enEsquina.w, height: enEsquina.h }, zonas, pantalla) };
+  posMiniRef.current = mini;
+  const pildoraEsq = lugarDeEsquina(esquina, anchoPantalla, altoPantalla, TAMANO_PILDORA);
+  const pildora = { ...pildoraEsq, ...apartarDeZonas({ x: pildoraEsq.x, y: pildoraEsq.y, width: pildoraEsq.w, height: pildoraEsq.h }, zonas, pantalla) };
   const normal = lugarNormal({ x: 0, y: 0, width: anchoPantalla, height: altoPantalla });
   const caja2 = modo === "mini"
     ? { left: (arrastre ?? mini).x, top: (arrastre ?? mini).y, width: mini.w, height: mini.h }
@@ -414,15 +482,32 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
           ref={setFloatEl}
           data-llamada-flotante
           data-modo={modo}
+          data-recogida={enPildora ? "" : undefined}
+          aria-hidden={enPildora || undefined}
           className="sin-arrastre fixed z-[150] pointer-events-auto rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col"
-          style={{ ...caja2, ...(modo === "completa" ? { borderRadius: 0 } : {}) }}
-          onPointerDown={modo === "mini" ? onDragStart : undefined}
+          // Recogida: la mini NO se desmonta ni se achica (la llamada, la cámara
+          // y el monitoreo siguen igual); solo se vuelve invisible y no se toca.
+          style={{ ...caja2, ...(modo === "completa" ? { borderRadius: 0 } : {}), ...(enPildora ? { opacity: 0, pointerEvents: "none" } : {}) }}
           // Tocar la mini (sin arrastrarla) abre la normal.
           onClick={modo === "mini" ? (e) => {
             if (recienMovida.current || (e.target as HTMLElement).closest("button, a, input")) return;
             setModo("normal");
           } : undefined}
         >
+          {/* «–»: recoger la mini en la píldora. Es el único botón extra. */}
+          {modo === "mini" && (
+            <button
+              type="button"
+              data-testid="recoger-mini"
+              title={t("shared.floatCall.recoger")}
+              aria-label={t("shared.floatCall.recoger")}
+              tabIndex={enPildora ? -1 : undefined}
+              onClick={(e) => { e.stopPropagation(); cambiarRecogida(true); }}
+              className="absolute right-1.5 top-1.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white/90 backdrop-blur-sm hover:bg-black/70 hover:text-white"
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
           {modo !== "mini" && (
           <div className="flex items-center justify-between gap-1 px-2 py-1.5 bg-muted border-b border-border shrink-0">
             <span className="flex items-center gap-1.5 text-[11px] text-foreground/80 truncate">
@@ -495,6 +580,32 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
               volver();
             } : undefined}
           />
+        </div>
+      )}
+
+      {/* La píldora: la mini recogida. El cuerpo la trae de vuelta; el
+          micrófono y colgar los pone la llamada misma en `pildoraBotones`. */}
+      {config && enPildora && (
+        <div
+          data-llamada-pildora
+          className="sin-arrastre fixed z-[150] flex items-center gap-1 rounded-full border border-border bg-card pl-1 pr-1 shadow-xl"
+          style={{ left: pildora.x, top: pildora.y, width: pildora.w, height: pildora.h }}
+        >
+          <button
+            type="button"
+            data-testid="pildora-abrir"
+            onClick={() => cambiarRecogida(false)}
+            title={t("shared.floatCall.pildora.abrir")}
+            aria-label={t("shared.floatCall.pildora.abrir")}
+            className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full pl-2.5 pr-1 text-left text-xs font-medium text-foreground hover:bg-muted"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden />
+            <span className="truncate">
+              {t("shared.floatCall.pildora.enCowork")}
+              <span className="font-normal text-muted-foreground"> · {tiempoHumano(ahora - inicioLlamada, t)}</span>
+            </span>
+          </button>
+          <span ref={setPildoraBotones} className="flex shrink-0 items-center gap-1" />
         </div>
       )}
 
