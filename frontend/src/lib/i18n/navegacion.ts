@@ -132,6 +132,7 @@ export const navegacion = {
   "nav.hr.laborManagement": { es: "Gestión Laboral", en: "Workforce Management" },
   "nav.hr.timeControl": { es: "Control de Tiempo", en: "Time Tracking" },
   "nav.hr.attendance": { es: "Asistencia", en: "Attendance" },
+  "nav.hr.teamBreaks": { es: "Pausas del equipo", en: "Team breaks" },
   "nav.hr.schedules": { es: "Horarios y Turnos", en: "Schedules & Shifts" },
   "nav.hr.staffSchedule": { es: "Horario del personal", en: "Staff Schedule" },
   "nav.hr.chatterSchedules": { es: "Horarios Chatters", en: "Chatter Schedules" },

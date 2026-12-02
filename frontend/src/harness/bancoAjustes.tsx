@@ -14,6 +14,7 @@ import Empresa from "@/pages/ajustes/Empresa";
 import Posiciones, { PermisosDe, type Posicion } from "@/pages/ajustes/Posiciones";
 import Settings from "@/pages/Settings";
 import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
+import PausasEquipo from "@/pages/hr/PausasEquipo";
 
 const ahora = Date.now();
 const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
@@ -46,6 +47,15 @@ POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.",
 const RPC: Record<string, unknown> = {
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
+  puedo_cambiar_pausas_equipo: true,
+  // Pausas del equipo (02/12/2026): ?ver=ajustes&p=pausas-equipo
+  pausas_equipo_lista: [
+    { user_id: "yo", nombre: "Andrea Gómez", avatar_url: null, posicion: "Jefe de RR. HH.", posicion_modalidad_id: "m1", posicion_modalidad: "Turno completo", posicion_comida_min: 60, posicion_bano_min: 10, persona_modalidad_id: null, persona_comida_min: null, persona_bano_min: null, comida_min: 60, bano_min: 10, origen: "puesto", soy_yo: true },
+    { user_id: "p1", nombre: "Brayan Castaño", avatar_url: null, posicion: "Marketing", posicion_modalidad_id: "m1", posicion_modalidad: "Turno completo", posicion_comida_min: 60, posicion_bano_min: 10, persona_modalidad_id: null, persona_comida_min: null, persona_bano_min: null, comida_min: 60, bano_min: 10, origen: "puesto", soy_yo: false },
+    { user_id: "p2", nombre: "Camila Ríos", avatar_url: null, posicion: "Chatter", posicion_modalidad_id: "m2", posicion_modalidad: "Medio turno", posicion_comida_min: 30, posicion_bano_min: 10, persona_modalidad_id: "m1", persona_comida_min: null, persona_bano_min: null, comida_min: 60, bano_min: 10, origen: "persona", soy_yo: false },
+    { user_id: "p3", nombre: "Daniel Ospina", avatar_url: null, posicion: "Chatter Supervisor", posicion_modalidad_id: "m2", posicion_modalidad: "Medio turno", posicion_comida_min: 30, posicion_bano_min: 10, persona_modalidad_id: null, persona_comida_min: 45, persona_bano_min: null, comida_min: 45, bano_min: 10, origen: "persona", soy_yo: false },
+    { user_id: "p4", nombre: "Laura Pérez", avatar_url: null, posicion: "Freelance", posicion_modalidad_id: "mod-0", posicion_modalidad: "Sin pausa", posicion_comida_min: 0, posicion_bano_min: 0, persona_modalidad_id: null, persona_comida_min: null, persona_bano_min: null, comida_min: 0, bano_min: 0, origen: "puesto", soy_yo: false },
+  ],
   posiciones_niveles: [
     { posicion_id: "p1", nivel: "miembro", puede_cambiar: true },
     { posicion_id: "p2", nivel: "supervisor", puede_cambiar: true },
@@ -185,6 +195,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               )}
               {(p === "cuenta" || p === "admin") && <Settings />}
               {p === "notif" && <NotificacionesSettings />}
+              {p === "pausas-equipo" && <div className="flex-1 overflow-y-auto"><PausasEquipo /></div>}
             </div>
           </MemoryRouter>
         </TooltipProvider>

@@ -112,6 +112,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "N:empresa.configurar",
                 "etiqueta": "posiciones.c.configurar_la_empresa",
                 "nueva": true
+              },
+              {
+                "clave": "N:pausas.equipo",
+                "etiqueta": "posiciones.c.cambiar_pausas_equipo",
+                "nueva": true
               }
             ]
           },

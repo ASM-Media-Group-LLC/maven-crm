@@ -18,7 +18,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useJornadaAcciones, useJornadaConfig } from "@/hooks/useJornada";
 import { RegistrosJornada } from "@/components/turno/RegistrosJornada";
 import { Button } from "@/components/ui/button";
-import { useMiPausa } from "@/hooks/usePausas";
+import { useMiPausa, usePausaAbierta } from "@/hooks/usePausas";
+import { topeDeEstaPausa } from "@/lib/pausasEquipo";
 import { AvisoEntrada, CLASE_BOTON_SUAVE, ConfirmarSalida, PreguntaSigues, TarjetaTurno, type EstadoTurno } from "@/components/turno/PiezasTurno";
 
 // LA TARJETA DEL TURNO EN EL MENÚ (Alvaro, 19/11/2026): marcar entrada, pausa
@@ -43,6 +44,8 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   // En el celular el turno no se marca (02/12/2026): ni entrada, ni salida, ni pausas.
   const bloqueadoEnCelular = useTurnoBloqueadoEnCelular();
   const tr = q.data;
+  // La pausa abierta según la base: la MISMA cuenta que la pantalla de pausa (02/12/2026).
+  const pausaAbierta = usePausaAbierta(!!tr?.en_pausa);
   // El reloj compartido: 1 s a la vista, 30 s fuera (lib/ahoraCompartido.ts).
   const ahora = useAhoraCadaSegundo();
   const [abrirEntrada, setAbrirEntrada] = useState(false);
@@ -96,6 +99,13 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   const horarioTxt = tr.turno_inicio && tr.turno_fin ? `${horaUI(tr.turno_inicio)} – ${horaUI(tr.turno_fin)}` : null;
   const transcurrido = tr.marca_inicio ? (ahora - Date.parse(tr.marca_inicio)) / 1000 : 0;
   const pausaSeg = tr.pausa_desde ? (ahora - Date.parse(tr.pausa_desde)) / 1000 : 0;
+  // En pausa, el tope de ESTA pausa sale de la base (mi_pausa), igual que en la
+  // pantalla de pausa; si aún no llegó, la cuenta de mi_turno.
+  const cupoViejo = Math.max(0, tr.cupo_seg - Math.max(0, tr.pausa_usada_seg - pausaSeg));
+  const topePausa = tr.pausa_desde
+    ? topeDeEstaPausa({ venceAt: pausaAbierta.data?.vence_at, inicioBase: pausaAbierta.data?.inicio, inicioLocal: Date.parse(tr.pausa_desde), limiteMin: cupoViejo / 60 })
+    : null;
+  const cupoPausaSeg = topePausa != null ? topePausa * 60 : cupoViejo;
   const faltaSeg = tr.turno_inicio ? (Date.parse(tr.turno_inicio) - ahora) / 1000 : null;
 
   const marcarEntrada = () => {
@@ -170,7 +180,7 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
           faltaSeg={faltaSeg}
           transcurridoSeg={transcurrido}
           pausaSeg={pausaSeg}
-          cupoPausaSeg={Math.max(0, tr.cupo_seg - Math.max(0, tr.pausa_usada_seg - pausaSeg))}
+          cupoPausaSeg={cupoPausaSeg}
           fueraDeHorario={fueraDeHorario}
           onEntrada={() => setAbrirEntrada(true)}
           onVolver={volver}

@@ -262,11 +262,9 @@ export const cowork = {
   "cowork.pauseTile.breakOverShort": { es: "Break pasado", en: "Break overtime" },
   "cowork.pauseTile.lunchOverShort": { es: "Almuerzo pasado", en: "Lunch overtime" },
   // ── La pantalla de pausa propia (MiPausa): la ve la persona en su pausa ─────
-  "cowork.miPausa.thisPause": { es: "Esta pausa", en: "This break" },
-  "cowork.miPausa.today": { es: "Hoy en pausas", en: "Today's breaks" },
-  "cowork.miPausa.over": { es: "Se te pasó el tiempo", en: "You're over time" },
-  "cowork.miPausa.ofLimit": { es: "de {limit} min", en: "of {limit} min" },
   "cowork.miPausa.imBack": { es: "Ya volví", en: "I'm back" },
+  "cowork.miPausa.quedan": { es: "Te quedan {n} min", en: "{n} min left" },
+  "cowork.miPausa.pasaste": { es: "Te pasaste {n} min", en: "{n} min over" },
   // ── Meet grupal ────────────────────────────────────────────────────────────
   "cowork.meet.title": { es: "Meet grupal", en: "Group meet" },
   "cowork.meet.dialogDesc": {
