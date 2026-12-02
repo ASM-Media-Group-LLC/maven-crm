@@ -442,6 +442,12 @@ export const compartido = {
   "shared.floatCall.listenAgain": { es: "Volver a escuchar", en: "Hear them again" },
   "shared.floatCall.muteForMe": { es: "Silenciar para mí", en: "Mute for me" },
   "shared.floatCall.hangUp": { es: "Colgar", en: "Hang up" },
+  "shared.floatCall.recoger": { es: "Achicar (la llamada sigue)", en: "Collapse (the call keeps going)" },
+  "shared.floatCall.pildora.abrir": { es: "Mostrar la llamada", en: "Show the call" },
+  "shared.floatCall.pildora.enCowork": { es: "En Cowork", en: "In Cowork" },
+  "shared.floatCall.pildora.recien": { es: "recién", en: "just now" },
+  "shared.floatCall.pildora.minutos": { es: "{n} min", en: "{n} min" },
+  "shared.floatCall.pildora.horas": { es: "{n} h", en: "{n} h" },
   "shared.floatCall.backToCowork": { es: "Volver a Cowork", en: "Back to Cowork" },
   "shared.floatCall.backToCoworkHint": { es: "Volver a Cowork (o doble clic en el video)", en: "Back to Cowork (or double-click the video)" },
 

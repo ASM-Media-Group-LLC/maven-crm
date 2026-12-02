@@ -24,7 +24,8 @@ import MonitoreoActivo from "./MonitoreoActivo";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { suscribirOrdenesDePausa } from "@/lib/ordenesDePausa";
 
-import { Loader2, WifiOff, Copy, ChevronLeft, ChevronRight, DoorOpen, Check, MonitorUp, LayoutGrid, VideoOff } from "lucide-react";
+import { Loader2, WifiOff, Copy, ChevronLeft, ChevronRight, DoorOpen, Check, MonitorUp, LayoutGrid, VideoOff, Mic, MicOff, PhoneOff } from "lucide-react";
+import { createPortal } from "react-dom";
 import { CLAVES_SALA_TOMADA, olvidarSalaSoltada } from "@/lib/sesionDuplicada";
 import { caidaEnCurso, conexionDeSala, marcarCaida, olvidarCaida } from "@/lib/conexionSala";
 import type { ConexionSala } from "@/lib/coworkTiempoRegla";
@@ -1630,6 +1631,44 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
           />
         )}
       </div>
+
+      {/* La mini de Cowork recogida en una píldora (PersistentCallProvider): el
+          micrófono y colgar van ahí. La llamada sigue montada igual, escondida. */}
+      {miniaturaNavegador?.pildora && createPortal(
+        <>
+          <button
+            type="button"
+            data-testid="pildora-microfono"
+            onClick={salaCaida ? primeroReconectar : lk.toggleMic}
+            aria-pressed={lk.isMicOn}
+            aria-label={t("messenger.call.microfono")}
+            title={t("messenger.call.microfono")}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded-full",
+              lk.micEnCamino && "opacity-80",
+              lk.isMicOn ? "bg-muted text-foreground hover:bg-muted/70" : "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+            )}
+          >
+            {lk.isMicOn ? <Mic className="h-3.5 w-3.5" aria-hidden /> : <MicOff className="h-3.5 w-3.5" aria-hidden />}
+          </button>
+          {!hideLeaveButton && (() => {
+            const Salir = leaveIcon ?? PhoneOff;
+            return (
+              <button
+                type="button"
+                data-testid="pildora-colgar"
+                onClick={handleLeave}
+                aria-label={leaveLabel || t("messenger.call.colgar")}
+                title={leaveLabel || t("messenger.call.colgar")}
+                className="flex h-7 w-9 items-center justify-center rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                <Salir className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            );
+          })()}
+        </>,
+        miniaturaNavegador.pildora,
+      )}
 
       {/* El audio de sala es independiente de los recuadros y de la miniatura. */}
       <RoomAudioSink room={room} preferredAudioOutputDeviceId={audioOutputId} />
