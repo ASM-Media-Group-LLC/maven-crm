@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["BPV7M45Q6T.me.mavenai.app"],
+        "components": [
+          { "/": "/unirse/*" },
+          { "/": "/entrar/*" },
+          { "/": "/call/*" },
+          { "/": "/meet*" },
+          { "/": "/messenger*" },
+          { "/": "/cowork*" }
+        ]
+      }
+    ]
+  }
+}

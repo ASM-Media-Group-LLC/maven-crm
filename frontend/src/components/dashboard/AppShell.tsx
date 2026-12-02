@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { DialogosDeModeracion } from "@/pages/messenger/components/Moderacion";
 import { useMiTurno } from "@/hooks/useMiTurno";
 import { AvisoNovedadTurno } from "@/components/turno/AvisoNovedadTurno";
 import type { CSSProperties } from "react";
@@ -111,6 +112,8 @@ const AppShell = () => {
     // sidebar del Messenger (el Outlet) — y así se monta una sola vez.
     <TypingInboxProvider>
     <ChatProvider>
+    {/* Reportar y bloquear en el chat (Moderacion.tsx): diálogos montados una vez. */}
+    <DialogosDeModeracion />
     <MessengerDockProvider>
     {/* defaultOpen=false: el menú arranca como RIEL fino de iconos (la barra
         del link). Nada se pierde — cada icono abre su menú flotante con todo, y

@@ -9,6 +9,7 @@
 // en el portátil.
 import { supabase } from "@/integrations/supabase/client";
 import { type Plataforma, puedeActivarPushAqui } from "@/lib/plataformaPwa";
+import { esAppNativa } from "@/lib/appNativa";
 
 export type EstadoPush = "no-soportado" | "necesita-instalar" | "bloqueado" | "inactivo" | "activo";
 
@@ -42,6 +43,8 @@ export function estadoPushActual(a: {
 }): EstadoPush {
   const win = a.win ?? (typeof window !== "undefined" ? window : undefined);
   if (!win) return "no-soportado";
+  // App de iPhone: avisos por APNs (lib/avisosNativos.ts), no por Web Push.
+  if (esAppNativa(win)) return a.optIn && tienePushEnEsteDispositivo(a.userId) ? "activo" : "inactivo";
   if ((a.plataforma === "ios-safari" || a.plataforma === "ios-otro") && !a.instalada) return "necesita-instalar";
   if (!puedeActivarPushAqui(a.plataforma, a.instalada, win)) return "no-soportado";
   const permiso = (win as Window & { Notification?: { permission: NotificationPermission } }).Notification?.permission;

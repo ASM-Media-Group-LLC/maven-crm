@@ -1,8 +1,9 @@
 import { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { MarcaMaven } from "@/components/MarcaM";
 import { useLanguage } from "@/hooks/useLanguage";
+import { esAppNativa } from "@/lib/appNativa";
 import "./entrar.css";
 
 interface AuthLayoutProps {
@@ -18,17 +19,24 @@ interface AuthLayoutProps {
  *  encerradas bajo `.entrar`. */
 const AuthLayout = ({ children }: AuthLayoutProps) => {
   const { t } = useLanguage();
+  const { pathname } = useLocation();
+  // En la app de iPhone no hay portada (solo se entra, Alvaro 01/12/2026): «volver»
+  // lleva al login, y en el login mismo no se muestra.
+  const nativa = esAppNativa();
+  const inicio = nativa ? "/login" : "/";
   return (
     <div className="entrar">
       <header className="entrar-barra">
-        <Link to="/" className="entrar-volver">
-          <ArrowLeft aria-hidden="true" />
-          <span>{t("shared.authLayout.backHome")}</span>
-        </Link>
+        {!(nativa && pathname === "/login") && (
+          <Link to={inicio} className="entrar-volver">
+            <ArrowLeft aria-hidden="true" />
+            <span>{t(nativa ? "shared.authLayout.backLogin" : "shared.authLayout.backHome")}</span>
+          </Link>
+        )}
       </header>
       <main className="entrar-centro">
         {/* El logo va al centro, encima de la tarjeta (Alvaro, 17/11). */}
-        <Link to="/" className="entrar-marca" aria-label="Maven">
+        <Link to={inicio} className="entrar-marca" aria-label="Maven">
           <MarcaMaven />
         </Link>
         <div className="entrar-caja">{children}</div>

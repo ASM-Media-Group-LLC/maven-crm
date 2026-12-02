@@ -1,0 +1,20 @@
+{
+  "name": "maven-iphone",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App de iPhone de Maven: una cáscara nativa (Capacitor) que abre app.maven-ai.me con avisos, cámara, micrófono y links nativos.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "abrir": "cap open ios",
+    "icono": "python3 scripts/genera-icono.py"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maven</title>
+<style>
+  html,body{margin:0;height:100%;background:#101827;color:#fff;font-family:-apple-system,system-ui,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center}
+  h1{font-size:20px;margin:0}
+  p{margin:0;color:rgba(255,255,255,.7);font-size:15px;max-width:320px;line-height:1.4}
+  button{margin-top:8px;min-height:44px;padding:0 24px;border:0;border-radius:12px;background:#fff;color:#101827;font-size:16px;font-weight:600}
+</style></head>
+<body><main>
+  <h1 id="t">Sin conexión</h1>
+  <p id="d">Maven necesita internet para abrir. Revisa tu wifi o tus datos y vuelve a intentar.</p>
+  <button id="b" onclick="location.replace('https://app.maven-ai.me/login')">Reintentar</button>
+</main>
+<script>
+  // Esta página vive dentro de la app (no en el servidor): no pasa por t().
+  if (!/^es\b/i.test(navigator.language || "")) {
+    document.getElementById("t").textContent = "No connection";
+    document.getElementById("d").textContent = "Maven needs the internet to open. Check your Wi-Fi or mobile data and try again.";
+    document.getElementById("b").textContent = "Try again";
+  }
+  window.addEventListener("online", function () { location.replace("https://app.maven-ai.me/login"); });
+</script>
+</body></html>

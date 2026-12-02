@@ -11,7 +11,7 @@ export const auth = {
     es: "La app recuerda tu correo y tu contraseña en este equipo.",
     en: "The app remembers your email and password on this computer.",
   },
-  "auth.loginSubtitle": { es: "Ingresa tus credenciales para acceder al CRM", en: "Enter your credentials to access the CRM" },
+  "auth.loginSubtitle": { es: "Entra al espacio de trabajo de tu empresa", en: "Sign in to your company workspace" },
   "auth.email": { es: "Email", en: "Email" },
   "auth.emailPlaceholder": { es: "tu@email.com", en: "you@email.com" },
   "auth.password": { es: "Contraseña", en: "Password" },

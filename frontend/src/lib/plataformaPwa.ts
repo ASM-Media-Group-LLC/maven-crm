@@ -7,6 +7,8 @@
 // pedir tras un toque. En Android Chrome alcanza con el navegador, pero el
 // prompt automático sin gesto se degrada a un aviso silencioso.
 
+import { esAppNativa } from "@/lib/appNativa";
+
 export type Plataforma = "ios-safari" | "ios-otro" | "android" | "escritorio";
 
 export const CLAVE_INSTALAR_POSPUESTO = "maven:instalar:pospuesto";
@@ -32,6 +34,8 @@ export function detectarPlataforma(nav: NavMinimo = navigator): Plataforma {
 
 /** Instalada = abierta desde el icono (standalone), no desde una pestaña. */
 export function estaInstalada(win: Window = window): boolean {
+  // La app de iPhone (movil/) ya ES la app: nunca se ofrece «instalar».
+  if (esAppNativa(win)) return true;
   try {
     if (win.matchMedia?.("(display-mode: standalone)")?.matches) return true;
   } catch {

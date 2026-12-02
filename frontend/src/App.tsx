@@ -12,6 +12,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { AvisoSoloApp } from "@/components/CoworkSoloApp";
 import { EntradaComoZoom } from "@/pages/meet/EntradaComoZoom";
 import { AbrirEnApp } from "@/components/AbrirEnApp";
+import { AppNativa } from "@/components/AppNativa";
 import { AvisoActualizacionApp } from "@/components/AvisoActualizacionApp";
 import { CartelVersionNueva } from "@/components/CartelVersionNueva";
 import { BannerVerComo } from "@/components/BannerVerComo";
@@ -43,6 +44,7 @@ import PantallaDeCarga from "@/components/PantallaDeCarga";
 // lazy (login forgot/reset, video calls, share tokens).
 
 const Portada = lazy(() => import("./pages/portada/Portada"));
+const ReportesDelChat = lazy(() => import("./pages/messenger/ReportesDelChat"));
 const Privacidad = lazy(() => import("./pages/portada/Privacidad"));
 const Documentacion = lazy(() => import("./pages/portada/Documentacion"));
 const DiagnosticoPantalla = lazy(() => import("./pages/DiagnosticoPantalla"));
@@ -312,6 +314,8 @@ const App = () => (
           <BrowserRouter>
             {/* Los links de Maven abren en la app de computador (17/11/2026). */}
             <AbrirEnApp />
+            {/* La app de iPhone (movil/): links y avisos tocados abren su pantalla (01/12/2026). */}
+            <AppNativa />
             <AvisoActualizacionApp />
             {/* Versión nueva de la página: cartel en el centro (18/11/2026). */}
             <CartelVersionNueva />
@@ -474,6 +478,7 @@ const App = () => (
                     firmado que valida el backend. */}
                 <Route path="/correo/conectar" element={<CorreoConectarPage />} />
                 <Route path="/messenger" element={<PermissionRoute module="Messenger"><Messenger /></PermissionRoute>} />
+                <Route path="/messenger/reportes" element={<PermissionRoute module="Messenger"><ReportesDelChat /></PermissionRoute>} />
                 <Route path="/cowork" element={<PermissionRoute module="Cowork"><CoworkPage /></PermissionRoute>} />
                 <Route path="/meet" element={<PermissionRoute module="Meet"><MeetPage /></PermissionRoute>} />
                 <Route path="/grabaciones" element={<PermissionRoute module="Grabaciones"><GrabacionesPage /></PermissionRoute>} />

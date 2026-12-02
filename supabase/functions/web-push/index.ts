@@ -34,6 +34,7 @@ import {
 } from "../_shared/push-notify.ts";
 import { nombreDelEmisor } from "./nombre-emisor.ts";
 import { sinRestringidos } from "./contacto.ts";
+import { configApns, enviarApns, esEndpointApns, tokenDeEndpoint } from "../_shared/apns.ts";
 
 /** Margen para que el cliente de quien está mirando el chat marque last_read_at
  *  (lo hace al recibir el mensaje con la ventana en foco). */
@@ -114,11 +115,29 @@ async function enviarATodas(
 ): Promise<{ sent: number; purged: number }> {
   if (!subs.length) return { sent: 0, purged: 0 };
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+  // App de iPhone (01/12/2026): las filas "apns:<token>" van a Apple, no a Web Push.
+  const apns = configApns((k) => Deno.env.get(k));
+  let datos: Record<string, unknown> = {};
+  try { datos = JSON.parse(payload); } catch { /* payload no-JSON: solo Web Push */ }
   let sent = 0;
   let purged = 0;
   for (let i = 0; i < subs.length; i += TAMANO_LOTE) {
     const lote = subs.slice(i, i + TAMANO_LOTE);
     await Promise.all(lote.map(async (s) => {
+      if (esEndpointApns(s.endpoint)) {
+        if (!apns) return; // sin llave de APNs todavía: el teléfono queda guardado para cuando esté
+        try {
+          const r = await enviarApns(apns, tokenDeEndpoint(s.endpoint), datos, opts.TTL);
+          if (r === "enviado") sent++;
+          else if (r === "borrar") {
+            await admin.from("push_subscriptions").delete().eq("id", s.id);
+            purged++;
+          }
+        } catch (e) {
+          console.warn("web-push: apns falló", (e as Error).message);
+        }
+        return;
+      }
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -149,6 +168,15 @@ async function cargarAjustes(admin: Admin, ids: string[]): Promise<Map<string, A
     .in("user_id", ids);
   for (const r of (data ?? []) as Array<AjustesUsuario & { user_id: string }>) mapa.set(r.user_id, r);
   return mapa;
+}
+
+/** De `ids`, quiénes bloquearon a `emisor` (chat_bloqueos, 01/12/2026): a ellos no les
+ *  suena nada de esa persona. Si la lectura falla, no se descarta a nadie. */
+async function quienesBloquearon(admin: Admin, emisor: string, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const { data, error } = await admin.from("chat_bloqueos").select("quien").eq("bloqueado", emisor).in("quien", ids);
+  if (error) return new Set();
+  return new Set(((data ?? []) as { quien: string }[]).map((r) => r.quien));
 }
 
 async function cargarSubs(admin: Admin, ids: string[]): Promise<Sub[]> {
@@ -197,7 +225,8 @@ async function notificar(req: Request, admin: Admin, b: NotifyBody, vapid: Vapid
     if (msg.is_deleted) return json(req, { ok: true, kind, sent: 0, reason: "deleted" });
     if (msg.type === "system") return json(req, { ok: true, kind, sent: 0, reason: "system" });
 
-    const destinatarios = ids.filter((id) => id !== msg.sender_id);
+    const bloquearon = await quienesBloquearon(admin, msg.sender_id, ids);
+    const destinatarios = ids.filter((id) => id !== msg.sender_id && !bloquearon.has(id));
     const [conv, emisor, parts, ajustes, perfiles, subs] = await Promise.all([
       admin.from("chat_conversations").select("type, name").eq("id", msg.conversation_id).maybeSingle(),
       admin.from("profiles").select("full_name").eq("id", msg.sender_id).maybeSingle(),
@@ -365,6 +394,25 @@ Deno.serve(async (req) => {
       return json(req, { ok: true });
     }
 
+    // App de iPhone: guarda el teléfono (token de APNs). Un teléfono es de UNA persona
+    // a la vez: si antes entró otra en este mismo teléfono, deja de recibir sus avisos.
+    if (action === "subscribe_nativo") {
+      const endpoint = (body as { endpoint?: unknown }).endpoint;
+      if (typeof endpoint !== "string" || !/^apns:[0-9a-f]{32,200}$/.test(endpoint)) {
+        return json(req, { error: "teléfono inválido" }, 400);
+      }
+      await admin.from("push_subscriptions").delete().eq("endpoint", endpoint).neq("user_id", user.id);
+      const { error } = await admin.from("push_subscriptions").upsert({
+        user_id: user.id,
+        endpoint,
+        p256dh: "apns",
+        auth: "apns",
+        user_agent: req.headers.get("user-agent"),
+      }, { onConflict: "user_id,endpoint" });
+      if (error) return json(req, { error: error.message }, 500);
+      return json(req, { ok: true });
+    }
+
     if (action === "unsubscribe") {
       const endpoint = (body as { endpoint?: string }).endpoint;
       if (!endpoint) return json(req, { error: "falta endpoint" }, 400);
@@ -407,6 +455,8 @@ Deno.serve(async (req) => {
         destinos,
         errRestringidos ? null : ((restringidos ?? []) as unknown[]).map((r) => String(r)),
       );
+      const bloquearon = await quienesBloquearon(admin, user.id, destinos);
+      destinos = destinos.filter((d) => !bloquearon.has(d));
       if (!destinos.length) return json(req, { ok: true, sent: 0 });
 
       const { data: profile } = await admin.from("profiles")

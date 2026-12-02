@@ -23,6 +23,7 @@ import {
   Gauge,
   PlugZap } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { TarjetaBorrarCuenta } from "@/components/ajustes/TarjetaBorrarCuenta";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -283,6 +284,9 @@ const MyAccountTab = () => {
       />
 
       <ChangePasswordModal open={pwOpen} onOpenChange={setPwOpen} />
+
+      {/* Borrar la propia cuenta (exigencia de la App Store, 01/12/2026). */}
+      <TarjetaBorrarCuenta />
     </div>
   );
 };

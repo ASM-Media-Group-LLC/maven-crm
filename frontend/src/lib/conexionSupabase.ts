@@ -9,7 +9,7 @@
 // Va aparte de client.ts a propósito: muchas pruebas reemplazan client.ts entero, y este
 // módulo no crea ningún cliente (no cuesta nada importarlo).
 
-import { almacenDelNavegador, destinoPorEnlaceDeAcceso, destinoPorRuta, elegirConexion, envDeLaApp, fijarDestinoDeEstaPestana, guardarDestino } from "@/lib/puerta";
+import { almacenDelNavegador, configDelEdificio, destinoPorEnlaceDeAcceso, destinoPorRuta, elegirConexion, envDeLaApp, fijarDestinoDeEstaPestana, guardarDestino } from "@/lib/puerta";
 
 const PROD_URL = "https://lsagslbkliprespbyhts.supabase.co";
 // Modern publishable key (sb_publishable_*). Replaced the legacy anon JWT
@@ -50,4 +50,12 @@ export const SUPABASE_PUBLISHABLE_KEY = conexion.llave;
 /** La dirección de una edge function de la base de esta pestaña. */
 export function urlDeFuncion(nombre: string): string {
   return `${SUPABASE_URL}/functions/v1/${nombre}`;
+}
+
+/** La conexión de una base cualquiera (no solo la de esta pestaña). La usa el login de un
+ *  solo paso: si el correo es de la OTRA base, entra ahí con un cliente de un solo uso
+ *  (la sesión queda guardada con la llave de esa base) y recién después recarga. */
+export function conexionDe(destino: "kash" | "edificio"): { url: string; llave: string } | null {
+  if (destino === "kash") return { url: SUPABASE_URL_KASH, llave: SUPABASE_KEY_KASH };
+  return configDelEdificio(envDeLaApp());
 }

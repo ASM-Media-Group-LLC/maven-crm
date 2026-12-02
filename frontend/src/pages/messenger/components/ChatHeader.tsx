@@ -3,7 +3,9 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useRef, useEffect } from "react";
 import {
   Video, Phone, Search, MoreVertical, ArrowLeft, Bell, FileText, Users,
-  Pin, PinOff, Archive, Trash2, Settings, Pencil, Check, PanelRight } from "lucide-react";
+  Pin, PinOff, Archive, Trash2, Settings, Pencil, Check, PanelRight, Flag, Ban,
+} from "lucide-react";
+import { abrirBloqueo, abrirReporte, useBloqueados } from "./Moderacion";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -64,6 +66,7 @@ export default function ChatHeader({
   const { isOnline, getStatus, getStatusText, getStatusColorPersonal } = useOnlinePresence();
 
   const isGroup = conversation.type === "group";
+  const { bloqueados, cambiar: cambiarBloqueo } = useBloqueados();
   const isAdmin = isGroup && conversation.participants.some(
     p => p.user_id === user?.id && p.role === "admin"
   );
@@ -350,6 +353,24 @@ export default function ChatHeader({
               <DropdownMenuItem onClick={onOpenNotificationSettings}>
                 <Bell className="h-3.5 w-3.5 mr-2" /> {t("messenger.header.notificaciones")}
               </DropdownMenuItem>
+              {/* Reportar y bloquear en un privado (exigencia de la App Store). */}
+              {!isGroup && otherUserId && otherUserId !== user?.id && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => abrirReporte({ userId: otherUserId, nombre: otherProfile?.full_name ?? "" })}>
+                    <Flag className="h-3.5 w-3.5 mr-2" /> {t("messenger.moderar.reportarPersona", { name: otherProfile?.full_name ?? "" })}
+                  </DropdownMenuItem>
+                  {bloqueados.has(otherUserId) ? (
+                    <DropdownMenuItem onClick={() => cambiarBloqueo.mutate({ userId: otherUserId, bloquear: false })}>
+                      <Ban className="h-3.5 w-3.5 mr-2" /> {t("messenger.moderar.desbloquear", { name: otherProfile?.full_name ?? "" })}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem className="text-destructive" onClick={() => abrirBloqueo({ userId: otherUserId, nombre: otherProfile?.full_name ?? "" })}>
+                      <Ban className="h-3.5 w-3.5 mr-2" /> {t("messenger.moderar.bloquear", { name: otherProfile?.full_name ?? "" })}
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )}
               {canDelete && onDelete && (
                 <>
                   <DropdownMenuSeparator />
