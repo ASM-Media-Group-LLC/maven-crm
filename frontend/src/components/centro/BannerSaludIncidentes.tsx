@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useEsDueno } from "@/hooks/useEsDueno";
 import { useLanguage } from "@/hooks/useLanguage";
+import { nasVisible } from "@/lib/nasInterno";
 
 // Banner rojo en el home que pinta los incidentes abiertos de salud_incidentes
 // (Alvaro, 08/11 noche). Solo lo ve el dueño; se puede cerrar (local), pero si
@@ -43,7 +44,8 @@ export default function BannerSaludIncidentes() {
     },
   });
 
-  const abiertos = (q.data ?? []).filter((i) => !cerradoLocal.has(i.id));
+  // El NAS solo en la agencia (lib/nasInterno.ts).
+  const abiertos = (q.data ?? []).filter((i) => !cerradoLocal.has(i.id) && (i.tipo !== "nas_caido" || nasVisible()));
   if (esDueno !== true || abiertos.length === 0) return null;
 
   return (

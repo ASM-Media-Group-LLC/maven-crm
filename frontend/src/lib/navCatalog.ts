@@ -24,6 +24,7 @@
 //    del ⌘K.
 //  - /correo/conectar (retorno OAuth) y /credentials (solo dev).
 
+import { nasVisible } from "@/lib/nasInterno";
 import type { ComponentType } from "react";
 import type { TranslationKey } from "@/lib/i18n";
 import {
@@ -62,6 +63,8 @@ export interface NavCatalogEntry {
   adminOnly?: boolean;
   /** Solo el dueño de la empresa (tenant_owners), ni siquiera los admins. */
   soloDueno?: boolean;
+  /** Solo en la agencia (Kash): el NAS no se le ofrece a ningún cliente (lib/nasInterno.ts). */
+  soloInterno?: boolean;
   /** Sección para agrupar en el ⌘K (espeja las secciones del sidebar). */
   section: NavSection;
   /** Sinónimos / términos extra de búsqueda. */
@@ -82,7 +85,7 @@ export const NAV_CATALOG: NavCatalogEntry[] = [
   { title: "Presentaciones", i18nKey: "nav.office.slides", url: "/oficina/presentaciones", icon: Presentation, module: "Oficina", submodule: "Presentaciones", section: "Oficina", keywords: ["presentaciones", "powerpoint", "slides", "diapositivas", "oficina"] },
   { title: "Drive", i18nKey: "nav.office.drive", url: "/oficina/drive", icon: HardDrive, module: "Oficina", submodule: "Drive", section: "Oficina", keywords: ["drive", "archivos", "carpetas", "nas", "google drive", "subir", "oficina"] },
   // Espacio del NAS: solo el dueño (sin módulo: no es un permiso por rol).
-  { title: "Espacio del NAS", i18nKey: "nav.office.nas", url: "/oficina/espacio-nas", icon: Gauge, soloDueno: true, section: "Oficina", keywords: ["nas", "espacio", "discos", "almacenamiento", "lleno", "terabytes", "tb", "storage", "oficina"] },
+  { title: "Espacio del NAS", i18nKey: "nav.office.nas", url: "/oficina/espacio-nas", icon: Gauge, soloDueno: true, soloInterno: true, section: "Oficina", keywords: ["nas", "espacio", "discos", "almacenamiento", "lleno", "terabytes", "tb", "storage", "oficina"] },
   { title: "Contactos", i18nKey: "nav.contacts", url: "/contactos", icon: UserPlus, module: "Contactos", section: "Menú", keywords: ["directorio"] },
   { title: "Panel de control", i18nKey: "nav.controlPanel", url: "/panel-de-control", icon: Gauge, module: "Panel de control", section: "Menú", keywords: ["control", "kpis"] },
   // Guía de conexión: sin módulo, la ve todo el que entra (como en el menú).
@@ -208,6 +211,7 @@ export function filterNavCatalog(
 ): NavCatalogEntry[] {
   return entries.filter((e) => {
     if (e.soloDueno && !esDueno) return false;
+    if (e.soloInterno && !nasVisible()) return false;
     if (e.adminOnly && !isAdmin) return false;
     if (e.module && !canAccess(e.module, e.submodule)) return false;
     return true;

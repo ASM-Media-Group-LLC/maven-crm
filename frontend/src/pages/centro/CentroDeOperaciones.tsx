@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ArrowRight, Headset } from "lucide-react";
@@ -215,7 +216,7 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
       {dueno && (
         <>
           <SaludPlataformaBloque />
-          <EspacioNasLinea />
+          {nasVisible() && <EspacioNasLinea />}
           {/* Ventas sigue entero en ?ver=ventas. */}
           <button type="button" onClick={abrirVentas} className="group flex items-center justify-between gap-3 border-t border-border/40 pt-4 text-left">
             <span className="min-w-0">

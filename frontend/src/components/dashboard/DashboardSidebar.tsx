@@ -2,6 +2,7 @@ import {
   Activity, AlertTriangle, BarChart3, Bell, BookOpen, Bot, Briefcase, Calculator, CalendarDays, CalendarRange, ChevronRight, Clapperboard, ClipboardCheck, Clock, DollarSign, Eye, FileSpreadsheet, FileText, Gauge, Gift, GraduationCap, HardDrive, Headphones, Home, Inbox, LayoutDashboard, Mail, Map, Megaphone, MessageCircle, Moon, Palette, Phone, Presentation, RefreshCw, Rocket, Search, Settings, Shield, Smartphone, Sun, Ticket, UserCheck, UserCog, UserPlus, Users, Users2, Video, Wallet, Wifi, MonitorDown,
  MoreHorizontal,
 } from "lucide-react";
+import { nasVisible } from "@/lib/nasInterno";
 import { TurnoEnMenu } from "@/components/turno/TurnoEnMenu";
 import { Fragment, useEffect, useState } from "react";
 import { useIncidentesSalud } from "@/hooks/useIncidentesSalud";
@@ -409,7 +410,8 @@ const DashboardSidebar = () => {
     ...oficinaItemsAll.filter((i) => canAccess("Oficina", i.submodule)),
     ...(esDueno === true
       ? [
-          { title: t("nav.office.nas"), url: "/oficina/espacio-nas", icon: Gauge, submodule: "" },
+          // Solo en la agencia: el NAS no se le ofrece a ningún cliente (lib/nasInterno.ts).
+          ...(nasVisible() ? [{ title: t("nav.office.nas"), url: "/oficina/espacio-nas", icon: Gauge, submodule: "" }] : []),
           // «Costos y conexiones» (Alvaro, 11/11): solo el dueño, igual que el NAS.
           { title: t("nav.office.costos"), url: "/oficina/costos", icon: Wallet, submodule: "" },
         ]

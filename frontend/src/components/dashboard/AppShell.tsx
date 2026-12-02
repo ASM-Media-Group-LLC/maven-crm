@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { useMiTurno } from "@/hooks/useMiTurno";
 import { AvisoNovedadTurno } from "@/components/turno/AvisoNovedadTurno";
 import type { CSSProperties } from "react";
@@ -141,7 +142,7 @@ const AppShell = () => {
           {/* La llamada abierta en otra pestaña o ventana: volver o colgar (18/11/2026). */}
           <BarraDeLlamada />
           <BackToDashboardBar />
-          <AvisoNasCaido />
+          {nasVisible() && <AvisoNasCaido />}
           {/* Pendientes y funciones sin usar, para quien cuadra a los empleados (27/11/2026). */}
           {/* Hora de comida del plan o de RR. HH.: un recordatorio al día, en turno (27/11/2026). */}
           <RecordatorioComida />
