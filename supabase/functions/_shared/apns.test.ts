@@ -9,7 +9,7 @@ Deno.test("solo los endpoints apns: van a Apple", () => {
 
 Deno.test("sin llave de APNs no hay configuración", () => {
   assertEquals(configApns(() => undefined), null);
-  assertEquals(configApns((k) => ({ APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_PRIVATE_KEY: "P" } as Record<string, string>)[k])?.bundleId, "me.mavenai.app");
+  assertEquals(configApns((k) => ({ APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_PRIVATE_KEY: "P" } as Record<string, string>)[k])?.bundleId, "me.maven-ai.app");
 });
 
 Deno.test("un mensaje del chat lleva título, texto y la ruta de la conversación", () => {
@@ -36,11 +36,11 @@ async function llavePrueba(): Promise<string> {
 }
 
 Deno.test("token de sandbox: producción dice BadDeviceToken y se reintenta en sandbox", async () => {
-  const c = { keyId: "K1", teamId: "T1", privateKey: await llavePrueba(), bundleId: "me.mavenai.app" };
+  const c = { keyId: "K1", teamId: "T1", privateKey: await llavePrueba(), bundleId: "me.maven-ai.app" };
   const hosts: string[] = [];
   const falso = ((url: string, init: RequestInit) => {
     hosts.push(new URL(url).host);
-    assertEquals((init.headers as Record<string, string>)["apns-topic"], "me.mavenai.app");
+    assertEquals((init.headers as Record<string, string>)["apns-topic"], "me.maven-ai.app");
     if (url.includes("sandbox")) return Promise.resolve(new Response("", { status: 200 }));
     return Promise.resolve(new Response(JSON.stringify({ reason: "BadDeviceToken" }), { status: 400 }));
   }) as unknown as typeof fetch;
@@ -49,7 +49,7 @@ Deno.test("token de sandbox: producción dice BadDeviceToken y se reintenta en s
 });
 
 Deno.test("app desinstalada (410) → se borra el teléfono", async () => {
-  const c = { keyId: "K2", teamId: "T1", privateKey: await llavePrueba(), bundleId: "me.mavenai.app" };
+  const c = { keyId: "K2", teamId: "T1", privateKey: await llavePrueba(), bundleId: "me.maven-ai.app" };
   const falso = (() => Promise.resolve(new Response(JSON.stringify({ reason: "Unregistered" }), { status: 410 }))) as unknown as typeof fetch;
   assertEquals(await enviarApns(c, "ab", { type: "x", title: "y" }, 60, falso), "borrar");
 });

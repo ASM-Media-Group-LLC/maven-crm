@@ -65,17 +65,17 @@ Sin esto la app funciona, pero no le llegan avisos con la app cerrada.
 4. Guárdalo en `~/.config/maven/firma-mac/` (nunca en el repo) y avísale a Claude. Él lo carga
    como secrets de Supabase en las dos bases (Kash y edificio):
    `APNS_KEY_ID`, `APNS_TEAM_ID=BPV7M45Q6T`, `APNS_PRIVATE_KEY` (contenido del .p8),
-   `APNS_BUNDLE_ID=me.mavenai.app`.
+   `APNS_BUNDLE_ID=me.maven-ai.app`.
 
 ### 2. Registrar la app en Apple (Alvaro, 5 minutos)
 
 1. <https://developer.apple.com/account/resources/identifiers/list> → **+** → App IDs → App →
-   Description «Maven iPhone», Bundle ID explícito **`me.mavenai.app`** → marca
+   Description «Maven iPhone», Bundle ID explícito **`me.maven-ai.app`** → marca
    **Push Notifications** y **Associated Domains** → Register.
    (Si se sube desde Xcode con firma automática, Xcode lo crea solo; igual hay que revisar que
    tenga esas dos casillas.)
 2. <https://appstoreconnect.apple.com/apps> → **+ → New App**: iOS, nombre
-   **Maven: Team Workspace**, idioma principal **English (U.S.)**, Bundle ID `me.mavenai.app`,
+   **Maven: Team Workspace**, idioma principal **English (U.S.)**, Bundle ID `me.maven-ai.app`,
    SKU `maven-iphone`, acceso completo.
 
 ### 3. Subir la primera versión a TestFlight (Claude, con la Mac)

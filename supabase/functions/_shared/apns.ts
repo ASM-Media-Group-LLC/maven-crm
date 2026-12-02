@@ -9,7 +9,7 @@
 //   APNS_KEY_ID       la «Key ID» de la llave .p8 de APNs (developer.apple.com → Keys)
 //   APNS_TEAM_ID      el equipo de Apple (BPV7M45Q6T)
 //   APNS_PRIVATE_KEY  el contenido del .p8 (-----BEGIN PRIVATE KEY----- …)
-//   APNS_BUNDLE_ID    me.mavenai.app (opcional, ese es el valor por defecto)
+//   APNS_BUNDLE_ID    me.maven-ai.app (opcional, ese es el valor por defecto)
 //
 // El token de una app instalada desde Xcode es de «sandbox»; el de TestFlight y la
 // App Store, de producción. No se guarda cuál es: se prueba producción y, si APNs
@@ -24,7 +24,7 @@ export function configApns(env: (k: string) => string | undefined): ConfigApns |
   const teamId = env("APNS_TEAM_ID") ?? "";
   const privateKey = env("APNS_PRIVATE_KEY") ?? "";
   if (!keyId || !teamId || !privateKey) return null;
-  return { keyId, teamId, privateKey, bundleId: env("APNS_BUNDLE_ID") || "me.mavenai.app" };
+  return { keyId, teamId, privateKey, bundleId: env("APNS_BUNDLE_ID") || "me.maven-ai.app" };
 }
 
 export function esEndpointApns(endpoint: string): boolean {
