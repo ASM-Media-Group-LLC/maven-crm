@@ -65,7 +65,9 @@ export default function NuevoInvoicePage() {
       // PII: vista enmascarada (phone real solo admin; decisión del owner: Finanzas también enmascara).
       const { data, error } = await supabase.from("v_creators" as never).select("id, name, artistic_name, phone, creator_business(billing_address)").order("name");
       if (error) throw error;
-      return (data ?? []).sort((a, b) =>
+      // Tipo explícito: con «as never» la inferencia cambiaba según el tamaño del diccionario.
+      type CreadoraFactura = { id: string; name: string; artistic_name: string | null; phone: string | null; creator_business: { billing_address: string | null } | null };
+      return ((data ?? []) as unknown as CreadoraFactura[]).sort((a, b) =>
         (a.artistic_name || a.name).localeCompare(b.artistic_name || b.name)
       );
     },
