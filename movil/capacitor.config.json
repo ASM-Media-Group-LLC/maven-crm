@@ -1,0 +1,22 @@
+{
+  "appId": "me.mavenai.app",
+  "appName": "Maven",
+  "webDir": "www",
+  "server": {
+    "url": "https://app.maven-ai.me/login",
+    "errorPath": "sin-conexion.html",
+    "allowNavigation": ["app.maven-ai.me", "maven-ai.me", "www.maven-ai.me"]
+  },
+  "appendUserAgent": "MavenApp/1.0 (iOS)",
+  "backgroundColor": "#101827",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scheme": "Maven"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": []
+    }
+  }
+}

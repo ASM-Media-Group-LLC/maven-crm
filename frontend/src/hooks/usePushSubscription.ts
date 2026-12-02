@@ -6,6 +6,8 @@ import {
   obtenerVapidPublicKey,
   suscribirEsteDispositivo,
 } from "@/lib/pushDispositivo";
+import { esAppNativa } from "@/lib/appNativa";
+import { encenderAvisosDeMensajes, registrarAvisosNativos } from "@/lib/avisosNativos";
 
 // Suscribe el navegador a Web Push en silencio al entrar, para las llamadas
 // entrantes con Maven CERRADO o en otra pestaña (y, con el opt-in del usuario,
@@ -39,6 +41,22 @@ export function usePushSubscription() {
 
   useEffect(() => {
     if (!user) return;
+    // App de iPhone: avisos por APNs. Al entrar se pide el permiso de iOS (el cartel
+    // nativo, una sola vez) y se guarda este teléfono. Si la persona dice que sí en
+    // ese cartel, también quedan encendidos los avisos de mensajes (push_enabled).
+    if (esAppNativa()) {
+      let cancelado = false;
+      registrarAvisosNativos(true)
+        .then(async (r) => {
+          if (cancelado) return;
+          marcarPushEnEsteDispositivo(user.id, r.guardado);
+          if (r.guardado && r.preguntado) await encenderAvisosDeMensajes(user.id);
+        })
+        .catch(() => marcarPushEnEsteDispositivo(user.id, false));
+      return () => {
+        cancelado = true;
+      };
+    }
     if (
       typeof window === "undefined" ||
       !("serviceWorker" in navigator) ||

@@ -562,4 +562,5 @@ export const compartido = {
   "shared.notif.module.correo": { es: "Correo", en: "Email" },
   "shared.notif.module.comunicacion": { es: "Comunicación", en: "Communication" },
   "shared.notif.module.hr": { es: "RR. HH.", en: "HR" },
+  "shared.authLayout.backLogin": { es: "Volver a entrar", en: "Back to sign in" },
 } as const satisfies Record<string, { es: string; en: string }>;

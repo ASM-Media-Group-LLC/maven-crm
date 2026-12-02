@@ -1,9 +1,10 @@
 import { forwardRef, useState, useMemo, memo, useRef, useEffect, useContext } from "react";
 import {
   MoreVertical, File, Reply, Copy, Edit2, Trash2, MessageSquareText, Mic, Play, Clock, RotateCw, Check, Download,
-  Pin, PinOff, Star, StarOff, Info,
+  Pin, PinOff, Star, StarOff, Info, Flag, Ban,
 } from "lucide-react";
 import { AbrirInfoContexto, ExtrasDelChatContexto } from "../extrasDelChat";
+import { abrirBloqueo, abrirReporte, useBloqueados } from "./Moderacion";
 import TextoDeNotaDeVoz from "./TextoDeNotaDeVoz";
 import { descargarArchivo } from "../downloadFile";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,10 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   const abrirInfo = isMe && confirmado && abrirInfoCtx ? () => abrirInfoCtx(message.id) : undefined;
   const destacado = !!extras?.esDestacado(message.id);
   const fijado = !!extras?.estaFijado(message.id);
+  // Bloqueos (Moderacion.tsx): el mensaje de alguien que bloqueé se oculta, con «Ver».
+  const { bloqueados } = useBloqueados();
+  const deBloqueado = !isMe && !esApi && bloqueados.has(message.sender_id);
+  const [verBloqueado, setVerBloqueado] = useState(false);
   const [showAllImages, setShowAllImages] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -140,6 +145,20 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   };
 
   if (isPartOfGrid && !isGridLeader) return null;
+
+  if (deBloqueado && !verBloqueado && !message.is_deleted && message.type !== "system") {
+    return (
+      <div ref={ref} className="flex justify-start px-4 py-1">
+        <p className="flex items-center gap-2 text-xs italic text-muted-foreground">
+          <Ban className="h-3 w-3" aria-hidden="true" />
+          {t("messenger.moderar.mensajeOculto")}
+          <button type="button" className="min-h-11 px-1 not-italic underline" onClick={() => setVerBloqueado(true)}>
+            {t("messenger.moderar.verIgual")}
+          </button>
+        </p>
+      </div>
+    );
+  }
 
   if (message.is_deleted) {
     return (
@@ -577,6 +596,19 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                   <DropdownMenuItem onClick={abrirInfo}>
                     <Info className="h-3.5 w-3.5 mr-2" /> {t("messenger.extras.info")}
                   </DropdownMenuItem>
+                )}
+                {/* Reportar y bloquear (exigencia de la App Store): en mensajes de otra persona. */}
+                {!isMe && !esApi && message.sender_id && (
+                  <>
+                    <DropdownMenuItem onClick={() => abrirReporte({ userId: message.sender_id, nombre: senderName, messageId: message.id })}>
+                      <Flag className="h-3.5 w-3.5 mr-2" /> {t("messenger.moderar.reportarMensaje")}
+                    </DropdownMenuItem>
+                    {!deBloqueado && (
+                      <DropdownMenuItem className="text-destructive" onClick={() => abrirBloqueo({ userId: message.sender_id, nombre: senderName })}>
+                        <Ban className="h-3.5 w-3.5 mr-2" /> {t("messenger.moderar.bloquear", { name: senderName })}
+                      </DropdownMenuItem>
+                    )}
+                  </>
                 )}
                 {isMe && (
                   <>

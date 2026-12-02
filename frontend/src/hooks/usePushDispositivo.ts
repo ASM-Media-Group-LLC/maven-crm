@@ -12,6 +12,8 @@ import {
   suscribirEsteDispositivo,
 } from "@/lib/pushDispositivo";
 import type { Plataforma } from "@/lib/plataformaPwa";
+import { esAppNativa } from "@/lib/appNativa";
+import { olvidarAvisosNativos, registrarAvisosNativos } from "@/lib/avisosNativos";
 
 /** El botón "Activar en este dispositivo": permiso + suscripción + opt-in. */
 export function usePushDispositivo(): {
@@ -43,6 +45,18 @@ export function usePushDispositivo(): {
     if (!userId || estado === "necesita-instalar" || estado === "no-soportado") return false;
     setOcupado(true);
     try {
+      // App de iPhone: el permiso y el registro son de iOS (APNs), no del navegador.
+      if (esAppNativa()) {
+        const r = await registrarAvisosNativos(true);
+        if (!r.guardado) {
+          toast.error(t(r.permiso === "denied" ? "push.dispositivo.bloqueadasApp" : "push.dispositivo.error"));
+          return false;
+        }
+        await updateSettings.mutateAsync({ push_enabled: true });
+        marcarPushEnEsteDispositivo(userId, true);
+        toast.success(t("push.dispositivo.exito"));
+        return true;
+      }
       // PRIMERA instrucción asíncrona, sin ningún await antes: Safari solo
       // acepta pedir el permiso dentro del gesto del usuario, y un fetch previo
       // lo pierde.
@@ -69,7 +83,8 @@ export function usePushDispositivo(): {
     if (!userId) return;
     setOcupado(true);
     try {
-      await desuscribirEsteDispositivo();
+      if (esAppNativa()) await olvidarAvisosNativos();
+      else await desuscribirEsteDispositivo();
       await updateSettings.mutateAsync({ push_enabled: false });
       marcarPushEnEsteDispositivo(userId, false);
       toast.success(t("push.dispositivo.desactivadas"));

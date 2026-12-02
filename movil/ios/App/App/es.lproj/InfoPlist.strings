@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Maven usa la cámara para tus videollamadas, reuniones y la oficina virtual, y para mandar fotos al chat.";
+"NSMicrophoneUsageDescription" = "Maven usa el micrófono para tus llamadas, reuniones y la oficina virtual, y para grabar audios en el chat.";
+"NSPhotoLibraryUsageDescription" = "Maven abre tus fotos solo cuando eliges una para mandarla al chat o subirla.";
+"NSPhotoLibraryAddUsageDescription" = "Maven guarda en tus fotos las imágenes que descargas del chat.";
