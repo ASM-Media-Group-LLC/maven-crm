@@ -674,16 +674,16 @@ export default function CallControls({
     );
   }
 
+  // La mini (Alvaro, 01/12/2026: «sin botones de más»): solo micrófono y
+  // colgar, encima del video, abajo al centro. Colgar funciona en todos los tamaños.
   if (miniaturaDeEscritorio) {
     const LeaveIcon = leaveIcon ?? PhoneOff;
     return (
-      <div className="flex shrink-0 items-center justify-center gap-2 bg-background px-2 pb-1.5 pt-1">
-        <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact className={micEnCamino ? "opacity-80" : undefined} />
-        <ControlBtn icon={isCamOn ? VideoIcon : VideoOff} active={isCamOn} onClick={onToggleCam} label={t("messenger.input.camara")} compact />
-        {botonDePantalla}
+      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-2" data-testid="controles-mini">
+        <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact className={cn("pointer-events-auto shadow-md", micEnCamino && "opacity-80")} />
         {!hideLeaveButton && (
-          <button type="button" onClick={onLeave} aria-label={leaveLabel || t("messenger.call.colgar")}
-            className="flex h-8 w-12 items-center justify-center rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90">
+          <button type="button" onClick={onLeave} aria-label={leaveLabel || t("messenger.call.colgar")} title={leaveLabel || t("messenger.call.colgar")}
+            className="pointer-events-auto flex h-8 w-12 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md hover:bg-destructive/90">
             <LeaveIcon className="h-4 w-4" aria-hidden />
           </button>
         )}

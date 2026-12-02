@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import CallControls from "@/pages/messenger/videocall/CallControls";
 
 vi.mock("@/hooks/useLanguage", (original) =>
@@ -114,14 +114,17 @@ describe("CallControls", () => {
     expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
   });
 
-  it("permite compartir desde la miniatura y conserva las restricciones de la sala", () => {
-    const onToggleScreenShare = vi.fn();
-    const props = { ...defaultProps, onToggleScreenShare, miniaturaDeEscritorio: true };
-    const { rerender } = render(<CallControls {...props} />);
-    fireEvent.click(screen.getByTitle("Compartir pantalla"));
-    expect(onToggleScreenShare).toHaveBeenCalledOnce();
-    rerender(<CallControls {...props} hideScreenShare />);
+  it("en la mini solo van el micrófono y colgar, y colgar responde (01/12/2026)", () => {
+    const onLeave = vi.fn();
+    const onToggleMic = vi.fn();
+    render(<CallControls {...defaultProps} onLeave={onLeave} onToggleMic={onToggleMic} miniaturaDeEscritorio />);
+    const controles = screen.getByTestId("controles-mini");
+    expect(within(controles).getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Micrófono"));
+    expect(onToggleMic).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Colgar" }));
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
   it("shows screen share button when hideScreenShare is false", () => {

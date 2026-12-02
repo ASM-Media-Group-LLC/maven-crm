@@ -16,8 +16,13 @@ export type TramoDeApp = {
   inactivos: number;
 };
 
-export type EstadoMiniaturaLlamada = { miniatura: boolean; anclada: boolean };
-export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje";
+/** `modo` llega desde las apps del 01/12/2026 (tres tamaños: lib/modoDeLlamada.ts);
+ *  una app vieja solo manda `miniatura` y `anclada`. */
+export type EstadoMiniaturaLlamada = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
+/** «anclaje» ya no hace nada en las apps nuevas. Las del 01/12/2026 entienden
+ *  además adelante (↗), atras (Esc), normal, completa, cerrar y sin-llamada;
+ *  una app vieja contesta null a esas. */
+export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje" | "adelante" | "atras" | "normal" | "completa" | "cerrar" | "sin-llamada";
 
 export type MavenEscritorio = {
   esApp: true;

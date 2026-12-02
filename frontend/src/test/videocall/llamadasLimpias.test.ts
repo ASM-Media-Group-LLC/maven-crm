@@ -70,11 +70,11 @@ describe("un solo «+persona» en la llamada del Messenger", () => {
 });
 
 describe("la ventanita vive en la esquina", () => {
-  it("sin mover, abajo a la derecha y se queda ahí; al arrastrarla, recuerda", () => {
+  it("sin mover, abajo a la derecha; al soltarla se pega a la esquina más cercana y la recuerda (01/12/2026)", () => {
     const s = leer("components/PersistentCallProvider.tsx");
-    expect(s).toContain("function esquinaAbajoDerecha(");
-    expect(s).toContain("if (anclada.current) {");
-    expect(s).toContain("anclada.current = false;");
+    expect(s).toContain('return "br"; // abajo a la derecha, como siempre');
+    expect(s).toContain("const nueva = esquinaDe(ultimo, base.w, base.h, window.innerWidth, window.innerHeight);");
+    expect(s).toContain("window.localStorage.setItem(ESQUINA_KEY, nueva)");
   });
 });
 

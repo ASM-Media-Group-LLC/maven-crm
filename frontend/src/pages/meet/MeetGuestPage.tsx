@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Video, Loader2, DoorClosed, Clock } from "lucide-react";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante";
+import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
 import { docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useMeetGuest } from "@/hooks/useMeetGuest";
 import { normalizeRoomCode } from "@/lib/coworkRoomCode";
@@ -125,6 +126,7 @@ export default function MeetGuestPage() {
             telemetria={telemetria}
             sinVolverEnError
             onLeave={() => { setSali(true); void leave(); }}
+            accionesBarra={<BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />}
           />
         </LlamadaEnVentanaFlotante>
       </div>

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Video, Loader2, LinkIcon, WifiOff, DoorClosed, CalendarClock } from "lucide-react";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante";
+import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
 import { docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useMeetLink } from "@/hooks/useMeetLink";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -65,6 +66,7 @@ export default function MeetLinkPage() {
             // El link interno de la sala no le sirve a un invitado: no se ofrece.
             hideShareLink
             onLeave={() => { setSali(true); void salir(); }}
+            accionesBarra={<BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />}
           />
         </LlamadaEnVentanaFlotante>
       </div>

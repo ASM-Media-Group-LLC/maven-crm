@@ -1,11 +1,11 @@
 import { useMiniaturaNavegador } from "@/components/LlamadaEnVentanaFlotante";
-import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
 import { useEnTurno } from "@/lib/turnoActivo";
 import { ConnectionState, CriticalTimers, RoomEvent, Track, VideoQuality } from "livekit-client";
 import { useLiveKit } from "@/hooks/useLiveKit";
 import CallTopBar from "./CallTopBar";
 import CallControls from "./CallControls";
-import BarraMiniaturaLlamada from "./BarraMiniaturaLlamada";
+import { useEscBajaUnPaso } from "./BarraMiniaturaLlamada";
 import VideosEnMiniatura from "./VideosEnMiniatura";
 import CallChatSidebar from "./CallChatSidebar";
 import CallParticipantsSidebar from "./CallParticipantsSidebar";
@@ -232,6 +232,16 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   const miniaturaNavegador = useMiniaturaNavegador();
   const estadoMiniatura = miniaturaNavegador?.miniatura ? { miniatura: true, anclada: true } : miniaturaApp;
   const enMiniatura = estadoMiniatura?.miniatura === true;
+  // Tocar la mini abre la normal (en la app) o vuelve a la pestaña (ventana
+  // flotante del navegador / ventanita de Cowork). Arrastrarla, solo en la app.
+  const expandirMini = useCallback(() => {
+    if (miniaturaNavegador?.miniatura) miniaturaNavegador.expandir();
+    else void escritorio()?.miniaturaLlamada?.("expandir")?.catch(() => {});
+  }, [miniaturaNavegador]);
+  const enVentanaDeLaApp = !miniaturaNavegador?.miniatura && !!miniaturaApp;
+  const arrastrarMini = enVentanaDeLaApp && miniaturaApp?.miniatura ? escritorio()?.arrastrarMiniaturaLlamada : undefined;
+  // Esc baja un paso (completa → normal → mini), solo en la app que ya lo entiende.
+  useEscBajaUnPaso(enVentanaDeLaApp && !!miniaturaApp?.modo, typeof document === "undefined" ? null : document);
 
   // Silencio local del audio entrante (p.ej. el Hub de Cowork mientras el
   // coordinador está metido en una sala). setVolume(0) por participante remoto:
@@ -1194,16 +1204,15 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     && visibleParticipants.filter((p) => p.isScreenSharing && !p.isLocal).length >= 2;
 
   const room = lk.getRoom();
-  const barraMiniatura = enMiniatura
-    ? <BarraMiniaturaLlamada nombre={callDisplayName || roomName} anclada={estadoMiniatura.anclada} onExpandir={miniaturaNavegador?.miniatura ? miniaturaNavegador.expandir : undefined} />
-    : null;
-  const videosEnMiniatura = enMiniatura && lk.participants.some((p) => !p.isLocal);
+  // Conectando o con error, la mini entera también se toca para abrir la normal.
+  const tocarMini = enMiniatura
+    ? { onClick: (e: MouseEvent<HTMLDivElement>) => { if (!(e.target as HTMLElement).closest("button, a")) expandirMini(); }, title: t("messenger.miniatura.tocarParaAbrir") }
+    : {};
 
   // Volviendo de una caída NO se tapa la llamada: se queda el cartel.
   if (lk.connectionState === ConnectionState.Connecting && !yaEstuvoConectada) {
     return (
-      <div className="relative flex flex-col h-full bg-background text-foreground items-center justify-center gap-4">
-        {barraMiniatura && <div className="absolute inset-x-0 top-0">{barraMiniatura}</div>}
+      <div {...tocarMini} className="relative flex flex-col h-full bg-background text-foreground items-center justify-center gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
         <p className="text-sm text-muted-foreground">{t("messenger.callView.conectando")}</p>
       </div>
@@ -1214,8 +1223,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // de error, cuyo único botón SACA de la sala. Se sigue intentando.
   if (lk.error && !salaCaida) {
     return (
-      <div className="relative flex flex-col h-full bg-background text-foreground items-center justify-center gap-4">
-        {barraMiniatura && <div className="absolute inset-x-0 top-0">{barraMiniatura}</div>}
+      <div {...tocarMini} className="relative flex flex-col h-full bg-background text-foreground items-center justify-center gap-4">
         <p className="text-destructive font-medium">{t("messenger.callView.errorConexion")}</p>
         <p className="text-sm text-muted-foreground max-w-md text-center">{lk.error}</p>
         {/* La conexión inicial se reintenta sola (espera creciente): que se vea,
@@ -1333,7 +1341,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
 
   return (
     <div ref={rootRef} className="relative flex flex-col h-full bg-background text-foreground">
-      {barraMiniatura ?? (
+      {!enMiniatura && (
         <CallTopBar roomName={callDisplayName || roomName} participantCount={cantidadDePersonas} onOpenAdjustView={() => setAdjustViewOpen(true)} shareLink={shareLink} hideShareLink={hideShareLink} compact={effectiveCompact} tactil={tactil} extra={selectorDeSalas} acciones={accionesBarra} esLlamada={roomName.startsWith("call-")} estado={estadoDeLaBarra} />
       )}
       {encima}
@@ -1452,7 +1460,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
       )}
 
       <div className="relative flex-1 flex overflow-hidden">
-        <div className={cn("call-ambiente relative flex-1 overflow-hidden", enMiniatura ? "p-1.5" : "p-3")}>
+        <div className={cn("call-ambiente relative flex-1 overflow-hidden", enMiniatura ? "p-0" : "p-3")}>
           {puedeVolverAlMosaico && (
             <button
               type="button"
@@ -1463,8 +1471,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
               {t("cowork.hubPantalla.verTodas")}
             </button>
           )}
-          {videosEnMiniatura ? (
-            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} onVerTodos={miniaturaNavegador?.miniatura ? miniaturaNavegador.expandir : undefined} />
+          {enMiniatura ? (
+            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} onExpandir={expandirMini} arrastrar={arrastrarMini} />
           ) : pantallasEnMosaico ? (
             <div className="flex h-full flex-col gap-2">
               <div className={cn("grid min-h-0 flex-1 gap-2 mx-auto w-full max-w-[1800px] auto-rows-fr", columnasDelMosaico(pantallasEnMosaico.length))}>

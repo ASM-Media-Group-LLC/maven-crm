@@ -34,6 +34,8 @@ import { useReanudarMedia } from "@/hooks/useReanudarMedia";
 
 const MiniaturaNavegador = createContext<{ miniatura: boolean; expandir: () => void } | null>(null);
 export const useMiniaturaNavegador = () => useContext(MiniaturaNavegador);
+/** La ventanita de Cowork (PersistentCallProvider) usa el mismo aviso para su mini. */
+export const MiniaturaNavegadorProvider = MiniaturaNavegador.Provider;
 
 interface Props {
   /** Hay una llamada en curso: sin esto no hay nada que sacar. */

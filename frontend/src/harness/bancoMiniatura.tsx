@@ -1,8 +1,11 @@
-// /harness.html?ver=miniatura[&n=7][&pantalla=1] → la ventanita de la llamada
-// (360×250, el tamaño de la app de computador), 30/11/2026.
+// /harness.html?ver=miniatura[&n=7][&pantalla=1] → la mini de la llamada
+// (320×180, como en la app de computador y en la ventanita de Cowork), 01/12/2026.
+// Solo quien habla, con su nombre; encima, micrófono y colgar. Tocarla = abrir la normal.
+import { useState } from "react";
+import { Mic, PhoneOff } from "lucide-react";
 import type { LKParticipant } from "@/hooks/useLiveKit";
 import VideosEnMiniatura from "@/pages/messenger/videocall/VideosEnMiniatura";
-import BarraMiniaturaLlamada from "@/pages/messenger/videocall/BarraMiniaturaLlamada";
+import { TAMANO_MINI } from "@/lib/modoDeLlamada";
 
 const q = new URLSearchParams(location.search);
 const N = Number(q.get("n") ?? 7);
@@ -15,17 +18,18 @@ const gente: LKParticipant[] = [p(99, { isLocal: true, name: "Alvaro" }), ...Arr
 if (q.get("pantalla") === "1") gente.push(p(0, { sid: "s0-pant", isScreenSharing: true, esTileDePantalla: true, name: "Pantalla de Jackie" }));
 
 export function BancoMiniatura() {
+  const [toques, setToques] = useState(0);
   return (
-    <div className="flex min-h-[100svh] items-start gap-6 bg-background p-6">
-      {[[360, 250], [400, 310]].map(([w, h]) => (
-        <div key={w} className="flex flex-col overflow-hidden rounded-card border border-border bg-black" style={{ width: w, height: h }}>
-          <BarraMiniaturaLlamada nombre="Reunión" anclada onExpandir={() => {}} />
-          <div className="call-ambiente relative min-h-0 flex-1 overflow-hidden p-1.5">
-            <VideosEnMiniatura participantes={gente} vozActiva="u1" room={null} onVerTodos={() => alert("Ver a todos")} />
+    <div className="flex min-h-[100svh] flex-col items-start gap-4 bg-background p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-black" style={{ width: TAMANO_MINI.w, height: TAMANO_MINI.h }}>
+        <VideosEnMiniatura participantes={gente} vozActiva="u1" room={null} onExpandir={() => setToques((n) => n + 1)}>
+          <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-2">
+            <button type="button" className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full bg-card shadow-md"><Mic className="h-3.5 w-3.5" /></button>
+            <button type="button" className="pointer-events-auto flex h-8 w-12 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md"><PhoneOff className="h-4 w-4" /></button>
           </div>
-          <div className="flex h-11 shrink-0 items-center justify-center gap-2 text-xs text-muted-foreground">controles</div>
-        </div>
-      ))}
+        </VideosEnMiniatura>
+      </div>
+      <p className="text-xs text-muted-foreground" data-testid="toques">toques: {toques}</p>
     </div>
   );
 }
