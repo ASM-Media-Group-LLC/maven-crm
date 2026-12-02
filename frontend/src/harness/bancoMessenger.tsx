@@ -134,6 +134,49 @@ const TABLAS: Record<string, Fila[]> = {
   calls: [],
   call_participants: [],
 };
+
+// ?demo=1 — las capturas de la App Store (02/12/2026): la misma pantalla con una empresa
+// inventada («Northwind», en inglés) y nunca con nombres de gente real. Se cambia DESPUÉS de
+// armar TABLAS: los recibos ya se calcularon con los textos originales.
+if (new URLSearchParams(window.location.search).get("demo") === "1") {
+  const nombres: Record<string, string> = {
+    [YO_ID]: "Jordan Reyes", p1: "Maya Chen", p2: "Sam Patel", p3: "Olivia Brooks", p4: "Daniel Kim",
+    p5: "Sofia Alvarez", p6: "Liam Carter", p7: "Emma Wilson",
+  };
+  for (const p of PERSONAS) p.full_name = nombres[p.id as string] ?? p.full_name;
+  const grupos: Record<string, string> = { g1: "Operations Team", g2: "Company Announcements" };
+  for (const c of CONVERSACIONES) if (grupos[c.id as string]) c.name = grupos[c.id as string];
+  const textos = [
+    "Good afternoon team! Weekly sync at 3:00 PM in the virtual office.",
+    "Got it. Olivia asked for Saturday off — can someone cover 4 to 12?",
+    "I'll check with Liam so it doesn't overlap his shift. @Sam Patel let me know if anything changes.",
+    "Happy to cover Saturday 👍",
+    "Thanks Liam! Sharing Thursday's report so you can take a look.",
+    "Perfect. Tomorrow we'll review the week's hours and close the report before Friday.",
+    "Did anyone see the notification this morning? Two cameras dropped during the client call.",
+    "Hi Jordan, do you have a minute to review the December schedule?",
+    "Sure, send it over and we'll go through it.",
+    "I left it in the Office, HR folder.",
+    "I wrapped up Saturday's session.",
+    "Perfect, thanks Sam.",
+    "Reminder: Monday is a holiday, the morning shift starts at 10.",
+    "Thanks Daniel, I'll keep an eye on it.",
+    "I sent you the signed contracts.",
+    "Done!",
+  ];
+  // MENSAJES está al revés (más nuevos primero): se recorre en el orden en que se escribió.
+  const enOrden = [...MENSAJES].reverse();
+  textos.forEach((t, i) => { if (enOrden[i]) enOrden[i].content = t; });
+  const archivo = enOrden.find((m) => m.type === "file");
+  if (archivo) archivo.file_name = "weekly-report.pdf";
+  // En la lista (sin chat abierto) la app real tiene su barra de arriba con el margen del
+  // notch; el banco no la dibuja, así que se deja ese margen a mano.
+  if (new URLSearchParams(window.location.search).get("c") === "ninguno") {
+    document.documentElement.style.paddingTop = "env(safe-area-inset-top)";
+    document.documentElement.style.boxSizing = "border-box";
+    document.documentElement.style.height = "100dvh";
+  }
+}
 const RPCS: Record<string, Fila[]> = {
   get_last_messages: ultimos(),
   get_unread_counts: [{ conversation_id: "g1", unread_count: 3 }, { conversation_id: "d1", unread_count: 1 }, { conversation_id: "g2", unread_count: 1 },
@@ -199,7 +242,7 @@ if (params.get("ver") === "messenger") {
 }
 
 const TEMA = params.get("tema") === "claro" ? "light" : "dark";
-const YO = { id: YO_ID, email: "alvaro@maven-ai.me", app_metadata: {}, user_metadata: {}, aud: "authenticated", created_at: "2026-01-01" } as unknown as User;
+const YO = { id: YO_ID, email: new URLSearchParams(window.location.search).get("demo") === "1" ? "jordan@northwind.example" : "alvaro@maven-ai.me", app_metadata: {}, user_metadata: {}, aud: "authenticated", created_at: "2026-01-01" } as unknown as User;
 const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
 
 export default function BancoMessenger() {
