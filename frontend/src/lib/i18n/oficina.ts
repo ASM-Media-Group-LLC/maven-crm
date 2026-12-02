@@ -54,7 +54,7 @@ export const oficina = {
 
   // Drive (sobre el NAS de la oficina)
   "drive.titulo": { es: "Drive", en: "Drive" },
-  "drive.subtitulo": { es: "Los archivos del equipo, guardados en el NAS de la empresa", en: "The team's files, stored on the company NAS" },
+  "drive.subtitulo": { es: "Los archivos del equipo, en un solo lugar", en: "Your team’s files, all in one place" },
   "drive.nuevo": { es: "Nuevo", en: "New" },
   "drive.nuevaCarpeta": { es: "Carpeta nueva", en: "New folder" },
   "drive.subirArchivos": { es: "Subir archivos", en: "Upload files" },
@@ -122,7 +122,7 @@ export const oficina = {
   "drive.guardar": { es: "Guardar", en: "Save" },
   "drive.cancelar": { es: "Cancelar", en: "Cancel" },
   "drive.borrar.titulo": { es: "¿Borrar para siempre?", en: "Delete forever?" },
-  "drive.borrar.cuerpo": { es: "«{name}» se borra del NAS y no se puede recuperar: el Drive no tiene copia de seguridad.", en: "“{name}” will be deleted from the NAS and can’t be recovered: Drive has no backup." },
+  "drive.borrar.cuerpo": { es: "«{name}» se borra para siempre y no se puede recuperar.", en: "“{name}” will be permanently deleted and can’t be recovered." },
   "drive.papelera.aviso": { es: "Movido a la papelera", en: "Moved to trash" },
   "drive.papelera.ayuda": {
     es: "Aquí está lo que se mandó a la papelera en todo lo que puedes ver, también en las unidades compartidas. Sigue ocupando lugar en el NAS hasta que se borre para siempre.",
@@ -137,7 +137,7 @@ export const oficina = {
   "drive.subida.reintentando": { es: "Se cortó, reintentando…", en: "Dropped, retrying…" },
   "drive.subida.sinInternet": { es: "Sin internet, esperando a que vuelva…", en: "Offline, waiting to reconnect…" },
   "drive.subida.falloRed": { es: "Se cortó la conexión y no volvió", en: "Connection dropped and didn't come back" },
-  "drive.subida.falloNas": { es: "El NAS rechazó el archivo", en: "The NAS rejected the file" },
+  "drive.subida.falloNas": { es: "El almacenamiento rechazó el archivo", en: "Storage rejected the file" },
   "drive.subida.incompleta": { es: "Subida incompleta", en: "Incomplete upload" },
   "drive.subidas.cerrar": { es: "Cerrar", en: "Close" },
   "drive.soltar": { es: "Suelta para subir aquí", en: "Drop to upload here" },
@@ -218,7 +218,7 @@ export const oficina = {
   "drive.mover.motivo.muy_grande": { es: "la carpeta tiene demasiados archivos para moverla de una vez entre unidades. Avísale a un admin.", en: "the folder has too many files to move between drives at once. Let an admin know." },
   "drive.mover.motivo.otro": { es: "error inesperado. Prueba de nuevo.", en: "unexpected error. Try again." },
   "drive.zip.preparando": { es: "Preparando el .zip…", en: "Preparing the .zip…" },
-  "drive.zip.errorNas": { es: "El NAS no pudo armar el .zip. Si la descarga no empezó, prueba de nuevo.", en: "The NAS couldn’t build the .zip. If the download didn’t start, try again." },
+  "drive.zip.errorNas": { es: "No se pudo armar el .zip. Si la descarga no empezó, prueba de nuevo.", en: "Couldn’t build the .zip. If the download didn’t start, try again." },
   "drive.zip.demasiados": { es: "Son más de {n} archivos y carpetas para un solo .zip. Elige menos o baja las carpetas por separado.", en: "That’s more than {n} files and folders for one .zip. Pick fewer or download the folders separately." },
   "drive.zip.muyGrande": { es: "Lo elegido pasa los {tope} que puede tener un .zip. Elige menos o baja las carpetas por separado.", en: "Your selection is over the {tope} a .zip can hold. Pick fewer or download the folders separately." },
   "drive.zip.vacio": { es: "No hay nada listo para bajar en lo que elegiste.", en: "Nothing in your selection is ready to download." },
@@ -307,7 +307,7 @@ export const oficina = {
   "drive.papelera.algunosNo": { es: "{n} no se pudieron mandar a la papelera (no tienes permiso de edición)", en: "{n} couldn’t be moved to trash (you don’t have edit access)" },
   "drive.restauradoVarios": { es: "{n} elementos restaurados", en: "{n} items restored" },
   "drive.borrar.tituloVarios": { es: "¿Borrar {n} elementos para siempre?", en: "Delete {n} items forever?" },
-  "drive.borrar.cuerpoVarios": { es: "Se borran del NAS y no se pueden recuperar: el Drive no tiene copia de seguridad.", en: "They’ll be deleted from the NAS and can’t be recovered: Drive has no backup." },
+  "drive.borrar.cuerpoVarios": { es: "Se borran para siempre y no se pueden recuperar.", en: "They’ll be permanently deleted and can’t be recovered." },
   "drive.borradoVarios": { es: "{n} borrados para siempre", en: "{n} deleted forever" },
   "drive.borrar.algunosNo": { es: "{n} no se pudieron borrar: {motivo}", en: "{n} couldn’t be deleted: {motivo}" },
   // Drive · vistas (Lista, Cuadrícula, Galería) y agrupar por fecha (Jhon, 02/10)
@@ -331,7 +331,7 @@ export const oficina = {
   "drive.visor.otraPestana": { es: "Abrir en otra pestaña", en: "Open in a new tab" },
   "drive.visor.cargando": { es: "Abriendo el archivo…", en: "Opening the file…" },
   "drive.visor.error": { es: "No se pudo abrir el archivo", en: "Couldn’t open the file" },
-  "drive.visor.errorAyuda": { es: "Puede que el NAS no esté respondiendo. Prueba de nuevo o descárgalo.", en: "The NAS may not be responding. Try again or download it." },
+  "drive.visor.errorAyuda": { es: "Puede que el almacenamiento no esté respondiendo. Prueba de nuevo o descárgalo.", en: "Storage may not be responding. Try again or download it." },
   "drive.visor.sinVista": { es: "Este archivo no tiene vista previa", en: "No preview available for this file" },
   "drive.visor.sinVistaAyuda": { es: "Descárgalo para abrirlo con el programa que corresponda.", en: "Download it to open it with the right app." },
   "drive.visor.muyGrande": { es: "Es demasiado grande para verlo aquí", en: "It’s too large to preview here" },

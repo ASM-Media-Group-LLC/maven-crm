@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { Toaster } from "@/components/ui/toaster";
 import AvisoMudanzaDominio from "@/components/AvisoMudanzaDominio";
 import AvisoRelojDesfasado from "@/components/AvisoRelojDesfasado";
@@ -487,7 +488,7 @@ const App = () => (
                 <Route path="/oficina/hojas" element={<PermissionRoute module="Oficina" submodule="Hojas de cálculo"><OficinaPage formato="xlsx" /></PermissionRoute>} />
                 <Route path="/oficina/presentaciones" element={<PermissionRoute module="Oficina" submodule="Presentaciones"><OficinaPage formato="pptx" /></PermissionRoute>} />
                 {/* Espacio del NAS (Alvaro, 10/11): solo el dueño; la ruta y sus RPC lo verifican. */}
-                <Route path="/oficina/espacio-nas" element={<PermissionRoute module="Oficina" soloDueno><EspacioNasPage /></PermissionRoute>} />
+                <Route path="/oficina/espacio-nas" element={nasVisible() ? <PermissionRoute module="Oficina" soloDueno><EspacioNasPage /></PermissionRoute> : <Navigate to="/dashboard" replace />} />
                 <Route path="/oficina/costos" element={<PermissionRoute module="Oficina" soloDueno><CostosPage /></PermissionRoute>} />
                 <Route path="/oficina/drive" element={<PermissionRoute module="Oficina" submodule="Drive"><DrivePage /></PermissionRoute>} />
                 {/* Links de las modelos (10/11). NO bajo /oficina/drive/…: chocaría con /oficina/drive/:id. */}

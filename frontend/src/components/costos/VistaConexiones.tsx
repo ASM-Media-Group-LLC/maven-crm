@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -220,7 +221,7 @@ export default function VistaConexiones() {
       detalle: t("oficina.conexiones.subidasDetalle", { ok: b.subidas.ok_24h, f: b.subidas.fallo_24h, tr: b.subidas.trabadas }),
       accion: subidasMal ? t("oficina.conexiones.accion.subidas") : undefined,
     });
-    if (b.nas || inc.has("nas_caido")) {
+    if (nasVisible() && (b.nas || inc.has("nas_caido"))) {
       const caido = !!b.nas?.caido;
       adentro.push(conIncidente({
         id: "nas-base", nombre: t("oficina.conexiones.nasCola"),

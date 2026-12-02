@@ -56,7 +56,8 @@ describe("Salud y NAS: solo el dueño", () => {
 
   it("el menú, el buscador y la ruta del NAS piden dueño", () => {
     expect(fuente("/frontend/src/components/dashboard/DashboardSidebar.tsx")).not.toMatch(/esAdminDelMenu/);
-    expect(fuente("/frontend/src/App.tsx")).toMatch(/path="\/oficina\/espacio-nas" element=\{<PermissionRoute module="Oficina" soloDueno>/);
+    // 01/12/2026: además, solo en la agencia (nasVisible(), test/nas/nasSoloInterno).
+    expect(fuente("/frontend/src/App.tsx")).toMatch(/path="\/oficina\/espacio-nas" element=\{nasVisible\(\) \? <PermissionRoute module="Oficina" soloDueno>/);
     const nas = NAV_CATALOG.find((e) => e.url === "/oficina/espacio-nas")!;
     const todo = () => true;
     expect(filterNavCatalog(todo, true, [nas], false)).toEqual([]); // admin, no dueño

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { es as esLocale } from "date-fns/locale";
@@ -103,13 +104,15 @@ export default function SaludPage() {
       <div className="space-y-4">
         <PageHeader icon={<Activity className="h-5 w-5" />} title={t("admin.salud.titulo")} subtitle={t("admin.salud.sub")} />
 
-        <FilaSalud
-          icono={CloudOff}
-          titulo={t("admin.salud.nas")}
-          estadoOk={nasOk}
-          loading={q.isLoading}
-          detalle={s.nas?.caido ? `Caído desde ${hace(s.nas.desde, language) ?? "—"}, ${s.nas.pendientes} aportes esperando` : "El NAS responde y los aportes aterrizan al toque."}
-        />
+        {nasVisible() && (
+          <FilaSalud
+            icono={CloudOff}
+            titulo={t("admin.salud.nas")}
+            estadoOk={nasOk}
+            loading={q.isLoading}
+            detalle={s.nas?.caido ? `Caído desde ${hace(s.nas.desde, language) ?? "—"}, ${s.nas.pendientes} aportes esperando` : "El NAS responde y los aportes aterrizan al toque."}
+          />
+        )}
 
         <FilaSalud
           icono={Clock}
@@ -122,13 +125,15 @@ export default function SaludPage() {
           </>}
         />
 
-        <FilaSalud
-          icono={Server}
-          titulo={t("admin.salud.cronNas")}
-          estadoOk={cronNasOk}
-          loading={q.isLoading}
-          detalle={s.cron_nas?.ultima_corrida ? t("admin.salud.ultCorrida", { t: hace(s.cron_nas.ultima_corrida, language) ?? "—" }) : "—"}
-        />
+        {nasVisible() && (
+          <FilaSalud
+            icono={Server}
+            titulo={t("admin.salud.cronNas")}
+            estadoOk={cronNasOk}
+            loading={q.isLoading}
+            detalle={s.cron_nas?.ultima_corrida ? t("admin.salud.ultCorrida", { t: hace(s.cron_nas.ultima_corrida, language) ?? "—" }) : "—"}
+          />
+        )}
 
         <FilaSalud
           icono={Mail}

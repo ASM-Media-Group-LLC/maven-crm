@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { nasVisible } from "@/lib/nasInterno";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { es as esLocale } from "date-fns/locale";
@@ -132,7 +133,7 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
     queryKey: ["centro-salud-nas-ping"],
     staleTime: 20_000,
     refetchInterval: 45_000,
-    enabled: !!user && esDueno === true,
+    enabled: !!user && esDueno === true && nasVisible(),
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("salud-nas-ping", { body: {} });
       if (error) return { arriba: false, motivo: error.message };
@@ -292,7 +293,8 @@ export default function SaludPlataformaBloque({ compacto = false }: { compacto?:
 
       {/* 4 chequeos funcionales (Drive/Correo/Mensajería/Argos). */}
       <div className={compacto ? "grid gap-2" : "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"}>
-        <Chequeo icono={HardDrive} titulo={t("dashboard.centro.salud.drive")} estado={nasEstado} detalle={nasDetalle} loading={cargando} onClick={() => setDiagTipo("drive")} />
+        {/* El NAS solo en la agencia (lib/nasInterno.ts). */}
+        {nasVisible() && <Chequeo icono={HardDrive} titulo={t("dashboard.centro.salud.drive")} estado={nasEstado} detalle={nasDetalle} loading={cargando} onClick={() => setDiagTipo("drive")} />}
         <Chequeo icono={Mail} titulo={t("dashboard.centro.salud.correo")} estado={correoEstado} detalle={correoDetalle} loading={cargando} onClick={() => setDiagTipo("correo")} />
         <Chequeo icono={Activity} titulo={t("dashboard.centro.salud.mensajeria")} estado={mensajeriaEstado} detalle={mensajeriaDetalle} onClick={() => setDiagTipo("mensajeria")} />
         <Chequeo icono={Database} titulo={t("dashboard.centro.salud.argos")} estado={argosEstado} detalle={argosDetalle} loading={cargando} onClick={() => setDiagTipo("argos")} />
