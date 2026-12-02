@@ -4,6 +4,7 @@ import { UserProfile } from "../types";
 import { profileName } from "../utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
+import { estadoDelVisto } from "../estadoDelVisto";
 
 interface ReadReceiptIndicatorProps {
   isMe: boolean;
@@ -12,76 +13,60 @@ interface ReadReceiptIndicatorProps {
   profiles: Record<string, UserProfile>;
   totalParticipants: number;
   /** Fondo sobre el que se pinta el check:
-   *  - "onPrimary": la burbuja propia (degradé accent→primary, texto blanco).
+   *  - "onPrimary": la burbuja propia (bg-primary con su letra primary-foreground).
    *  - "onSurface": fondo claro/card (hilos). */
   variant?: "onPrimary" | "onSurface";
+  /** Si viene, tocar los checks abre «Info del mensaje». */
+  onAbrirInfo?: () => void;
 }
 
-// Modelo WhatsApp:
+// Modelo WhatsApp (la regla vive en ../estadoDelVisto, compartida con la lista):
 //   ✓  tenue    = enviado (aún no le llegó a la otra persona)
-//   ✓✓ tenue    = entregado (le llegó a todos, nadie lo leyó aún)
-//   ✓✓ marcado  = leído (lo leyeron todos)
+//   ✓✓ tenue    = entregado (le llegó)
+//   ✓✓ AZUL     = leído (lo leyeron todos)
 //
-// ⚠️ EL "LEÍDO" NO LLEVA UN COLOR PROPIO, y es a propósito.
+// ⚠️ EL AZUL DENTRO DE LA BURBUJA VA SOBRE UNA PASTILLA, y es a propósito.
 //
-// Antes era `amber-300` fijo, elegido cuando Maven no tenía skins. Con los diez
-// skins actuales la burbuja propia cambia de color, y medido contra el extremo
-// del degradé donde cae el check (`primary`, abajo a la derecha) el dorado da
-// 2,75:1 en el skin por DEFECTO —por debajo del mínimo de 3:1 para iconos— y
-// entre 3,1 y 4,3 en el resto, o sea raspando. Peor: el contraste solo mide
-// luminosidad, no tono; en `dorado`, `kash` y `atardecer` el ámbar tiene casi el
-// mismo tono que la burbuja y se lee como "el mismo color" aunque el número dé
-// 3,6.
+// Hasta el 01/12 el "leído" era la letra blanca en negrita, sin color: ningún
+// color fijo se lee sobre los diez skins (la burbuja propia es bg-primary, que
+// puede ser azul, rojo, dorado, gris claro en oscuro…). El ámbar de antes daba
+// 2,75:1 en el skin por defecto, y un azul sobre la burbuja azul de Maven,
+// medianoche o unlok directamente desaparece. Pero Alvaro lo pidió azul «como
+// WhatsApp», y que leído y entregado se distingan siempre.
 //
-// Tampoco se ata al color del skin: la burbuja ES un degradé accent→primary, así
-// que usar el accent garantiza un check invisible sobre su propio fondo — el
-// mismo error de origen con otro color.
+// Solución: el ✓✓ leído se pinta en `visto-burbuja` sobre una pastillita del
+// color de la LETRA de la burbuja (primary-foreground). Dos contrastes que ya
+// están garantizados por construcción:
+//   · pastilla vs burbuja = letra vs burbuja (≥3,97:1 en todos los skins,
+//     ≥4,6 en el Personalizado), así que la pastilla siempre se ve;
+//   · azul vs pastilla: 4,6:1 sobre blanco; en gris/negro oscuro la letra es
+//     casi negra y el token pasa al celeste (≥7:1). Ver index.css.
+// Un skin nuevo no puede romperlo: si su texto se lee, la pastilla se ve.
 //
-// La solución es derivarlo de lo único que la burbuja ya garantiza legible: su
-// propio color de texto (blanco, 3,97-6,14:1 en los diez skins). El "leído" es
-// el texto a plena intensidad y con el trazo más grueso; lo demás va al 55%. Es
-// a prueba de skins POR CONSTRUCCIÓN: cualquier skin donde el mensaje se lea
-// deja el check legible, y un skin nuevo no puede reintroducir el problema.
+// Fuera de la burbuja (hilos, lista de chats, Info) no hace falta pastilla:
+// `visto` va directo sobre el fondo (≥3,8:1 en claro, ≥5:1 en oscuro).
 //
-// El grosor no es decorativo: sin él la diferencia sería solo de opacidad, y
-// quien no distinga colores (o mire de reojo) no la vería. Dos señales.
-//
-// Se probó agregar la palabra "Visto" al lado y el owner la descartó: ensucia el
-// pie de cada burbuja propia. La palabra sigue estando donde no molesta — en el
-// tooltip, que además dice QUIÉN lo leyó.
-export default function ReadReceiptIndicator({ isMe, deliveredByUsers, readByUsers, profiles, totalParticipants, variant = "onPrimary" }: ReadReceiptIndicatorProps) {
+// Tocar el ✓✓ abre «Info del mensaje» (quién lo leyó, a quién le llegó, a
+// quién no), si quien lo dibuja pasa `onAbrirInfo`.
+export default function ReadReceiptIndicator({ isMe, deliveredByUsers, readByUsers, profiles, totalParticipants, variant = "onPrimary", onAbrirInfo }: ReadReceiptIndicatorProps) {
   const { t } = useLanguage();
   if (!isMe) return null;
 
-  const palette = variant === "onSurface"
-    ? { dim: "text-muted-foreground", read: "text-foreground" }
-    : { dim: "text-primary-foreground/55", read: "text-primary-foreground" };
+  const sobreBurbuja = variant !== "onSurface";
+  const dim = sobreBurbuja ? "text-primary-foreground/55" : "text-muted-foreground";
 
   const othersCount = Math.max(totalParticipants - 1, 1);
   const readCount = readByUsers.length;
   const deliveredCount = deliveredByUsers.length; // leer implica entregar → incluye a los que leyeron
   const esGrupo = othersCount > 1;
-  const allRead = readCount >= othersCount;
-  const allDelivered = deliveredCount >= othersCount;
-
-  // ⚠️ EN GRUPOS NO SE PUEDE EXIGIR QUE LLEGUE A TODOS.
-  //
-  // Exigir los 20 destinatarios es exigir que los 20 estén conectados a la vez,
-  // y eso no pasa nunca. Medido el 17/09: de 49 mensajes de grupo, CERO llegaron
-  // a ✓✓ —ni gris— aunque el promedio fuera de 7,7 entregados y 3,2 leídos, con
-  // picos de 8. O sea que a los 49 les decía "aún no le llegó" mientras ocho
-  // personas ya lo habían leído. Eso es lo que se veía "impreciso".
-  //
-  // Con que le haya llegado a alguien, "aún no le llegó" es FALSO. En chats
-  // directos no cambia nada: ahí `othersCount` es 1, así que "alguno" y "todos"
-  // son lo mismo.
-  const hayEntrega = esGrupo ? deliveredCount > 0 : allDelivered;
+  const estado = estadoDelVisto({ totalParticipants, deliveredCount, readCount });
+  const allRead = estado === "leido";
 
   const names = (uids: string[]) => uids.map((uid) => profileName(profiles[uid], t("messenger.usuario"))).join(", ");
   // ✓ simple = enviado (todavía no llegó al navegador de la otra persona). Antes no
   // tenía tooltip y se leía como "entregado": esa confusión fue el reporte de
   // Jackeline con Fabiana (que salía "Disponible" pero tenía la app en segundo plano).
-  const sentOnly = !hayEntrega && !allRead;
+  const sentOnly = estado === "enviado";
   // En grupos el tooltip lleva la cuenta: "Leído por 3 de 20" dice la verdad, y
   // la lista de nombres de veinte personas no cabe ni sirve.
   const label = sentOnly
@@ -96,20 +81,38 @@ export default function ReadReceiptIndicator({ isMe, deliveredByUsers, readByUse
         ? t("messenger.receipt.leidoPor", { nombres: names(readByUsers) })
         : t("messenger.receipt.entregadoA", { nombres: names(deliveredByUsers) });
 
+  const icono = sentOnly
+    ? <Check className={cn("h-3 w-3", dim)} data-visto="enviado" />
+    : allRead
+      ? (
+        // Pastilla del color de la letra + ✓✓ azul: ver el comentario de arriba.
+        <span className={cn("inline-flex rounded-full", sobreBurbuja && "bg-primary-foreground px-[3px] py-px -my-px")}>
+          <CheckCheck
+            className={cn("h-3 w-3", sobreBurbuja ? "text-visto-burbuja" : "text-visto")}
+            strokeWidth={2.75}
+            data-visto="leido"
+          />
+        </span>
+      )
+      : <CheckCheck className={cn("h-3 w-3", dim)} strokeWidth={2} data-visto="entregado" />;
+
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex">
-            {sentOnly
-              ? <Check className={cn("h-3 w-3", palette.dim)} />
-              : (
-                <CheckCheck
-                  className={cn("h-3 w-3", allRead ? palette.read : palette.dim)}
-                  strokeWidth={allRead ? 3 : 2}
-                />
-              )}
-          </span>
+          {onAbrirInfo ? (
+            // Un poco de margen para el dedo: el ícono mide 12 px.
+            <button
+              type="button"
+              aria-label={label}
+              onClick={(e) => { e.stopPropagation(); onAbrirInfo(); }}
+              className="inline-flex -m-1.5 p-1.5 rounded-full cursor-pointer"
+            >
+              {icono}
+            </button>
+          ) : (
+            <span className="inline-flex">{icono}</span>
+          )}
         </TooltipTrigger>
         <TooltipContent side="bottom" className="text-xs">{label}</TooltipContent>
       </Tooltip>

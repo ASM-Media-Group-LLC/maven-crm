@@ -102,6 +102,8 @@ export interface UserProfile {
 export interface ConversationWithDetails extends ChatConversation {
   participants: (ChatParticipant & { profile?: UserProfile })[];
   lastMessage?: ChatMessage;
+  /** ✓ / ✓✓ / ✓✓ azul del último mensaje, si es mío (hooks/vistosDeLaLista). */
+  ultimoVisto?: { messageId: string; estado: "enviado" | "entregado" | "leido" };
   unreadCount: number;
   displayName: string;
 }

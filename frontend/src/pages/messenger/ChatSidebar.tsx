@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ConversationWithDetails } from "./types";
 import { formatTime, truncate, getMessagePreview } from "./preview";
+import VistoEnLaLista from "./components/VistoEnLaLista";
 import { cn } from "@/lib/utils";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import { useAuth } from "@/hooks/useAuth";
@@ -759,6 +760,9 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
+              {/* ✓ del último mensaje si es mío (como WhatsApp), pegado a la vista previa. */}
+              <span className="flex min-w-0 items-center gap-1">
+              {!escribiendo && !draft && <VistoEnLaLista conversation={conversation} userId={user?.id} />}
               {/* La vista previa SÍ se corta con «…»: entera en el globito del mouse. */}
               <p
                 className={cn(
@@ -771,6 +775,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               >
                 {truncate(lastMsgPreview, 80)}
               </p>
+              </span>
               {hasUnread && (
                 // Globo chico del color de la marca; silenciado, gris (como WhatsApp).
                 <Badge className={cn(

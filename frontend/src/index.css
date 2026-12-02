@@ -53,6 +53,16 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
     --warning: 40 96% 40%;
     --warning-foreground: 0 0% 100%;
 
+    /* «Visto» azul como WhatsApp (Alvaro, 01/12/2026). Dos tokens:
+       --visto: el ✓✓ leído sobre superficies (lista de chats, hilos, Info).
+         Claro 206 88% 42% → 4,6:1 sobre blanco, ≥3,8:1 sobre la fila elegida.
+       --visto-burbuja: el ✓✓ leído DENTRO de la burbuja propia. Va sobre una
+         pastilla del color de la letra de la burbuja (primary-foreground), no
+         sobre el color de la marca: así funciona con cualquier skin. Blanco →
+         4,6:1. Ver ReadReceiptIndicator y test/messenger/vistoAzul.test.ts. */
+    --visto: 206 88% 42%;
+    --visto-burbuja: 206 88% 42%;
+
     --border: 240 14% 90%;
     --input: 240 14% 90%;
     --ring: 213 72% 47%;
@@ -161,6 +171,10 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
 
     --warning: 40 92% 56%;
     --warning-foreground: 40 90% 10%;
+
+    /* En oscuro, el celeste de WhatsApp: ≥5:1 sobre todos los fondos oscuros.
+       La burbuja propia sigue con letra blanca → --visto-burbuja no cambia. */
+    --visto: 199 79% 62%;
 
     --border: 219 30% 19%;
     --input: 219 30% 19%;
@@ -311,6 +325,8 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
   .dark[data-skin="gris"] {
     --primary: 220 8% 72%;
     --primary-foreground: 220 10% 10%;
+    /* Letra de burbuja casi negra → pastilla oscura: el celeste (≥7:1). */
+    --visto-burbuja: 199 79% 62%;
     --ring: 220 8% 62%;
     --sidebar-primary: 220 8% 72%;
     --sidebar-primary-foreground: 220 10% 10%;
@@ -333,6 +349,8 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
   .dark[data-skin="negro"] {
     --primary: 220 8% 88%;
     --primary-foreground: 220 10% 8%;
+    /* Letra de burbuja casi negra → pastilla oscura: el celeste (≥7:1). */
+    --visto-burbuja: 199 79% 62%;
     --ring: 220 8% 70%;
     --sidebar-primary: 220 8% 88%;
     --sidebar-primary-foreground: 220 10% 8%;

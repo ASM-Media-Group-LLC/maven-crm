@@ -13,3 +13,9 @@ export interface ExtrasDelChat {
 }
 
 export const ExtrasDelChatContexto = createContext<ExtrasDelChat | null>(null);
+
+// Abrir «Info del mensaje» (quién lo leyó / a quién le llegó / a quién no).
+// Va aparte de los extras porque la ventanita flotante (DockChatWindow) también
+// lo ofrece y no tiene fijados ni destacados. Si no hay proveedor, la burbuja
+// usa `abrirInfo` de los extras; si no hay ninguno, no se ofrece.
+export const AbrirInfoContexto = createContext<((messageId: string) => void) | null>(null);

@@ -1,6 +1,14 @@
 // «Info» de un mensaje propio, como WhatsApp (Alvaro, 01/12/2026; solo quien lo
-// mandó): Leído por / Entregado a, cada uno con su hora. Se consulta al abrir.
-import { useEffect, useState } from "react";
+// mandó): Leído (✓✓ azul) / Entregado (✓✓ gris) / Sin entregar (✓), cada uno
+// con su hora. Se consulta al abrir. Se abre desde el menú del mensaje («Info»)
+// o tocando los ✓ de la burbuja propia, en la pantalla grande, el teléfono y la
+// ventanita flotante.
+//
+// ⚠️ Grupos con «ver miembros solo admins»: acá se listaría a TODOS los
+// miembros (incluidos los que no lo recibieron), que es justo lo que ese candado
+// esconde. Para quien no puede ver la lista van solo las cuentas, sin nombres
+// (ver puedeVerLaListaDeMiembros).
+import { useEffect, useState, type ReactNode } from "react";
 import { CheckCheck, Check, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -18,9 +26,11 @@ function cuando(iso: string, language: string) {
   return `${fecha}, ${hora}`;
 }
 
-export default function InfoDelMensaje({ messageId, yo, participantes, profiles, onClose }: {
+export default function InfoDelMensaje({ messageId, yo, participantes, profiles, onClose, aCiegas = false }: {
   messageId: string | null;
   yo?: string;
+  /** Sin permiso para ver la lista de miembros: solo cuentas, sin nombres. */
+  aCiegas?: boolean;
   participantes: string[];
   profiles: Record<string, UserProfile>;
   onClose: () => void;
@@ -47,6 +57,16 @@ export default function InfoDelMensaje({ messageId, yo, participantes, profiles,
     </div>
   );
 
+  const Seccion = ({ icono, titulo, vacio, children }: { icono: ReactNode; titulo: string; vacio?: string; children: ReactNode }) => {
+    const hay = Array.isArray(children) ? children.length > 0 : !!children;
+    return (
+      <section>
+        <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">{icono} {titulo}</p>
+        {hay ? children : vacio && !aCiegas ? <p className="py-1 text-xs text-muted-foreground">{vacio}</p> : null}
+      </section>
+    );
+  };
+
   return (
     <Dialog open={!!messageId} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-sm rounded-panel">
@@ -55,29 +75,30 @@ export default function InfoDelMensaje({ messageId, yo, participantes, profiles,
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <div className="max-h-[60vh] space-y-4 overflow-y-auto">
-            <section>
-              <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <CheckCheck className="h-3.5 w-3.5 text-primary" /> {t("messenger.extras.leidoPor", { n: leidos.length })}
-              </p>
-              {leidos.length ? leidos.map((id) => <Persona key={id} id={id} hora={de(id)?.read_at} />)
-                : <p className="py-1 text-xs text-muted-foreground">{t("messenger.extras.nadieTodavia")}</p>}
-            </section>
-            {(entregados.length > 0 || pendientes.length > 0) && (
-              <section>
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                  <CheckCheck className="h-3.5 w-3.5" /> {t("messenger.extras.entregadoA", { n: entregados.length })}
-                </p>
-                {entregados.map((id) => <Persona key={id} id={id} hora={de(id)?.delivered_at} />)}
-                {pendientes.length > 0 && (
-                  <>
-                    <p className="mb-1 mt-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                      <Check className="h-3.5 w-3.5" /> {t("messenger.extras.sinEntregar", { n: pendientes.length })}
-                    </p>
-                    {pendientes.map((id) => <Persona key={id} id={id} />)}
-                  </>
-                )}
-              </section>
+            <Seccion
+              icono={<CheckCheck className="h-3.5 w-3.5 text-visto" strokeWidth={2.75} data-visto="leido" />}
+              titulo={t("messenger.extras.leidoPor", { n: leidos.length })}
+              vacio={t("messenger.extras.nadieTodavia")}
+            >
+              {!aCiegas && leidos.map((id) => <Persona key={id} id={id} hora={de(id)?.read_at} />)}
+            </Seccion>
+            {entregados.length > 0 && (
+              <Seccion
+                icono={<CheckCheck className="h-3.5 w-3.5" data-visto="entregado" />}
+                titulo={t("messenger.extras.entregadoA", { n: entregados.length })}
+              >
+                {!aCiegas && entregados.map((id) => <Persona key={id} id={id} hora={de(id)?.delivered_at} />)}
+              </Seccion>
             )}
+            {pendientes.length > 0 && (
+              <Seccion
+                icono={<Check className="h-3.5 w-3.5" data-visto="enviado" />}
+                titulo={t("messenger.extras.sinEntregar", { n: pendientes.length })}
+              >
+                {!aCiegas && pendientes.map((id) => <Persona key={id} id={id} />)}
+              </Seccion>
+            )}
+            {aCiegas && <p className="text-xs text-muted-foreground">{t("messenger.extras.infoSoloCuentas")}</p>}
           </div>
         )}
       </DialogContent>

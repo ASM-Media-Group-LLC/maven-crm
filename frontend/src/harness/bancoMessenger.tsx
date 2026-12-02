@@ -84,6 +84,7 @@ const MENSAJES: Fila[] = [
   msj("d1", YO_ID, 30, "Sí, mándamelo y lo vemos."),
   msj("d1", "p1", 12, "Te lo dejé en la Oficina, carpeta de RR. HH."),
   msj("d2", "p2", 50, "Ya cerré la sesión del sábado."),
+  msj("d2", YO_ID, 45, "Perfecto, gracias Daniel."),
   msj("g2", "p4", 90, "Recordatorio: el lunes es feriado, el turno AM entra a las 10."),
   msj("d3", YO_ID, 60 * 5, "Gracias Jhon, quedo atento."),
   msj("d4", "p5", 60 * 26, "Te mandé los contratos firmados."),
@@ -102,6 +103,20 @@ const ultimos = (): Fila[] => {
   return [...porChat.values()];
 };
 
+/** Recibos inventados de MIS mensajes: d3 leído (azul en la lista), g7 entregado,
+ *  d2 sin entregar (✓); en g1 dos leyeron, uno lo recibió y otro no. */
+function recibos(): Fila[] {
+  const mio = (c: string, inicio: string) => MENSAJES.find((m) => m.conversation_id === c && m.sender_id === YO_ID && (m.content as string).startsWith(inicio))!.id;
+  const r = (message_id: unknown, user_id: string, leido: boolean): Fila => ({ message_id, user_id, delivered_at: hace(150), read_at: leido ? hace(140) : null });
+  const g1 = mio("g1", "Yo hablo");
+  return [
+    r(g1, "p1", true), r(g1, "p2", true), r(g1, "p3", false),
+    r(mio("d1", "Sí,"), "p1", true),
+    r(mio("d3", "Gracias"), "p4", true),
+    r(mio("g7", "Pagado"), "p4", false),
+  ];
+}
+
 const TABLAS: Record<string, Fila[]> = {
   profiles: PERSONAS,
   // &sindm=1 → sin mensajes directos (la píldora «Nuevo mensaje» junto al título).
@@ -111,7 +126,8 @@ const TABLAS: Record<string, Fila[]> = {
   chat_pinned: [{ user_id: YO_ID, conversation_id: "g1", position: 0 }],
   chat_archived: [],
   chat_reactions: [{ id: "r1", message_id: MENSAJES.find((m) => (m.content as string).startsWith("Puedo cubrir"))!.id, user_id: "p1", emoji: "🙌", created_at: hace(110) }],
-  chat_read_receipts: [],
+  // Los ✓ como WhatsApp (01/12/2026): leído en azul, entregado gris, sin entregar ✓.
+  chat_read_receipts: recibos(),
   user_roles: [{ user_id: YO_ID, role: "admin" }],
   role_groups: [{ role_name: "admin", is_supervisor_or_above: true }],
   chat_programados: [],

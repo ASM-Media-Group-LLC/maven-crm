@@ -378,6 +378,7 @@ export default function ChatView({
         yo={user?.id}
         participantes={conversation.participants.map((p) => p.user_id)}
         profiles={profiles}
+        aCiegas={!puedeVerLaListaDeMiembros(conversation, user?.id)}
         onClose={() => setInfoDe(null)}
       />
 
