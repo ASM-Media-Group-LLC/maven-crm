@@ -55,6 +55,9 @@ end
 $mig$;
 
 -- Prendido en las Posiciones de RR. HH. (las que ya tienen «Es de RR. HH.»).
+-- Sin disparar la traducción de Posiciones (posiciones_al_cambiar): con varias
+-- empresas en la base se niega, y una clave nueva no necesita traducirse.
+select set_config('maven.posiciones_aplicando', 'on', true);
 update public.posiciones_borrador
    set checks = checks || jsonb_build_object('N:pausas.equipo', true), updated_at = clock_timestamp()
  where coalesce(checks->>'N:rrhh.es', 'false')::boolean
