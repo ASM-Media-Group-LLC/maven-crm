@@ -1,5 +1,5 @@
 {
-  "appId": "me.mavenai.app",
+  "appId": "me.maven-ai.app",
   "appName": "Maven",
   "webDir": "www",
   "server": {
