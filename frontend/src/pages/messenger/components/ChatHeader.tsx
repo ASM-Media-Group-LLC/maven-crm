@@ -173,7 +173,11 @@ export default function ChatHeader({
   return (
     // Barra del chat: plana, separada de los mensajes con la línea fina (estética de
     // Cowork, 29/11/2026). Todos los botones miden 36 px.
-    <div className={cn("shrink-0 border-b", LINEA)}>
+    // pt-safe en el teléfono (02/12/2026): con el chat abierto la barra de arriba de Maven
+    // se esconde y este encabezado queda pegado al borde: sin el margen del notch, el
+    // nombre quedaba debajo de la hora del iPhone (app y PWA instalada). En la
+    // computadora el margen es 0.
+    <div className={cn("shrink-0 border-b pt-safe md:pt-0", LINEA)}>
       <div className="flex min-h-[60px] items-center gap-3 px-3 sm:px-4 py-2.5">
         <Button variant="ghost" size="icon" aria-label={t("messenger.header.volverALista")} title={t("messenger.header.volverALista")} className={cn(BOTON_BARRA, "md:hidden")} onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />

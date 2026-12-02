@@ -89,6 +89,9 @@ const noop = () => {};
 // esto la página se caía al montar. Con él también se puede mirar en inglés
 // (localStorage app-language=en y recargar).
 // /harness.html?ver=nas → el medidor del NAS; ?ver=nas-pagina → su página completa.
+// ?idioma=en (o es, de…) fija el idioma sin tocar localStorage a mano (capturas de la App Store).
+const idiomaPedido = new URLSearchParams(window.location.search).get("idioma");
+if (idiomaPedido) { try { localStorage.setItem("app-language", idiomaPedido); } catch { /* sin almacenamiento */ } }
 const ver = new URLSearchParams(window.location.search).get("ver");
 const verNas = ver === "nas" || ver === "nas-pagina" || ver === "links";
 const verTablero = ver === "mio" || ver === "rrhh";
