@@ -12,6 +12,8 @@ import { pedirACowork, pedirACoworkAhora } from "@/lib/pedidoACowork";
 import { pedirApagarPorPausa, pedirReanudarTrasPausa } from "@/lib/ordenesDePausa";
 import { pausaEnElServidor } from "@/lib/pausaDirecta";
 import { useAccionesTurno, useMiTurno } from "@/hooks/useMiTurno";
+import { useTurnoBloqueadoEnCelular } from "@/hooks/useTurnoEnCelular";
+import { Monitor } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useJornadaAcciones, useJornadaConfig } from "@/hooks/useJornada";
 import { RegistrosJornada } from "@/components/turno/RegistrosJornada";
@@ -39,6 +41,8 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   const { user } = useAuth();
   const miPausa = useMiPausa(user?.id);
   const { entrar, salir, sigo } = useAccionesTurno();
+  // En el celular el turno no se marca (02/12/2026): ni entrada, ni salida, ni pausas.
+  const bloqueadoEnCelular = useTurnoBloqueadoEnCelular();
   const tr = q.data;
   // La pausa abierta según la base: la MISMA cuenta que la pantalla de pausa (02/12/2026).
   const pausaAbierta = usePausaAbierta(!!tr?.en_pausa);
@@ -62,13 +66,13 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
     if (!toca && preguntaDesde != null) setPreguntaDesde(null);
   }, [tr?.abierta, tr?.sigue_hasta, fin, ahora, preguntaDesde]);
   useEffect(() => {
-    if (preguntaDesde == null || cerrandoSolo.current) return;
+    if (preguntaDesde == null || cerrandoSolo.current || bloqueadoEnCelular) return;
     if (ahora - preguntaDesde >= SIGUES_ESPERA_MIN * 60_000) {
       cerrandoSolo.current = true;
       salir.mutate("olvido", { onSettled: () => { cerrandoSolo.current = false; setPreguntaDesde(null); } });
       pedirACowork({ tipo: "salida" });
     }
-  }, [ahora, preguntaDesde, salir]);
+  }, [ahora, preguntaDesde, salir, bloqueadoEnCelular]);
 
   const estado: EstadoTurno = useMemo(() => {
     if (!tr) return "fuera";
@@ -78,6 +82,15 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   }, [tr]);
 
   if (!tr || !tr.aplica) return null;
+  if (bloqueadoEnCelular) {
+    return (
+      <div className={`flex items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs text-muted-foreground ${compacto ? "mx-auto w-9 justify-center px-0" : ""}`}
+        title={t("cowork.turno.soloComputadora")}>
+        <Monitor className="h-3.5 w-3.5 shrink-0" />
+        {!compacto && <span>{tr.abierta ? t("cowork.turno.enTurnoComputadora") : t("cowork.turno.soloComputadora")}</span>}
+      </div>
+    );
+  }
   if (!config.data) return config.isError
     ? <Button variant="ghost" size="sm" onClick={() => void config.refetch()}>{t("cowork.jornada.reintentar")}</Button>
     : null;

@@ -9,6 +9,7 @@ import { usePuedoConfigurarEmpresa } from "@/hooks/usePausas";
 import { ModalidadesPausa } from "@/components/horarios/ModalidadesPausa";
 import { ReglasPausas } from "@/components/horarios/ReglasPausas";
 import { TarjetaPausasEquipo } from "@/components/ajustes/TarjetaPausasEquipo";
+import { CelularHoras } from "@/components/horarios/CelularHoras";
 import { CamaraPantallaPorPuesto } from "@/components/ajustes/CamaraPantallaPorPuesto";
 import { TurnosEmpresa } from "@/components/horarios/TurnosEmpresa";
 import { AreasEmpresa } from "@/components/horarios/AreasEmpresa";
@@ -56,6 +57,8 @@ export default function Empresa() {
             <ModalidadesPausa />
             {/* Al pasarse de una pausa: avisar, margen y salida (01/12/2026). */}
             <ReglasPausas editable />
+            {/* Horas desde el celular: por defecto no cuentan (02/12/2026). */}
+            <CelularHoras editable />
             {/* El espacio del Drive de cada puesto (27/11/2026). */}
             <DriveEspacioPorPuesto />
           </>

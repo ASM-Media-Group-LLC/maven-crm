@@ -96,6 +96,8 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261202205915_celular_no_cuenta_horas.sql":
+    "El celular no marca turno: parchea funciones de turno/Cowork que estos fixtures no tienen",
   "20261201210741_pausas_hub_y_casos.sql":
     "Pausas y Argos (hub y casos): parchea funciones de Hub/Argos que estos fixtures no tienen",
   "20261201205122_pausas_reglas_y_vigilante.sql":
