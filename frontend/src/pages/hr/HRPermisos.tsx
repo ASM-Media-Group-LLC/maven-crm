@@ -556,13 +556,13 @@ export default function HRPermisos() {
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="text-xs font-semibold w-52">{t("hr.employee")}</TableHead>
-                    <TableHead className="text-xs font-semibold w-40">{t("common.type")}</TableHead>
-                    <TableHead className="text-xs font-semibold w-32">{t("common.date")}</TableHead>
-                    <TableHead className="text-xs font-semibold w-28">{t("hr.schedule")}</TableHead>
-                    <TableHead className="text-xs font-semibold">{t("hr.reasonLabel")}</TableHead>
-                    <TableHead className="text-xs font-semibold w-28">{t("common.status")}</TableHead>
-                    <TableHead className="text-xs font-semibold w-24 sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-semibold w-52">{t("hr.employee")}</TableHead>
+                    <TableHead movil="linea" className="text-xs font-semibold w-40">{t("common.type")}</TableHead>
+                    <TableHead movil="linea" className="text-xs font-semibold w-32">{t("common.date")}</TableHead>
+                    <TableHead movil="linea" className="text-xs font-semibold w-28">{t("hr.schedule")}</TableHead>
+                    <TableHead movil="oculto" className="text-xs font-semibold">{t("hr.reasonLabel")}</TableHead>
+                    <TableHead movil="linea" className="text-xs font-semibold w-28">{t("common.status")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs font-semibold w-24 sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -570,7 +570,7 @@ export default function HRPermisos() {
                     const emp = p.employees;
                     const typeConfig = getTypeConfig(p.absence_type);
                     return (
-                      <TableRow key={p.id} className="group">
+                      <TableRow key={p.id} className="group cursor-pointer" onClick={() => setViewPermiso(p)}>
                         {/* Empleado */}
                         <TableCell>
                           <div className="flex items-center gap-2.5">
@@ -619,7 +619,7 @@ export default function HRPermisos() {
                         <TableCell>{getStatusBadge(p.status, t)}</TableCell>
 
                         {/* Acciones */}
-                        <TableCell className="sticky right-0 bg-card group-hover:bg-muted/30">
+                        <TableCell className="sticky right-0 bg-card group-hover:bg-muted/30" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1">
                             <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setViewPermiso(p)}>
                               <Eye className="h-3.5 w-3.5" />
@@ -727,7 +727,7 @@ export default function HRPermisos() {
       </div>
 
       {/* Modals */}
-      <ViewPermisoModal permiso={viewPermiso} onClose={() => setViewPermiso(null)} />
+      {/* Iba DOS veces: al abrir un permiso salían dos ventanas encimadas (03/12/2026). */}
       <ViewPermisoModal permiso={viewPermiso} onClose={() => setViewPermiso(null)} />
 
       {/* Edit Modal */}

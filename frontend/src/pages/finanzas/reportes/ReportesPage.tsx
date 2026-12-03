@@ -92,7 +92,7 @@ function DepartmentCostSection() {
       <div className="rounded-lg border border-border overflow-hidden">
         <Table>
           <TableHeader><TableRow className="bg-card">
-            <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.department")}</TableHead>
+            <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.department")}</TableHead>
             <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employeesHash")}</TableHead>
             <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.salaryCost")}</TableHead>
             <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.pctOfTotal")}</TableHead>
@@ -275,7 +275,7 @@ export default function ReportesPage() {
             <div className="overflow-auto max-h-[calc(100vh-24rem)]">
               <Table>
                 <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.reports.totalBilled")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.reports.totalCollected")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("common.pending")}</TableHead>
@@ -326,7 +326,7 @@ export default function ReportesPage() {
               <div className="rounded-lg border border-border overflow-hidden">
                 <Table>
                   <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("common.method")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.method")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">Invoices</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">Total</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.pctOfTotal")}</TableHead>
@@ -377,7 +377,7 @@ export default function ReportesPage() {
             <div className="rounded-lg border border-border overflow-hidden">
               <Table>
                 <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("common.month")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.month")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.revenue")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.expenses")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.margin")}</TableHead>
@@ -441,12 +441,12 @@ export default function ReportesPage() {
         <Table>
           <TableHeader>
             <TableRow className="sticky top-0 z-10 bg-card border-b">
-              <TableHead className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
+              <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.reports.areaCC")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.reports.format")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("common.date")}</TableHead>
-              <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+              <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

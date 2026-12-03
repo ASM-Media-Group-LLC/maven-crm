@@ -218,7 +218,7 @@ export default function HROrganigrama() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("hr.employee")}</TableHead>
+                <TableHead movil="titulo">{t("hr.employee")}</TableHead>
                 <TableHead>{t("common.position")}</TableHead>
                 <TableHead>{t("hr.department")}</TableHead>
                 <TableHead>{t("hr.org.reportsTo")}</TableHead>

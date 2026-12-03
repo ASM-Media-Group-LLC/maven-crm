@@ -304,8 +304,8 @@ function MonitoringTable({ agents, onSelectAgent }: { agents: HubstaffAgent[]; o
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("hr.mon.agent")}</TableHead>
-            <TableHead>{t("common.status")}</TableHead>
+            <TableHead movil="titulo">{t("hr.mon.agent")}</TableHead>
+            <TableHead movil="linea">{t("common.status")}</TableHead>
             <TableHead>{t("hr.mon.mouse")}</TableHead>
             <TableHead>{t("hr.mon.keyboard")}</TableHead>
             <TableHead className="text-right">{t("hr.mon.hoursToday")}</TableHead>

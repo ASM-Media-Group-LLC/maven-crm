@@ -656,8 +656,8 @@ const PromobotPanel = () => {
               <table className="tabla-movil w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="px-2 py-1.5 font-medium">{t("promolog.started")}</th>
-                    <th className="px-2 py-1.5 font-medium">{t("common.status")}</th>
+                    <th data-movil="titulo" className="px-2 py-1.5 font-medium">{t("promolog.started")}</th>
+                    <th data-movil="linea" className="px-2 py-1.5 font-medium">{t("common.status")}</th>
                     <th className="px-2 py-1.5 font-medium">{t("promolog.source")}</th>
                     <th className="px-2 py-1.5 text-right font-medium">{t("promolog.models")}</th>
                     <th className="px-2 py-1.5 text-right font-medium">Entries</th>

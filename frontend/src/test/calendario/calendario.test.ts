@@ -57,6 +57,20 @@ describe("eventos que cruzan días", () => {
     expect(diasQueOcupa(viaje)).toEqual(["2026-09-17", "2026-09-18", "2026-09-19"]);
   });
 
+  it("uno con hora que termina a medianoche no se repite al día siguiente (03/12/2026)", () => {
+    // 20:00 → 00:00 del día siguiente (hora local): es UNA noche, no dos casillas.
+    const inicio = new Date(2026, 11, 10, 20, 0);
+    const fin = new Date(2026, 11, 11, 0, 0);
+    const fiesta = ev(inicio.toISOString(), fin.toISOString());
+    expect(diasQueOcupa(fiesta)).toEqual([claveDeDia(inicio)]);
+  });
+
+  it("uno con hora que pasa de medianoche sí ocupa los dos días", () => {
+    const inicio = new Date(2026, 11, 10, 22, 0);
+    const fin = new Date(2026, 11, 11, 1, 0);
+    expect(diasQueOcupa(ev(inicio.toISOString(), fin.toISOString()))).toEqual([claveDeDia(inicio), claveDeDia(fin)]);
+  });
+
   it("uno sin fin declarado ocupa un solo día", () => {
     expect(diasQueOcupa(ev("2026-09-17T00:00:00.000Z", null, true))).toEqual(["2026-09-17"]);
   });

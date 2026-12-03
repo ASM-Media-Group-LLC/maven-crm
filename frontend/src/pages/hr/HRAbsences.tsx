@@ -573,13 +573,13 @@ export default function HRAbsences() {
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="text-xs">{t("hr.employee")}</TableHead>
-                    <TableHead className="text-xs">{t("hr.abs.type")}</TableHead>
-                    <TableHead className="text-xs">{t("hr.abs.dates")}</TableHead>
-                    <TableHead className="text-xs">{t("common.days")}</TableHead>
-                    <TableHead className="text-xs">{t("hr.observations")}</TableHead>
-                    <TableHead className="text-xs">{t("common.status")}</TableHead>
-                    <TableHead className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs">{t("hr.employee")}</TableHead>
+                    <TableHead movil="linea" className="text-xs">{t("hr.abs.type")}</TableHead>
+                    <TableHead movil="linea" className="text-xs">{t("hr.abs.dates")}</TableHead>
+                    <TableHead movil="linea" className="text-xs">{t("common.days")}</TableHead>
+                    <TableHead movil="oculto" className="text-xs">{t("hr.observations")}</TableHead>
+                    <TableHead movil="linea" className="text-xs">{t("common.status")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -600,7 +600,7 @@ export default function HRAbsences() {
                       const empName = emp ? `${emp.first_name} ${emp.last_name}` : "—";
                       const initials = emp ? getInitials(emp.first_name, emp.last_name) : "—";
                       return (
-                        <TableRow key={a.id} className="group">
+                        <TableRow key={a.id} className="group cursor-pointer" onClick={() => setViewAbsence(a)}>
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials}</div>
@@ -621,7 +621,7 @@ export default function HRAbsences() {
                               {getStatusLabel(a.status, t)}
                             </Badge>
                           </TableCell>
-                          <TableCell className="sticky right-0 bg-card">
+                          <TableCell className="sticky right-0 bg-card" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-1">
                               <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground" onClick={() => setViewAbsence(a)} title={t("common.viewDetail")}><Eye className="h-3.5 w-3.5" /></Button>
                               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setEditAbsence(a)} title={t("common.edit")}><Pencil className="h-3.5 w-3.5" /></Button>

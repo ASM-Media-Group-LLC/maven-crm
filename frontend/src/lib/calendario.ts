@@ -57,7 +57,14 @@ interface EventoUbicable {
 export function diasQueOcupa(ev: EventoUbicable): string[] {
   const clave = ev.all_day ? claveDeDiaUTC : claveDeDia;
   const inicio = new Date(ev.starts_at);
-  const fin = ev.ends_at ? new Date(ev.ends_at) : inicio;
+  let fin = ev.ends_at ? new Date(ev.ends_at) : inicio;
+  // Uno con hora que termina justo a medianoche (20:00–00:00) termina ESE día: sin
+  // esto salía repetido en la casilla del día siguiente (03/12/2026). Los de día
+  // completo guardan el último día incluido, así que no se tocan.
+  if (!ev.all_day && fin > inicio && fin.getHours() === 0 && fin.getMinutes() === 0
+    && fin.getSeconds() === 0 && fin.getMilliseconds() === 0) {
+    fin = new Date(fin.getTime() - 1);
+  }
 
   const dias: string[] = [];
   const cursor = new Date(inicio);

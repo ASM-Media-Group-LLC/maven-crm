@@ -237,13 +237,13 @@ const HROvertimeDetail = () => {
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="text-xs">{t("hrg.employee")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs">{t("hrg.employee")}</TableHead>
                     <TableHead className="text-xs">{t("common.date")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.hours")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.ot.rate")}</TableHead>
                     <TableHead className="text-xs">{t("common.type")}</TableHead>
-                    <TableHead className="text-xs">{t("common.status")}</TableHead>
-                    <TableHead className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="linea" className="text-xs">{t("common.status")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

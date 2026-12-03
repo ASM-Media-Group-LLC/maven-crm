@@ -296,8 +296,8 @@ export default function FacturacionPage() {
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
               <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.dueDate")}</TableHead>
-              <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
-              <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+              <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+              <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -456,14 +456,14 @@ export default function FacturacionPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="sticky top-0 z-10 bg-card border-b">
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.amount")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("common.method")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                      <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.dueDate")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.billing.created")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                      <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -517,7 +517,7 @@ export default function FacturacionPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="sticky top-0 z-10 bg-card border-b">
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("common.number")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.number")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.amount")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.billing.reversalReason")}</TableHead>

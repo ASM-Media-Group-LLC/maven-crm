@@ -146,7 +146,7 @@ export default function CoworkPausasDialog({ open, onOpenChange, sessionId, nomb
               <table className="tabla-movil w-full text-xs" data-testid="tabla-pausas">
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-left [&>th]:font-medium">
-                    <th>{t("cowork.pauses.person")}</th>
+                    <th data-movil="titulo">{t("cowork.pauses.person")}</th>
                     <th className="!text-right">{t("cowork.pause.bano")}</th>
                     <th className="!text-right">{t("cowork.pause.break")}</th>
                     <th className="!text-right">{t("cowork.pauses.meet")}</th>

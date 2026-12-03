@@ -470,13 +470,13 @@ export default function HRVacations() {
                   <Table>
                     <TableHeader className="sticky top-0 z-10 bg-card">
                       <TableRow>
-                        <TableHead className="text-xs">{t("hr.employee")}</TableHead>
-                        <TableHead className="text-xs">{t("common.type")}</TableHead>
-                        <TableHead className="text-xs">{t("hr.period")}</TableHead>
-                        <TableHead className="text-xs">{t("common.days")}</TableHead>
-                        <TableHead className="text-xs">{t("common.reason")}</TableHead>
-                        <TableHead className="text-xs">{t("common.status")}</TableHead>
-                        <TableHead className="text-xs w-28 sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                        <TableHead movil="titulo" className="text-xs">{t("hr.employee")}</TableHead>
+                        <TableHead movil="linea" className="text-xs">{t("common.type")}</TableHead>
+                        <TableHead movil="linea" className="text-xs">{t("hr.period")}</TableHead>
+                        <TableHead movil="linea" className="text-xs">{t("common.days")}</TableHead>
+                        <TableHead movil="oculto" className="text-xs">{t("common.reason")}</TableHead>
+                        <TableHead movil="linea" className="text-xs">{t("common.status")}</TableHead>
+                        <TableHead movil="acciones" className="text-xs w-28 sticky right-0 bg-card">{t("common.actions")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -488,7 +488,8 @@ export default function HRVacations() {
                         <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-10">{t("hr.vac.empty")}</TableCell></TableRow>
                       ) : (
                         filtered.map((a) => (
-                          <TableRow key={a.id}>
+                          // Tocar la fila abre el detalle (03/12/2026: en el teléfono es una fila de lista).
+                          <TableRow key={a.id} className="cursor-pointer" onClick={() => setViewModalData(a)}>
                             <TableCell>
                               <div className="flex items-center gap-2">
                                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary shrink-0">
@@ -515,7 +516,7 @@ export default function HRVacations() {
                             <TableCell className="text-sm font-medium">{a.total_days}</TableCell>
                             <TableCell className="text-sm max-w-[200px] truncate">{a.reason ?? "—"}</TableCell>
                             <TableCell>{renderStatusBadge(a.status)}</TableCell>
-                            <TableCell className="sticky right-0 bg-card">{renderActions(a)}</TableCell>
+                            <TableCell className="sticky right-0 bg-card" onClick={(e) => e.stopPropagation()}>{renderActions(a)}</TableCell>
                           </TableRow>
                         ))
                       )}
@@ -571,7 +572,7 @@ export default function HRVacations() {
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="text-xs">{t("hr.employee")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs">{t("hr.employee")}</TableHead>
                     <TableHead className="text-xs">{t("hr.vac.vacUsed")}</TableHead>
                     <TableHead className="text-xs">{t("hr.vac.vacAvailable")}</TableHead>
                     <TableHead className="text-xs">{t("hr.vac.persUsed")}</TableHead>

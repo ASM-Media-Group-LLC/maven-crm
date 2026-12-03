@@ -752,7 +752,7 @@ function TablaDeEntregas({ entregas, webhook }: { entregas: Entrega[]; webhook: 
       <table className="tabla-movil w-full text-sm">
         <thead>
           <tr className="border-b border-border/60 text-left text-xs text-muted-foreground">
-            <th className="px-3 py-2 font-medium">{cols.cuando}</th>
+            <th data-movil="titulo" className="px-3 py-2 font-medium">{cols.cuando}</th>
             <th className="px-3 py-2 font-medium">{cols.tipo}</th>
             <th className="px-3 py-2 font-medium">{cols.intentos}</th>
             <th className="px-3 py-2 font-medium">{cols.resultado}</th>

@@ -151,7 +151,7 @@ const InboxAnalyticsPage = () => {
               <table className="tabla-movil w-full text-sm min-w-[520px]">
                 <thead>
                   <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
-                    <th className="text-left p-2 font-semibold">{t("wa.closer")}</th>
+                    <th data-movil="titulo" className="text-left p-2 font-semibold">{t("wa.closer")}</th>
                     <th className="text-right p-2 font-semibold">{t("wa.firstRespMedianShort")}</th>
                     <th className="text-right p-2 font-semibold">{t("common.average")}</th>
                     <th className="text-right p-2 font-semibold">{t("wa.answered")}</th>
@@ -182,7 +182,7 @@ const InboxAnalyticsPage = () => {
               <table className="tabla-movil w-full text-sm min-w-[420px]">
                 <thead>
                   <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
-                    <th className="text-left p-2 font-semibold">{t("wa.line")}</th>
+                    <th data-movil="titulo" className="text-left p-2 font-semibold">{t("wa.line")}</th>
                     <th className="text-right p-2 font-semibold">{t("wa.firstRespAvgShort")}</th>
                     <th className="text-right p-2 font-semibold">{t("wa.answered")}</th>
                     <th className="text-right p-2 font-semibold">{t("wa.unanswered")}</th>

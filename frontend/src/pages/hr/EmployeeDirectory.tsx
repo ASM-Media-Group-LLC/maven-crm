@@ -51,15 +51,15 @@ function DirectoryTable({ employees, isLoading, navigate, onDelete, onChangeStat
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("hrg.employee")}</TableHead>
-            <TableHead>{t("common.code")}</TableHead>
-            <TableHead>{t("hrg.department")}</TableHead>
-            <TableHead>{t("hrg.opt.histField.position_id")}</TableHead>
-            <TableHead>{t("hrg.dir.modality")}</TableHead>
-            <TableHead>{t("hrg.dir.contract")}</TableHead>
-            <TableHead>{t("hrg.dir.hired")}</TableHead>
-            <TableHead>{t("common.status")}</TableHead>
-            <TableHead className="w-28">{t("common.actions")}</TableHead>
+            <TableHead movil="titulo">{t("hrg.employee")}</TableHead>
+            <TableHead movil="oculto">{t("common.code")}</TableHead>
+            <TableHead movil="linea">{t("hrg.department")}</TableHead>
+            <TableHead movil="linea">{t("hrg.opt.histField.position_id")}</TableHead>
+            <TableHead movil="oculto">{t("hrg.dir.modality")}</TableHead>
+            <TableHead movil="oculto">{t("hrg.dir.contract")}</TableHead>
+            <TableHead movil="oculto">{t("hrg.dir.hired")}</TableHead>
+            <TableHead movil="linea">{t("common.status")}</TableHead>
+            <TableHead movil="acciones" className="w-28">{t("common.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -73,7 +73,7 @@ const LtvTab = ({ data, loading, periodLabel }: { data: LtvData | null; loading:
         <table className="tabla-movil w-full border-collapse text-sm">
           <thead>
             <tr className="bg-muted/50 text-muted-foreground">
-              <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">{t("sales.creator")}</th>
+              <th data-movil="titulo" className="px-3 py-2 text-left font-semibold whitespace-nowrap">{t("sales.creator")}</th>
               <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">{t("sales.ltv.activeFans")}</th>
               <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">{t("sales.ltv.arpuMonth")}</th>
               <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">{t("sales.ltv.estimated")}</th>

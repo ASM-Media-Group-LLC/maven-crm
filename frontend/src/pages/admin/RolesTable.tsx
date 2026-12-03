@@ -22,11 +22,11 @@ const RolesTable = ({ roles, onEdit, onDelete, onSetPermissions, onToggleActive,
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("common.role")}</TableHead>
+          <TableHead movil="titulo">{t("common.role")}</TableHead>
           <TableHead>{t("common.description")}</TableHead>
           <TableHead>{t("admin.usersLabel")}</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="text-right">{t("common.actions")}</TableHead>
+          <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

@@ -645,16 +645,16 @@ export default function HRAttendance() {
             <Table>
               <TableHeader>
                 <TableRow className="sticky top-0 z-10 bg-card border-b">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.employee")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.att.shift")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.schedule")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("common.date")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("hrg.employee")}</TableHead>
+                  <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("hrg.att.shift")}</TableHead>
+                  <TableHead movil="oculto" className="text-xs font-medium text-muted-foreground">{t("hrg.schedule")}</TableHead>
+                  <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.date")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">Check-In</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">Check-Out</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("common.duration")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.notes")}</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                  <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.duration")}</TableHead>
+                  <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                  <TableHead movil="oculto" className="text-xs font-medium text-muted-foreground">{t("hrg.notes")}</TableHead>
+                  <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

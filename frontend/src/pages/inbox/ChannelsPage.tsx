@@ -253,13 +253,13 @@ const ChannelsPage = () => {
           <table className="tabla-movil w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2 font-medium">{t("wa.channel")}</th>
+                <th data-movil="titulo" className="px-3 py-2 font-medium">{t("wa.channel")}</th>
                 <th className="px-3 py-2 font-medium">{t("wa.instance")}</th>
                 <th className="px-3 py-2 font-medium">{t("wa.dept")}</th>
                 <th className="px-3 py-2 font-medium">{t("common.type")}</th>
                 <th className="px-3 py-2 font-medium">{t("wa.health24h")}</th>
                 <th className="px-3 py-2 text-right font-medium">{t("wa.attending")}</th>
-                <th className="px-3 py-2 text-right font-medium">{t("common.actions")}</th>
+                <th data-movil="acciones" className="px-3 py-2 text-right font-medium">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>

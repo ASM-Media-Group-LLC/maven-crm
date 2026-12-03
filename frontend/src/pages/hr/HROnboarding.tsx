@@ -284,14 +284,14 @@ export default function HROnboarding() {
               <Table>
                 <TableHeader>
                   <TableRow className="sticky top-0 z-10 bg-card border-b">
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.employee")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("hrg.employee")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.position")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("common.area")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.startDate")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">Buddy</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("hrg.progress")}</TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

@@ -560,13 +560,13 @@ function AssignmentsTable({ assignments, isLoading, progressMap, moduleCounts, o
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("hr.employee")}</TableHead>
+              <TableHead movil="titulo">{t("hr.employee")}</TableHead>
               <TableHead>{t("hr.train.program")}</TableHead>
               <TableHead>{t("hr.startDate")}</TableHead>
               <TableHead>{t("hr.train.deadline")}</TableHead>
               <TableHead>{t("hr.progress")}</TableHead>
-              <TableHead>{t("common.status")}</TableHead>
-              <TableHead className="text-right">{t("common.actions")}</TableHead>
+              <TableHead movil="linea">{t("common.status")}</TableHead>
+              <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1143,13 +1143,13 @@ function GeneralProgramConfigView({ onBack, onManageModules }: {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t("common.name")}</TableHead>
+                    <TableHead movil="titulo">{t("common.name")}</TableHead>
                     <TableHead>{t("hr.train.targetRole")}</TableHead>
                     <TableHead>{t("hr.modality")}</TableHead>
                     <TableHead>{t("common.duration")}</TableHead>
                     <TableHead>{t("hr.train.modulesBtn")}</TableHead>
                     <TableHead>{t("hr.train.mandatory")}</TableHead>
-                    <TableHead className="text-right">{t("common.actions")}</TableHead>
+                    <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1368,7 +1368,7 @@ function GeneralModuleManagementView({ program, onBack }: { program: any; onBack
                     <TableHead>{t("common.duration")}</TableHead>
                     <TableHead>{t("hr.train.content")}</TableHead>
                     <TableHead>{t("hr.train.required")}</TableHead>
-                    <TableHead className="text-right">{t("common.actions")}</TableHead>
+                    <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

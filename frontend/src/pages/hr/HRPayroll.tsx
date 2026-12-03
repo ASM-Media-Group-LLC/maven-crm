@@ -122,7 +122,7 @@ export default function HRPayroll() {
               <table className="tabla-movil w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th className="px-4 py-3 text-left font-semibold">{t("hrg.pay.col.person")}</th>
+                    <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">{t("hrg.pay.col.person")}</th>
                     <th className="px-3 py-3 text-left font-semibold">{t("common.role")}</th>
                     <th className="px-3 py-3 text-right font-semibold">{t("hrg.pay.col.base")}</th>
                     <th className="px-3 py-3 text-right font-semibold">{t("hrg.pay.col.cost")}</th>

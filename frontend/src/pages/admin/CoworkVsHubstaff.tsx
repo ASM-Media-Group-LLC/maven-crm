@@ -173,7 +173,7 @@ function FilaPersona({ p, abierta, onToggle }: { p: ResumenPersona; abierta: boo
             <table className="tabla-movil w-full min-w-[420px] text-xs">
               <thead className="text-xs text-muted-foreground">
                 <tr>
-                  <th className="py-1 text-left font-semibold">{t("common.day")}</th>
+                  <th data-movil="titulo" className="py-1 text-left font-semibold">{t("common.day")}</th>
                   <th className="py-1 text-right font-semibold">Hubstaff</th>
                   <th className="py-1 text-right font-semibold">{t("admin.activity")}</th>
                   <th className="py-1 text-right font-semibold">Cowork</th>

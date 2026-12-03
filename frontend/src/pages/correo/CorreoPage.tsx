@@ -1356,7 +1356,9 @@ export default function CorreoPage() {
         </div>
       </header>
 
-      <div className="vidrio flex min-h-0 flex-1 overflow-hidden">
+      {/* Teléfono (03/12/2026, todo plano): sin el marco de vidrio; la bandeja va de
+          borde a borde como una lista, igual que Messenger. */}
+      <div className="vidrio flex min-h-0 flex-1 overflow-hidden max-sm:-mx-3 max-sm:!rounded-none max-sm:!border-x-0 max-sm:!border-b-0 max-sm:!bg-none max-sm:!shadow-none max-sm:![backdrop-filter:none]">
         {/* Carpetas: columna en escritorio grande. */}
         <nav className={cn(
           "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 lg:block",
@@ -2425,7 +2427,9 @@ function FilaMensaje({
       onFocus={onPrecargar}
       onTouchStart={onPrecargar}
       className={cn(
-        "relative flex min-w-0 flex-1 items-center gap-3 py-3 pl-1.5 pr-4 text-left outline-none transition-all duration-150 focus-visible:bg-foreground/[0.04]",
+        // Teléfono (03/12/2026: «filas compactas»): menos alto y sin el resumen, dos
+        // líneas por correo (quién · fecha / asunto) para ver el doble de un vistazo.
+        "relative flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-1.5 pr-4 text-left outline-none transition-all duration-150 focus-visible:bg-foreground/[0.04] sm:py-3",
       )}
     >
       <UserAvatar name={nombre} size="md" className={cn("shrink-0", activo && "ring-2 ring-primary/20")} />
@@ -2482,7 +2486,7 @@ function FilaMensaje({
           </span>
         </div>
         {m.snippet ? (
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground/80" title={m.snippet}>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground/80 max-sm:hidden" title={m.snippet}>
             {m.snippet}
           </span>
         ) : null}
