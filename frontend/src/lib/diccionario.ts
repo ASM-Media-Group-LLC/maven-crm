@@ -52,6 +52,7 @@ import { portada } from "./i18n/portada";
 import { guiaConexion } from "./i18n/guiaConexion";
 import { guiaApp } from "./i18n/guiaApp";
 import { posiciones } from "./i18n/posiciones";
+import { roles } from "./i18n/roles";
 import { plataforma } from "./i18n/plataforma";
 import { cobros } from "./i18n/cobros";
 
@@ -116,6 +117,7 @@ const translations = {
   ...guiaConexion,
   ...guiaApp,
   ...posiciones,
+  ...roles,
   ...plataforma,
   ...cobros,
 } as const;

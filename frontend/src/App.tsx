@@ -174,6 +174,7 @@ const Notificaciones = lazy(() => import("./pages/Notificaciones"));
 const NotificacionesSettings = lazy(() => import("./pages/ajustes/NotificacionesSettings"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Posiciones = lazy(() => import("./pages/ajustes/Posiciones"));
+const RolesYAccesos = lazy(() => import("./pages/ajustes/RolesYAccesos"));
 const EmpresaAjustes = lazy(() => import("./pages/ajustes/Empresa"));
 
 // HR — eager. The user navigates between subtabs constantly.
@@ -521,6 +522,7 @@ const App = () => (
                 <Route path="/app" element={<GuiaAppPage />} />
                 <Route path="/ajustes/notificaciones" element={<NotificacionesSettings />} />
                 <Route path="/ajustes/posiciones" element={<Posiciones />} />
+                <Route path="/ajustes/roles" element={<RolesYAccesos />} />
                 {/* Lo de toda la empresa (19/11/2026): entra quien tenga N:empresa.configurar. */}
                 <Route path="/ajustes/empresa" element={<EmpresaAjustes />} />
                 {/* HR routes */}

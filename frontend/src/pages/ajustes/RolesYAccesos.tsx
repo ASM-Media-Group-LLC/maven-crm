@@ -1,0 +1,583 @@
+import { type ReactNode, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Building2, Check, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
+  Phone, Search, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
+import { ICONO_CABECERA } from "@/components/ajustes/PiezasAjustes";
+import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { PANEL, RENGLONES, TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
+import { useMisExigencias } from "@/hooks/useExigencias";
+import { InterruptoresDeLaPersona, usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { supabase } from "@/integrations/supabase/client";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/lib/i18n";
+import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
+import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
+
+// ROLES Y ACCESOS COMO LOS AJUSTES DE LA MAC (Alvaro, 03/12/2026). La estructura
+// sigue siendo la de BLU/Infloww (Posición + interruptores por persona); esto
+// es la puerta para ENCONTRAR cada cosa: buscador por palabras parecidas,
+// secciones con su color, cada opción con qué es y un ejemplo. Quien no puede
+// cambiar ve lo suyo y lo que no tiene en gris; el Dueño, el Admin y RR. HH.
+// lo cambian ahí mismo, por Posición o por persona, con las reglas de siempre
+// (las valida la base: nadie lo suyo, nunca más de lo que uno tiene).
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sinTipar = supabase as unknown as { rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }> };
+
+interface PosicionGuia {
+  id: string; nombre: string; activa: boolean; updated_at: string; protegida?: boolean;
+  acceso_total: boolean; todas_creadoras: boolean;
+  checks: Record<string, boolean>; alcances: Record<string, AlcanceDatos>;
+  modalidad_id?: string | null; registra_horas?: boolean | null; registra_comida?: boolean | null; registra_bano?: boolean | null;
+}
+interface DatosGuia {
+  posiciones: PosicionGuia[];
+  asignaciones: { user_id: string; posicion_id: string }[];
+  personas: { id: string; full_name: string | null; editable?: boolean }[];
+  acciones: Record<string, boolean>;
+}
+
+const CLAVE_DATOS = ["posiciones-borrador"];
+
+/** Los datos del constructor: solo para quien puede cambiar Posiciones. */
+function useDatosGuia(puede: boolean) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [...CLAVE_DATOS, user?.id], enabled: puede && !!user?.id,
+    queryFn: async (): Promise<DatosGuia> => {
+      const { data, error } = await sinTipar.rpc("constructor_posiciones_datos");
+      if (error) throw error;
+      if (!data || !Array.isArray(data.posiciones)) throw new Error("sin datos");
+      return data;
+    },
+  });
+}
+
+const ICONO: Record<IdSeccion | "mio" | "posiciones", typeof Phone> = {
+  mio: UserRound, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
+  oficina: FolderOpen, gente: Users, empresa: ShieldCheck, ventas: Sparkles, operaciones: Workflow, finanzas: Wallet,
+  posiciones: Network,
+};
+
+/** El cuadrito de color con el ícono blanco, como en los Ajustes de la Mac. */
+function Cuadrito({ id, color, grande }: { id: keyof typeof ICONO; color: string; grande?: boolean }) {
+  const Icono = ICONO[id];
+  return (
+    <span className={cn("flex shrink-0 items-center justify-center text-white shadow-sm", color,
+      grande ? "h-10 w-10 rounded-[11px] [&>svg]:h-5 [&>svg]:w-5" : "h-6 w-6 rounded-[7px] [&>svg]:h-3.5 [&>svg]:w-3.5")}>
+      <Icono strokeWidth={2.2} />
+    </span>
+  );
+}
+
+type Vista = { s: "mio" } | { s: "posiciones" } | { s: IdSeccion; o?: string };
+
+export default function RolesYAccesos() {
+  const { t } = useLanguage();
+  const [params, setParams] = useSearchParams();
+  const permisos = usePermissions();
+  const puedeCambiar = !permisos.isLoading &&
+    (permisos.canAccess("Administración", "Roles") || (permisos.canAccess("Administración", "Usuarios") && permisos.canFunction("N:usr.asignar")));
+  const datos = useDatosGuia(puedeCambiar);
+
+  const q = params.get("q") ?? "";
+  const s = params.get("s");
+  const vista: Vista | null = s === "mio" || s === "posiciones" ? { s } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
+
+  const ir = (v: Vista | null) => {
+    const n = new URLSearchParams();
+    if (v) { n.set("s", v.s); if ("o" in v && v.o) n.set("o", v.o); }
+    setParams(n, { replace: false });
+  };
+  const buscar = (texto: string) => {
+    const n = new URLSearchParams(params);
+    if (texto) n.set("q", texto); else n.delete("q");
+    setParams(n, { replace: true });
+  };
+
+  // En la computadora siempre hay algo a la derecha (Mi rol de entrada).
+  const actual: Vista = vista ?? { s: "mio" };
+
+  const columna = (
+    <Columna q={q} onBuscar={buscar} actual={vista ? actual : null} ir={ir} puedeCambiar={puedeCambiar} />
+  );
+
+  let derecha: ReactNode;
+  if (q.trim()) derecha = <Resultados q={q} ir={(o) => { buscar(""); ir({ s: o.seccion, o: o.id }); }} />;
+  else if (actual.s === "mio") derecha = <MiRol ir={ir} />;
+  else if (actual.s === "posiciones") derecha = <PosicionesYGente />;
+  else {
+    const op = actual.o ? OPCIONES.find((o) => o.id === actual.o && o.seccion === actual.s) : undefined;
+    derecha = op
+      ? <FichaOpcion op={op} datos={puedeCambiar ? datos : null} onVolver={() => ir({ s: actual.s })} />
+      : <SeccionVista id={actual.s} ir={ir} datos={puedeCambiar ? datos.data ?? null : null} />;
+  }
+
+  return (
+    <Page>
+      <div className={cn((vista || q.trim()) && "max-lg:hidden")}>
+        <PageHeader title={t("roles.titulo")} subtitle={t("roles.sub")} icon={<ShieldCheck />} iconClassName={ICONO_CABECERA} />
+      </div>
+      <div className="mt-4 flex w-full gap-6 pb-16 lg:items-start">
+        {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
+        <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
+        <section className={cn("min-w-0 flex-1", !vista && !q.trim() && "max-lg:hidden")}>
+          {(vista || q.trim()) && (
+            <button type="button" onClick={() => { buscar(""); ir(null); }}
+              className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
+              <ChevronLeft className="h-4 w-4" />{t("roles.titulo")}
+            </button>
+          )}
+          {derecha}
+        </section>
+      </div>
+    </Page>
+  );
+}
+
+// ── LA COLUMNA IZQUIERDA ──
+
+function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
+  q: string; onBuscar: (x: string) => void; actual: Vista | null; ir: (v: Vista) => void; puedeCambiar: boolean;
+}) {
+  const { t } = useLanguage();
+  const fila = (id: keyof typeof ICONO, color: string, etq: TranslationKey, v: Vista, n?: number) => {
+    const elegida = !q.trim() && actual?.s === v.s;
+    return (
+      <li key={id}>
+        <button type="button" onClick={() => { onBuscar(""); ir(v); }} aria-current={elegida ? "page" : undefined}
+          className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition",
+            elegida ? "bg-foreground/[0.08] font-medium text-foreground" : "text-foreground/85 hover:bg-foreground/[0.04]")}>
+          <Cuadrito id={id} color={color} />
+          <span className="min-w-0 flex-1 truncate">{t(etq)}</span>
+          {n != null && <span className="text-xs tabular-nums text-muted-foreground">{n}</span>}
+          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 lg:hidden" />
+        </button>
+      </li>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="relative block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input value={q} onChange={(e) => onBuscar(e.target.value)} placeholder={t("roles.buscar")} aria-label={t("roles.buscar.aria")}
+          className="h-9 w-full rounded-full border border-border/60 bg-foreground/[0.03] pl-8 pr-8 text-sm placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60" />
+        {q && (
+          <button type="button" onClick={() => onBuscar("")} aria-label={t("roles.volver")}
+            className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-foreground/15 text-background">
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </label>
+      <Grupo titulo={t("roles.grupo.tu")}>
+        {fila("mio", COLOR_MIO, "roles.s.mio", { s: "mio" })}
+      </Grupo>
+      <Grupo titulo={t("roles.grupo.temas")}>
+        {SECCIONES.map((x) => fila(x.id, x.color, x.etiqueta, { s: x.id }, opcionesDe(x.id).length))}
+      </Grupo>
+      {puedeCambiar && (
+        <Grupo titulo={t("roles.grupo.estructura")}>
+          {fila("posiciones", COLOR_ESTRUCTURA, "roles.s.posiciones", { s: "posiciones" })}
+        </Grupo>
+      )}
+    </div>
+  );
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 px-2 text-xs text-muted-foreground">{titulo}</p>
+      <ul className="flex flex-col gap-0.5">{children}</ul>
+    </div>
+  );
+}
+
+// ── LO QUE TENGO YO ──
+
+/** ¿La tengo yo? Las exigencias (cámara, pantalla) no son permisos: null. */
+function useLoTengo() {
+  const p = usePermissions();
+  const mias = useMisExigencias();
+  return (op: Opcion): boolean | null => {
+    if (op.fuente.tipo === "campo") {
+      if (!mias.data) return null;
+      return op.fuente.campo === "pide_camara" ? mias.data.camara : op.fuente.campo === "pide_pantalla" ? mias.data.pantalla : null;
+    }
+    if (p.isLoading) return null;
+    const clave = op.fuente.clave;
+    if (clave.startsWith("N:")) return p.canFunction(clave, false);
+    const [mod, sub] = clave.split("|");
+    return sub === "*" ? p.canAccess(mod) : p.canAccess(mod, sub);
+  };
+}
+
+function Estado({ tengo, exigencia }: { tengo: boolean | null; exigencia?: boolean }) {
+  const { t } = useLanguage();
+  if (tengo === null) return null;
+  if (exigencia) return <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px]", tengo ? TONO_CHIP.ambar : TONO_CHIP.neutro)}>{t(tengo ? "roles.op.teLoPide" : "roles.op.noTeLoPide")}</span>;
+  return tengo
+    ? <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px]", TONO_CHIP.verde)}><Check className="h-3 w-3" />{t("roles.op.tuSi")}</span>
+    : <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground", TONO_CHIP.neutro)}><Lock className="h-3 w-3" />{t("roles.op.tuNo")}</span>;
+}
+
+function tituloDe(op: Opcion, t: (k: TranslationKey) => string) {
+  return t(op.texto?.t ?? op.etiqueta ?? ("roles.titulo" as TranslationKey));
+}
+
+/** Una opción en la lista: el título, el qué es en una línea y si la tengo. */
+function FilaOpcion({ op, onAbrir, extra }: { op: Opcion; onAbrir: () => void; extra?: ReactNode }) {
+  const { t } = useLanguage();
+  const tengo = useLoTengo()(op);
+  const sub = op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › ");
+  return (
+    <li>
+      <button type="button" onClick={onAbrir}
+        className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]", tengo === false && op.fuente.tipo === "check" && "opacity-60")}>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-foreground">{tituloDe(op, t)}</p>
+          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{sub}</p>
+        </div>
+        {extra}
+        <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+      </button>
+    </li>
+  );
+}
+
+function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: string; titulo: string; sub: string }) {
+  return (
+    <header className="mb-4 flex items-center gap-3 px-1">
+      <Cuadrito id={id} color={color} grande />
+      <div className="min-w-0">
+        <h2 className="font-display text-lg font-bold leading-tight tracking-tight">{titulo}</h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>
+      </div>
+    </header>
+  );
+}
+
+function MiRol({ ir }: { ir: (v: Vista) => void }) {
+  const { t } = useLanguage();
+  const loTengo = useLoTengo();
+  const filas = SECCIONES.map((sec) => {
+    const ops = opcionesDe(sec.id).filter((o) => o.fuente.tipo === "check");
+    return { sec, si: ops.filter((o) => loTengo(o) === true).length, total: ops.length };
+  });
+  const si = filas.reduce((n, f) => n + f.si, 0);
+  const total = filas.reduce((n, f) => n + f.total, 0);
+  return (
+    <div>
+      <Cabeza id="mio" color={COLOR_MIO} titulo={t("roles.s.mio")} sub={t("roles.s.mio.sub")} />
+      <div className={cn(PANEL, "mb-4 grid grid-cols-2 [&>*:not(:first-child)]:border-l [&>*]:border-border/60")}>
+        <div className="px-4 py-3 text-center">
+          <p className="text-[11px] text-muted-foreground">{t("roles.mio.tienes")}</p>
+          <p className="font-display text-2xl font-bold tabular-nums">{si}</p>
+        </div>
+        <div className="px-4 py-3 text-center">
+          <p className="text-[11px] text-muted-foreground">{t("roles.mio.noTienes")}</p>
+          <p className="font-display text-2xl font-bold tabular-nums text-muted-foreground">{total - si}</p>
+        </div>
+      </div>
+      <ul className={cn(PANEL, RENGLONES)}>
+        {filas.map(({ sec, si: n, total: de }) => (
+          <li key={sec.id}>
+            <button type="button" onClick={() => ir({ s: sec.id })} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]">
+              <Cuadrito id={sec.id} color={sec.color} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{t(sec.etiqueta)}</p>
+                <div className="mt-1.5 h-1 w-full max-w-[14rem] overflow-hidden rounded-full bg-foreground/10">
+                  <div className="h-full rounded-full bg-marca" style={{ width: `${de ? Math.round((n / de) * 100) : 0}%` }} />
+                </div>
+              </div>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("roles.tema.de", { a: n, b: de })}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── UNA SECCIÓN ──
+
+function quienesLaTienen(op: Opcion, d: DatosGuia | null) {
+  if (!d || op.fuente.tipo !== "check") return null;
+  const clave = op.fuente.clave;
+  const activas = d.posiciones.filter((p) => p.activa);
+  const con = activas.filter((p) => p.acceso_total || p.checks?.[clave] === true);
+  return { n: con.length, total: activas.length };
+}
+
+function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void; datos: DatosGuia | null }) {
+  const { t } = useLanguage();
+  const sec = SECCIONES.find((x) => x.id === id)!;
+  const ops = opcionesDe(id);
+  const escritas = ops.filter((o) => o.texto);
+  const otras = ops.filter((o) => !o.texto);
+  const lista = (l: Opcion[]) => (
+    <ul className={cn(PANEL, RENGLONES)}>
+      {l.map((o) => {
+        const q = quienesLaTienen(o, datos);
+        return (
+          <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })}
+            extra={q ? <span className="hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:inline">{t("roles.tema.de", { a: q.n, b: q.total })}</span> : undefined} />
+        );
+      })}
+    </ul>
+  );
+  return (
+    <div>
+      <Cabeza id={id} color={sec.color} titulo={t(sec.etiqueta)} sub={t(sec.sub)} />
+      <div className="flex flex-col gap-4">
+        {escritas.length > 0 && lista(escritas)}
+        {otras.length > 0 && lista(otras)}
+      </div>
+    </div>
+  );
+}
+
+// ── EL BUSCADOR ──
+
+function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
+  const { t } = useLanguage();
+  const palabras = palabrasDe(q);
+  const hallados = useMemo(() => OPCIONES
+    .map((o) => {
+      const sec = SECCIONES.find((x) => x.id === o.seccion)!;
+      const titulo = tituloDe(o, t);
+      const sinonimos = o.texto ? t(o.texto.p) : "";
+      const resto = [o.texto ? t(o.texto.q) : "", o.texto ? t(o.texto.e) : "", ...(o.donde ?? []).map((k) => t(k)), t(sec.etiqueta)].join(" ");
+      return { o, sec, n: puntaje(palabras, { titulo, sinonimos, resto }) };
+    })
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 30), [palabras.join(" "), t]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!hallados.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
+  return (
+    <div>
+      <p className="mb-2 px-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length })}</p>
+      <ul className={cn(PANEL, RENGLONES)}>
+        {hallados.map(({ o, sec }) => (
+          <li key={o.id}>
+            <button type="button" onClick={() => ir(o)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]">
+              <Cuadrito id={sec.id} color={sec.color} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{tituloDe(o, t)}</p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{t(sec.etiqueta)} · {o.texto ? t(o.texto.q) : (o.donde ?? []).map((k) => t(k)).join(" › ")}</p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── UNA OPCIÓN ──
+
+function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="px-1">
+        <h3 className="text-sm font-semibold">{titulo}</h3>
+        {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<typeof useDatosGuia> | null; onVolver: () => void }) {
+  const { t } = useLanguage();
+  const sec = SECCIONES.find((x) => x.id === op.seccion)!;
+  const tengo = useLoTengo()(op);
+  const titulo = tituloDe(op, t);
+  const donde = (op.donde ?? []).map((k) => t(k)).join(" › ");
+  return (
+    <div className="flex flex-col gap-5">
+      <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
+        <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
+      </button>
+      <header className="flex flex-wrap items-start gap-3 px-1">
+        <Cuadrito id={sec.id} color={sec.color} grande />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-lg font-bold leading-tight tracking-tight">{titulo}</h2>
+          {donde && <p className="mt-0.5 text-xs text-muted-foreground">{donde}</p>}
+        </div>
+        <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+      </header>
+
+      <div className={cn(PANEL, "flex flex-col gap-3 p-4")}>
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{t("roles.op.queEs")}</p>
+          <p className="mt-1 text-sm leading-relaxed">{op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}</p>
+        </div>
+        {op.texto && (
+          <div className="rounded-lg bg-marca/10 px-3 py-2.5 dark:bg-marca/10">
+            <p className="text-xs font-medium text-marca-texto">{t("roles.op.ejemplo")}</p>
+            <p className="mt-1 text-sm leading-relaxed">{t(op.texto.e)}</p>
+          </div>
+        )}
+        {tengo === false && op.fuente.tipo === "check" && <p className="text-xs text-muted-foreground">{t("roles.op.pideselo")}</p>}
+      </div>
+
+      {datos && op.fuente.tipo === "check" && <PorPosicion clave={op.fuente.clave} titulo={titulo} q={datos} />}
+      {datos && op.fuente.tipo === "campo" && <PorPosicionCampo campo={op.fuente.campo} titulo={titulo} />}
+      {datos && op.fuente.tipo === "check" && (op.porPersona ? <PorPersona op={op} d={datos.data ?? null} /> : (
+        <p className="px-1 text-xs text-muted-foreground">{t("roles.op.soloPosicion")}</p>
+      ))}
+    </div>
+  );
+}
+
+function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: ReturnType<typeof useDatosGuia> }) {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [pide, setPide] = useState<{ pos: PosicionGuia; valor: boolean } | null>(null);
+  const aplicar = useMutation({
+    mutationFn: async ({ pos, valor }: { pos: PosicionGuia; valor: boolean }) => {
+      const { data, error } = await sinTipar.rpc("posicion_aplicar_revision", {
+        _id: pos.id, _revision: pos.updated_at,
+        _cambios: {
+          checks: { ...pos.checks, [clave]: valor }, alcances: pos.alcances, acceso_total: pos.acceso_total, todas_creadoras: pos.todas_creadoras,
+          modalidad_id: pos.modalidad_id ?? null, registra_horas: pos.registra_horas ?? null, registra_comida: pos.registra_comida ?? null, registra_bano: pos.registra_bano ?? null,
+        },
+      });
+      if (error) throw new Error(error.message);
+      if (!data?.updated_at) throw new Error("sin confirmar");
+    },
+    onSuccess: () => {
+      setPide(null);
+      void qc.invalidateQueries({ queryKey: CLAVE_DATOS });
+      void qc.invalidateQueries({ queryKey: ["user-permissions"] });
+      void qc.invalidateQueries({ queryKey: ["mis-funciones-posicion"] });
+      toast.success(t("roles.op.aplicado"));
+    },
+    onError: (e) => toast.error(mensajeAmigable(e, t("roles.op.fallo"))),
+  });
+
+  if (q.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  if (q.isError || !q.data) return <p className="px-1 text-xs text-destructive">{t("roles.fallo")}</p>;
+  const d = q.data;
+  const activas = d.posiciones.filter((p) => p.activa);
+  const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
+  const con = activas.filter((p) => p.acceso_total || p.checks?.[clave] === true).length;
+  const puede = d.acciones?.permisos !== false;
+  // La propia nunca (la cambia alguien de más arriba).
+  const mias = new Set(d.asignaciones.filter((a) => a.user_id === user?.id).map((a) => a.posicion_id));
+  return (
+    <Bloque titulo={t("roles.op.porPosicion")} sub={`${t("roles.op.porPosicion.sub")} ${t("roles.op.quienTiene", { n: con, total: activas.length })}.`}>
+      <ul className={cn(PANEL, RENGLONES)}>
+        {activas.map((p) => {
+          const valor = p.acceso_total || p.checks?.[clave] === true;
+          const propia = mias.has(p.id);
+          const fija = p.acceso_total || !!p.protegida || !puede || propia;
+          return (
+            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{p.nombre}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {(gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) }))}
+                  {p.acceso_total && <> · {t("roles.op.total")}</>}
+                  {propia && <> · {t("settings.exig.motivo.propio")}</>}
+                </p>
+              </div>
+              <Switch checked={valor} disabled={fija || aplicar.isPending} aria-label={`${titulo} · ${p.nombre}`}
+                onCheckedChange={(v) => setPide({ pos: p, valor: v })} />
+            </li>
+          );
+        })}
+      </ul>
+      <AlertDialog open={!!pide} onOpenChange={(o) => { if (!o && !aplicar.isPending) setPide(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pide && t(pide.valor ? "roles.op.confirmar.prender" : "roles.op.confirmar.apagar", { op: titulo, pos: pide.pos.nombre })}</AlertDialogTitle>
+            <AlertDialogDescription>{pide && t("roles.op.confirmar.afecta", { n: gente(pide.pos.id) })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={aplicar.isPending}>{t("roles.op.cancelar")}</AlertDialogCancel>
+            <AlertDialogAction disabled={aplicar.isPending} onClick={(e) => { e.preventDefault(); if (pide) aplicar.mutate(pide); }}>
+              {aplicar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("roles.op.aplicar")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Bloque>
+  );
+}
+
+function PorPersona({ d }: { op: Opcion; d: DatosGuia | null }) {
+  const { t } = useLanguage();
+  const conAjustes = usePersonasConInterruptores();
+  const [persona, setPersona] = useState("");
+  const personas = useMemo(() => [...(d?.personas ?? [])].sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "")), [d]);
+  const marcadas = personas.filter((p) => conAjustes.data?.has(p.id));
+  return (
+    <Bloque titulo={t("roles.op.porPersona")} sub={t("roles.op.porPersona.sub")}>
+      <div className={cn(PANEL, "flex flex-col gap-3 p-3")}>
+        <select value={persona} onChange={(e) => setPersona(e.target.value)} aria-label={t("roles.op.porPersona.elegir")}
+          className="h-9 w-full rounded-lg border border-input bg-background/60 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+          <option value="">{t("roles.op.porPersona.elegir")}</option>
+          {personas.map((p) => <option key={p.id} value={p.id}>{p.full_name ?? "—"}</option>)}
+        </select>
+        {marcadas.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-muted-foreground">{t("roles.op.porPersona.conAjuste")}:</span>
+            {marcadas.map((p) => (
+              <button key={p.id} type="button" onClick={() => setPersona(p.id)}
+                className={cn("rounded-full px-2 py-0.5 text-[11px] transition", persona === p.id ? "bg-foreground/90 text-background" : TONO_CHIP.ambar)}>
+                {p.full_name}
+              </button>
+            ))}
+          </div>
+        )}
+        {persona && <InterruptoresDeLaPersona persona={persona} />}
+      </div>
+    </Bloque>
+  );
+}
+
+// ── LA ESTRUCTURA (lo de siempre, como BLU) ──
+
+function PosicionesYGente() {
+  const { t } = useLanguage();
+  const fila = (to: string, Icono: typeof Phone, etq: TranslationKey) => (
+    <li>
+      <Link to={to} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-foreground/[0.03]">
+        <Icono className="h-4 w-4 text-muted-foreground" />
+        <span className="flex-1">{t(etq)}</span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
+      </Link>
+    </li>
+  );
+  return (
+    <div>
+      <Cabeza id="posiciones" color={COLOR_ESTRUCTURA} titulo={t("roles.s.posiciones")} sub={t("roles.s.posiciones.sub")} />
+      <ul className={cn(PANEL, RENGLONES)}>
+        {fila("/ajustes/posiciones", ShieldCheck, "posiciones.ajustes.titulo" as TranslationKey)}
+        {fila("/ajustes/posiciones?persona=1", Users, "roles.s.gente")}
+        {fila("/ajustes/posiciones?organigrama=1", Network, "roles.grupo.estructura")}
+      </ul>
+    </div>
+  );
+}
