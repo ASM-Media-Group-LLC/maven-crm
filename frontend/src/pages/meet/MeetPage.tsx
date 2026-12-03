@@ -17,7 +17,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { isCompleteRoomCode } from "@/lib/coworkRoomCode";
 import { parseJoinInput } from "@/lib/meetJoinInput";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useRoleTier } from "@/hooks/useRoleTier";
+import { FUNCION_CREAR_MEET, mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 import { usePuedoInvitarExternos } from "@/hooks/usePuedoInvitarExternos";
 import { linkParaCompartir } from "@/lib/meetLinkInvitado";
 import AgendarMeet from "./AgendarMeet";
@@ -46,16 +46,15 @@ export default function MeetPage() {
   const [renameTarget, setRenameTarget] = useState<MeetRoom | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [renaming, setRenaming] = useState(false);
-  const { explicitPermission } = usePermissions();
+  const { canFunction } = usePermissions();
   const [creating, setCreating] = useState(false);
   const [joinInput, setJoinInput] = useState("");
   const [joining, setJoining] = useState(false);
 
-  // Crear una reunión: supervisores y arriba (Alvaro, 17/11/2026; los chatters
-  // no). Arriba de ese piso, un admin puede quitar el permiso por rol desde
-  // Administración → Roles (misma regla que aplica la edge meet-room).
-  const { isSupervisorOrAbove } = useRoleTier();
-  const canCreate = isSupervisorOrAbove && (explicitPermission("Meet", "Crear reunión") ?? true);
+  // Crear una reunión (y agendarla): LLAMAR ES UN ACCESO (Alvaro, 02/12/2026).
+  // Solo con N:meet.crear en la Posición (o el interruptor de la persona);
+  // cerrado por defecto. La edge meet-room lo vuelve a revisar.
+  const canCreate = canFunction(FUNCION_CREAR_MEET, false);
 
   // UN SOLO LINK (Alvaro, 02/12/2026): todos comparten el link DIRECTO de
   // invitado (/unirse/…: escribe su nombre y entra, sin sala de espera), también
@@ -81,7 +80,7 @@ export default function MeetPage() {
         duration: copiado || !link ? undefined : 20_000,
       });
     } catch (e: any) {
-      toast.error(mensajeAmigable(e, t("meet.createError")));
+      toast.error(mensajeDeLlamar(e, t("meet.createError")));
     } finally {
       setCreating(false);
     }
@@ -108,7 +107,7 @@ export default function MeetPage() {
     try {
       await copiarConAviso(await linkParaCompartirDe(room), t("meet.linkCopied"));
     } catch (e) {
-      toast.error(mensajeAmigable(e, t("meet.invite.error")));
+      toast.error(mensajeDeLlamar(e, t("meet.invite.error")));
     }
   };
 

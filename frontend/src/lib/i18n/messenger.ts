@@ -823,6 +823,12 @@ export const messenger = {
     es: "Para sumar a otro chatter a la llamada, pídeselo a tu supervisor",
     en: "To add another chatter to the call, ask your supervisor",
   },
+  // Llamar es un acceso (02/12/2026): lo que dice quien no puede iniciar.
+  "messenger.llamada.sinPermiso.llamar": { es: "Tu Posición no permite llamar. Puedes devolver una llamada perdida hasta 30 minutos después.", en: "Your Position doesn't allow calling. You can return a missed call within 30 minutes." },
+  "messenger.llamada.sinPermiso.grupo": { es: "Tu Posición no permite iniciar llamadas de grupo.", en: "Your Position doesn't allow starting group calls." },
+  "messenger.llamada.sinPermiso.meet": { es: "Tu Posición no permite crear reuniones.", en: "Your Position doesn't allow creating meetings." },
+  "messenger.llamada.sinPermiso.invitar": { es: "Tu Posición no permite invitar gente de afuera.", en: "Your Position doesn't allow inviting outside people." },
+  "messenger.llamada.devolver": { es: "Devolver la llamada", en: "Call back" },
   "messenger.llamada.noSePudo": { es: "No se pudo iniciar la llamada. Inténtalo de nuevo.", en: "Couldn't start the call. Please try again." },
   "messenger.llamada.perdida": { es: "Llamada perdida", en: "Missed call" },
   "messenger.llamada.rechazada": { es: "Llamada rechazada", en: "Call declined" },

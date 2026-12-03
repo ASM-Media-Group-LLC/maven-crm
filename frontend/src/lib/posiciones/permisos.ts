@@ -8,6 +8,9 @@ export interface FuncionesPosicion {
   checks: Record<string, boolean>;
   denegadas?: string[];
   alcances?: Record<string, "all" | "subordinates" | "self" | "none" | null>;
+  /** Interruptores de la persona (02/12/2026): ganan a la Posición. Solo una
+   *  lista corta de claves (llamar, Meet, mensajes masivos). */
+  interruptores?: Record<string, boolean>;
 }
 
 const claves = new Set(TODAS_LAS_CLAVES);
@@ -26,8 +29,18 @@ export function alcancePosicion(estado: FuncionesPosicion | undefined, modulo: s
 /** null conserva el sistema anterior; false nunca debe caer al nivel del rol. */
 export function decisionPosicion(estado: FuncionesPosicion | undefined, clave: string): boolean | null {
   if (estado?.bloqueada) return false;
-  if (!estado?.aplica || !claves.has(clave)) return null;
+  if (!claves.has(clave)) return null;
+  // Con interruptor propio decide él, aunque su Posición no controle sus permisos.
+  if (estado && !estado.aplica) {
+    const propio = estado.interruptores?.[clave];
+    return typeof propio === "boolean" ? propio : null;
+  }
+  if (!estado?.aplica) return null;
   if (estado.denegadas?.includes(clave)) return false;
+  // El interruptor de la persona gana a la Posición, también a «acceso total»
+  // (como tiene_funcion en la base; el Dueño nunca tiene interruptores).
+  const propio = estado.interruptores?.[clave];
+  if (typeof propio === "boolean") return propio;
   return estado.total || estado.checks[clave] === true;
 }
 

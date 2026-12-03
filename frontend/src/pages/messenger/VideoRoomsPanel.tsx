@@ -12,6 +12,8 @@ import { useMeetRooms, MeetRoom } from "@/hooks/useMeetRooms";
 import { parseJoinInput } from "@/lib/meetJoinInput";
 import { abrirLlamada } from "@/lib/abrirLlamada";
 import { useLanguage } from "@/hooks/useLanguage";
+import { usePermissions } from "@/hooks/usePermissions";
+import { FUNCION_CREAR_MEET, mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 
 interface VideoRoomsPanelProps {
   onClose: () => void;
@@ -33,6 +35,9 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
   const { myRooms, loading, createRoom, joinByCode, resolveByLivekitRoom, endRoom } = useMeetRooms();
   const [joinInput, setJoinInput] = useState("");
   const [creating, setCreating] = useState(false);
+  // Crear un Meet es un acceso de la Posición (02/12/2026); entrar, no.
+  const { canFunction } = usePermissions();
+  const puedeCrear = canFunction(FUNCION_CREAR_MEET, false);
   const [joining, setJoining] = useState(false);
 
   const openCall = (room: MeetRoom) => {
@@ -56,7 +61,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
       await shareLink(room).then((l) => navigator.clipboard.writeText(l)).catch(() => { /* sin link o sin portapapeles */ });
       toast.success(t("messenger.rooms.creada", { codigo: room.code }), { description: t("messenger.rooms.linkCopiado") });
     } catch (e: any) {
-      toast.error(mensajeAmigable(e, t("messenger.rooms.noSePudoCrear")));
+      toast.error(mensajeDeLlamar(e, t("messenger.rooms.noSePudoCrear")));
     } finally {
       setCreating(false);
     }
@@ -103,7 +108,7 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
 
       <div className="shrink-0 p-4 space-y-3">
         <div className="grid grid-cols-3 gap-2">
-          <Button onClick={handleCreate} disabled={creating} className="h-auto py-3 flex-col gap-1 rounded-2xl">
+          <Button onClick={handleCreate} disabled={creating || !puedeCrear} className="h-auto py-3 flex-col gap-1 rounded-2xl">
             {creating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
             <span className="text-xs">{t("common.newF")}</span>
           </Button>

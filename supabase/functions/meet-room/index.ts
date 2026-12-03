@@ -12,6 +12,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, agenciaDeReunion, revisarSala, SIN_AGENCIA } from "../_shared/livekit-agencia.ts";
 import { correosDeInvitacion, firmarLink, sirveParaReusar, tieneFuncionDeInvitar, vencimientoDelLink } from "../_shared/meet-link.ts";
+import { CODIGO_CREAR_MEET, FUNCION_CREAR_MEET, tieneFuncion } from "../_shared/llamar-permiso.ts";
 
 const corsHeaders = (req: Request) => corsFor(req, { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" });
 
@@ -19,8 +20,9 @@ function json(req: Request, data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
 }
 
-function err(req: Request, msg: string, status = 400) {
-  return json(req, { error: msg }, status);
+// `codigo` (02/12/2026): la pantalla lo traduce (lib/permisoDeLlamar.ts).
+function err(req: Request, msg: string, status = 400, codigo?: string) {
+  return json(req, codigo ? { error: msg, codigo } : { error: msg }, status);
 }
 
 // La gente pega el código como le llega: minúsculas, espacios, guiones.
@@ -37,17 +39,12 @@ async function rememberMembership(admin: any, meetRoomId: string, userId: string
     .upsert({ meet_room_id: meetRoomId, user_id: userId }, { onConflict: "meet_room_id,user_id", ignoreDuplicates: true });
 }
 
-// Supervisores y arriba (Alvaro, 17/11): crean Meets, reparten links para gente
-// de afuera y admiten invitados. Los chatters no. Si la consulta falla NO se
-// concluye «no puede»: se corta con error (un fallo no es un «no»).
-// deno-lint-ignore no-explicit-any
-async function esSupervisorOMas(admin: any, userId: string): Promise<boolean> {
-  const { data, error } = await admin.rpc("is_in_role_group", { _user_id: userId, _group: "supervisor_or_above" });
-  if (error) throw new Error(`No se pudo revisar tu rol: ${error.message}`);
-  return data === true;
-}
-
-const SOLO_SUPERVISORES = "Tu puesto no permite invitar gente de afuera";
+// LLAMAR ES UN ACCESO (Alvaro, 02/12/2026): crear un Meet (N:meet.crear) e
+// invitar gente de afuera (N:meet.invitar_externos) lo decide SOLO la Posición
+// (o el interruptor de la persona). Cerrado por defecto; el Dueño y «acceso
+// total» pasan solos. Antes bastaba ser supervisor o más.
+const SIN_INVITAR = "Tu Posición no permite invitar gente de afuera";
+const SIN_CREAR = "Tu Posición no permite crear reuniones";
 
 const secretoDeLinks = () =>
   Deno.env.get("MEET_LINK_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -131,22 +128,8 @@ serve(async (req) => {
     // CREATE
     // ═══════════════════════════════════════════════════════════════
     if (action === "create") {
-      // Crear un Meet: supervisores y arriba (Alvaro, 17/11/2026; antes lo
-      // podía cualquiera). Es un piso duro: aunque Administración → Roles le
-      // marque el permiso a un rol de chatter, no crea. Arriba del piso sigue
-      // pasando por can_use_module_function para que un admin se lo pueda quitar
-      // a un rol de supervisor.
-      if (!(await esSupervisorOMas(admin, userId))) {
-        return err(req, "Solo supervisores y arriba pueden crear reuniones", 403);
-      }
-      const { data: canCreate, error: permErr } = await admin.rpc("can_use_module_function", {
-        _user_id: userId,
-        _module: "Meet",
-        _submodule: "Crear reunión",
-        _fallback_group: "supervisor_or_above",
-      });
-      if (permErr) return err(req, permErr.message, 500);
-      if (!canCreate) return err(req, "Tu rol no permite crear reuniones", 403);
+      // Crear un Meet: la Posición con N:meet.crear (02/12/2026).
+      if (!(await tieneFuncion(admin, userId, FUNCION_CREAR_MEET))) return err(req, SIN_CREAR, 403, CODIGO_CREAR_MEET);
 
       // Tope por persona para que nadie acumule reuniones abiertas para siempre.
       const { count: activeCount } = await admin.from("meet_rooms")
@@ -282,9 +265,9 @@ serve(async (req) => {
       const requestId = String(body.requestId ?? "");
       const admit = body.admit === true;
       if (!requestId) return err(req, "requestId required");
-      // Dejar entrar a alguien de afuera es invitarlo: supervisores y arriba, o
+      // Dejar entrar a alguien de afuera es invitarlo: solo con
       // la función de Posición N:meet.invitar_externos (02/12/2026).
-      if (!(await esSupervisorOMas(admin, userId)) && !(await tieneFuncionDeInvitar(admin, userId))) return err(req, SOLO_SUPERVISORES, 403);
+      if (!(await tieneFuncionDeInvitar(admin, userId))) return err(req, SIN_INVITAR, 403, "invitar_sin_permiso");
 
       const { data: request } = await admin.from("meet_guest_requests")
         .select("id, status, meet_room_id").eq("id", requestId).maybeSingle();
@@ -313,14 +296,13 @@ serve(async (req) => {
     // ═══════════════════════════════════════════════════════════════
     // INVITE LINK — link directo para alguien de afuera (sin cuenta, sin
     // sala de espera). Sirve para un Meet (meet_…) y para una llamada del
-    // Messenger (call-<conversación>). Solo supervisores y arriba.
+    // Messenger (call-<conversación>). Solo con N:meet.invitar_externos.
     // ═══════════════════════════════════════════════════════════════
     if (action === "inviteLink") {
-      // QUIÉN REPARTE LINKS PARA GENTE DE AFUERA (Alvaro, 02/12/2026): lo decide
-      // la Posición (función N:meet.invitar_externos). Supervisores y arriba
-      // siguen pudiendo, como antes, para que nada se rompa.
-      const puedeInvitar = await esSupervisorOMas(admin, userId) || await tieneFuncionDeInvitar(admin, userId);
-      if (!puedeInvitar) return err(req, SOLO_SUPERVISORES, 403);
+      // QUIÉN REPARTE LINKS PARA GENTE DE AFUERA (Alvaro, 02/12/2026): solo la
+      // Posición (función N:meet.invitar_externos) o el interruptor de la persona.
+      const puedeInvitar = await tieneFuncionDeInvitar(admin, userId);
+      if (!puedeInvitar) return err(req, SIN_INVITAR, 403, "invitar_sin_permiso");
       const sala = await revisarSala(admin, miAgencia, body.livekitRoom);
       if (!sala.ok) return err(req, sala.error, sala.status);
       const livekitRoom = String(body.livekitRoom);
@@ -353,6 +335,12 @@ serve(async (req) => {
         if (lErr) return err(req, lErr.message, 500);
         let viva = (vivas ?? [])[0] ?? null;
         if (!viva) {
+          // Sin llamada viva, el link la INICIA: hace falta poder llamar (02/12/2026).
+          const { data: codigo, error: pErr2 } = await admin.rpc("puede_iniciar_llamada", {
+            _uid: userId, _conversacion: conversacion, _receptor: null,
+          });
+          if (pErr2) return err(req, pErr2.message, 500);
+          if (typeof codigo === "string" && codigo) return err(req, "Tu Posición no permite iniciar llamadas", 403, codigo);
           const { data: nueva, error: cErr } = await admin.from("calls").insert({
             caller_id: userId, receiver_id: null, call_status: "accepted", start_time: new Date().toISOString(),
             room_id: livekitRoom, conversation_id: conversacion, call_type: "video", is_group: true,
@@ -392,7 +380,7 @@ serve(async (req) => {
 
     // ═══════════════════════════════════════════════════════════════
     // SCHEDULE — agendar un Meet para una hora y mandar la invitación por
-    // correo con el link de invitado. Supervisores y arriba.
+    // correo con el link de invitado. Solo con N:meet.crear.
     //
     // El correo lo arma ESTE servidor (asunto y cuerpo fijos, con el nombre,
     // la hora y el link): el navegador solo manda nombre, hora y direcciones.
@@ -400,12 +388,8 @@ serve(async (req) => {
     // (relevo de phishing). Tope de 25 direcciones por reunión.
     // ═══════════════════════════════════════════════════════════════
     if (action === "schedule") {
-      if (!(await esSupervisorOMas(admin, userId))) return err(req, "Solo supervisores y arriba pueden agendar reuniones", 403);
-      const { data: canCreate, error: permErr } = await admin.rpc("can_use_module_function", {
-        _user_id: userId, _module: "Meet", _submodule: "Crear reunión", _fallback_group: "supervisor_or_above",
-      });
-      if (permErr) return err(req, permErr.message, 500);
-      if (!canCreate) return err(req, "Tu rol no permite crear reuniones", 403);
+      // Agendar es crear un Meet: N:meet.crear (02/12/2026).
+      if (!(await tieneFuncion(admin, userId, FUNCION_CREAR_MEET))) return err(req, SIN_CREAR, 403, CODIGO_CREAR_MEET);
 
       const cuando = new Date(String(body.startsAt ?? ""));
       if (isNaN(cuando.getTime())) return err(req, "Elige el día y la hora de la reunión");

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
+import { ErrorConCodigo } from "@/lib/permisoDeLlamar";
 
 // Llamar a la edge meet-room con la sesión de quien está en Maven. La usan
 // «Invitar de afuera» (link directo de invitado) y «Agendar» de Meet.
@@ -18,7 +19,7 @@ export async function invocarMeetRoom(action: string, payload: Record<string, un
     body: JSON.stringify({ action, ...payload }),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new ErrorConCodigo(json.error || `HTTP ${res.status}`, typeof json.codigo === "string" ? json.codigo : null);
   return json;
 }
 

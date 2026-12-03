@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, revisarSala } from "../_shared/livekit-agencia.ts";
 import { urlDeLiveKit } from "../_shared/livekit-servidor.ts";
+import { revisarInicioDeLlamada } from "../_shared/llamar-permiso.ts";
 
 const corsHeaders = (req: Request) => corsFor(req, { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" });
 
@@ -140,6 +141,20 @@ serve(async (req) => {
         status: 403,
         headers: { ...corsHeaders(req), "Content-Type": "application/json" },
       });
+    }
+
+    // LLAMAR ES UN ACCESO (02/12/2026): entrar a una llamada viva es contestar
+    // (siempre se puede); abrir una sala de llamada sin llamada viva es
+    // iniciarla y hace falta la opción de la Posición (o devolver la perdida,
+    // que crea la fila antes de pedir el token).
+    if (sala.familia === "llamada") {
+      const inicio = await revisarInicioDeLlamada(adminClient, userId, roomName);
+      if (!inicio.ok) {
+        return new Response(JSON.stringify({ error: inicio.error, codigo: inicio.codigo }), {
+          status: inicio.status,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
     }
 
     // ── Server-side admin verification ────────────────────────────
