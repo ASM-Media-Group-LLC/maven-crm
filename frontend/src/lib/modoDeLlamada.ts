@@ -1,23 +1,25 @@
-// LOS TRES TAMAÑOS DE LA LLAMADA, COMO ZOOM (Alvaro, 01/12/2026: «se estira,
-// se esconde, salta de pantalla completa y una ventana se quedó trabada»).
+// LA LLAMADA COMO ZOOM (Alvaro, 02/12/2026: «la ventana se queda, no se puede
+// cerrar, los botones se agrandan raro… no sigue los parámetros de Zoom»).
+// Reemplaza a los tres tamaños fijos del 01/12/2026.
 //
-//   · mini     — 320×180, flotando encima de todo en una esquina. Solo quien
-//                habla, en grande, con su nombre. Tocarla abre la normal.
-//   · normal   — 1100×700 centrada (nunca más del 92 % de la pantalla).
-//   · completa — pantalla completa.
-//
-// Se cambia SOLO con los controles, un paso a la vez: ↗ sube (mini → normal →
-// completa) y Esc baja (completa → normal → mini). No se estira a mano.
-// Después de cada cambio hay 1,5 s en que nada cambia el tamaño solo (perder
-// el foco, por ejemplo): así no «rebota». En pantalla completa nunca se achica sola.
+//   · normal   — en la app se estira libre desde las esquinas (mínimo 640×400)
+//                y recuerda su tamaño; la primera vez 1100×700 centrada (máx. 92 %).
+//   · mini     — 320×180 encima de todo en una esquina, solo quien habla.
+//                En la app sale SOLA solo mientras compartes tu pantalla, o con
+//                el botón «Mini». Tocarla vuelve a la normal.
+//   · completa — pantalla completa (botón verde de la Mac o ↗). Esc la deja.
+// Cambiar a otra app NO achica la llamada.
 //
 // La app de escritorio (desktop/src/ventanaDeLlamada.js) repite estas medidas:
-// test/escritorio/llamadaTresTamanos.test.ts exige que sean las mismas.
+// test/escritorio/llamadaComoZoom.test.ts exige que sean las mismas.
+// La ventanita de Cowork (PersistentCallProvider) sigue usando los pasos de abajo.
 
 export type ModoLlamada = "mini" | "normal" | "completa";
 
 export const TAMANO_MINI = { w: 320, h: 180 } as const;
 export const TAMANO_NORMAL = { w: 1100, h: 700 } as const;
+/** Lo más chica que se puede estirar la normal en la app (02/12/2026). */
+export const TAMANO_MINIMO = { w: 640, h: 400 } as const;
 /** La normal nunca ocupa más que esto de la pantalla. */
 export const TOPE_NORMAL = 0.92;
 /** Aire entre la mini y el borde de la pantalla. */

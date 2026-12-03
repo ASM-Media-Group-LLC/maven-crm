@@ -7,6 +7,7 @@ import CallTopBar from "./CallTopBar";
 import CallControls from "./CallControls";
 import { useEscBajaUnPaso } from "./BarraMiniaturaLlamada";
 import VideosEnMiniatura from "./VideosEnMiniatura";
+import { useBarrasQueSeEsconden, ATRIBUTO_BARRA } from "./useBarrasQueSeEsconden";
 import CallChatSidebar from "./CallChatSidebar";
 import CallParticipantsSidebar from "./CallParticipantsSidebar";
 import AdjustViewDialog, { type ViewSettings } from "./AdjustViewDialog";
@@ -250,8 +251,11 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   }, [miniaturaNavegador]);
   const enVentanaDeLaApp = !miniaturaNavegador?.miniatura && !!miniaturaApp;
   const arrastrarMini = enVentanaDeLaApp && miniaturaApp?.miniatura ? escritorio()?.arrastrarMiniaturaLlamada : undefined;
-  // Esc baja un paso (completa → normal → mini), solo en la app que ya lo entiende.
-  useEscBajaUnPaso(enVentanaDeLaApp && !!miniaturaApp?.modo, typeof document === "undefined" ? null : document);
+  // Esc deja la pantalla completa de la ventana (como Zoom, 02/12/2026: nunca
+  // achica la normal a mini), solo en la app que ya lo entiende.
+  useEscBajaUnPaso(enVentanaDeLaApp && miniaturaApp?.modo === "completa", typeof document === "undefined" ? null : document);
+  // «Mini» arriba a la derecha (solo en la ventana de la app nueva).
+  const pedirMini = useCallback(() => { void escritorio()?.miniaturaLlamada?.("mini")?.catch(() => {}); }, []);
 
   // Silencio local del audio entrante (p.ej. el Hub de Cowork mientras el
   // coordinador está metido en una sala). setVolume(0) por participante remoto:
@@ -403,6 +407,13 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // nada adentro.
   const punteroGrueso = usePunteroGrueso();
   const tactil = !compact && autoCompact && punteroGrueso;
+  // Las barras se esconden solas con el mouse quieto (como Zoom, 02/12/2026).
+  // Nunca con el dedo (teléfono, tablet), en la mini ni en la ventanita compacta.
+  const barrasVisibles = useBarrasQueSeEsconden(
+    !punteroGrueso && !effectiveCompact && !esTelefono() && lk.connectionState === ConnectionState.Connected,
+    rootRef,
+  );
+  const desvanecer = cn("shrink-0 transition-opacity duration-300", !barrasVisibles && "opacity-0");
   const [adjustViewOpen, setAdjustViewOpen] = useState(false);
   // Sube cuando la persona aprieta "Usar aquí" tras haber sido sacada por
   // otra pestaña. Está en las dependencias del efecto de conexión: subirlo
@@ -627,6 +638,41 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     () => (soyInvitado ? undefined : handleModeration(lk.removeParticipant, t("messenger.callView.sacado"))),
     [soyInvitado, handleModeration, lk.removeParticipant, t],
   );
+
+  // «SALIR» COMO ZOOM (02/12/2026): el anfitrión elige entre «Finalizar
+  // reunión para todos» y «Salir de la reunión»; los demás salen directo. Es
+  // anfitrión quien también ve «Terminar para todos» en Participantes.
+  const esAnfitrion = isAdmin && !soyInvitado && !hideEndForAll;
+  const endRoomForAll = lk.endRoomForAll;
+  const finalizarParaTodos = useCallback(async () => {
+    try {
+      await endRoomForAll();
+    } catch (e) {
+      toast.error((e as Error)?.message || t("messenger.callView.noSePudoAplicar"));
+      return;
+    }
+    handleLeave();
+  }, [endRoomForAll, handleLeave, t]);
+
+  // COMPARTIR MI PANTALLA EN LA APP → LA MINI, como los controles flotantes de
+  // Zoom (02/12/2026). Solo al EMPEZAR a compartir (si la persona la agranda,
+  // queda agrandada) y al dejar de compartir vuelve a la normal. Cowork vive en
+  // la ventana principal (sin estado de la ventana de llamada): no le pasa.
+  const compartiaRef = useRef(false);
+  const miniPorCompartirRef = useRef(false);
+  useEffect(() => {
+    const antes = compartiaRef.current;
+    compartiaRef.current = lk.isScreenSharing;
+    const pedir = escritorio()?.miniaturaLlamada;
+    if (!enVentanaDeLaApp || !miniaturaApp?.modo || !pedir || antes === lk.isScreenSharing) return;
+    if (lk.isScreenSharing) {
+      miniPorCompartirRef.current = true;
+      void Promise.resolve(pedir("mini")).catch(() => {});
+    } else if (miniPorCompartirRef.current) {
+      miniPorCompartirRef.current = false;
+      void Promise.resolve(pedir("normal")).catch(() => {});
+    }
+  }, [lk.isScreenSharing, enVentanaDeLaApp, miniaturaApp?.modo]);
 
   const handleAudioInputChange = useCallback((id: string) => { setAudioInputId(id); lk.switchAudioInput?.(id); }, [lk.switchAudioInput]);
   const handleAudioOutputChange = useCallback((id: string) => { setAudioOutputId(id); lk.switchAudioOutput?.(id); }, [lk.switchAudioOutput]);
@@ -1379,13 +1425,36 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     </>
   );
   const botonGrabar = recording && !enMiniatura ? (
-    <RecordingControl room={room} roomName={roomName} source={recording.source ?? "cowork"} title={recording.title} canControl variante="barra" compact={effectiveCompact} />
+    <RecordingControl room={room} roomName={roomName} source={recording.source ?? "cowork"} title={recording.title} canControl variante={effectiveCompact ? "barra" : "zoom"} compact={effectiveCompact} />
   ) : null;
 
   return (
     <div ref={rootRef} className="relative flex flex-col h-full bg-background text-foreground">
       {!enMiniatura && (
-        <CallTopBar roomName={callDisplayName || roomName} participantCount={cantidadDePersonas} onOpenAdjustView={() => setAdjustViewOpen(true)} shareLink={shareLink} hideShareLink={hideShareLink || soyInvitado} compact={effectiveCompact} tactil={tactil} extra={selectorDeSalas} acciones={accionesBarra} esLlamada={roomName.startsWith("call-")} estado={estadoDeLaBarra} />
+        <div {...{ [ATRIBUTO_BARRA]: "arriba" }} className={desvanecer}>
+          <CallTopBar
+            roomName={callDisplayName || roomName}
+            participantCount={cantidadDePersonas}
+            onOpenAdjustView={() => setAdjustViewOpen(true)}
+            shareLink={shareLink}
+            hideShareLink={hideShareLink || soyInvitado}
+            compact={effectiveCompact}
+            tactil={tactil}
+            extra={selectorDeSalas}
+            acciones={accionesBarra}
+            esLlamada={roomName.startsWith("call-")}
+            estado={estadoDeLaBarra}
+            // «Vista» del orador o de galería, como Zoom (02/12/2026).
+            vista={{
+              actual: effectiveLayout === "grid" ? "galeria" : "orador",
+              elegir: (v) => {
+                if (v === "galeria") setPinnedSid(null);
+                handleViewSettingsChange({ ...viewSettings, layout: v === "galeria" ? "tiled" : "sidebar" });
+              },
+            }}
+            onMini={enVentanaDeLaApp && miniaturaApp?.modo ? pedirMini : undefined}
+          />
+        </div>
       )}
       {encima}
       <ReactivarAudioLlamada room={room} />
@@ -1753,6 +1822,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         </AlertDialog>
       )}
 
+      <div {...{ [ATRIBUTO_BARRA]: "abajo" }} className={enMiniatura ? undefined : desvanecer}>
       <CallControls
         isMicOn={lk.isMicOn}
         micEnCamino={lk.micEnCamino}
@@ -1796,7 +1866,9 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         onToggleBlurBackground={() => handleBgChange(alternarBlur(bgEffect, ultimoBlurRef.current))}
         onElegirNivelBlur={(nivel) => handleBgChange(efectoDeNivel(nivel))}
         controlesExtra={botonGrabar || controlesExtra ? <>{botonGrabar}{controlesExtra}</> : undefined}
+        onEndForAll={esAnfitrion ? () => { void finalizarParaTodos(); } : undefined}
       />
+      </div>
 
       <AdjustViewDialog open={adjustViewOpen} onClose={() => setAdjustViewOpen(false)} settings={viewSettings} onSettingsChange={handleViewSettingsChange} />
 

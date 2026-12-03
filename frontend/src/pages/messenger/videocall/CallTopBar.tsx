@@ -1,5 +1,6 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { Link2, LayoutGrid, Shield } from "lucide-react";
+import { Link2, LayoutGrid, Shield, Check, PictureInPicture2, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -33,13 +34,19 @@ interface CallTopBarProps {
    *  reloj chico y sin caja, y sin «N participantes» (va en el botón «Más»).
    *  Por defecto se decide sola (lib/telefonoEnLlamada.ts). */
   telefono?: boolean;
+  /** «Vista» arriba a la derecha, como Zoom (02/12/2026): del orador o de galería.
+   *  Con esto reemplaza al botón «Ajustar vista» (que pasa al menú «Más»). */
+  vista?: { actual: "orador" | "galeria"; elegir: (v: "orador" | "galeria") => void };
+  /** «Mini» arriba a la derecha (solo en la ventana de la app, 02/12/2026). */
+  onMini?: () => void;
 }
 
 export default function CallTopBar({
-  roomName, participantCount, isEncrypted, onOpenAdjustView, shareLink, hideShareLink, compact, tactil, extra, acciones, esLlamada, estado, telefono,
+  roomName, participantCount, isEncrypted, onOpenAdjustView, shareLink, hideShareLink, compact, tactil, extra, acciones, esLlamada, estado, telefono, vista, onMini,
 }: CallTopBarProps) {
   const { t } = useLanguage();
   const [elapsed, setElapsed] = useState(0);
+  const [vistaAbierta, setVistaAbierta] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => setElapsed((e) => e + 1), 1000);
@@ -73,32 +80,23 @@ export default function CallTopBar({
     );
   }
 
+  // ARRIBA, COMO ZOOM (Alvaro, 02/12/2026): una barra fina con el nombre de la
+  // reunión y el reloj a la izquierda, y a la derecha lo que pasa ahora (señal,
+  // REC, «Presentando»), «Vista» y, en la app, «Mini». Cuántas personas hay va
+  // en el botón «Participantes» de abajo. En la ventanita (compacto), lo de siempre.
+  const chico = "flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-foreground hover:bg-muted transition-colors";
   return (
     // `barra-arrastrable`: en la app de computador mueve la ventana (sus botones no);
     // `barra-de-llamada`: deja lugar al semáforo de la Mac (index.css). 01/12/2026.
-    <div className={cn("barra-arrastrable barra-de-llamada shrink-0 flex items-center justify-between bg-background", compact ? "px-2 py-1" : "px-4 py-2")}>
-      {/* `min-w-0`: en la ventanita el nombre se recorta y el conteo de gente
-          sigue a la vista (antes lo empujaba fuera). */}
-      <div className={cn("flex min-w-0 items-center", compact ? "gap-2" : "gap-3")}>
-        {/* Con selector de sesiones/salas, el selector VA EN LUGAR del nombre:
-            el selector ya dice dónde estás, y en el Supervisor Hub el nombre
-            además se repetía con el título de la ventanita, uno debajo del otro
-            (Jhon, 10/09). Sin selector —un Meet, una videollamada— el nombre. */}
-        {/* EN VIVO (Estudio Acero): la sala está transmitiendo. */}
-        {!compact && !esLlamada && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none" />{t("messenger.call.enVivo")}
-          </span>
-        )}
+    <div className={cn("barra-arrastrable barra-de-llamada shrink-0 flex items-center justify-between gap-2 bg-background", compact ? "px-2 py-1" : "h-10 px-3")}>
+      {/* `min-w-0`: el nombre se recorta y lo de la derecha sigue a la vista. */}
+      <div className="flex min-w-0 items-center gap-2">
+        {/* Con selector de salas (Cowork), el selector VA EN LUGAR del nombre. */}
         {extra ?? (
-          <span className={cn("font-medium text-foreground", compact ? "text-xs truncate max-w-[120px]" : "text-sm")}>{roomName}</span>
+          <span className={cn("truncate font-medium text-foreground", compact ? "text-xs max-w-[120px]" : "text-sm")}>{roomName}</span>
         )}
-        {/* Cronómetro en caja, tipo marcador de transmisión. */}
         {(!compact || tactil) && (
-          <div className="flex items-center gap-1.5 rounded-lg border border-border bg-card/60 px-2 py-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse motion-reduce:animate-none" />
-            <span className="font-mono text-xs tabular-nums tracking-wide text-foreground">{formatTime(elapsed)}</span>
-          </div>
+          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground" data-reloj-llamada>{formatTime(elapsed)}</span>
         )}
         {isEncrypted && (
           <div className="flex items-center gap-1 text-success">
@@ -110,28 +108,51 @@ export default function CallTopBar({
 
       <div className="flex shrink-0 items-center gap-1">
         {estado}
-        <span className={cn("text-muted-foreground mr-1 whitespace-nowrap", compact ? "text-[10px]" : "text-xs mr-2")}>
-          {participantCount === 1 ? t("messenger.topbar.unParticipante") : t("messenger.metrics.nParticipantes", { n: participantCount })}
-        </span>
+        {compact && (
+          <span className="mr-1 whitespace-nowrap text-[10px] text-muted-foreground">
+            {participantCount === 1 ? t("messenger.topbar.unParticipante") : t("messenger.metrics.nParticipantes", { n: participantCount })}
+          </span>
+        )}
         {acciones}
         {!hideShareLink && !compact && (
-          <button
-            onClick={copyLink}
-            title={t("messenger.topbar.copiarEnlace")}
-            className="flex items-center gap-1.5 h-8 px-3 rounded-full border border-border bg-card/40 text-xs text-foreground hover:bg-card transition-colors"
-          >
+          <button type="button" onClick={copyLink} title={t("messenger.topbar.copiarEnlace")} aria-label={t("messenger.topbar.copiarEnlace")} className={chico}>
             <Link2 className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">{t("messenger.topbar.copiarEnlace")}</span>
           </button>
         )}
-        {!compact && (
-          <button
-            onClick={onOpenAdjustView}
-            title={t("messenger.call.ajustarVista")}
-            className="flex items-center gap-1.5 h-8 px-3 rounded-full border border-border bg-card/40 text-xs text-foreground hover:bg-card transition-colors"
-          >
+        {!compact && (vista ? (
+          <Popover open={vistaAbierta} onOpenChange={setVistaAbierta}>
+            <PopoverTrigger asChild>
+              <button type="button" data-boton-vista title={t("messenger.zoom.vista")} className={chico}>
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>{t("messenger.zoom.vista")}</span>
+                <ChevronDown className="h-3 w-3 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent side="bottom" align="end" className="z-[200] w-52 p-1 bg-background border-border" role="menu">
+              {(["orador", "galeria"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={vista.actual === v}
+                  onClick={() => { setVistaAbierta(false); vista.elegir(v); }}
+                  className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted"
+                >
+                  <Check className={cn("h-4 w-4 shrink-0", vista.actual === v ? "opacity-100" : "opacity-0")} />
+                  {t(v === "orador" ? "messenger.zoom.vistaOrador" : "messenger.zoom.vistaGaleria")}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <button type="button" onClick={onOpenAdjustView} title={t("messenger.call.ajustarVista")} aria-label={t("messenger.call.ajustarVista")} className={chico}>
             <LayoutGrid className="h-3.5 w-3.5" />
             {!esLlamada && <span className="hidden md:inline">{t("messenger.call.ajustarVista")}</span>}
+          </button>
+        ))}
+        {onMini && !compact && (
+          <button type="button" onClick={onMini} data-boton-mini title={t("messenger.zoom.mini")} aria-label={t("messenger.zoom.mini")} className={chico}>
+            <PictureInPicture2 className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

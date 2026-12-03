@@ -103,6 +103,9 @@ interface CallControlsProps {
   telefono?: boolean;
   /** Cuántas personas hay en la llamada: el número chico sobre «Más». */
   cantidadDePersonas?: number;
+  /** Soy anfitrión (02/12/2026, como Zoom): «Salir» abre un menú chico con
+   *  «Finalizar reunión para todos» y «Salir de la reunión». Sin esto, sale directo. */
+  onEndForAll?: () => void;
 }
 
 const REACTIONS = ["👍", "👏", "❤️", "🎉", "😂", "😮", "🤔", "👋"];
@@ -118,7 +121,7 @@ const ZONA_TACTIL_ALTA = "relative before:absolute before:-inset-y-[2px] before:
 function ControlBtn({
   icon: Icon, active, onClick, label, badge, className: extraClass, compact, tactil,
 }: {
-  icon: any; active?: boolean; onClick: () => void; label: string; badge?: boolean; className?: string; compact?: boolean; tactil?: boolean;
+  icon: React.ElementType; active?: boolean; onClick: () => void; label: string; badge?: boolean; className?: string; compact?: boolean; tactil?: boolean;
 }) {
   return (
     <button
@@ -144,7 +147,7 @@ function ControlBtn({
 function PanelBtn({
   icon: Icon, active, onClick, label, badge, compact, tactil,
 }: {
-  icon: any; active?: boolean; onClick: () => void; label: string; badge?: number; compact?: boolean; tactil?: boolean;
+  icon: React.ElementType; active?: boolean; onClick: () => void; label: string; badge?: number; compact?: boolean; tactil?: boolean;
 }) {
   return (
     <button
@@ -170,7 +173,7 @@ function PanelBtn({
 
 /** Pill-shaped device selector like Google Meet */
 function DevicePill({ icon: Icon, devices, selectedId, onSelect, onPedirPermiso, pidiendo, tipo }: {
-  icon: any;
+  icon: React.ElementType;
   devices: DeviceInfo[];
   selectedId: string;
   onSelect: (id: string) => void;
@@ -259,7 +262,7 @@ function useDevices(open: boolean) {
       setAudioInputs(devices.filter((d) => d.kind === "audioinput" && d.deviceId).map((d) => ({ deviceId: d.deviceId, label: d.label || t("messenger.call.microfonoN", { id: d.deviceId.slice(0, 5) }) })));
       setAudioOutputs(devices.filter((d) => d.kind === "audiooutput" && d.deviceId).map((d) => ({ deviceId: d.deviceId, label: d.label || t("messenger.call.altavozN", { id: d.deviceId.slice(0, 5) }) })));
       setVideoInputs(devices.filter((d) => d.kind === "videoinput" && d.deviceId).map((d) => ({ deviceId: d.deviceId, label: d.label || t("messenger.call.camaraN", { id: d.deviceId.slice(0, 5) }) })));
-    } catch {}
+    } catch { /* sin permiso: la lista queda vacía */ }
   }, [t]);
 
   // Un getUserMedia basta para que el navegador revele los dispositivos. El
@@ -485,6 +488,83 @@ function GrupoDispositivos({ titulo, icon: Icon, devices, selectedId, onSelect }
   );
 }
 
+/** «Salir», rojo y siempre al final (02/12/2026, como Zoom). Si soy anfitrión
+ *  abre un menú chico: «Finalizar reunión para todos» (rojo) o «Salir de la
+ *  reunión». Si no, sale directo. Funciona igual en la barra, el teléfono y la mini. */
+function BotonSalir({ onLeave, onEndForAll, label, className, children, testId }: {
+  onLeave: () => void; onEndForAll?: () => void; label: string; className: string; children: React.ReactNode; testId?: string;
+}) {
+  const { t } = useLanguage();
+  const [abierto, setAbierto] = useState(false);
+  const boton = (
+    <button
+      type="button"
+      onClick={onEndForAll ? undefined : onLeave}
+      title={label}
+      aria-label={label}
+      aria-haspopup={onEndForAll ? "menu" : undefined}
+      data-boton-salir
+      data-testid={testId}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+  if (!onEndForAll) return boton;
+  return (
+    <Popover open={abierto} onOpenChange={setAbierto}>
+      <PopoverTrigger asChild>{boton}</PopoverTrigger>
+      {/* z-[200]: por encima del Hub (z-120) y de la ventanita (z-150). */}
+      <PopoverContent side="top" align="end" sideOffset={8} className="z-[200] w-64 p-1.5 bg-background border-border" role="menu">
+        <button
+          type="button"
+          role="menuitem"
+          data-finalizar-para-todos
+          onClick={() => { setAbierto(false); onEndForAll(); }}
+          className="w-full h-10 px-3 rounded-lg bg-destructive text-left text-sm font-medium text-white hover:bg-destructive/90"
+        >
+          {t("messenger.zoom.finalizarParaTodos")}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-salir-de-la-reunion
+          onClick={() => { setAbierto(false); onLeave(); }}
+          className="mt-1 w-full h-10 px-3 rounded-lg text-left text-sm text-foreground hover:bg-muted"
+        >
+          {t("messenger.zoom.salirDeLaReunion")}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Un botón de la barra como Zoom: ícono arriba y su nombre chico abajo, con
+ *  ANCHO FIJO — cambiar de «Silenciar» a «Activar audio» no mueve a nadie. */
+const BOTON_ZOOM = "relative flex h-14 w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] leading-none transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+function BotonZoom({ icon: Icon, label, title, onClick, className, iconClass, badge, pressed, busy }: {
+  icon: React.ElementType; label: string; title?: string; onClick: () => void; className?: string; iconClass?: string;
+  badge?: React.ReactNode; pressed?: boolean; busy?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title ?? label}
+      aria-label={title ?? label}
+      aria-pressed={pressed}
+      aria-busy={busy || undefined}
+      className={cn(BOTON_ZOOM, "text-foreground", className)}
+    >
+      <span className="relative">
+        <Icon className={cn("h-5 w-5", iconClass)} />
+        {badge}
+      </span>
+      <span className="max-w-full truncate px-0.5 tracking-tight text-muted-foreground">{label}</span>
+    </button>
+  );
+}
+
 export default function CallControls({
   isMicOn, isCamOn, isScreenSharing, isHandRaised, isChatOpen, unreadChatCount, isParticipantsOpen,
   currentAudioInputId, currentAudioOutputId, currentVideoInputId,
@@ -494,7 +574,7 @@ export default function CallControls({
   onAudioInputChange, onAudioOutputChange, onVideoInputChange,
   onOpenVideoSettings, onOpenMetrics, onOpenAdjustView, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, compact, tactil, controlesExtra,
   micEnCamino, sinFondos, telefono, cantidadDePersonas,
-  backgroundEffect, onToggleBlurBackground, onElegirNivelBlur, flechas, miniaturaDeEscritorio,
+  backgroundEffect, onToggleBlurBackground, onElegirNivelBlur, flechas, miniaturaDeEscritorio, onEndForAll,
 }: CallControlsProps) {
   const { t } = useLanguage();
   const [audioPopoverOpen, setAudioPopoverOpen] = useState(false);
@@ -583,17 +663,6 @@ export default function CallControls({
           >
             {isCamOn ? <VideoIcon className="h-[22px] w-[22px]" /> : <VideoOff className="h-[22px] w-[22px]" />}
           </button>
-          {!hideLeaveButton && (
-            <button
-              type="button"
-              onClick={onLeave}
-              title={leaveLabel || t("messenger.call.colgar")}
-              aria-label={leaveLabel || t("messenger.call.colgar")}
-              className={cn(redondo, "w-[68px] bg-destructive text-white active:bg-destructive/85")}
-            >
-              <LeaveIcon className="h-[22px] w-[22px]" />
-            </button>
-          )}
           <HojaPrimitive.Root open={menuAbierto} onOpenChange={setMenuAbierto}>
             <HojaPrimitive.Trigger asChild>
               <button
@@ -669,31 +738,53 @@ export default function CallControls({
               </HojaPrimitive.Content>
             </HojaPrimitive.Portal>
           </HojaPrimitive.Root>
+          {/* «Salir» rojo al final, como en el computador (02/12/2026). */}
+          {!hideLeaveButton && (
+            <BotonSalir
+              onLeave={onLeave}
+              onEndForAll={onEndForAll}
+              label={leaveLabel || t("messenger.zoom.salir")}
+              className={cn(redondo, "w-[68px] bg-destructive text-white active:bg-destructive/85")}
+            >
+              <LeaveIcon className="h-[22px] w-[22px]" />
+            </BotonSalir>
+          )}
         </div>
       </div>
     );
   }
 
-  // La mini (Alvaro, 01/12/2026: «sin botones de más»): solo micrófono y
-  // colgar, encima del video, abajo al centro. Colgar funciona en todos los tamaños.
+  // La mini (Alvaro, 01/12/2026: «sin botones de más»): micrófono y «Salir»,
+  // encima del video, abajo al centro. Mientras comparto mi pantalla (02/12/2026,
+  // como los controles flotantes de Zoom) también «Dejar de compartir».
   if (miniaturaDeEscritorio) {
     const LeaveIcon = leaveIcon ?? PhoneOff;
     return (
       <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-2" data-testid="controles-mini">
         <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact className={cn("pointer-events-auto shadow-md", micEnCamino && "opacity-80")} />
+        {isScreenSharing && !hideScreenShare && (
+          <ControlBtn icon={MonitorOff} active={false} onClick={onToggleScreenShare} label={t("messenger.call.dejarDeCompartir")} compact className="pointer-events-auto shadow-md" />
+        )}
         {!hideLeaveButton && (
-          <button type="button" onClick={onLeave} aria-label={leaveLabel || t("messenger.call.colgar")} title={leaveLabel || t("messenger.call.colgar")}
-            className="pointer-events-auto flex h-8 w-12 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md hover:bg-destructive/90">
+          <BotonSalir
+            onLeave={onLeave}
+            onEndForAll={onEndForAll}
+            label={leaveLabel || t("messenger.zoom.salir")}
+            className="pointer-events-auto flex h-8 w-12 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md hover:bg-destructive/90"
+          >
             <LeaveIcon className="h-4 w-4" aria-hidden />
-          </button>
+          </BotonSalir>
         )}
       </div>
     );
   }
 
+  if (!compact) return barraComoZoom();
+
+  // COMPACTO (la ventanita de Cowork, el Hub y ventanas angostas, con mouse):
+  // los mismos controles en una fila chica, en el orden de Zoom y «Salir» al final.
   return (
-    <div className={cn("shrink-0 flex items-center bg-background", compact ? "py-1.5 px-2 justify-center flex-wrap" : "py-3 px-4")}>
-      {!compact && <div className="flex-1" />}
+    <div className="shrink-0 flex items-center bg-background py-1.5 px-2 justify-center flex-wrap">
 
       {/* Center controls — dentro de una consola (dock-estudio): una barra
           elevada translúcida que agrupa los controles. En compacto (el Hub
@@ -857,24 +948,6 @@ export default function CallControls({
 
         <ControlBtn icon={Hand} active={isHandRaised ? true : undefined} onClick={onToggleHand} label={t("messenger.call.levantarMano")} badge={isHandRaised} compact={compact} tactil={tactil} />
 
-        {/* Leave — en compacto va icon-only (pastilla roja estilo Google Meet) */}
-        {!hideLeaveButton && (() => {
-          const LeaveIcon = leaveIcon ?? PhoneOff;
-          return (
-            <button
-              onClick={onLeave}
-              title={leaveLabel || t("messenger.call.colgar")}
-              className={cn(
-                "rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors flex items-center justify-center gap-2 font-medium",
-                compact ? (tactil ? cn("h-9 w-12 text-xs", ZONA_TACTIL) : "h-8 w-12 text-xs") : "h-11 px-5 text-sm"
-              )}
-            >
-              <LeaveIcon className={compact && !tactil ? "h-3.5 w-3.5" : "h-4 w-4"} />
-              {leaveLabel && !compact && <span>{leaveLabel}</span>}
-            </button>
-          );
-        })()}
-
         {/* Panel toggles — inline in compact, right-aligned otherwise */}
         {compact && (
           <>
@@ -935,23 +1008,198 @@ export default function CallControls({
             {controlesExtra}
           </>
         )}
-      </div>
 
-      {/* Right panel toggles — full mode */}
-      {!compact && (
-        <div className="flex-1 flex items-center justify-end gap-1">
-          <PanelBtn icon={Info} onClick={onOpenMetrics} label={t("messenger.call.metricas")} />
-          <PanelBtn icon={Users} active={isParticipantsOpen} onClick={onToggleParticipants} label={t("messenger.call.participantes")} />
-          <PanelBtn
-            icon={MessageSquare}
-            active={isChatOpen}
-            onClick={onToggleChat}
-            label={t("messenger.call.chat")}
-            badge={!isChatOpen ? unreadChatCount : undefined}
-          />
-          {controlesExtra}
-        </div>
-      )}
+        {/* «Salir» rojo, siempre al final (02/12/2026, como Zoom). */}
+        {!hideLeaveButton && (() => {
+          const LeaveIcon = leaveIcon ?? PhoneOff;
+          return (
+            <BotonSalir
+              onLeave={onLeave}
+              onEndForAll={onEndForAll}
+              label={leaveLabel || t("messenger.zoom.salir")}
+              className={cn(
+                "rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors flex items-center justify-center",
+                tactil ? cn("h-9 w-12", ZONA_TACTIL) : "h-8 w-12",
+              )}
+            >
+              <LeaveIcon className={tactil ? "h-4 w-4" : "h-3.5 w-3.5"} />
+            </BotonSalir>
+          );
+        })()}
+      </div>
     </div>
   );
+
+  // LA BARRA COMO ZOOM (Alvaro, 02/12/2026: «los botones se expanden raro y
+  // nadie sabe hacer nada — no sigue los parámetros de Zoom»). UNA fila abajo,
+  // en el orden de Zoom y con el nombre bajo cada ícono:
+  //   Silenciar ^ · Detener video ^ | Participantes · Chat · Compartir (verde) ·
+  //   Grabar (si se puede) · Más | Salir (rojo, al final).
+  // Ancho fijo por botón: nada se agranda, se achica ni cambia de lugar. Lo raro
+  // (reacciones, mano, métricas, fondos, ajustar vista) va en «Más».
+  function barraComoZoom() {
+    const LeaveIcon = leaveIcon ?? PhoneOff;
+    const flechita = "absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground";
+    return (
+      // Izquierda · centro · derecha con dos huecos que ceden: en una ventana
+      // angosta nada se encima, solo se acercan.
+      <div data-barra-zoom className="flex shrink-0 items-center bg-background px-3 py-1">
+        <div className="flex shrink-0 items-center">
+          {/* Micrófono con su ^ para elegir el aparato (como Zoom). */}
+          <div className="relative">
+            <BotonZoom
+              icon={isMicOn ? Mic : MicOff}
+              label={t(isMicOn ? "messenger.zoom.silenciar" : "messenger.zoom.activarAudio")}
+              title={t("messenger.call.microfono")}
+              onClick={onToggleMic}
+              pressed={isMicOn}
+              busy={micEnCamino}
+              className={cn(!isMicOn && "text-destructive", micEnCamino && "opacity-80")}
+            />
+            <Popover open={audioPopoverOpen} onOpenChange={setAudioPopoverOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" className={flechita} title={t("messenger.zoom.elegirMicrofono")} aria-label={t("messenger.zoom.elegirMicrofono")}>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="top" className="z-[200] w-auto p-2.5 bg-background border-border" align="start">
+                <div className="flex items-center gap-2">
+                  <DevicePill icon={Mic} tipo="micrófono" devices={devices.audioInputs} selectedId={currentAudioInputId || ""} onSelect={onAudioInputChange} onPedirPermiso={() => devices.pedirPermiso("audio")} pidiendo={devices.pidiendo} />
+                  <DevicePill icon={Volume2} tipo="altavoz" devices={devices.audioOutputs} selectedId={currentAudioOutputId || ""} onSelect={onAudioOutputChange} onPedirPermiso={() => devices.pedirPermiso("audio")} pidiendo={devices.pidiendo} />
+                </div>
+                {estadoNC && <NotaCancelacionRuido estado={estadoNC} activada={ncActivada} onToggle={onToggleCancelacionRuido} className="mt-2" />}
+              </PopoverContent>
+            </Popover>
+          </div>
+          {/* Cámara con su ^ (aparato y fondo). */}
+          <div className="relative">
+            <BotonZoom
+              icon={isCamOn ? VideoIcon : VideoOff}
+              label={t(isCamOn ? "messenger.zoom.detenerVideo" : "messenger.zoom.iniciarVideo")}
+              title={t("messenger.input.camara")}
+              onClick={onToggleCam}
+              pressed={isCamOn}
+              className={cn(!isCamOn && "text-destructive")}
+            />
+            <Popover open={videoPopoverOpen} onOpenChange={setVideoPopoverOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" className={flechita} title={t("messenger.zoom.elegirCamara")} aria-label={t("messenger.zoom.elegirCamara")}>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="top" className="z-[200] w-auto p-2.5 bg-background border-border" align="start">
+                <div className="flex items-center gap-2">
+                  <DevicePill icon={VideoIcon} tipo="cámara" devices={devices.videoInputs} selectedId={currentVideoInputId || ""} onSelect={onVideoInputChange} onPedirPermiso={() => devices.pedirPermiso("video")} pidiendo={devices.pidiendo} />
+                  {!sinFondos && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => { setVideoPopoverOpen(false); onToggleBlurBackground?.(); }}
+                        title={t("messenger.call.difuminarFondo")}
+                        className={cn(
+                          "h-8 px-3 rounded-full flex items-center gap-1.5 text-xs transition-colors",
+                          esBlur(backgroundEffect) ? "bg-primary/20 text-primary hover:bg-primary/25" : "bg-card text-foreground hover:bg-muted",
+                        )}
+                      >
+                        <Cloud className="h-3.5 w-3.5" />
+                        <span>{t("messenger.call.fondoDifuminado")}</span>
+                      </button>
+                      {onElegirNivelBlur && <NivelesDeBlur backgroundEffect={backgroundEffect} onElegir={onElegirNivelBlur} />}
+                      <button
+                        type="button"
+                        onClick={() => { setVideoPopoverOpen(false); onOpenVideoSettings(); }}
+                        title={t("messenger.call.fondosYEfectos")}
+                        className="h-8 px-3 rounded-full flex items-center gap-1.5 text-xs bg-card text-foreground hover:bg-muted transition-colors"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>{t("messenger.call.fondosYEfectos")}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+
+        <div className="min-w-2 flex-1" aria-hidden />
+        <div className="flex shrink-0 items-center">
+          <BotonZoom
+            icon={Users}
+            label={t("messenger.call.participantes")}
+            onClick={onToggleParticipants}
+            pressed={isParticipantsOpen}
+            className={cn(isParticipantsOpen && "bg-primary/15 text-primary")}
+            badge={cantidadDePersonas != null && cantidadDePersonas > 0 ? (
+              <span data-cuantas-personas className="absolute -right-3 -top-1.5 min-w-[16px] rounded-full bg-muted px-1 text-[10px] font-semibold leading-4 text-foreground">{cantidadDePersonas}</span>
+            ) : undefined}
+          />
+          <BotonZoom
+            icon={MessageSquare}
+            label={t("messenger.call.chat")}
+            onClick={onToggleChat}
+            pressed={isChatOpen}
+            className={cn(isChatOpen && "bg-primary/15 text-primary")}
+            badge={!isChatOpen && unreadChatCount > 0 ? (
+              <span data-badge-chat className="absolute -right-3 -top-1.5 min-w-[16px] rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-white">{unreadChatCount > 99 ? "99+" : unreadChatCount}</span>
+            ) : undefined}
+          />
+          {!hideScreenShare && (
+            <BotonZoom
+              icon={isScreenSharing ? MonitorOff : Monitor}
+              label={t(isScreenSharing ? "messenger.zoom.detener" : "messenger.zoom.compartir")}
+              title={t(isScreenSharing ? "messenger.call.dejarDeCompartir" : "messenger.call.compartirPantalla")}
+              onClick={onToggleScreenShare}
+              pressed={isScreenSharing}
+              // Verde como en Zoom; compartiendo, rojo para dejar de hacerlo.
+              iconClass={isScreenSharing ? "text-destructive" : "text-success"}
+              className={puedeCompartir ? undefined : "opacity-60"}
+            />
+          )}
+          {controlesExtra && <div className="flex items-center gap-1 px-1">{controlesExtra}</div>}
+          <Popover open={menuAbierto} onOpenChange={setMenuAbierto}>
+            <PopoverTrigger asChild>
+              <button type="button" title={t("messenger.call.masOpciones")} aria-label={t("messenger.call.masOpciones")} className={cn(BOTON_ZOOM, "text-foreground", isHandRaised && "text-primary")}>
+                <span className="relative">
+                  <MoreHorizontal className="h-5 w-5" />
+                  {isHandRaised && <span className="absolute -right-2.5 -top-2 text-xs" aria-hidden>✋</span>}
+                </span>
+                <span className="max-w-full truncate px-0.5 tracking-tight text-muted-foreground">{t("messenger.zoom.mas")}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="center" sideOffset={8} className="z-[200] w-[min(300px,90vw)] max-h-[70vh] overflow-y-auto overscroll-contain p-1.5 bg-background border-border">
+              {/* Reacciones: una fila de caritas; tocar una la manda. */}
+              <div className="mb-1 grid grid-cols-8" role="group" aria-label={t("messenger.call.reacciones")}>
+                {REACTIONS.map((emoji) => (
+                  <button key={emoji} type="button" onClick={cerrarY(() => onSendReaction(emoji))} className="h-9 rounded-full text-xl hover:scale-110 hover:bg-muted transition-transform">
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+              <div className="h-px bg-border my-1" />
+              <FilaMenu icon={Hand} activa={isHandRaised} label={t(isHandRaised ? "messenger.call.bajarMano" : "messenger.call.levantarMano")} onClick={cerrarY(onToggleHand)} />
+              {onOpenAdjustView && <FilaMenu icon={LayoutGrid} label={t("messenger.call.ajustarVista")} onClick={cerrarY(onOpenAdjustView)} />}
+              {!sinFondos && <FilaMenu icon={Sparkles} label={t("messenger.call.fondosYEfectos")} onClick={cerrarY(onOpenVideoSettings)} />}
+              <FilaMenu icon={Info} label={t("messenger.call.metricas")} onClick={cerrarY(onOpenMetrics)} />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="min-w-2 flex-1" aria-hidden />
+        <div className="flex shrink-0 items-center">
+          {!hideLeaveButton && (
+            <BotonSalir
+              onLeave={onLeave}
+              onEndForAll={onEndForAll}
+              label={leaveLabel || t("messenger.zoom.salir")}
+              className="flex h-9 max-w-[220px] items-center gap-2 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-destructive/90"
+            >
+              <LeaveIcon className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">{leaveLabel || t("messenger.zoom.salir")}</span>
+            </BotonSalir>
+          )}
+        </div>
+      </div>
+    );
+  }
 }

@@ -68,9 +68,13 @@ describe("el menú del teléfono", () => {
     expect(screen.getByTitle("Métricas")).toBeTruthy();
   });
 
-  it("en escritorio tampoco", () => {
+  // 02/12/2026: en el computador la barra como Zoom SÍ tiene «Más» (lo raro
+  // va ahí: reacciones, mano, métricas…), pero no el panel del teléfono.
+  it("en escritorio, «Más» de la barra como Zoom (sin listas de aparatos)", async () => {
     render(<CallControls {...props} />);
-    expect(screen.queryByTitle("Más opciones")).toBeNull();
+    fireEvent.click(screen.getByTitle("Más opciones"));
+    expect(await screen.findByText("Métricas")).toBeTruthy();
+    expect(screen.queryByText("Girar cámara")).toBeNull();
   });
 
   it("en el teléfono sí, y no agrega un botón: reemplaza al de métricas", async () => {

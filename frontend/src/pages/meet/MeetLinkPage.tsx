@@ -9,6 +9,7 @@ import { Video, Loader2, LinkIcon, WifiOff, DoorClosed, CalendarClock, UserX, Ph
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante";
 import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
+import { cerrarVentanaDeLlamada } from "@/lib/escritorio";
 import { docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useMeetLink } from "@/hooks/useMeetLink";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -77,7 +78,8 @@ export default function MeetLinkPage() {
             hideShareLink
             soyInvitado
             onSalidaForzada={salidaForzada}
-            onLeave={() => { setSali(true); void salir(); }}
+            // Salir en la app cierra la ventana de la reunión (02/12/2026, como Zoom).
+            onLeave={() => { setSali(true); void Promise.resolve(salir()).finally(cerrarVentanaDeLlamada); }}
             accionesBarra={<BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />}
           />
         </LlamadaEnVentanaFlotante>

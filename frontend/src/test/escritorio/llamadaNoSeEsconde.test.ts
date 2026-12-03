@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 
 // LA LLAMADA NO SE ESCONDE (Alvaro, 18/11/2026: «se escondió la llamada y no
 // encontraba dónde colgar»). En la app, la ventana de una llamada que pierde el
-// foco pasa a la mini (desde el 01/12/2026, tres tamaños fijos:
-// llamadaTresTamanos.test.ts). «Volver a la llamada» (la barra de Maven) la trae al frente
+// foco YA NO se achica (como Zoom desde el 02/12/2026: llamadaComoZoom.test.ts). «Volver a la llamada» (la barra de Maven) la trae al frente
 // por maven:mostrar-esta-ventana, que solo una ventana de llamada puede pedir.
 const leer = (g: Record<string, unknown>) => Object.values(g)[0] as string;
 const ventana = leer(import.meta.glob("../../../../desktop/src/ventanaDeLlamada.js", { query: "?raw", import: "default", eager: true }));
@@ -16,10 +15,10 @@ describe("la ventana de la llamada", () => {
   });
 
   it("cada ventana de llamada de Maven se prepara al abrirse", () => {
-    expect(main).toMatch(/webContents\.on\("did-create-window", \(hija, \{ url \}\) => \{\s*if \(esDeMaven\(url\) && esLlamada\(url\)\) prepararVentanaDeLlamada\(hija\);/);
+    expect(main).toMatch(/webContents\.on\("did-create-window", \(hija, \{ url \}\) => \{\s*if \(esDeMaven\(url\) && esLlamada\(url\)\) prepararVentanaDeLlamada\(hija, lugarDeLaLlamada\);/);
   });
 
-  // Mover, achicar al perder el foco y los tres tamaños: llamadaTresTamanos.test.ts (01/12/2026).
+  // Estirar, recordar el tamaño, la mini al compartir: llamadaComoZoom.test.ts (02/12/2026).
 
   it("reconoce llamadas y enlaces públicos, pero no rutas de otras áreas", () => {
     const modulo = { exports: {} as { esLlamada: (url: string) => boolean } };

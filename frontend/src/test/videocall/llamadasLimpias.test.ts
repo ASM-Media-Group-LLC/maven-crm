@@ -23,10 +23,10 @@ const leer = (fin: string) => {
 };
 
 describe("Grabar va en la barra de abajo", () => {
-  it("ya no flota sobre el video; en la barra es un botón redondo", () => {
+  it("ya no flota sobre el video; en la barra es un botón (redondo en la ventanita, como Zoom en grande)", () => {
     const v = leer("videocall/LiveKitCallView.tsx");
     expect(v).not.toContain('<div className="absolute left-5 top-5 z-20">');
-    expect(v).toContain('variante="barra"');
+    expect(v).toContain('variante={effectiveCompact ? "barra" : "zoom"}');
     expect(v).toContain("<>{botonGrabar}{controlesExtra}</>");
     expect(leer("videocall/RecordingControl.tsx")).toContain('if (variante === "barra")');
   });
