@@ -425,7 +425,7 @@ const LeadGenContent = () => {
 
       {/* Banner: vista filtrada como otro LLG */}
       {viewAsLgUserId && (
-        <div className="shrink-0 border-b border-primary/30 bg-gradient-to-r from-primary/20 via-primary/10 to-primary/20 px-6 py-2.5 backdrop-blur-md">
+        <div className="shrink-0 border-b border-primary/25 bg-primary/[0.07] px-6 py-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/25 ring-1 ring-primary/40">

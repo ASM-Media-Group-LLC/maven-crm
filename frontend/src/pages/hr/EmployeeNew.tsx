@@ -185,16 +185,16 @@ export default function EmployeeNew() {
                 onClick={() => setStep(s.id)}
                 className={cn("flex items-center gap-2 text-sm font-medium transition-colors", step === s.id ? "text-foreground" : step > s.id ? "text-foreground/70" : "text-muted-foreground")}
               >
-                <span className={cn("flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold transition-all", step === s.id ? "border-transparent bg-gradient-to-r from-accent to-primary text-white ring-2 ring-accent/30" : step > s.id ? "border-transparent bg-gradient-to-r from-accent to-primary text-white" : "border-muted-foreground/30 text-muted-foreground")}>
+                <span className={cn("flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold transition-all", step === s.id ? "border-transparent bg-foreground/90 text-background ring-2 ring-accent/30" : step > s.id ? "border-transparent bg-foreground/90 text-background" : "border-muted-foreground/30 text-muted-foreground")}>
                   {step > s.id ? <Check className="h-3.5 w-3.5" /> : s.id}
                 </span>
                 <span className="hidden sm:inline">{t(s.label)}</span>
               </button>
-              {i < STEPS.length - 1 && <div className={cn("h-px flex-1 mx-2 transition-colors", step > s.id ? "bg-gradient-to-r from-accent to-primary" : "bg-border")} />}
+              {i < STEPS.length - 1 && <div className={cn("h-px flex-1 mx-2 transition-colors", step > s.id ? "bg-marca" : "bg-border")} />}
             </div>
           ))}
         </div>
-        <Progress value={(step / STEPS.length) * 100} className="h-1.5" indicatorClassName="bg-gradient-to-r from-accent to-primary" />
+        <Progress value={(step / STEPS.length) * 100} className="h-1.5" indicatorClassName="bg-marca" />
       </div>
 
       {/* Scrollable content */}

@@ -335,7 +335,7 @@ export function DriveDeLaCreadora({ token, info }: { token: string; info: InfoDe
             redondo, el saludo grande y, tras la línea fina, buscar y las migas. */}
         <header className="mx-3 mt-3 flex flex-col gap-4 sm:mx-6 sm:mt-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary">
               {seccion === "equipo" ? <Inbox className="h-6 w-6" /> : seccion === "recientes" ? <Clock className="h-6 w-6" /> : seccion === "favoritos" ? <Star className="h-6 w-6" />
                 : seccion === "papelera" ? <Trash2 className="h-6 w-6" /> : seccion === "compartido" ? <Share2 className="h-6 w-6" /> : <FolderOpen className="h-6 w-6" />}
             </span>

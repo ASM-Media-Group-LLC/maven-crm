@@ -286,7 +286,7 @@ function ListaPosiciones({ datos, onAbrir }: { datos: NonNullable<ReturnType<typ
                         aria-label={t("posiciones.ficha.abrir", { nombre: p.nombre })} onClick={() => onAbrir(p.id)} />
                     )}
                     <div className="flex items-start gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary">
                         {p.acceso_total ? <ShieldCheck className="h-5 w-5" /> : <Users className="h-5 w-5" />}
                       </span>
                       <span className="min-w-0 flex-1">

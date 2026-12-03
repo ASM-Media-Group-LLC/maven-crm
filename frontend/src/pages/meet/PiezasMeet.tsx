@@ -11,7 +11,7 @@ import type { TranslationKey } from "@/lib/i18n";
 // tarjetas como las de Cowork (.tarjeta-sesion). Solo presentación.
 
 /** El cuadro del ícono: redondo y con el degradé de Cowork. */
-export const ICONO_REDONDO = "h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6";
+export const ICONO_REDONDO = "h-12 w-12 rounded-full bg-foreground/[0.06] [&_svg]:h-6 [&_svg]:w-6";
 /** El botón principal (píldora, como «Crear sesión» de Cowork). */
 export const BOTON_PRINCIPAL = "h-10 gap-1.5 rounded-full px-6 shadow-md";
 /** El secundario: píldora con borde fino. */

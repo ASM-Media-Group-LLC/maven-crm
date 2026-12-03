@@ -93,7 +93,7 @@ export default function ChatterDashboard({ hoy = new Date() }: { hoy?: Date }) {
       <header className="shrink-0 border-b border-white/10 bg-background/30 px-6 py-4 backdrop-blur-xl">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <SelectorDeTablero actual="chatter" titulo={nombre ? t("chatters.dash.hello", { name: nombre }) : t("chatters.dash.yourDay")} clase="text-2xl font-bold tracking-tight" />
+            <SelectorDeTablero actual="chatter" titulo={nombre ? t("chatters.dash.hello", { name: nombre }) : t("chatters.dash.yourDay")} clase="font-display text-xl font-bold leading-tight tracking-tight" />
             <p className="text-sm capitalize text-muted-foreground">{fechaLarga}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export default function ChatterDashboard({ hoy = new Date() }: { hoy?: Date }) {
                               <span className="shrink-0 text-sm font-semibold tabular-nums">{money(m.sales)}</span>
                             </div>
                             <div className="mt-1 flex items-center gap-2">
-                              <div className="h-1.5 flex-1 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-gradient-to-r from-primary/80 to-primary/40" style={{ width: `${Math.max(3, (100 * m.sales) / max)}%` }} /></div>
+                              <div className="h-1.5 flex-1 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-marca" style={{ width: `${Math.max(3, (100 * m.sales) / max)}%` }} /></div>
                               <span className="w-8 text-right text-[10px] tabular-nums text-muted-foreground">{Math.round((100 * m.sales) / total)}%</span>
                             </div>
                           </div>

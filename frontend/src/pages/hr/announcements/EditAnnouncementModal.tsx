@@ -121,9 +121,9 @@ const EditAnnouncementModal = ({ open, onOpenChange, announcement }: Props) => {
                 <div
                   className={`flex items-center justify-center h-8 w-8 rounded-full shrink-0 text-xs font-medium transition-all ${
                     isActive
-                      ? "bg-gradient-to-r from-accent to-primary text-primary-foreground ring-2 ring-accent/30"
+                      ? "bg-marca text-primary-foreground ring-2 ring-accent/30"
                       : isDone
-                      ? "bg-gradient-to-r from-accent to-primary text-primary-foreground"
+                      ? "bg-marca text-primary-foreground"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -134,14 +134,14 @@ const EditAnnouncementModal = ({ open, onOpenChange, announcement }: Props) => {
                 </span>
                 {i < STEPS.length - 1 && (
                   <div className="flex-1 h-0.5 rounded-full bg-muted mx-1">
-                    <div className={`h-full rounded-full transition-all ${isDone ? "bg-gradient-to-r from-accent to-primary w-full" : "w-0"}`} />
+                    <div className={`h-full rounded-full transition-all ${isDone ? "bg-marca w-full" : "w-0"}`} />
                   </div>
                 )}
               </div>
             );
           })}
         </div>
-        <Progress value={((step + 1) / STEPS.length) * 100} className="h-1" indicatorClassName="bg-gradient-to-r from-accent to-primary" />
+        <Progress value={((step + 1) / STEPS.length) * 100} className="h-1" indicatorClassName="bg-marca" />
 
         <div className="mt-4 space-y-4">
           {step === 0 && (

@@ -18,7 +18,7 @@ const SubtabNav = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivE
         // (whitespace-nowrap + shrink-0) desbordan el ancho disponible;
         // sin scroll horizontal las pestañas del final quedan inalcanzables
         // (pasaba en Closers y LeadGen; Creadores ya lo parcheaba local).
-        "inline-flex max-w-full min-w-0 items-center gap-1 overflow-x-auto scrollbar-thin-x rounded-xl border border-white/10 bg-white/5 p-1",
+        "inline-flex max-w-full min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-thin-x rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30",
         className,
       )}
       {...props}
@@ -35,10 +35,11 @@ SubtabNav.displayName = "SubtabNav";
 // saturado (full opacity) para que text-white tenga contraste.
 export const subtabNavItemClass = (active: boolean, extraClassName?: string) =>
   cn(
-    "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-all shrink-0",
+    // Ficha de la píldora de Argos (02/12/2026).
+    "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-all shrink-0",
     active
-      ? "bg-gradient-to-r from-accent to-primary dark:from-accent/30 dark:to-primary/30 text-white ring-1 ring-white/15 shadow-[0_3px_12px_-3px_hsl(var(--accent)/0.5)] font-semibold"
-      : "text-foreground/70 hover:bg-foreground/5 dark:hover:bg-white/10 hover:text-foreground",
+      ? "bg-foreground/90 text-background shadow-sm"
+      : "text-muted-foreground hover:text-foreground",
     extraClassName,
   );
 
