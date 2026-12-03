@@ -212,7 +212,7 @@ export const ChatComposer = ({
             onClick={() => void doSend()}
             disabled={!canSend}
             size="icon"
-            className={`absolute bottom-[7px] right-2 h-7 w-7 rounded-full text-white shadow-sm hover:opacity-90 ${sendButtonClassName ?? "bg-gradient-to-br from-accent to-primary"}`}
+            className={`absolute bottom-[7px] right-2 h-7 w-7 rounded-full text-white shadow-sm hover:opacity-90 ${sendButtonClassName ?? "bg-primary"}`}
             title={t("composer.send")}
           >
             {spinning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

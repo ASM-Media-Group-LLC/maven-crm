@@ -64,14 +64,14 @@ function Kpi({ label, valor, pie, icono: Icono, color, tinte, barra }: {
   color: string; tinte: string; barra?: { pct: number; clase: string };
 }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border border-white/10 bg-card/60 bg-gradient-to-br to-transparent p-4 ring-1 ring-white/5 transition-transform", tinte)}>
+    <div className={cn("relative overflow-hidden rounded-xl border border-border/50 bg-foreground/[0.025] p-3.5")}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-semibold text-muted-foreground">{label}</p>
         <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", color)}>
           <Icono className="h-4 w-4 text-white" />
         </span>
       </div>
-      <p className="mt-1.5 font-display text-2xl font-bold leading-none tabular-nums">{valor}</p>
+      <p className="mt-1.5 font-display text-xl font-semibold leading-none tabular-nums">{valor}</p>
       {pie != null && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{pie}</p>}
       {barra && (
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -132,11 +132,10 @@ export default function CloserDashboard() {
 
   return (
     <main className="flex-1 overflow-y-auto">
-      <div className={cn("sticky top-0 z-10 border-b border-white/10 bg-gradient-to-r via-background/60 to-background/60 px-4 py-3 backdrop-blur-xl md:px-6",
-        pipeline.vencidos.length > 0 ? "from-warning/20" : "from-success/15")}>
+      <div className="sticky top-0 z-10 border-b border-border/40 bg-background/85 px-4 py-3 backdrop-blur md:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 ring-1 ring-primary/20">
+            <span className="flex items-center justify-center text-muted-foreground [&_svg]:!text-muted-foreground">
               <Target className="h-4 w-4 text-primary" />
             </span>
             <div>
@@ -231,7 +230,7 @@ export default function CloserDashboard() {
         )}
 
         {/* ── A CONTACTAR HOY ── */}
-        <section className="overflow-hidden rounded-2xl border border-warning/20 bg-gradient-to-br from-warning/[0.07] to-transparent">
+        <section className="overflow-hidden rounded-xl border border-warning/25 bg-warning/[0.04]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-warning">

@@ -886,7 +886,7 @@ const InboxPage = () => {
               onClick={() => setChannelFilter(null)}
               className={cn(
                 "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                !channelFilter ? "bg-gradient-to-r from-accent to-primary text-white shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
+                !channelFilter ? "bg-foreground/90 text-background shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
               )}
             >
               Todos
@@ -898,7 +898,7 @@ const InboxPage = () => {
                 onClick={() => setChannelFilter(ch.id)}
                 className={cn(
                   "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                  channelFilter === ch.id ? "bg-gradient-to-r from-accent to-primary text-white shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
+                  channelFilter === ch.id ? "bg-foreground/90 text-background shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
                 )}
               >
                 {ch.label || ch.evolution_instance || "—"}
@@ -915,7 +915,7 @@ const InboxPage = () => {
               onClick={() => { setChatFilter(key); setLabelFilter(null); setShowArchived(false); }}
               className={cn(
                 "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                !labelFilter && !showArchived && chatFilter === key ? "bg-gradient-to-r from-accent to-primary text-white shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
+                !labelFilter && !showArchived && chatFilter === key ? "bg-foreground/90 text-background shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
               )}
             >
               {label}
@@ -928,7 +928,7 @@ const InboxPage = () => {
               onClick={() => { setLabelFilter(lb.id); setShowArchived(false); }}
               className={cn(
                 "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                labelFilter === lb.id ? "bg-gradient-to-r from-accent to-primary text-white shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
+                labelFilter === lb.id ? "bg-foreground/90 text-background shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
               )}
             >
               <Tags className="h-3 w-3" /> {lb.name}
@@ -948,7 +948,7 @@ const InboxPage = () => {
             title="Archivados"
             className={cn(
               "grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors",
-              showArchived ? "bg-gradient-to-r from-accent to-primary text-white shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
+              showArchived ? "bg-foreground/90 text-background shadow-sm" : "bg-muted text-foreground border border-border hover:bg-muted/70",
             )}
           >
             <Archive className="h-3 w-3" />
@@ -1010,11 +1010,11 @@ const InboxPage = () => {
                               {c.last_message_preview ?? "—"}
                             </span>
                             {(c.unread_count ?? 0) > 0 ? (
-                              <span className="ml-auto grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-primary px-1.5 text-[11px] font-bold text-white shadow-sm">
+                              <span className="ml-auto grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white shadow-sm">
                                 {c.unread_count > 99 ? "99+" : c.unread_count}
                               </span>
                             ) : c.manually_unread ? (
-                              <span className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-gradient-to-br from-accent to-primary" title={t("wa.unreadOne")} />
+                              <span className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-primary" title={t("wa.unreadOne")} />
                             ) : null}
                           </div>
                         </div>
@@ -1197,7 +1197,7 @@ const InboxPage = () => {
                               "relative min-w-0 rounded-2xl px-3 py-2 text-sm shadow-sm",
                               isDeleted
                                 ? "border border-destructive/30 bg-destructive/10 text-destructive"
-                                : isOut ? "rounded-br-md bg-gradient-to-br from-accent to-primary text-white" : "rounded-bl-md bg-muted",
+                                : isOut ? "rounded-br-md bg-primary text-white" : "rounded-bl-md bg-muted",
                               m.agent_reaction && "mb-2",
                             )}
                           >
@@ -1586,7 +1586,7 @@ const InboxPage = () => {
                   onClick={() => sendMessage()}
                   disabled={sending || !draft.trim()}
                   size="icon"
-                  className="absolute bottom-[7px] right-1.5 h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-accent to-primary text-white shadow-sm hover:opacity-90"
+                  className="absolute bottom-[7px] right-1.5 h-7 w-7 shrink-0 rounded-full bg-primary text-white shadow-sm hover:opacity-90"
                   title={t("composer.send")}
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

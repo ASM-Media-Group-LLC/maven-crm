@@ -602,11 +602,8 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
   transition: color 120ms ease;
 }
 .sidebar-glass-hover:hover {
-  background: linear-gradient(135deg, hsl(var(--primary) / 0.08), hsl(var(--accent) / 0.08));
-  border-color: hsl(0 0% 100% / 0.06);
-  /* Keep the label readable on the tinted background — the previous
-     value let it inherit muted foreground which made the text disappear
-     into the gradient. */
+  /* Plano, como la píldora de Argos (02/12/2026). */
+  background: hsl(var(--foreground) / 0.05);
   color: hsl(var(--foreground));
 }
 
@@ -620,16 +617,11 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
         para utilities), así que matcheamos data-active directamente. */
 .sidebar-glass-active,
 [data-sidebar="menu-sub-button"][data-active="true"] {
-  background: linear-gradient(135deg, hsl(var(--primary) / 0.16), hsl(var(--accent) / 0.16)) !important;
+  /* Plano (02/12/2026): sin degradado ni barra con brillo; un gris claro, como la
+     opción elegida del menú principal. */
+  background: hsl(var(--foreground) / 0.08) !important;
   color: hsl(var(--foreground)) !important;
-  /* Left accent bar pintado con inset box-shadow:
-       · 3px sólido en el borde izquierdo (la barra)
-       · Glow tenue que decae hacia adentro ~16px (la firma visual)
-     Inset shadows se renderizan SOBRE el elemento, así que sobreviven
-     a overflow:hidden y border-radius en cualquier nivel de anidación. */
-  box-shadow:
-    inset 3px 0 0 hsl(var(--accent)),
-    inset 16px 0 16px -10px hsl(var(--accent) / 0.35) !important;
+  box-shadow: none !important;
 }
 .sidebar-glass-active:hover,
 [data-sidebar="menu-sub-button"][data-active="true"]:hover {
@@ -1323,20 +1315,12 @@ All colors MUST be HSL. Light mode in :root, dark mode in .dark.
    plataforma»): el mismo relleno, borde y sombra de .tarjeta-sesion, sin alzarse al
    pasar el mouse (no es un botón). Se usa en la ficha de la persona. */
 .tarjeta-ficha {
+  /* Plana (02/12/2026, estética de Argos en toda Maven): borde fino y un velo
+     apenas más claro que el fondo; sin brillo ni sombra. */
   position: relative;
-  border: 1px solid hsl(var(--border));
-  border-radius: 1rem;
-  background:
-    radial-gradient(62% 80% at 92% 0%, hsl(var(--primary) / .06), transparent 60%),
-    hsl(var(--card) / .7);
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / .7), 0 1px 2px hsl(240 10% 20% / .05), 0 10px 28px -18px hsl(240 10% 20% / .18);
-}
-.dark .tarjeta-ficha {
-  border-color: hsl(var(--border) / .6);
-  background:
-    radial-gradient(62% 80% at 92% 0%, hsl(var(--primary) / .12), transparent 60%),
-    linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / .08), 0 1px 2px hsl(0 0% 0% / .3), 0 14px 30px -16px hsl(0 0% 0% / .5);
+  border: 1px solid hsl(var(--border) / .5);
+  border-radius: .75rem;
+  background: hsl(var(--foreground) / .025);
 }
 /* El número que cambia de día entra suave (las barras ya se llenan con .shift-barra). */
 

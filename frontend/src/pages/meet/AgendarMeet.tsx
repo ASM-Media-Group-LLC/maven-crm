@@ -83,7 +83,7 @@ export default function AgendarMeet({ onAgendada, claseBoton }: { onAgendada?: (
           {listo ? (
             <div className="space-y-3 py-1">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]">
                   <CalendarCheck className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0">

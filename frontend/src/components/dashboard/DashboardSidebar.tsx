@@ -918,16 +918,47 @@ const DashboardSidebar = () => {
         </CollapsibleSidebarGroup>
         )}
 
-        {/* «Más»: lo que se usa de vez en cuando (Alvaro, 18/11/2026), con
-            Operaciones adentro (Contenido, Ventas, Bandejas, Chatters…): «métela
-            dentro de More también». */}
-        {(masMenu.length > 0 || operationsMenu.length > 0 || canAccess("Creadores")) && (
+        {/* «Más»: lo que sirve a cualquier empresa y se usa de vez en cuando. */}
+        {masMenu.length > 0 && (
         <CollapsibleSidebarGroup
           label={t("sidebar.mas")}
           storageKey="mas"
           icon={MoreHorizontal}
-          active={isMenuActive || isOperationsActive}
-          collapsedItems={[...operationsCollapsedItems, ...(operationsCollapsedItems.length > 0 && menuCollapsedItems.length > 0 ? [{ kind: "separator" } as const] : []), ...menuCollapsedItems]}
+          active={isMenuActive}
+          collapsedItems={menuCollapsedItems}
+        >
+            <SidebarMenu>
+              {masMenu.map((item) => (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton asChild tooltip={item.title}>
+                    <NavLink to={item.url} end={item.url === "/dashboard"} className={LINK_CLASS} activeClassName={ACTIVE_CLASS} onMouseEnter={() => precargarRuta(item.url)} onFocus={() => precargarRuta(item.url)}>
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      <span>{item.title}</span>
+                      {"badge" in item && item.badge != null && (
+                        <span className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${badgeTint(item.module)}`}>
+                          {compactBadge(item.badge)}
+                        </span>
+                      )}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+
+            </SidebarMenu>
+        </CollapsibleSidebarGroup>
+        )}
+
+        {/* «KASH» (Alvaro, 02/12/2026): todo lo interno de la agencia (contenido, ventas,
+            bandejas, chatters, creadores) junto en un solo lugar, al final y cerrado,
+            mientras se muda a Backstage (memoria maven-mudanza-backstage). Solo lo ve
+            quien tiene permiso de esos módulos, que existen solo en Kash. */}
+        {(operationsMenu.length > 0 || canAccess("Creadores")) && (
+        <CollapsibleSidebarGroup
+          label={t("sidebar.kash")}
+          storageKey="kash"
+          icon={Briefcase}
+          active={isOperationsActive || isCreadoresActive}
+          collapsedItems={operationsCollapsedItems}
         >
             <SidebarMenu>
               {/* Ítems fuera de todo subgrupo (red de seguridad del mapa de arriba). */}
@@ -991,22 +1022,6 @@ const DashboardSidebar = () => {
                   </Collapsible>
                 );
               })}
-              {masMenu.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild tooltip={item.title}>
-                    <NavLink to={item.url} end={item.url === "/dashboard"} className={LINK_CLASS} activeClassName={ACTIVE_CLASS} onMouseEnter={() => precargarRuta(item.url)} onFocus={() => precargarRuta(item.url)}>
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      <span>{item.title}</span>
-                      {"badge" in item && item.badge != null && (
-                        <span className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${badgeTint(item.module)}`}>
-                          {compactBadge(item.badge)}
-                        </span>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-
               {/* Creadores — single link to dashboard; submenu vive como subtabs en la página */}
               {canAccess("Creadores") && (
                 <SidebarMenuItem>

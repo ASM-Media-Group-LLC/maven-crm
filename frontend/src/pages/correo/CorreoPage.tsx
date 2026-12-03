@@ -1297,15 +1297,15 @@ export default function CorreoPage() {
             </button>
           )}
           <span className={cn(
-            "h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 md:h-11 md:w-11",
+            "shrink-0 items-center justify-center text-muted-foreground",
             // Con un correo abierto en el teléfono manda la flecha: el ícono se va.
             enLista ? "flex" : "hidden sm:flex",
           )}>
-            <Mail className="h-5 w-5 text-primary" />
+            <Mail className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl md:text-2xl">{t("nav.mail")}</h1>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm" title={buzon.email_address}>{buzon.email_address}</p>
+            <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{t("nav.mail")}</h1>
+            <p className="truncate text-xs text-muted-foreground" title={buzon.email_address}>{buzon.email_address}</p>
           </div>
           {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
           <button
@@ -1815,7 +1815,7 @@ export default function CorreoPage() {
           {sel === null ? (
             // Nada abierto: el ícono redondo de la cabecera y el gris, al centro.
             <div className="hidden h-full flex-col items-center justify-center gap-3 px-6 text-center md:flex">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/15 to-accent/15">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.06]">
                 <Mail className="h-6 w-6 text-primary/80" />
               </span>
               <p className="text-sm text-muted-foreground">{t("mail.pickOne")}</p>
@@ -2507,7 +2507,7 @@ function marcadorSinAsunto(asunto: string, t: ReturnType<typeof useLanguage>["t"
 function VacioSuave({ icono: Icono, texto }: { icono: LucideIcon; texto: string }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/15 to-accent/15">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.06]">
         <Icono className="h-6 w-6 text-primary/80" />
       </span>
       <p className="text-sm text-muted-foreground">{texto}</p>
