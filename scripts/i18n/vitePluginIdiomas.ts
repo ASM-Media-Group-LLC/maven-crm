@@ -13,14 +13,43 @@ const PREFIJO = "virtual:maven-i18n/";
 const RESUELTO = "\0maven-i18n:";
 const IDIOMAS = ["en", "es", "de", "fr", "it", "pt"];
 
+/** Script en línea para index.html (03/12/2026, «que nada se trabe»): elige el
+ *  idioma con la MISMA regla que idiomaInicial (ruta /xx, lo guardado en
+ *  «app-language», el del dispositivo, inglés) y pide su paquete con
+ *  modulepreload, para que baje A LA VEZ que el archivo principal en vez de
+ *  después (antes la primera pintura esperaba las dos bajadas en fila). */
+export function scriptPrecargaIdioma(mapa: Record<string, string>): string {
+  const m = JSON.stringify(mapa);
+  return `<script>(function(){try{var m=${m};var l=(location.pathname.match(/^\\/(en|es|de|fr|it|pt)(\\/|$)/)||[])[1];if(!m[l]){try{l=localStorage.getItem("app-language")}catch(e){l=null}}if(!m[l]){var n=((navigator.languages&&navigator.languages[0])||navigator.language||"").toLowerCase().split("-")[0];l=m[n]?n:"en"}var k=document.createElement("link");k.rel="modulepreload";k.crossOrigin="";k.href=m[l];document.head.appendChild(k)}catch(e){}})()</script>`;
+}
+
 export function pluginIdiomas(): Plugin {
   let cache: Promise<Record<string, { es: string; en: string }>> | null = null;
   const diccionario = () => (cache ??= cargarDiccionario());
   let servidor: ViteDevServer | null = null;
 
+  let base = "/";
   return {
     name: "maven-idiomas",
+    configResolved(c) { base = c.base || "/"; },
     configureServer(s) { servidor = s; },
+    // Al compilar: el mapa idioma → archivo con hash del paquete, y el script que
+    // lo precarga, al principio del <head>. En desarrollo no hace falta.
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const mapa: Record<string, string> = {};
+        for (const salida of Object.values(ctx.bundle)) {
+          if (salida.type !== "chunk" || !salida.facadeModuleId?.startsWith(RESUELTO)) continue;
+          mapa[salida.facadeModuleId.slice(RESUELTO.length)] = base + salida.fileName;
+        }
+        if (!mapa.en) return html;
+        // Después del <meta charset> (tiene que quedar en los primeros 1024 bytes).
+        const conCharset = html.replace(/<meta charset[^>]*>/i, (m) => `${m}\n    ${scriptPrecargaIdioma(mapa)}`);
+        return conCharset !== html ? conCharset : html.replace(/<head>/i, (h) => `${h}\n    ${scriptPrecargaIdioma(mapa)}`);
+      },
+    },
     resolveId(id) {
       if (id.startsWith(PREFIJO)) {
         const lang = id.slice(PREFIJO.length);

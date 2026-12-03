@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
 import { useSaludDelChat } from "@/hooks/canalDelChat";
+import { tocaRepasar, ultimosIds, mezclarPorMensajes } from "@/lib/muchaGente";
 
 /** Repaso de las reacciones de la conversación abierta. `chat_reactions` no está
  *  en la replicación en vivo (quedó fuera como `chat_read_receipts`, por el mismo
@@ -39,12 +40,17 @@ export function useReactions(conversationId: string | null) {
   // Cuándo fue el último toggle: el repaso (reemplazo total) se salta si hay uno
   // recién hecho, para no pisar la reacción optimista mientras la base confirma.
   const ultimoToggleRef = useRef(0);
+  // 03/12/2026: actividad de la conversación (abrirla, mensaje nuevo, reaccionar)
+  // y último repaso. Quieta (>2 min) se repasa cada 45 s, no cada 7 s.
+  const actividadRef = useRef(Date.now());
+  const ultimoRepasoRef = useRef(0);
 
   useEffect(() => { reactionsRef.current = reactions; }, [reactions]);
 
   // Solo los mensajes de la conversación actual. Una red lenta no debe
   // acumular otra lectura cada 7 s mientras la anterior todavía espera.
-  const loadReactionsForMessages = useCallback(async (msgIds: string[]) => {
+  // `parcial`: solo esos mensajes (el repaso); lo demás se conserva.
+  const loadReactionsForMessages = useCallback(async (msgIds: string[], parcial = false) => {
     if (!conversationId || msgIds.length === 0 || navigator.onLine === false) return;
     if (cargaRef.current?.conversacion === conversationId) return;
     const carga = { conversacion: conversationId };
@@ -62,7 +68,9 @@ export function useReactions(conversationId: string | null) {
       }
       // Cambiar de chat o reaccionar mientras la consulta viaja invalida esa
       // respuesta: no puede borrar el estado nuevo ni pisar la acción optimista.
-      if (sigueVigente() && ultimoToggleRef.current === ultimoToggleAlSalir) setReactions(allReactions);
+      if (sigueVigente() && ultimoToggleRef.current === ultimoToggleAlSalir) {
+        setReactions(parcial ? (prev) => mezclarPorMensajes(prev, allReactions, msgIds) : allReactions);
+      }
     } catch {
       // Si la red corta la petición, el siguiente repaso vuelve a intentarlo.
     } finally {
@@ -78,6 +86,8 @@ export function useReactions(conversationId: string | null) {
     setReactions([]);
     ultimoToggleRef.current = 0;
     cargaRef.current = null;
+    actividadRef.current = Date.now();
+    ultimoRepasoRef.current = 0;
     return () => {
       cargaRef.current = null;
       if (loadTimerRef.current) clearTimeout(loadTimerRef.current);
@@ -117,22 +127,34 @@ export function useReactions(conversationId: string | null) {
       // Hay un toggle recién hecho: esperar al próximo tick para no pisar la
       // reacción optimista antes de que la base la confirme.
       if (Date.now() - ultimoToggleRef.current < 2500) return;
-      const ids = Array.from(messageIdsRef.current);
-      if (ids.length) void loadReactionsForMessages(ids);
+      const ahora = Date.now();
+      if (!tocaRepasar({ ahora, ultimoRepaso: ultimoRepasoRef.current, ultimaActividad: actividadRef.current, caido: salud === "reconectando" })) return;
+      // Solo los últimos 40: los de más arriba se leyeron al cargarlos.
+      const ids = ultimosIds(Array.from(messageIdsRef.current));
+      if (ids.length) {
+        ultimoRepasoRef.current = ahora;
+        void loadReactionsForMessages(ids, true);
+      }
+    };
+    // Al volver a la pestaña se repasa de una (sin esperar el turno de 45 s).
+    const alVolver = () => {
+      if (document.visibilityState === "visible") ultimoRepasoRef.current = 0;
+      repasar();
     };
     const cada = salud === "reconectando" ? REFRESCO_REACCIONES_CAIDO_MS : REFRESCO_REACCIONES_MS;
     const id = window.setInterval(repasar, cada);
-    document.addEventListener("visibilitychange", repasar);
+    document.addEventListener("visibilitychange", alVolver);
     repasar();
     return () => {
       window.clearInterval(id);
-      document.removeEventListener("visibilitychange", repasar);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, [conversationId, salud, loadReactionsForMessages]);
 
   const toggleReaction = useCallback(async (messageId: string, emoji: string) => {
     if (!user || !conversationId) return;
     ultimoToggleRef.current = Date.now();
+    actividadRef.current = Date.now();
 
     const current = reactionsRef.current;
     const existing = current.find(
@@ -187,6 +209,7 @@ export function useReactions(conversationId: string | null) {
     // cambio de chat. No volver a meter esos ids justo después de limpiarlos.
     if (!conversationId || delChat !== conversationId || messageIdsRef.current.has(msgId)) return;
     messageIdsRef.current.add(msgId);
+    actividadRef.current = Date.now(); // mensaje nuevo en pantalla = conversación viva
 
     // Debounce: wait for batch of addMessageId calls to finish, then load
     if (loadTimerRef.current) clearTimeout(loadTimerRef.current);

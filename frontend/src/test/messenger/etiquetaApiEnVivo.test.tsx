@@ -135,6 +135,12 @@ function pasaElFiltro(filtro: string | undefined, fila: Record<string, unknown>)
 function llega(table: string, event: string, fila: Record<string, unknown>) {
   for (const c of vivos()) {
     for (const e of c.escuchas) {
+      // 03/12/2026: mensajes nuevos/editados y gente nueva llegan por el canal
+      // privado de la persona (difusión desde la base), con la misma forma.
+      if (e.type === "broadcast" && c.topic === `user:${USUARIO.id}` && e.filtro.event === `${table}:${event}`) {
+        e.cb({ type: "broadcast", event: e.filtro.event, payload: { filas: [{ new: fila, old: {} }] } });
+        continue;
+      }
       if (e.type !== "postgres_changes" || e.filtro.table !== table || e.filtro.event !== event) continue;
       if (!pasaElFiltro(e.filtro.filter, fila)) continue;
       e.cb({ new: fila, old: {}, eventType: event, table, schema: "public" });

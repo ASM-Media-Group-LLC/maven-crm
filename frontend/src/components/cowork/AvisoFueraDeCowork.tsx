@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { DoorOpen, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useMiEstado } from "@/hooks/useMiEstado";
 import { useLanguage } from "@/hooks/useLanguage";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
@@ -24,14 +23,11 @@ interface Estado {
   entrada: string | null;
 }
 
-const CADA_MS = 30_000;
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const sinTipar = supabase as unknown as { rpc: (f: string) => Promise<{ data: any; error: unknown }> };
+// 03/12/2026: lo trae mi_estado (useMiEstado), una sola llamada compartida.
 
 export function AvisoFueraDeCowork() {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { data: miEstado, dataUpdatedAt } = useMiEstado();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -39,20 +35,13 @@ export function AvisoFueraDeCowork() {
   const hablados = useRef(0);
 
   useEffect(() => {
-    if (!user) return;
-    let vivo = true;
-    const leer = async () => {
-      const { data, error } = await sinTipar.rpc("mi_fuera_de_cowork");
-      // Un fallo NO es «ya entró»: se deja lo último que se supo y se reintenta.
-      if (!vivo || error) return;
-      const fila = (Array.isArray(data) ? data[0] : null) as Estado | null;
-      setEstado(fila && fila.llamados > 0 ? fila : null);
-      setAhora(Date.now());
-    };
-    void leer();
-    const id = window.setInterval(() => { void leer(); }, CADA_MS);
-    return () => { vivo = false; window.clearInterval(id); };
-  }, [user]);
+    const filas = miEstado?.fuera_de_cowork;
+    // Un fallo (null) NO es «ya entró»: se deja lo último que se supo.
+    if (!filas) return;
+    const fila = ((filas[0] as unknown) as Estado | undefined) ?? null;
+    setEstado(fila && fila.llamados > 0 ? fila : null);
+    setAhora(Date.now());
+  }, [miEstado, dataUpdatedAt]);
 
   // Un llamado nuevo del servidor = Argos habla (una vez por llamado).
   useEffect(() => {

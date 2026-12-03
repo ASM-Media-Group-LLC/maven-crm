@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { calcularEnTurno, marcarEnTurno } from "@/lib/turnoActivo";
+import { useMiEstado } from "@/hooks/useMiEstado";
 
 // MI TURNO (Marcar entrada / Pausa / Salida, 19/11/2026): lo que dice la base
 // (mi_turno) y las acciones. Un fallo de red no apaga nada: se queda como estaba.
@@ -37,11 +38,23 @@ export const VERSION_TERMINOS = 1;
 
 export function useMiTurno() {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  // 03/12/2026 (mucha gente): el repaso de cada 30 s ya no pregunta mi_turno
+  // aparte; lo trae mi_estado (una sola llamada con las alertas y Cowork) y se
+  // copia aquí. mi_turno solo se pide al entrar o tras Entrar/Pausa/Salir.
+  const { data: miEstado, dataUpdatedAt: estadoEn } = useMiEstado();
+  useEffect(() => {
+    const filas = miEstado?.turno;
+    if (!user?.id || !filas) return; // null = falló esa parte: no se toca
+    const clave = ["mi-turno", user.id];
+    // Una relectura propia más nueva (tras una acción) no se pisa con una vieja.
+    if ((qc.getQueryState(clave)?.dataUpdatedAt ?? 0) >= estadoEn) return;
+    qc.setQueryData(clave, ((filas[0] as unknown) as MiTurno | undefined) ?? null, { updatedAt: estadoEn });
+  }, [miEstado, estadoEn, user?.id, qc]);
   const q = useQuery<MiTurno | null>({
     enabled: !!user?.id,
     queryKey: ["mi-turno", user?.id ?? null],
     staleTime: 15_000,
-    refetchInterval: 30_000,
     retry: 1,
     queryFn: async () => {
       const { data, error } = await db.rpc("mi_turno");

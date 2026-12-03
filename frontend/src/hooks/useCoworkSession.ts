@@ -2,11 +2,18 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchConSesion } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { traducir } from "@/lib/i18n";
-import { RealtimeChannel } from "@supabase/supabase-js";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { idDePestana } from "@/lib/idDePestana";
 import type { ReglasCowork } from "@/lib/coworkReglas";
 import { manosDesde } from "@/lib/manoVigente";
 import { verComoActual } from "@/lib/verComoPersona";
+import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
+import {
+  TABLAS_COWORK, tablaQueSeRelee, esperaAlAzar, aplicarCambio, masNuevoPrimero,
+  perfilesQueFaltan, guardarPerfiles, perfilesGuardados,
+  COWORK_RELECTURA_MIN_MS, COWORK_RELECTURA_MAX_MS,
+  type TablaCowork, type PerfilCorto,
+} from "@/lib/muchaGente";
 
 // La fila de cowork_sessions tal como la lee el hook (select *). Mínima a
 // propósito: solo lo que Cowork consume. `alert_rules` todavía no está en los
@@ -192,6 +199,9 @@ async function invokeCowork(action: string, payload: Record<string, unknown>) {
   return json;
 }
 
+/** Cuántas tablas distintas se releen (los participantes vienen dentro del meet). */
+const TABLAS_DISTINTAS = new Set(TABLAS_COWORK.map(tablaQueSeRelee)).size;
+
 export function useCoworkSession(sessionId: string | null) {
   const [session, setSession] = useState<CoworkSessionRow | null>(null);
   const [rooms, setRooms] = useState<CoworkRoom[]>([]);
@@ -214,24 +224,47 @@ export function useCoworkSession(sessionId: string | null) {
    *  dibuje la misma cara que el Messenger y no solo iniciales (Jhon, 10/09). */
   const [avatares, setAvatares] = useState<Record<string, { src: string | null; seed: string | null }>>({});
   const initialLoadDone = useRef(false);
-  const channelsRef = useRef<RealtimeChannel[]>([]);
+  // Quién soy (para aplicar cambios de realtime a «mi asignación» sin releer).
+  const userIdRef = useRef<string | null>(null);
   // Nº de corrida de fetchData: si entran dos refetch juntos (ráfaga o
   // reconexión), solo la ÚLTIMA en empezar puede escribir el estado — así una
   // respuesta vieja que resuelve tarde no pisa datos nuevos.
   const fetchSeqRef = useRef(0);
+  // 03/12/2026: con relecturas POR TABLA, cada tabla lleva su propio número: una
+  // relectura parcial nueva no tira lo que trae una completa para las demás.
+  const seqTablaRef = useRef<Record<string, number>>({});
+  // Tablas con una lectura en vuelo (tabla → su número).
+  const leyendoRef = useRef<Map<string, number>>(new Map());
   // Debounce de los refetch de realtime: una ráfaga de eventos (10 personas se
   // mueven de sala) se junta en UNA sola relectura, no diez.
   const refetchTimerRef = useRef<number | null>(null);
+  // 03/12/2026: tablas pendientes de releer (solo las que cambiaron, no todo).
+  const tablasPendientesRef = useRef<Set<TablaCowork>>(new Set());
 
   const isHost = myMembership?.role === "host";
 
   // Fetch all data (silent = true skips loading state for realtime refetches)
   const pasoRef = useRef("");
-  const fetchData = useCallback(async (silent = false) => {
+  // `tablas` (03/12/2026): relee solo esas; sin nada = todo (entrada, reconexión).
+  const fetchData = useCallback(async (silent = false, tablas?: ReadonlySet<TablaCowork>) => {
     if (!sessionId) return;
+    const quiere = (t: TablaCowork) => !tablas || tablas.has(t);
+    // Lo que no se relee esta vez: respuesta vacía que no pisa nada.
+    const nada = Promise.resolve({ data: null, error: null });
     // Esta corrida; si una más nueva empieza, esta deja de escribir estado.
-    const seq = ++fetchSeqRef.current;
+    // La ruedita solo la manejan las corridas COMPLETAS (entrada, reconexión):
+    // una parcial (una tabla) no la prende ni la apaga.
+    const esCompleta = !tablas;
+    const seq = esCompleta ? ++fetchSeqRef.current : fetchSeqRef.current;
     const vigente = () => seq === fetchSeqRef.current;
+    const mias: Record<string, number> = {};
+    for (const t of TABLAS_COWORK.map(tablaQueSeRelee)) {
+      if (!quiere(t) || mias[t] !== undefined) continue;
+      mias[t] = (seqTablaRef.current[t] = (seqTablaRef.current[t] ?? 0) + 1);
+      leyendoRef.current.set(t, mias[t]);
+    }
+    // ¿Lo que trajo esta corrida para `t` sigue siendo lo más nuevo?
+    const vigenteT = (t: TablaCowork) => mias[t] !== undefined && seqTablaRef.current[t] === mias[t];
     if (!silent) setLoading(true);
     try {
       // En qué paso va la carga: si se traba, lib/coworkAtascado.ts lo anota.
@@ -242,6 +275,7 @@ export function useCoworkSession(sessionId: string | null) {
       const { data: { session: sesionAuth } } = await supabase.auth.getSession();
       const user = sesionAuth?.user ?? (await supabase.auth.getUser()).data.user;
       if (!user || !vigente()) return;
+      userIdRef.current = user.id;
 
       // REGLA (CLAUDE.md): "un fallo no es vacío". PostgREST devuelve
       // { data:null, error } cuando la petición FALLA (red/5xx), y [] cuando no
@@ -269,75 +303,88 @@ export function useCoworkSession(sessionId: string | null) {
         { data: ms, error: eMs },
         misSalas,
       ] = await Promise.all([
-        supabase.from("cowork_sessions").select("*").eq("id", sessionId).single(),
-        supabase.from("cowork_rooms").select("*").eq("session_id", sessionId).order("sort_order"),
-        supabase.from("cowork_memberships").select("*").eq("session_id", sessionId),
-        supabase.from("cowork_room_assignments").select("*").eq("session_id", sessionId).eq("is_active", true),
-        supabase.from("cowork_host_requests").select("*").eq("session_id", sessionId).neq("status", "resolved").gte("created_at", manosDesde()).order("created_at", { ascending: false }),
-        supabase.from("cowork_screenshare_requests").select("*").eq("session_id", sessionId).in("status", ["pending", "approved"]).order("created_at", { ascending: false }),
+        quiere("cowork_sessions") ? supabase.from("cowork_sessions").select("*").eq("id", sessionId).single() : nada,
+        quiere("cowork_rooms") ? supabase.from("cowork_rooms").select("*").eq("session_id", sessionId).order("sort_order") : nada,
+        quiere("cowork_memberships") ? supabase.from("cowork_memberships").select("*").eq("session_id", sessionId) : nada,
+        quiere("cowork_room_assignments") ? supabase.from("cowork_room_assignments").select("*").eq("session_id", sessionId).eq("is_active", true) : nada,
+        quiere("cowork_host_requests") ? supabase.from("cowork_host_requests").select("*").eq("session_id", sessionId).neq("status", "resolved").gte("created_at", manosDesde()).order("created_at", { ascending: false }) : nada,
+        quiere("cowork_screenshare_requests") ? supabase.from("cowork_screenshare_requests").select("*").eq("session_id", sessionId).in("status", ["pending", "approved"]).order("created_at", { ascending: false }) : nada,
         // Meets grupales ABIERTOS con su gente. Los cerrados son historia: los ven
         // los reportes, no el tablero.
-        sinTipar.from("cowork_meets")
+        quiere("cowork_meets") ? sinTipar.from("cowork_meets")
           .select("*, participantes:cowork_meet_participants(*)")
-          .eq("session_id", sessionId).is("ended_at", null).order("started_at", { ascending: false }),
+          .eq("session_id", sessionId).is("ended_at", null).order("started_at", { ascending: false }) : nada,
         // ACCESOS (etapa 3, 01/12/2026): con «Cowork obedece los accesos» prendido en la
         // empresa, el supervisor ve solo las salas que tiene asignadas. Si esto falla se
         // muestran todas: el servidor igual no deja entrar ni mirar las que no ve.
-        verComoActual()
+        !quiere("cowork_rooms") ? nada
+        : verComoActual()
           ? (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
               .rpc("ver_como_salas", { _persona: verComoActual()!.id, _session: sessionId })
               .then((r) => ({ data: r.error ? null : { mandan: true, todas: false, salas: r.data }, error: r.error }))
           : (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> })
               .rpc("cowork_mis_salas", { _session: sessionId }),
       ]);
-      if (!vigente()) return;
-
+      // Cada tabla se escribe solo si nadie la releyó (o cambió) después.
+      if (vigenteT("cowork_sessions")) {
       if (!eSess && sess) { setSession(sess); setSesionNoVisible(false); }
       else if ((eSess as { code?: string } | null)?.code === "PGRST116") setSesionNoVisible(true);
+      }
 
-      if (!eRms && rms) {
+      if (vigenteT("cowork_rooms") && !eRms && rms) {
         const mias = !misSalas.error ? (misSalas.data as { mandan?: boolean; todas?: boolean; salas?: string[] } | null) : null;
         const filtrar = !!mias?.mandan && !mias.todas && Array.isArray(mias.salas);
         const ve = new Set(mias?.salas ?? []);
         setRooms((rms as CoworkRoom[]).filter((r) => !filtrar || ve.has(r.id)));
       }
 
-      const memsOk = !eMems && mems ? (mems as CoworkMembership[]) : null;
+      const memsOk = vigenteT("cowork_memberships") && !eMems && mems ? (mems as CoworkMembership[]) : null;
       if (memsOk) {
         setMembresiasCargadas(true);
         setMemberships(memsOk);
         setMyMembership(memsOk.find(m => m.user_id === user.id) || null);
       }
 
-      if (!eAss && assigns) {
+      if (vigenteT("cowork_room_assignments") && !eAss && assigns) {
         const arr = assigns as CoworkAssignment[];
         setAssignments(arr);
         setMyAssignment(arr.find(a => a.user_id === user.id && a.is_active) || null);
       }
 
-      if (!eH && hReqs) setHostRequests(hReqs as HostRequest[]);
-      if (!eSS && ssReqs) setScreenShareRequests(ssReqs as ScreenShareRequest[]);
+      if (vigenteT("cowork_host_requests") && !eH && hReqs) setHostRequests(hReqs as HostRequest[]);
+      if (vigenteT("cowork_screenshare_requests") && !eSS && ssReqs) setScreenShareRequests(ssReqs as ScreenShareRequest[]);
 
-      if (!eMs && ms) {
+      if (vigenteT("cowork_meets") && !eMs && ms) {
         const filas = ms as Array<Omit<CoworkMeet, "participantes"> & { participantes?: CoworkMeetParticipant[] }>;
         setMeets(filas.map((m) => ({ ...m, participantes: m.participantes ?? [] })));
       }
 
       const userIds = memsOk?.map(m => m.user_id) ?? [];
       if (userIds.length) {
-        pasoRef.current = "perfiles";
-        const { data: profs, error: eP } = await supabase.from("profiles").select("id, full_name, avatar_url, avatar_seed").in("id", userIds);
-        if (!vigente()) return;
-        if (!eP && profs) {
-          const map: Record<string, string> = {};
-          const caras: Record<string, { src: string | null; seed: string | null }> = {};
-          profs.forEach((p: any) => {
-            map[p.id] = p.full_name || "User";
-            caras[p.id] = { src: p.avatar_url ?? null, seed: p.avatar_seed ?? null };
-          });
-          setProfiles(map);
-          setAvatares(caras);
+        // Perfiles con memoria (03/12/2026): solo se piden los que faltan o
+        // vencieron (10 min); antes se releían todos en cada cambio de Cowork.
+        const faltan = perfilesQueFaltan(userIds);
+        if (faltan.length) {
+          pasoRef.current = "perfiles";
+          const { data: profs, error: eP } = await supabase.from("profiles").select("id, full_name, avatar_url, avatar_seed").in("id", faltan);
+          if (!vigenteT("cowork_memberships")) return;
+          if (!eP && profs) {
+            const nuevos: Record<string, PerfilCorto> = {};
+            (profs as Array<{ id: string; full_name: string | null; avatar_url: string | null; avatar_seed: string | null }>).forEach((p) => {
+              nuevos[p.id] = { nombre: p.full_name || "User", src: p.avatar_url ?? null, seed: p.avatar_seed ?? null };
+            });
+            guardarPerfiles(nuevos);
+          }
         }
+        const guardados = perfilesGuardados(userIds);
+        const map: Record<string, string> = {};
+        const caras: Record<string, { src: string | null; seed: string | null }> = {};
+        for (const [id, p] of Object.entries(guardados)) {
+          map[id] = p.nombre;
+          caras[id] = { src: p.src, seed: p.seed };
+        }
+        setProfiles(map);
+        setAvatares(caras);
       }
     } finally {
       pasoRef.current = "";
@@ -347,62 +394,98 @@ export function useCoworkSession(sessionId: string | null) {
       // asignación lanzaba una relectura silenciosa. La normal dejaba de ser
       // "vigente" y no la apagaba; la silenciosa nunca la toca. Ruedita para
       // siempre, aunque los datos ya estaban cargados.
-      if (vigente()) setLoading(false);
+      for (const [t, n] of Object.entries(mias)) if (leyendoRef.current.get(t) === n) leyendoRef.current.delete(t);
+      if (esCompleta) {
+        if (vigente()) setLoading(false);
+      }
       initialLoadDone.current = true;
     }
   }, [sessionId]);
 
-  // Realtime subscriptions
+  // Relectura DEBOUNCED y POR TABLA (03/12/2026, «que nada se trabe con mucha
+  // gente»). Antes: 8 canales por persona y cualquier cambio releía TODO (8
+  // consultas + perfiles) a los 1,2 s exactos en TODAS las pantallas a la vez.
+  // Ahora: un solo canal, solo se relee la tabla que cambió y cada pantalla
+  // espera un rato al azar (0,4–2,5 s) para no llegar todas juntas a la base.
+  // `null` = todo (red de seguridad, volver a la pestaña, reconexión).
+  const programarRefetch = useCallback((tabla: TablaCowork | null) => {
+    if (tabla) tablasPendientesRef.current.add(tablaQueSeRelee(tabla));
+    else TABLAS_COWORK.forEach((t) => tablasPendientesRef.current.add(tablaQueSeRelee(t)));
+    if (refetchTimerRef.current != null) return; // ya hay una relectura en camino
+    refetchTimerRef.current = window.setTimeout(() => {
+      refetchTimerRef.current = null;
+      const tablas = tablasPendientesRef.current;
+      tablasPendientesRef.current = new Set();
+      void fetchData(true, tablas.size >= TABLAS_DISTINTAS ? undefined : tablas);
+    }, esperaAlAzar(COWORK_RELECTURA_MIN_MS, COWORK_RELECTURA_MAX_MS));
+  }, [fetchData]);
+  const programarRef = useRef(programarRefetch);
+  programarRef.current = programarRefetch;
+
+  // Cambios que se aplican directo, sin ir a la base (los más frecuentes: gente
+  // que cambia de sala, levanta la mano o pide compartir). Si la fila llega
+  // incompleta, se relee esa tabla como antes.
+  const alCambiar = useCallback((tabla: TablaCowork, cambio: { eventType: string; new?: unknown; old?: unknown }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = cambio as any;
+    // aplicarCambio devuelve null solo si la fila llega incompleta (no depende
+    // de la lista): se prueba antes con una lista vacía.
+    const sePuede = aplicarCambio([], c, () => true) !== null;
+    // Si había una lectura de esa tabla en vuelo, puede traer la foto de ANTES
+    // de este cambio y pisarlo: se descarta y se relee (con su espera al azar).
+    const aplicarDirecto = () => {
+      if (!leyendoRef.current.has(tabla)) return;
+      seqTablaRef.current[tabla] = (seqTablaRef.current[tabla] ?? 0) + 1;
+      leyendoRef.current.delete(tabla);
+      programarRef.current(tabla);
+    };
+    if (sePuede && tabla === "cowork_room_assignments") {
+      aplicarDirecto();
+      const queda = (f: CoworkAssignment) => f.is_active === true && typeof f.user_id === "string" && typeof f.room_id === "string";
+      setAssignments((prev) => aplicarCambio(prev, c, queda) ?? prev);
+      const yo = userIdRef.current;
+      const nueva = c.new as CoworkAssignment | null | undefined;
+      if (c.eventType === "DELETE") {
+        const id = (c.old as { id?: string } | null)?.id;
+        setMyAssignment((m) => (m && m.id === id ? null : m));
+      } else if (yo && nueva?.user_id === yo) {
+        setMyAssignment((m) => (queda(nueva) ? nueva : m && m.id === nueva.id ? null : m));
+      }
+      return;
+    }
+    if (sePuede && tabla === "cowork_host_requests") {
+      aplicarDirecto();
+      const desde = manosDesde();
+      setHostRequests((prev) => aplicarCambio(prev, c, (f: HostRequest) => f.status !== "resolved" && typeof f.created_at === "string" && f.created_at >= desde, masNuevoPrimero) ?? prev);
+      return;
+    }
+    if (sePuede && tabla === "cowork_screenshare_requests") {
+      aplicarDirecto();
+      setScreenShareRequests((prev) => aplicarCambio(prev, c, (f: ScreenShareRequest) => (f.status === "pending" || f.status === "approved") && typeof f.created_at === "string", masNuevoPrimero) ?? prev);
+      return;
+    }
+    programarRef.current(tabla);
+  }, []);
+
+  // UN solo canal con las 8 tablas, que revive solo si se muere (CLAUDE.md).
+  useCanalQueRevive({
+    topic: sessionId ? `cowork-session-${sessionId}` : null,
+    armar: (canal: RealtimeChannel) => {
+      let ch = canal;
+      for (const tabla of TABLAS_COWORK) {
+        const filter = tabla === "cowork_sessions" ? `id=eq.${sessionId}` : `session_id=eq.${sessionId}`;
+        ch = ch.on("postgres_changes", { event: "*", schema: "public", table: tabla, filter }, (p) => alCambiar(tabla, p));
+      }
+      return ch;
+    },
+    // Volvió después de una caída: pudo perderse cualquier cosa → todo.
+    alRevivir: () => programarRef.current(null),
+  });
+
   useEffect(() => {
     if (!sessionId) return;
     fetchData();
-
-    // Relectura DEBOUNCED: muchos eventos juntos (una sala que mueve 10
-    // personas = 10 cambios) se juntan en UNA sola relectura ~1,2s después del
-    // último, en vez de disparar diez relecturas de ~9 consultas cada una. Baja
-    // muchísimo la carga (lo que casi tumba la base hoy) y el tablero entra más
-    // liviano, sin perder frescura real para un panel de monitoreo.
-    const programarRefetch = () => {
-      if (refetchTimerRef.current != null) window.clearTimeout(refetchTimerRef.current);
-      refetchTimerRef.current = window.setTimeout(() => {
-        refetchTimerRef.current = null;
-        fetchData(true);
-      }, 1_200);
-    };
-    const realtimeRefetch = programarRefetch;
-
-    const sessionCh = supabase.channel(`cowork-session-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_sessions", filter: `id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const roomsCh = supabase.channel(`cowork-rooms-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_rooms", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const assignCh = supabase.channel(`cowork-assignments-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_room_assignments", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const reqCh = supabase.channel(`cowork-host-reqs-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_host_requests", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const ssCh = supabase.channel(`cowork-ss-reqs-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_screenshare_requests", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const meetsCh = supabase.channel(`cowork-meets-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_meets", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-    const meetPartsCh = supabase.channel(`cowork-meet-parts-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_meet_participants", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    const memCh = supabase.channel(`cowork-members-${sessionId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_memberships", filter: `session_id=eq.${sessionId}` }, realtimeRefetch)
-      .subscribe();
-
-    channelsRef.current = [sessionCh, roomsCh, assignCh, reqCh, ssCh, memCh, meetsCh, meetPartsCh];
+    const todo = () => programarRef.current(null);
 
     // Red de seguridad (Jhon, 10/09: "tengo que actualizar para ver quiénes
     // están en break, voy perdiendo pantallas"): un canal de Realtime puede
@@ -410,19 +493,18 @@ export function useCoworkSession(sessionId: string | null) {
     // pestaña a la vista—, y al volver a la pestaña o a tener red, se reprograma
     // una relectura. Con la pestaña oculta no se gasta: nadie la está mirando.
     const cadaMinuto = window.setInterval(() => {
-      if (document.visibilityState === "visible") programarRefetch();
+      if (document.visibilityState === "visible") todo();
     }, 60_000);
-    const alVolver = () => { if (document.visibilityState === "visible") programarRefetch(); };
+    const alVolver = () => { if (document.visibilityState === "visible") todo(); };
     document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("online", programarRefetch);
+    window.addEventListener("online", todo);
 
     return () => {
-      channelsRef.current.forEach(ch => supabase.removeChannel(ch));
-      channelsRef.current = [];
       window.clearInterval(cadaMinuto);
       if (refetchTimerRef.current != null) { window.clearTimeout(refetchTimerRef.current); refetchTimerRef.current = null; }
+      tablasPendientesRef.current = new Set();
       document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("online", programarRefetch);
+      window.removeEventListener("online", todo);
     };
   }, [sessionId, fetchData]);
 

@@ -7,6 +7,9 @@ import { sonarUnaVezEntrePestanas } from "@/lib/sonarUnaVezEntrePestanas";
 import { useBrowserNotifications } from "@/hooks/useBrowserNotifications";
 import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { manosDesde } from "@/lib/manoVigente";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
+import { useMisSesionesHost, filtroDeSesiones, huellaDeSesiones } from "@/hooks/useMisSesionesHost";
 
 // Aviso de manos levantadas para el coordinador, EN CUALQUIER PARTE DE MAVEN.
 //
@@ -32,20 +35,39 @@ export function useCoworkRequestAlerts() {
   // Sin esto, entrar a Maven con solicitudes viejas abiertas dispararía el
   // sonido de golpe por cosas que ya se conocían.
   const vistas = useRef<Set<string> | null>(null);
+  const qc = useQueryClient();
+  // 03/12/2026 (mucha gente): mis sesiones de anfitrión se leen una vez,
+  // compartidas con el globito del menú; aquí se escucha el cambio de mis
+  // membresías (escuchar = true) para enterarse al instante si me hacen anfitrión.
+  const puede = !!user?.id && canAccess("Cowork");
+  const { data: sesionesHost } = useMisSesionesHost(puede, true);
+  const ids = sesionesHost ?? [];
+  const huella = huellaDeSesiones(ids);
+  const revisarRef = useRef<() => void>(() => {});
+
+  // Realtime SOLO para anfitriones y SOLO de sus sesiones. Antes cada pestaña
+  // de cada persona (también quien no atiende nada) escuchaba toda la tabla.
+  const filtro = filtroDeSesiones(ids);
+  useCanalQueRevive({
+    topic: puede && filtro ? `cowork-alertas-${user!.id}-${huella}` : null,
+    armar: (canal) => canal.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "cowork_host_requests", filter: filtro ?? undefined },
+      () => {
+        revisarRef.current();
+        // El globito del menú (useSidebarBadges) ya no escucha por su cuenta.
+        void qc.invalidateQueries({ queryKey: ["sidebar-badges"] });
+      },
+    ),
+    alRevivir: () => revisarRef.current(),
+  });
 
   useEffect(() => {
-    if (!user?.id || !canAccess("Cowork")) return;
+    if (!puede || !ids.length) return;
     let cancelado = false;
-    let canal: ReturnType<typeof supabase.channel> | null = null;
 
     const revisar = async () => {
-      const { data: misSesiones } = await supabase
-        .from("cowork_memberships")
-        .select("session_id, cowork_sessions!inner(status)")
-        .eq("user_id", user.id).eq("role", "host")
-        .eq("cowork_sessions.status", "active");
-      const ids = (misSesiones ?? []).map((m: { session_id: string }) => m.session_id);
-      if (!ids.length || cancelado) return;
+      if (cancelado) return;
 
       const { data: abiertas } = await supabase
         .from("cowork_host_requests")
@@ -82,15 +104,10 @@ export function useCoworkRequestAlerts() {
       );
     };
 
+    revisarRef.current = () => { void revisar(); };
     void revisar();
-    // Realtime para que llegue al instante, y un repaso periódico por si la
-    // suscripción se cae sin avisar (pasa al dormir el equipo).
-    canal = supabase
-      .channel("cowork-alertas-globales")
-      .on("postgres_changes",
-        { event: "*", schema: "public", table: "cowork_host_requests" },
-        () => { void revisar(); })
-      .subscribe();
+    // Realtime (arriba) para que llegue al instante, y un repaso periódico por
+    // si la suscripción se cae sin avisar (pasa al dormir el equipo).
     // El repaso periódico es solo una red por si la suscripción se cae; con la
     // pestaña oculta no hace falta gastarlo (realtime igual lo despierta al
     // volver). Este hook va montado para TODO host en toda la app, así que el
@@ -99,8 +116,10 @@ export function useCoworkRequestAlerts() {
 
     return () => {
       cancelado = true;
+      revisarRef.current = () => {};
       window.clearInterval(id);
-      if (canal) supabase.removeChannel(canal);
     };
-  }, [user?.id, canAccess, notify]);
+    // `huella` cambia cuando cambian mis sesiones de anfitrión.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puede, huella, notify]);
 }
