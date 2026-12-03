@@ -65,6 +65,13 @@ function guardarAjustes(a) {
   try { fs.writeFileSync(archivoAjustes(), JSON.stringify(a, null, 2)); } catch { /* sin disco: se pierde y ya */ }
 }
 
+// Dónde y de qué tamaño quedó la última ventana de llamada (02/12/2026): la
+// próxima abre igual, como Zoom.
+const lugarDeLaLlamada = {
+  leer: () => leerAjustes().lugarLlamada ?? null,
+  guardar: (caja) => guardarAjustes({ ...leerAjustes(), lugarLlamada: caja }),
+};
+
 function abrirAlPrender(si) {
   app.setLoginItemSettings({ openAtLogin: si });
   guardarAjustes({ ...leerAjustes(), abrirAlPrender: si });
@@ -145,10 +152,11 @@ function abrirVentanaDeReunion(url) {
   const existente = BrowserWindow.getAllWindows().find((w) =>
     w !== ventana && !w.isDestroyed() && w.webContents.getURL() === url);
   if (existente) return mostrarVentana(existente);
-  // Nace en el tamaño «normal» y sin poder estirarse a mano: los tres tamaños
-  // (mini, normal, completa) los maneja ventanaDeLlamada.js (01/12/2026).
+  // Como Zoom (02/12/2026): se estira libre desde las esquinas (mínimo 640×400),
+  // tiene pantalla completa y vuelve al tamaño y lugar en que la dejaste
+  // (ventanaDeLlamada.js + `lugarLlamada` en ajustes.json).
   const hija = new BrowserWindow({
-    width: 1100, height: 700, center: true, resizable: false, maximizable: false, fullscreenable: true,
+    width: 1100, height: 700, minWidth: 640, minHeight: 400, center: true, resizable: true, maximizable: true, fullscreenable: true,
     backgroundColor: "#0a0a0a", show: false,
     // La mini vive encima de otras apps y casi nunca tiene el foco. Sin esto, en la Mac
     // el primer clic solo la «selecciona» y el arrastre no empieza: no se podía mover
@@ -165,7 +173,7 @@ function abrirVentanaDeReunion(url) {
       nodeIntegration: false, sandbox: true, backgroundThrottling: false,
     },
   });
-  prepararVentanaDeLlamada(hija);
+  prepararVentanaDeLlamada(hija, lugarDeLaLlamada);
   hija.setMenuBarVisibility(false);
   hija.webContents.setUserAgent(`${hija.webContents.getUserAgent()} MavenEscritorio/${app.getVersion()}`);
   hija.once("ready-to-show", () => mostrarVentana(hija));
@@ -283,10 +291,10 @@ function crearVentana() {
     if (/^https?:|^mailto:|^tel:/.test(url)) shell.openExternal(url);
     return { action: "deny" };
   });
-  // La ventana de una llamada tiene tres tamaños fijos (mini, normal, completa)
-  // y al perder el foco pasa a mini, siempre encima (ventanaDeLlamada.js, 01/12/2026).
+  // La ventana de una llamada se estira libre y recuerda su tamaño; cambiar de
+  // app NO la achica (ventanaDeLlamada.js, 02/12/2026).
   ventana.webContents.on("did-create-window", (hija, { url }) => {
-    if (esDeMaven(url) && esLlamada(url)) prepararVentanaDeLlamada(hija);
+    if (esDeMaven(url) && esLlamada(url)) prepararVentanaDeLlamada(hija, lugarDeLaLlamada);
   });
   ventana.webContents.on("will-navigate", (e, url) => {
     if (!esDeMaven(url)) {

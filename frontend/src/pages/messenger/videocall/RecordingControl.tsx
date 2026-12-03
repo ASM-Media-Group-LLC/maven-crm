@@ -35,8 +35,9 @@ interface Props {
   /** «barra»: botón redondo en la barra de abajo, junto al micrófono (Alvaro,
    *  26/11/2026: «Grabar» flotaba encima de los nombres). Sin la variante, la
    *  pastilla de siempre (que en la barra de arriba solo dice «REC» mientras
-   *  se graba, con canControl=false). */
-  variante?: "barra";
+   *  se graba, con canControl=false). «zoom» (02/12/2026): en la barra como
+   *  Zoom, ícono arriba y «Grabar» / «Detener» abajo, con ancho fijo. */
+  variante?: "barra" | "zoom";
 }
 
 const claveSesion = (roomName: string) => `maven_rec_${roomName}`;
@@ -163,6 +164,34 @@ export default function RecordingControl({ room, roomName, source, title, canCon
   // En la barra de abajo: redondo como el resto de los botones. Contorno rojo
   // para grabar; relleno rojo mientras graba (la misma regla de abajo:
   // contorno ≠ relleno, para que nadie crea que ya se está grabando).
+  if (variante === "zoom") {
+    if (!canControl) return null;
+    const texto = isRecording ? t("messenger.rec.detenerGrabacion") : t("messenger.rec.grabarLaReunion");
+    return (
+      <>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (isRecording ? setStopOpen(true) : void start())}
+          title={texto}
+          aria-label={texto}
+          data-boton-grabar
+          className="relative flex h-14 w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] leading-none text-foreground transition-colors hover:bg-muted disabled:opacity-70"
+        >
+          <span className="flex h-5 w-5 items-center justify-center">
+            {busy
+              ? <Loader2 className="h-[18px] w-[18px] animate-spin" />
+              : isRecording
+                ? <Square className="h-3.5 w-3.5 fill-current text-destructive" />
+                : <span className="h-3.5 w-3.5 rounded-full bg-red-500" />}
+          </span>
+          <span className="max-w-full truncate px-0.5 tracking-tight text-muted-foreground">{t(isRecording ? "messenger.zoom.detener" : "messenger.zoom.grabar")}</span>
+        </button>
+        <StopDialog open={stopOpen} onClose={() => setStopOpen(false)} onConfirm={stop} busy={busy} />
+      </>
+    );
+  }
+
   if (variante === "barra") {
     if (!canControl) return null;
     return (

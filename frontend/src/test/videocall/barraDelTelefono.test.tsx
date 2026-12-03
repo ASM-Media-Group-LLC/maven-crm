@@ -39,12 +39,14 @@ const props = () => ({
 });
 
 describe("la barra del teléfono", () => {
-  it("una fila de cuatro: micrófono, cámara, colgar y «Más»; nada suelto afuera", () => {
+  // 02/12/2026 (como Zoom): «Salir» rojo al final, igual que en el computador.
+  it("una fila de cuatro: micrófono, cámara, «Más» y «Salir» rojo al final; nada suelto afuera", () => {
     const { container } = render(<CallControls {...props()} telefono compact tactil />);
     const barra = container.querySelector("[data-barra-telefono]") as HTMLElement;
     expect(barra).toBeTruthy();
     const botones = within(barra).getAllByRole("button");
-    expect(botones.map((b) => b.getAttribute("aria-label"))).toEqual(["Micrófono", "Cámara", "Colgar", "Más opciones"]);
+    expect(botones.map((b) => b.getAttribute("aria-label"))).toEqual(["Micrófono", "Cámara", "Más opciones", "Salir"]);
+    expect(botones[3].className).toContain("bg-destructive");
     // Personas, chat e info ya no están en la fila.
     expect(screen.queryByTitle("Participantes")).toBeNull();
     expect(screen.queryByTitle("Chat")).toBeNull();
@@ -90,7 +92,7 @@ describe("la barra del teléfono", () => {
     expect(screen.queryByText("Compartir pantalla")).toBeNull();
   });
 
-  it("en el computador la barra queda como siempre", () => {
+  it("en el computador la barra es la de Zoom", () => {
     const { container } = render(<CallControls {...props()} telefono={false} />);
     expect(container.querySelector("[data-barra-telefono]")).toBeNull();
     expect(screen.getByTitle("Participantes")).toBeTruthy();

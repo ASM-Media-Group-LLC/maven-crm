@@ -16,13 +16,14 @@ export type TramoDeApp = {
   inactivos: number;
 };
 
-/** `modo` llega desde las apps del 01/12/2026 (tres tamaños: lib/modoDeLlamada.ts);
+/** `modo` llega desde las apps del 01/12/2026 (lib/modoDeLlamada.ts);
  *  una app vieja solo manda `miniatura` y `anclada`. */
 export type EstadoMiniaturaLlamada = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
 /** «anclaje» ya no hace nada en las apps nuevas. Las del 01/12/2026 entienden
- *  además adelante (↗), atras (Esc), normal, completa, cerrar y sin-llamada;
- *  una app vieja contesta null a esas. */
-export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje" | "adelante" | "atras" | "normal" | "completa" | "cerrar" | "sin-llamada";
+ *  además mini, adelante (↗), atras (Esc), normal, completa, cerrar y sin-llamada;
+ *  una app vieja contesta null a esas. Desde el 02/12/2026 (como Zoom) «atras»
+ *  solo deja la pantalla completa y la mini sale al compartir o con «Mini». */
+export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje" | "adelante" | "atras" | "mini" | "normal" | "completa" | "cerrar" | "sin-llamada";
 
 export type MavenEscritorio = {
   esApp: true;
@@ -70,6 +71,13 @@ export function escritorio(): MavenEscritorio | null {
   if (typeof window === "undefined") return null;
   const e = (window as unknown as { mavenEscritorio?: Partial<MavenEscritorio> }).mavenEscritorio;
   return e && e.esApp ? (e as MavenEscritorio) : null;
+}
+
+/** Salir de una llamada que vive en su ventana de la app la CIERRA siempre
+ *  (como Zoom, 02/12/2026). Fuera de esa ventana (o en el navegador) no hace nada:
+ *  la app solo atiende «cerrar» de una ventana de llamada preparada. */
+export function cerrarVentanaDeLlamada(): void {
+  void escritorio()?.miniaturaLlamada?.("cerrar")?.catch(() => {});
 }
 
 /** Pasa los tramos de la app al formato de la tabla argos_uso_apps (descarta lo inválido).

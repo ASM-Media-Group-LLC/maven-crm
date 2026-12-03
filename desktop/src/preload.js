@@ -48,8 +48,9 @@ contextBridge.exposeInMainWorld("mavenEscritorio", {
   terminarLlamadaEntrante: (id) => ipcRenderer.send("maven:llamada-fin", id),
   /** La ventana de una llamada se trae al frente («Volver a la llamada» desde la barra de Maven). */
   mostrarEstaVentana: () => ipcRenderer.invoke("maven:mostrar-esta-ventana"),
-  /** Los tres tamaños de la ventana de una llamada (ventanaDeLlamada.js): «estado»,
-   *  «adelante» (↗), «atras» (Esc), «normal», «completa», «cerrar»… Contesta { miniatura, anclada, modo }. */
+  /** La ventana de una llamada (ventanaDeLlamada.js, como Zoom desde el 02/12/2026):
+   *  «estado», «mini», «normal», «completa», «atras» (Esc: deja la completa), «cerrar»…
+   *  Contesta { miniatura, anclada, modo }. */
   miniaturaLlamada: (accion) => ipcRenderer.invoke("maven:miniatura-llamada", accion),
   arrastrarMiniaturaLlamada: (fase) => ipcRenderer.send("maven:arrastrar-miniatura", fase),
   alCambiarMiniaturaLlamada: (cb) => {
