@@ -1,5 +1,6 @@
+import { BOTON_BARRA } from "@/pages/messenger/videocall/botonBarra";
 import { useState, useEffect, type ReactNode } from "react";
-import { Link2, LayoutGrid, Shield, Check, PictureInPicture2, ChevronDown } from "lucide-react";
+import { Copy, LayoutGrid, Shield, Check, PictureInPicture2, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,7 @@ export default function CallTopBar({
   // reunión y el reloj a la izquierda, y a la derecha lo que pasa ahora (señal,
   // REC, «Presentando»), «Vista» y, en la app, «Mini». Cuántas personas hay va
   // en el botón «Participantes» de abajo. En la ventanita (compacto), lo de siempre.
-  const chico = "flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-foreground hover:bg-muted transition-colors";
+  const chico = BOTON_BARRA;
   return (
     // `barra-arrastrable`: en la app de computador mueve la ventana (sus botones no);
     // `barra-de-llamada`: deja lugar al semáforo de la Mac (index.css). 01/12/2026.
@@ -116,7 +117,7 @@ export default function CallTopBar({
         {acciones}
         {!hideShareLink && !compact && (
           <button type="button" onClick={copyLink} title={t("messenger.topbar.copiarEnlace")} aria-label={t("messenger.topbar.copiarEnlace")} className={chico}>
-            <Link2 className="h-3.5 w-3.5" />
+            <Copy className="h-3.5 w-3.5" />
           </button>
         )}
         {!compact && (vista ? (

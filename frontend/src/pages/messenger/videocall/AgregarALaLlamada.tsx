@@ -1,6 +1,7 @@
 // «Agregar a la llamada» (Alvaro, 18/11/2026: llamadas tipo Skype). Busca a
 // alguien de la agencia y le hace sonar la llamada en curso; el 1 a 1 pasa a
 // ser de grupo. Antes solo existía «Copiar enlace».
+import { BOTON_BARRA } from "@/pages/messenger/videocall/botonBarra";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Phone, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -92,7 +93,7 @@ export default function AgregarALaLlamada({ roomName, uid, tipo, invitados, alIn
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-primary/10 transition-colors"
+        className={BOTON_BARRA}
         title={t("messenger.enLlamada.agregar.boton")}
       >
         <UserPlus className="h-3.5 w-3.5" />

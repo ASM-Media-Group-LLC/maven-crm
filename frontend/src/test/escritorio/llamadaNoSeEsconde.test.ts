@@ -15,7 +15,9 @@ describe("la ventana de la llamada", () => {
   });
 
   it("cada ventana de llamada de Maven se prepara al abrirse", () => {
-    expect(main).toMatch(/webContents\.on\("did-create-window", \(hija, \{ url \}\) => \{\s*if \(esDeMaven\(url\) && esLlamada\(url\)\) prepararVentanaDeLlamada\(hija, lugarDeLaLlamada\);/);
+    expect(main).toMatch(/webContents\.on\("did-create-window", \(hija, \{ url \}\) => \{\s*if \(esDeMaven\(url\) && esLlamada\(url\)\) \{\s*prepararVentanaDeLlamada\(hija, lugarDeLaLlamada\);/);
+    // Y sin la barra blanca del sistema (03/12/2026): la llamada abierta desde la app usa la barra de Maven.
+    expect(main).toMatch(/\.\.\.\(esLlamada\(url\)\s*\?\s*\(esMac\s*\?\s*\{ titleBarStyle: "hiddenInset"/);
   });
 
   // Estirar, recordar el tamaño, la mini al compartir: llamadaComoZoom.test.ts (02/12/2026).
