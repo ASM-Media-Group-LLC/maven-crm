@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isSameDay, isSameMonth, isToday, differenceInCalendarDays } from "date-fns";
 import { useFormato } from "@/hooks/useFormato";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
 import { traducir, type TranslationKey } from "@/lib/i18n";
 import { DIAS_CORTOS } from "./etiquetasRrhh";
 
@@ -143,6 +144,7 @@ function EditVacationForm({ data, onSave, onCancel, isPending }: { data: any; on
 // ─── Component ─────────────────────────────────────────────────────
 export default function HRVacations() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const { data: absences = [], isLoading } = useVacationAbsences();
   const { data: employees = [] } = useEmployees();
   const queryClient = useQueryClient();
@@ -232,9 +234,9 @@ export default function HRVacations() {
     onError: () => toast({ title: t("hr.errorCreatingRequest"), variant: "destructive" }),
   });
 
+  // Mientras se guarda, aprobar y rechazar se apagan: no se cruzan (02/12/2026).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase.from("absences").update({
         status, approved_by: user?.id, approved_at: new Date().toISOString(),
       }).eq("id", id);
@@ -244,6 +246,7 @@ export default function HRVacations() {
       queryClient.invalidateQueries({ queryKey: ["vacation-absences"] });
       toast({ title: t("hr.statusUpdated") });
     },
+    onError: () => toast({ title: t("hr.errorUpdatingStatus"), variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -291,10 +294,10 @@ export default function HRVacations() {
       </Button>
       {item.status === "pending" && (
         <>
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success" onClick={() => updateStatus.mutate({ id: item.id, status: "approved" })}>
+          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: item.id, status: "approved" })}>
             <Check className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => updateStatus.mutate({ id: item.id, status: "rejected" })}>
+          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: item.id, status: "rejected" })}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </>
@@ -805,10 +808,11 @@ export default function HRVacations() {
               {viewModalData.reason && <div><p className="text-xs text-muted-foreground">{t("hr.reasonLabel")}</p><p className="text-sm mt-1">{viewModalData.reason}</p></div>}
               {viewModalData.status === "pending" && (
                 <div className="flex gap-2 pt-2">
-                  <Button className="flex-1 gap-1" variant="default" onClick={() => { updateStatus.mutate({ id: viewModalData.id, status: "approved" }); setViewModalData(null); }}>
+                  {/* Se cierra solo si se guardó; si falla, queda abierta para reintentar (02/12/2026). */}
+                  <Button className="flex-1 gap-1" variant="default" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: viewModalData.id, status: "approved" }, { onSuccess: () => setViewModalData(null) })}>
                     <Check className="h-4 w-4" /> {t("hr.approve")}
                   </Button>
-                  <Button className="flex-1 gap-1" variant="destructive" onClick={() => { updateStatus.mutate({ id: viewModalData.id, status: "rejected" }); setViewModalData(null); }}>
+                  <Button className="flex-1 gap-1" variant="destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: viewModalData.id, status: "rejected" }, { onSuccess: () => setViewModalData(null) })}>
                     <X className="h-4 w-4" /> {t("hr.reject")}
                   </Button>
                 </div>

@@ -34,6 +34,7 @@ import StatChip from "@/components/StatChip";
 import KpiDetailDialog, { type KpiRow } from "@/components/dashboard/KpiDetailDialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
 import { etiqueta, deSiempreSalvoEnIngles, CUALQUIER_AUSENCIA, ESTADO_AUSENCIA } from "./etiquetasRrhh";
 import { idiomaFuente } from "@/lib/idiomas";
 
@@ -424,6 +425,7 @@ function ViewAbsenceModal({ absence, onClose }: { absence: AbsenceRecord | null;
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export default function HRAbsences() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const f = useFormato();
   const { data: absences = [], isLoading } = useAbsences();
   const { data: departments = [] } = useDepartments();
@@ -442,9 +444,9 @@ export default function HRAbsences() {
   const [deptFilter, setDeptFilter] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
 
+  // Mientras se guarda, aprobar y rechazar se apagan: no se cruzan (02/12/2026).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase
         .from("absences")
         .update({ status, approved_by: user?.id, approved_at: new Date().toISOString() })
@@ -625,8 +627,8 @@ export default function HRAbsences() {
                               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setEditAbsence(a)} title={t("common.edit")}><Pencil className="h-3.5 w-3.5" /></Button>
                               {a.status === "pending" && (
                                 <>
-                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-primary hover:text-primary hover:bg-primary/10" onClick={() => updateStatus.mutate({ id: a.id, status: "approved" })} title={t("hr.approve")}><Check className="h-3.5 w-3.5" /></Button>
-                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => updateStatus.mutate({ id: a.id, status: "rejected" })} title={t("hr.reject")}><X className="h-3.5 w-3.5" /></Button>
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-primary hover:text-primary hover:bg-primary/10" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: a.id, status: "approved" })} title={t("hr.approve")}><Check className="h-3.5 w-3.5" /></Button>
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: a.id, status: "rejected" })} title={t("hr.reject")}><X className="h-3.5 w-3.5" /></Button>
                                 </>
                               )}
                               <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => setDeleteId(a.id)} title={t("common.delete")}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -682,10 +684,10 @@ export default function HRAbsences() {
                     <div className="flex items-center gap-1 pt-1 border-t">
                       {a.status === "pending" && (
                         <>
-                          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs text-primary hover:text-primary hover:bg-primary/10" onClick={() => updateStatus.mutate({ id: a.id, status: "approved" })}>
+                          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs text-primary hover:text-primary hover:bg-primary/10" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: a.id, status: "approved" })}>
                             <Check className="h-3.5 w-3.5 mr-1" /> {t("hr.approve")}
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs text-destructive hover:bg-destructive/10" onClick={() => updateStatus.mutate({ id: a.id, status: "rejected" })}>
+                          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs text-destructive hover:bg-destructive/10" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: a.id, status: "rejected" })}>
                             <X className="h-3.5 w-3.5 mr-1" /> {t("hr.reject")}
                           </Button>
                         </>

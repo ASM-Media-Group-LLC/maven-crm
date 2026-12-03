@@ -3,6 +3,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Camera, Check, Loader2, Megaphone, Search, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { enviarDifusion, useListasDifusion, type ListaDifusion } from "@/hooks/useExtrasDelChat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -112,14 +113,21 @@ const NewChatModal = forwardRef<HTMLDivElement, NewChatModalProps>(function NewC
   const difundir = async () => {
     const texto = textoDifusion.trim();
     if (!user || !texto || selected.length === 0) return;
+    if (creando) return;
     setCreando(true); setError(null);
-    if (nombreLista.trim()) await guardarLista(nombreLista.trim(), selected, listaId ?? undefined);
-    const r = await enviarDifusion(user.id, selected, texto);
-    setCreando(false);
-    if (r.enviados === 0) { setError(t("messenger.difusion.noSalio")); return; }
-    if (r.fallidos.length) toast.warning(t("messenger.difusion.algunosNo", { n: r.enviados, m: r.fallidos.length }));
-    else toast.success(t("messenger.difusion.enviado", { n: r.enviados }));
-    handleClose();
+    // Si algo falla, el botón no queda girando para siempre (02/12/2026).
+    try {
+      if (nombreLista.trim()) await guardarLista(nombreLista.trim(), selected, listaId ?? undefined);
+      const r = await enviarDifusion(user.id, selected, texto);
+      if (r.enviados === 0) { setError(t("messenger.difusion.noSalio")); return; }
+      if (r.fallidos.length) toast.warning(t("messenger.difusion.algunosNo", { n: r.enviados, m: r.fallidos.length }));
+      else toast.success(t("messenger.difusion.enviado", { n: r.enviados }));
+      handleClose();
+    } catch (e) {
+      toast.error(mensajeAmigable(e, t("messenger.difusion.noSalio")));
+    } finally {
+      setCreando(false);
+    }
   };
 
   const crear = async () => {

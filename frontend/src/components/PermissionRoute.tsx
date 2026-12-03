@@ -37,7 +37,7 @@ const PermissionRoute = ({ module, submodule, soloDueno = false, tambienRh = fal
     || (argos && !!user && argosCargando);
   if (authLoading || permsLoading || esperaGate) {
     return (
-      <PantallaDeCarga />
+      <PantallaDeCarga dentro={!authLoading && !!user} />
     );
   }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { BotonSilencioTotal } from "@/components/cowork/SilencioTotal";
 import { enHoras } from "@/lib/duracion";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { escucharPedidos } from "@/lib/pedidoACowork";
@@ -1127,6 +1128,8 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
               <DoorOpen className="h-3.5 w-3.5" /> {t("cowork.participant.goToMyRoom")}
             </button>
           )}
+          {/* Silencio total (02/12/2026): no oír la sala sin dejar de compartir. */}
+          <BotonSilencioTotal />
           {breakStartedAt && <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => {
             const c = cuentaPausa(breakElapsed, topeVivo, consumidoDe(breakKind));
             return (

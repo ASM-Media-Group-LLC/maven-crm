@@ -150,6 +150,10 @@ function abrirVentanaDeReunion(url) {
   const hija = new BrowserWindow({
     width: 1100, height: 700, center: true, resizable: false, maximizable: false, fullscreenable: true,
     backgroundColor: "#0a0a0a", show: false,
+    // La mini vive encima de otras apps y casi nunca tiene el foco. Sin esto, en la Mac
+    // el primer clic solo la «selecciona» y el arrastre no empieza: no se podía mover
+    // (Alvaro, 02/12/2026: «esto no deja flotar»). Con esto el primer clic ya la mueve.
+    acceptFirstMouse: true,
     // Sin la barra blanca del sistema (Alvaro, 01/12/2026: «sigue con el marco blanco
     // arriba»), igual que la ventana principal: la página llega hasta arriba y su
     // barra (sala de espera o barra de la llamada) mueve la ventana.
@@ -271,6 +275,7 @@ function crearVentana() {
         action: "allow",
         overrideBrowserWindowOptions: {
           backgroundColor: "#101827",
+          acceptFirstMouse: true, // la mini de llamada se mueve desde el primer clic (02/12/2026)
           webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false },
         },
       };

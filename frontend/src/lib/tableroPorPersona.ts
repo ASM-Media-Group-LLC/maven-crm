@@ -21,21 +21,24 @@ export function modoDelTablero(x: { esDueno: boolean | null; esAdmin: boolean; t
 /** La gente que cuelga del grupo de `yo` (a cualquier profundidad, sin su propio grupo
  *  y sin dueños), igual que persona_debajo_de() en la base. */
 export function genteDebajoDe(org: Pick<Organigrama, "grupos" | "personas">, yo: string): Set<string> {
-  const mio = org.personas.find((p) => p.id === yo)?.grupo_id ?? null;
+  // Si la base devuelve algo incompleto, el tablero sale sin «mi gente» en vez de caerse.
+  const personas = Array.isArray(org?.personas) ? org.personas : [];
+  const grupos = Array.isArray(org?.grupos) ? org.grupos : [];
+  const mio = personas.find((p) => p.id === yo)?.grupo_id ?? null;
   const out = new Set<string>();
   if (!mio) return out;
   const abajo = new Set<string>();
   let crecio = true;
   while (crecio) {
     crecio = false;
-    for (const g of org.grupos) {
+    for (const g of grupos) {
       if (g.padre_id && (g.padre_id === mio || abajo.has(g.padre_id)) && !abajo.has(g.id) && g.id !== mio) {
         abajo.add(g.id);
         crecio = true;
       }
     }
   }
-  for (const p of org.personas) if (p.id !== yo && !p.dueno && p.grupo_id && abajo.has(p.grupo_id)) out.add(p.id);
+  for (const p of personas) if (p.id !== yo && !p.dueno && p.grupo_id && abajo.has(p.grupo_id)) out.add(p.id);
   return out;
 }
 

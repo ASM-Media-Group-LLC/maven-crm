@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { SinTrabar } from "@/components/SinTrabar";
 import { ReglasDeUso } from "@/components/ReglasDeUso";
 import { Toaster } from "@/components/ui/toaster";
 import AvisoMudanzaDominio from "@/components/AvisoMudanzaDominio";
@@ -327,12 +328,13 @@ const App = () => (
             {/* RR. HH.: juzgar los casos de Argos de días que ya terminaron (19/11/2026). */}
             <CasosObligatorios />
             {/* App de iPhone: reglas de uso, se aceptan una vez (Apple, guía 1.2). */}
-            <ReglasDeUso />
+            <SinTrabar modo="silencio" nombre="ReglasDeUso"><ReglasDeUso /></SinTrabar>
             {/* La hora que eligió el dueño (AM/PM o militar), 18/11/2026. */}
-            <RelojDeLaEmpresa />
-            <NovedadesApp />
-            <AppLiviana />
-            <AvisoSoloApp />
+            <SinTrabar modo="silencio" nombre="RelojDeLaEmpresa"><RelojDeLaEmpresa /></SinTrabar>
+            <SinTrabar modo="silencio" nombre="NovedadesApp"><NovedadesApp /></SinTrabar>
+            <SinTrabar modo="silencio" nombre="AppLiviana"><AppLiviana /></SinTrabar>
+            <SinTrabar modo="silencio" nombre="AvisoSoloApp"><AvisoSoloApp /></SinTrabar>
+            <SinTrabar nombre="app">
             <Suspense fallback={<LoadingFallback />}>
             <Routes>
               {/* Public routes */}
@@ -605,6 +607,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
+            </SinTrabar>
           </BrowserRouter>
         </OnlinePresenceProvider>
         </AuthProvider>

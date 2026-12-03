@@ -80,7 +80,7 @@ export type EstadoTurno = "fuera" | "puede" | "en_turno" | "en_pausa";
 
 export function TarjetaTurno({
   estado, entrada, horario, desde, faltaSeg, transcurridoSeg = 0, pausaSeg = 0, cupoPausaSeg = 40 * 60,
-  soloRegistro = false, fueraDeHorario = false, onEntrada, onPausa, onVolver, onSalida, botonPausa, t,
+  soloRegistro = false, fueraDeHorario = false, onEntrada, onPausa, onVolver, onSalida, botonPausa, volviendo = false, t,
 }: {
   estado: EstadoTurno;
   /** Hora de entrada de hoy («4:00 PM»). */
@@ -102,6 +102,8 @@ export function TarjetaTurno({
   onEntrada?: () => void; onPausa?: () => void; onVolver?: () => void; onSalida?: () => void;
   /** Para poner un botón de pausa propio (p. ej. con su menú baño / comida). */
   botonPausa?: ReactNode;
+  /** Mientras se vuelve de la pausa: el botón se apaga y gira (02/12/2026). */
+  volviendo?: boolean;
   t: Tr;
 }) {
   if (estado === "en_turno") {
@@ -129,7 +131,7 @@ export function TarjetaTurno({
         <p className={`mt-1 text-[11px] ${pasado ? "font-medium text-destructive" : "text-muted-foreground"}`}>
           {pasado ? t("cowork.turno.pausaPasada", { n: duracion(pausaSeg - cupoPausaSeg) }) : t("cowork.turno.pausaCupo", { n: duracion(cupoPausaSeg - pausaSeg) })}
         </p>
-        <BotonVerde onClick={onVolver} className="mt-3 h-11 w-full"><Play className="h-4 w-4 fill-current" />{t("cowork.turno.volver")}</BotonVerde>
+        <BotonVerde onClick={onVolver} disabled={volviendo} className="mt-3 h-11 w-full">{volviendo ? <Girando /> : <Play className="h-4 w-4 fill-current" />}{t("cowork.turno.volver")}</BotonVerde>
       </Marco>
     );
   }

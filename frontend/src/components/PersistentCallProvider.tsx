@@ -1,6 +1,7 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from "react";
+import { callaEstaLlamada, useSilencioTotal } from "@/lib/silencioTotal";
 import { createPortal } from "react-dom";
 import { Minimize2, Maximize2, Minus, PhoneOff, Volume2, VolumeX, Undo2 } from "lucide-react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
@@ -192,6 +193,21 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
   const t = useLanguageSiHay()?.t ?? traducir;
 
   const [config, setConfig] = useState<CallConfig | null>(null);
+  // Silencio total (02/12/2026): en la sala de Cowork el parlante prende/apaga el
+  // «Silencio total» (no oír la sala + micrófono apagado + sin sonidos de mensajes).
+  const [silencioTotal, fijarSilencioTotal] = useSilencioTotal();
+  const callaSilencio = callaEstaLlamada(config?.key);
+  const sinOirSala = callaSilencio ? silencioTotal : !!config?.incomingAudioMuted;
+  const alternarSinOir = useCallback(() => {
+    if (callaSilencio) {
+      fijarSilencioTotal(!silencioTotal);
+      return;
+    }
+    const next = !config?.incomingAudioMuted;
+    setConfig((c) => (c ? { ...c, incomingAudioMuted: next } : c));
+    // Que el dueño de la llamada (p.ej. el dashboard de Cowork) sincronice lo suyo.
+    config?.onIncomingAudioMutedChange?.(next);
+  }, [callaSilencio, silencioTotal, fijarSilencioTotal, config]);
   const [outlet, setOutlet] = useState<HTMLElement | null>(null);
   const [modo, setModo] = useState<ModoLlamada>("mini");
   // El panel flotante y su hueco interno van en ESTADO, no en refs: el portal
@@ -544,23 +560,17 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
                   Solo aparece si la llamada OPTÓ por el control (el dueño pasó
                   incomingAudioMuted en la config): en una llamada común no
                   tiene sentido "no escuchar a nadie" desde aquí. */}
-              {config.incomingAudioMuted !== undefined && (
+              {(config.incomingAudioMuted !== undefined || callaSilencio) && (
                 <button
                   type="button"
-                  title={config.incomingAudioMuted
+                  title={sinOirSala
                     ? t("shared.floatCall.mutedForYou")
                     : t("shared.floatCall.muteForYou")}
-                  aria-label={config.incomingAudioMuted ? t("shared.floatCall.listenAgain") : t("shared.floatCall.muteForMe")}
-                  onClick={() => {
-                    const next = !config.incomingAudioMuted;
-                    setConfig((c) => (c ? { ...c, incomingAudioMuted: next } : c));
-                    // Que el dueño de la llamada (p.ej. el dashboard de Cowork)
-                    // sincronice su propio estado/persistencia.
-                    config.onIncomingAudioMutedChange?.(next);
-                  }}
-                  className={`h-6 w-6 rounded-md flex items-center justify-center hover:bg-background/60 ${config.incomingAudioMuted ? "text-warning hover:text-warning/80" : "text-muted-foreground hover:text-foreground"}`}
+                  aria-label={sinOirSala ? t("shared.floatCall.listenAgain") : t("shared.floatCall.muteForMe")}
+                  onClick={alternarSinOir}
+                  className={`h-6 w-6 rounded-md flex items-center justify-center hover:bg-background/60 ${sinOirSala ? "text-warning hover:text-warning/80" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  {config.incomingAudioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                  {sinOirSala ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 </button>
               )}
               <button
@@ -629,21 +639,17 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
           flotante — mismo opt-in (incomingAudioMuted en la config) y misma
           sincronización con el dueño. Los estilos llegan porque usePipWindow
           copia las hojas al abrir la ventana. */}
-      {config && pipWindow && config.incomingAudioMuted !== undefined && createPortal(
+      {config && pipWindow && (config.incomingAudioMuted !== undefined || callaSilencio) && createPortal(
         <button
           type="button"
-          title={config.incomingAudioMuted
+          title={sinOirSala
             ? t("shared.floatCall.mutedForYou")
             : t("shared.floatCall.muteForYou")}
-          aria-label={config.incomingAudioMuted ? t("shared.floatCall.listenAgain") : t("shared.floatCall.muteForMe")}
-          onClick={() => {
-            const next = !config.incomingAudioMuted;
-            setConfig((c) => (c ? { ...c, incomingAudioMuted: next } : c));
-            config.onIncomingAudioMutedChange?.(next);
-          }}
-          className={`sin-arrastre fixed top-2 left-2 z-[200] h-8 w-8 rounded-full flex items-center justify-center bg-black/55 backdrop-blur-sm transition-colors ${config.incomingAudioMuted ? "text-warning hover:text-warning/80" : "text-white/80 hover:text-white"}`}
+          aria-label={sinOirSala ? t("shared.floatCall.listenAgain") : t("shared.floatCall.muteForMe")}
+          onClick={alternarSinOir}
+          className={`sin-arrastre fixed top-2 left-2 z-[200] h-8 w-8 rounded-full flex items-center justify-center bg-black/55 backdrop-blur-sm transition-colors ${sinOirSala ? "text-warning hover:text-warning/80" : "text-white/80 hover:text-white"}`}
         >
-          {config.incomingAudioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          {sinOirSala ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>,
         pipWindow.document.body,
       )}
@@ -657,6 +663,8 @@ export function PersistentCallProvider({ children }: { children: React.ReactNode
         <MiniaturaNavegadorProvider value={miniCtx}>
           <LiveKitCallView
             {...sinVolverA(config)}
+            incomingAudioMuted={sinOirSala || undefined}
+            apagarMicro={callaSilencio && silencioTotal}
             {...(enMini ? { hideLeaveButton: false, onLeave: colgar } : {})}
             compact={!!pipWindow}
             autoPip={!docPipSupported()}
