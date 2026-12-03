@@ -121,11 +121,11 @@ export default function TemplatesPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="sticky top-0 z-10 bg-card border-b">
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("common.name")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.name")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.tpl.createdAt")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.tpl.createdBy")}</TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

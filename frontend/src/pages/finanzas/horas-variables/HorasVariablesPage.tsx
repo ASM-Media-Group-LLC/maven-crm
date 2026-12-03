@@ -297,7 +297,7 @@ export default function HorasVariablesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="sticky top-0 z-10 bg-card border-b">
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.hours")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.amount")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
@@ -374,12 +374,12 @@ export default function HorasVariablesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="sticky top-0 z-10 bg-card border-b">
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.hours")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.value")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                      <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                      <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -469,15 +469,15 @@ export default function HorasVariablesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="sticky top-0 z-10 bg-card border-b">
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("common.type")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.base")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">%</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.estimated")}</TableHead>
                       <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.final")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
-                      <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                      <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                      <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -95,13 +95,13 @@ export default function HRDirectoryLookup() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("hr.employee")}</TableHead>
-                <TableHead>{t("hr.jobTitle")}</TableHead>
-                <TableHead>{t("hr.department")}</TableHead>
+                <TableHead movil="titulo">{t("hr.employee")}</TableHead>
+                <TableHead movil="linea">{t("hr.jobTitle")}</TableHead>
+                <TableHead movil="linea">{t("hr.department")}</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>{t("common.phone")}</TableHead>
-                <TableHead>{t("common.location")}</TableHead>
-                <TableHead>{t("hr.modality")}</TableHead>
+                <TableHead movil="oculto">{t("common.location")}</TableHead>
+                <TableHead movil="oculto">{t("hr.modality")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

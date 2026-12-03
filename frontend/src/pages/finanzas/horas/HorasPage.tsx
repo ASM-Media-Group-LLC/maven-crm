@@ -77,7 +77,7 @@ export default function HorasPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-card">
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.hours")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.amount")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
@@ -114,7 +114,7 @@ export default function HorasPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-card">
-                    <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.hours.accruedHours")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.value")}</TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.hours.lastPeriod")}</TableHead>

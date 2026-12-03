@@ -43,6 +43,7 @@ import { BancoMicro } from "./bancoMicro";
 import { BancoPedido } from "./bancoPedido";
 import { BancoMiniatura } from "./bancoMiniatura";
 import { BancoLinkCreadora } from "./bancoLinkCreadora";
+import BancoTablasMovil from "./bancoTablasMovil";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import VirtualOfficePage from "@/pages/oficina-ai/VirtualOfficePage";
 import TardanzasPage from "@/pages/admin/TardanzasPage";
@@ -108,6 +109,10 @@ if (params.get("tema") === "claro") document.documentElement.classList.remove("d
 if (ver === "app-medidor") prepararAppFalsa(params.get("estado") ?? "bien");
 if (ver === "app-barra") prepararBarraFalsa(params.get("mac") !== "0");
 if (params.get("skin")) document.documentElement.setAttribute("data-skin", params.get("skin")!);
+// Como dentro de la app (AppShell → <main class="estilo-plano">): secciones y vidrios
+// planos. Sin esto el banco mostraba marcos que en Maven no se ven (03/12/2026).
+// &plano=0 lo apaga para comparar.
+if (params.get("plano") !== "0") document.body.classList.add("estilo-plano");
 
 // Desde el 16/11/2026 las frases bajan por idioma (lib/i18n.ts → cargarIdioma):
 // sin esperar el paquete, el banco pintaba las claves en vez del texto.
@@ -120,6 +125,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   // /harness.html?ver=llamada[&estado=llamando|grupo|entrante|en-curso][&tipo=audio] → llamada del Messenger (18/11).
   // /harness.html?ver=link-creadora[&tema=claro] → el Drive de la creadora por su link (30/11/2026).
   // /harness.html?ver=sala-de-espera[&app=mac] → la sala de espera de la reunión (01/12/2026).
+  // /harness.html?ver=tablas → las tablas en el teléfono: filas de lista planas (03/12/2026).
+  ver === "tablas" ? (
+    <StrictMode>
+      <LanguageProvider><BancoTablasMovil /></LanguageProvider>
+    </StrictMode>
+  ) :
   ver === "sala-de-espera" ? (
     <StrictMode>
       <LanguageProvider><BancoSalaDeEspera /></LanguageProvider>
@@ -307,8 +318,10 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ) :
   <StrictMode>
     <LanguageProvider>
+      {/* UsersTable lee permisos con react-query: sin proveedor la vista se caía (03/12/2026). */}
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <div className="min-h-dvh bg-background p-6 text-foreground">
+        <div className="min-h-dvh bg-background p-4 text-foreground sm:p-6">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Vista lista
           </h2>
@@ -335,6 +348,7 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
           />
         </div>
       </MemoryRouter>
+      </QueryClientProvider>
     </LanguageProvider>
   </StrictMode>,
 ));

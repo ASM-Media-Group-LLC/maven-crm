@@ -91,11 +91,11 @@ export default function PapeleraTabla({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("admin.person")}</TableHead>
+            <TableHead movil="titulo">{t("admin.person")}</TableHead>
             <TableHead>{t("admin.trash.colDeleted")}</TableHead>
             <TableHead>{t("admin.trash.colBy")}</TableHead>
             <TableHead>{t("admin.trash.colTimeLeft")}</TableHead>
-            <TableHead className="text-right">{t("common.actions")}</TableHead>
+            <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

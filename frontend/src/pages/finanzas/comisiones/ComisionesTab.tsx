@@ -177,13 +177,13 @@ export default function ComisionesTab({ renderFilterBar, currentFilters }: Props
           <Table>
             <TableHeader>
               <TableRow className="sticky top-0 z-10 bg-card border-b">
-                <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
+                <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.creator")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.period")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.earnings")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.commission")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">Blue</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.totalToPay")}</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                <TableHead movil="acciones" className="text-xs font-medium text-muted-foreground sticky right-0 bg-card">{t("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

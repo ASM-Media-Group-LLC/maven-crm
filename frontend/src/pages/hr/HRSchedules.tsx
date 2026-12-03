@@ -452,13 +452,13 @@ const HRSchedules = () => {
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="text-xs">{t("common.title")}</TableHead>
+                    <TableHead movil="titulo" className="text-xs">{t("common.title")}</TableHead>
                     <TableHead className="text-xs">{t("common.type")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.startDate")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.endDate")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.schedule")}</TableHead>
                     <TableHead className="text-xs">{t("hrg.department")}</TableHead>
-                    <TableHead className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                    <TableHead movil="acciones" className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

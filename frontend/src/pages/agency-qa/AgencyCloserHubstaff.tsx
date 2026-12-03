@@ -74,7 +74,7 @@ export default function AgencyCloserHubstaff() {
             <table className="tabla-movil w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">Closer</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">Closer</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.hours")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.activityShort")}</th>
                   <th className="px-3 py-3 text-right font-semibold">Leads</th>
@@ -82,7 +82,7 @@ export default function AgencyCloserHubstaff() {
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.closerHs.monetization")}</th>
                   <th className="px-3 py-3 text-right font-semibold"><DollarSign className="inline h-3 w-3" />{t("agencyQa.col.perHour")}</th>
                   <th className="px-3 py-3 text-right font-semibold"><Phone className="inline h-3 w-3" /> QA</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
+                  <th data-movil="linea" className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody>

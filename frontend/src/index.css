@@ -1731,23 +1731,35 @@ html[data-blanco]:not(.dark) .avatar-fondo { background: hsl(var(--av-h, 220) 70
   table.tabla-movil { display: block; min-width: 0 !important; }
   table.tabla-movil thead { display: none; }
   table.tabla-movil tbody, table.tabla-movil tfoot { display: block; }
+  /* Fila plana de lista, no tarjeta (03/12/2026: «filas tipo lista», todo plano). */
   table.tabla-movil tbody tr {
-    display: block;
-    margin-bottom: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.75rem;
-    background: hsl(var(--card));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding: 0.625rem 0.25rem;
+    border: 0;
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+    border-radius: 0;
+    background: transparent;
   }
+  table.tabla-movil tbody tr:last-child { border-bottom: 0; }
   table.tabla-movil tbody td {
     display: flex;
+    width: 100%;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.375rem 0;
+    padding: 0.25rem 0;
     border: 0;
     text-align: right;
   }
+  /* <th data-movil>: titulo (sin rótulo), linea (datos cortos seguidos), acciones, oculto. */
+  table.tabla-movil tbody td[data-movil]::before { display: none; }
+  table.tabla-movil tbody td[data-movil="titulo"] { display: block; text-align: left; font-weight: 500; padding-bottom: 0.125rem; }
+  table.tabla-movil tbody td[data-movil="acciones"] { width: auto; margin-left: auto; justify-content: flex-end; }
+  table.tabla-movil tbody td[data-movil="linea"] { width: auto; justify-content: flex-start; text-align: left; }
+  table.tabla-movil tbody td[data-movil="oculto"] { display: none; }
   table.tabla-movil tbody td[data-label]::before {
     content: attr(data-label);
     flex-shrink: 0;
@@ -1757,7 +1769,7 @@ html[data-blanco]:not(.dark) .avatar-fondo { background: hsl(var(--av-h, 220) 70
     text-align: left;
     color: hsl(var(--muted-foreground));
   }
-  table.tabla-movil tbody td[colspan] { display: block; text-align: center; }
+  table.tabla-movil tbody td[colspan] { display: block; width: 100%; text-align: center; }
 }
 
 /* Capa de texto invisible encima del canvas del PDF.

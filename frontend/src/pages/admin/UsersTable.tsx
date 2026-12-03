@@ -49,12 +49,12 @@ const UsersTable = ({ users, onEditRole, onEdit, onResetPassword, onMigrarCorreo
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("common.user")}</TableHead>
-            <TableHead>{t("common.email")}</TableHead>
-            <TableHead>{t("common.role")}</TableHead>
+            <TableHead movil="titulo">{t("common.user")}</TableHead>
+            <TableHead movil="linea">{t("common.email")}</TableHead>
+            <TableHead movil="linea">{t("common.role")}</TableHead>
             {hayFichasHR && <TableHead>{t("admin.users.colHrRecord")}</TableHead>}
-            <TableHead>{t("admin.users.colRegistered")}</TableHead>
-            <TableHead className="sticky right-0 bg-card text-right shadow-[inset_6px_0_6px_-6px_rgba(0,0,0,0.35)]">{t("common.actions")}</TableHead>
+            <TableHead movil="oculto">{t("admin.users.colRegistered")}</TableHead>
+            <TableHead movil="acciones" className="sticky right-0 bg-card text-right shadow-[inset_6px_0_6px_-6px_rgba(0,0,0,0.35)]">{t("common.actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

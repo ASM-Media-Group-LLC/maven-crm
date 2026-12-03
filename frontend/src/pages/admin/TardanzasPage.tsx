@@ -136,23 +136,25 @@ export default function TardanzasPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="vidrio vidrio-glow glow-r p-4">
+        {/* Teléfono (03/12/2026): los tres números en una fila, como la franja de Argos,
+            y no tres tarjetas apiladas que empujan la lista fuera de la pantalla. */}
+        <div className="flex gap-2 sm:gap-3 [&>*]:min-w-0 [&>*]:flex-1">
+          <div className="vidrio vidrio-glow glow-r p-3 sm:p-4">
             <div className="v-cont flex flex-col gap-1">
-              <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-destructive" /><span className="text-xs font-semibold text-muted-foreground">{t("admin.tardanzas.kpi.total")}</span></div>
-              <div className="font-display text-3xl font-bold tabular-nums text-destructive">{total}</div>
+              <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 shrink-0 max-sm:hidden text-destructive" /><span className="text-[11px] font-semibold leading-tight text-muted-foreground sm:text-xs">{t("admin.tardanzas.kpi.total")}</span></div>
+              <div className="font-display text-2xl font-bold tabular-nums sm:text-3xl text-destructive">{total}</div>
             </div>
           </div>
-          <div className="vidrio vidrio-glow glow-a p-4">
+          <div className="vidrio vidrio-glow glow-a p-3 sm:p-4">
             <div className="v-cont flex flex-col gap-1">
-              <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-warning" /><span className="text-xs font-semibold text-muted-foreground">{t("admin.tardanzas.kpi.minutos")}</span></div>
-              <div className="font-display text-3xl font-bold tabular-nums text-warning">{minutosTotal}m</div>
+              <div className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0 max-sm:hidden text-warning" /><span className="text-[11px] font-semibold leading-tight text-muted-foreground sm:text-xs">{t("admin.tardanzas.kpi.minutos")}</span></div>
+              <div className="font-display text-2xl font-bold tabular-nums sm:text-3xl text-warning">{minutosTotal}m</div>
             </div>
           </div>
-          <div className="vidrio vidrio-glow glow-g p-4">
+          <div className="vidrio vidrio-glow glow-g p-3 sm:p-4">
             <div className="v-cont flex flex-col gap-1">
-              <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-success" /><span className="text-xs font-semibold text-muted-foreground">{t("admin.tardanzas.kpi.correos")}</span></div>
-              <div className="font-display text-3xl font-bold tabular-nums text-success">{correosOk}</div>
+              <div className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0 max-sm:hidden text-success" /><span className="text-[11px] font-semibold leading-tight text-muted-foreground sm:text-xs">{t("admin.tardanzas.kpi.correos")}</span></div>
+              <div className="font-display text-2xl font-bold tabular-nums sm:text-3xl text-success">{correosOk}</div>
             </div>
           </div>
         </div>

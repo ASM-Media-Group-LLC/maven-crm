@@ -258,14 +258,14 @@ export default function HRApplicants() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.name")}</TableHead>
+                    <TableHead movil="titulo" className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.name")}</TableHead>
                     <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("hrg.email")}</TableHead>
                     <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("hrg.position")}</TableHead>
                     <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.area")}</TableHead>
                     <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("hrg.source")}</TableHead>
                     <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.date")}</TableHead>
-                    <TableHead className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
-                    <TableHead className="sticky top-0 right-0 z-20 bg-card text-xs font-medium text-muted-foreground">{t("common.actions")}</TableHead>
+                    <TableHead movil="linea" className="sticky top-0 z-10 bg-card text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                    <TableHead movil="acciones" className="sticky top-0 right-0 z-20 bg-card text-xs font-medium text-muted-foreground">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

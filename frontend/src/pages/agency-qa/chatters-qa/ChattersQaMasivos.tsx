@@ -109,7 +109,7 @@ export default function ChattersQaMasivos() {
             <table className="tabla-movil w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border bg-white/[0.03] text-xs text-muted-foreground">
-                  <th className="px-3 py-2 text-left font-medium">Copy</th>
+                  <th data-movil="titulo" className="px-3 py-2 text-left font-medium">Copy</th>
                   <th className="px-2 py-2 text-left font-medium">{t("common.type")}</th>
                   <th className="px-2 py-2 text-left font-medium">{t("agencyQa.mass.who")}</th>
                   <th className="px-2 py-2 text-right font-medium">{t("agencyQa.mass.sentShort")}</th>

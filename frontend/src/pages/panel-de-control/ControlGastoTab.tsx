@@ -360,7 +360,7 @@ const ControlGastoTab = ({ range }: ControlGastoTabProps = {}) => {
             <table className="tabla-movil w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                  <th className="py-2 pr-3">{t("common.date")}</th>
+                  <th data-movil="titulo" className="py-2 pr-3">{t("common.date")}</th>
                   <th className="py-2 pr-3">{t("panel.spend.provider")}</th>
                   <th className="py-2 pr-3">{t("panel.spend.operation")}</th>
                   <th className="py-2 pr-3">{t("panel.spend.model")}</th>

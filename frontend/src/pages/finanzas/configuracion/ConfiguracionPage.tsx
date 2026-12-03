@@ -68,7 +68,7 @@ function QuickBooksTab() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs">{t("common.category")}</TableHead>
+                <TableHead movil="titulo" className="text-xs">{t("common.category")}</TableHead>
                 <TableHead className="text-xs">{t("common.type")}</TableHead>
                 <TableHead className="text-xs">{t("common.code")}</TableHead>
                 <TableHead className="text-xs">{t("finanzas.config.qb.accountName")}</TableHead>
@@ -130,7 +130,7 @@ function PaymentMethodsTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-xs">{t("common.name")}</TableHead>
+              <TableHead movil="titulo" className="text-xs">{t("common.name")}</TableHead>
               <TableHead className="text-xs">{t("finanzas.config.methods.commissionPct")}</TableHead>
               <TableHead className="text-xs">{t("common.active")}</TableHead>
               <TableHead className="text-xs w-12" />
@@ -181,7 +181,7 @@ function CostCentersTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-xs">{t("common.name")}</TableHead>
+              <TableHead movil="titulo" className="text-xs">{t("common.name")}</TableHead>
               <TableHead className="text-xs">{t("common.code")}</TableHead>
               <TableHead className="text-xs">{t("finanzas.config.centers.budget")}</TableHead>
               <TableHead className="text-xs w-12" />
@@ -255,7 +255,7 @@ function CommissionsTab() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-xs">{t("finanzas.config.comm.creatorName")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs">{t("finanzas.config.comm.creatorName")}</TableHead>
                   <TableHead className="text-xs">{t("finanzas.config.comm.specialPct")}</TableHead>
                   <TableHead className="text-xs w-12" />
                 </TableRow>

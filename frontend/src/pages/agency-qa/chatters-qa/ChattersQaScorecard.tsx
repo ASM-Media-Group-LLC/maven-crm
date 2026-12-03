@@ -104,7 +104,7 @@ function CompanyTable({ company, rows, prevByName }: {
       <table className="tabla-movil w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-white/[0.06] text-xs text-muted-foreground">
-            <th className="sticky left-0 z-10 bg-card/70 px-3 py-2 text-left font-medium backdrop-blur">Chatter</th>
+            <th data-movil="titulo" className="sticky left-0 z-10 bg-card/70 px-3 py-2 text-left font-medium backdrop-blur">Chatter</th>
             {CRITERIA.map((c) => (
               <th key={c.key} className="px-1 py-2 text-center font-medium">
                 <TooltipProvider><Tooltip>

@@ -132,7 +132,7 @@ export default function ChattersQaHubstaff() {
             <table className="tabla-movil w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">Chatter</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">Chatter</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.days")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.hours")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.activityShort")}</th>
@@ -141,7 +141,7 @@ export default function ChattersQaHubstaff() {
                   {stats?.hasCost && <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.chattersHs.margin")}</th>}
                   {stats?.hasCost && <th className="px-3 py-3 text-right font-semibold">ROI</th>}
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.chattersHs.response")}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
+                  <th data-movil="linea" className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody>

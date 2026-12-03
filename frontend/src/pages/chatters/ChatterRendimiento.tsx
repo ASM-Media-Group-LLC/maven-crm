@@ -178,7 +178,7 @@ function Masivos({ identityId, desde, hasta }: { identityId: string; desde: stri
       <table className="tabla-movil w-full text-xs">
         <thead className="text-muted-foreground">
           <tr className="border-b border-border">
-            <th className="py-1.5 pr-3 text-left font-medium">{t("chatters.rend.colDay")}</th>
+            <th data-movil="titulo" className="py-1.5 pr-3 text-left font-medium">{t("chatters.rend.colDay")}</th>
             <th className="py-1.5 pr-3 text-left font-medium">{t("chatters.rend.colModel")}</th>
             <th className="py-1.5 pr-3 text-left font-medium">{t("chatters.rend.colMessage")}</th>
             <th className="py-1.5 pr-3 text-right font-medium">{t("chatters.rend.colPrice")}</th>
@@ -339,7 +339,7 @@ export default function ChatterRendimiento() {
             <table className="tabla-movil w-full text-sm">
               <thead className="border-b border-border bg-secondary/50 text-xs text-muted-foreground">
                 <tr>
-                  <th className="py-2.5 pl-4 pr-3 text-left font-medium">Chatter</th>
+                  <th data-movil="titulo" className="py-2.5 pl-4 pr-3 text-left font-medium">Chatter</th>
                   <th className="py-2.5 pr-3 text-left font-medium">{t("chatters.score")}</th>
                   <th className="py-2.5 pr-3 text-center font-medium" title={t("chatters.rend.feedbackTlHint")}>{t("chatters.rend.feedbackTl")}</th>
                   <th className="py-2.5 pr-3 text-right font-medium">{t("chatters.sales")}</th>
