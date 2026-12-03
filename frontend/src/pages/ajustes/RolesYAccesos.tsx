@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2, Check, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { PANEL, RENGLONES, TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
+import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
 import { InterruptoresDeLaPersona, usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -67,11 +68,17 @@ function useDatosGuia(puede: boolean) {
   });
 }
 
-const ICONO: Record<IdSeccion | "mio" | "posiciones", typeof Phone> = {
+const ICONO: Record<IdSeccion | "mio" | PestanaConstructor, typeof Phone> = {
   mio: UserRound, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
   oficina: FolderOpen, gente: Users, empresa: ShieldCheck, ventas: Sparkles, operaciones: Workflow, finanzas: Wallet,
-  posiciones: Network,
+  posiciones: ShieldCheck, personas: Users, organigrama: Network,
 };
+const ESTRUCTURA: Array<{ id: PestanaConstructor; etq: TranslationKey; sub: TranslationKey }> = [
+  { id: "posiciones", etq: "roles.s.posiciones", sub: "roles.s.posiciones.sub" },
+  { id: "personas", etq: "roles.s.personas", sub: "roles.s.personas.sub" },
+  { id: "organigrama", etq: "roles.s.organigrama", sub: "roles.s.organigrama.sub" },
+];
+const esEstructura = (x: string | null): x is PestanaConstructor => ESTRUCTURA.some((e) => e.id === x);
 
 /** El cuadrito de color con el ícono blanco, como en los Ajustes de la Mac. */
 function Cuadrito({ id, color, grande }: { id: keyof typeof ICONO; color: string; grande?: boolean }) {
@@ -84,7 +91,7 @@ function Cuadrito({ id, color, grande }: { id: keyof typeof ICONO; color: string
   );
 }
 
-type Vista = { s: "mio" } | { s: "posiciones" } | { s: IdSeccion; o?: string };
+type Vista = { s: "mio" } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
 
 export default function RolesYAccesos() {
   const { t } = useLanguage();
@@ -96,11 +103,11 @@ export default function RolesYAccesos() {
 
   const q = params.get("q") ?? "";
   const s = params.get("s");
-  const vista: Vista | null = s === "mio" || s === "posiciones" ? { s } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
+  const vista: Vista | null = s === "mio" ? { s } : esEstructura(s) ? { s, p: params.get("p") ?? undefined } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
 
   const ir = (v: Vista | null) => {
     const n = new URLSearchParams();
-    if (v) { n.set("s", v.s); if ("o" in v && v.o) n.set("o", v.o); }
+    if (v) { n.set("s", v.s); if ("o" in v && v.o) n.set("o", v.o); if ("p" in v && v.p) n.set("p", v.p); }
     setParams(n, { replace: false });
   };
   const buscar = (texto: string) => {
@@ -119,12 +126,22 @@ export default function RolesYAccesos() {
   let derecha: ReactNode;
   if (q.trim()) derecha = <Resultados q={q} ir={(o) => { buscar(""); ir({ s: o.seccion, o: o.id }); }} />;
   else if (actual.s === "mio") derecha = <MiRol ir={ir} />;
-  else if (actual.s === "posiciones") derecha = <PosicionesYGente />;
+  else if (esEstructura(actual.s)) {
+    const e = ESTRUCTURA.find((x) => x.id === actual.s)!;
+    const abierta = "p" in actual ? actual.p ?? null : null;
+    derecha = (
+      <div className="flex flex-col gap-4">
+        {!abierta && <Cabeza id={e.id} color={COLOR_ESTRUCTURA} titulo={t(e.etq)} sub={t(e.sub)} />}
+        <ConstructorPosiciones pestana={e.id} abierta={abierta} onAbrir={(id) => ir({ s: e.id, p: id ?? undefined })} />
+      </div>
+    );
+  }
   else {
-    const op = actual.o ? OPCIONES.find((o) => o.id === actual.o && o.seccion === actual.s) : undefined;
+    const sec = actual as { s: IdSeccion; o?: string };
+    const op = sec.o ? OPCIONES.find((o) => o.id === sec.o && o.seccion === sec.s) : undefined;
     derecha = op
-      ? <FichaOpcion op={op} datos={puedeCambiar ? datos : null} onVolver={() => ir({ s: actual.s })} />
-      : <SeccionVista id={actual.s} ir={ir} datos={puedeCambiar ? datos.data ?? null : null} />;
+      ? <FichaOpcion op={op} datos={puedeCambiar ? datos : null} onVolver={() => ir({ s: sec.s })} />
+      : <SeccionVista id={sec.s} ir={ir} datos={puedeCambiar ? datos.data ?? null : null} />;
   }
 
   return (
@@ -191,7 +208,7 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
       </Grupo>
       {puedeCambiar && (
         <Grupo titulo={t("roles.grupo.estructura")}>
-          {fila("posiciones", COLOR_ESTRUCTURA, "roles.s.posiciones", { s: "posiciones" })}
+          {ESTRUCTURA.map((e) => fila(e.id, COLOR_ESTRUCTURA, e.etq, { s: e.id }))}
         </Grupo>
       )}
     </div>
@@ -368,6 +385,8 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
     })
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
+    // Solo las que se parecen de verdad: al menos la mitad de lo que saca la mejor.
+    .filter((x, _i, l) => x.n >= l[0].n * 0.5)
     .slice(0, 30), [palabras.join(" "), t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!hallados.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
@@ -441,7 +460,9 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
       </div>
 
       {datos && op.fuente.tipo === "check" && <PorPosicion clave={op.fuente.clave} titulo={titulo} q={datos} />}
-      {datos && op.fuente.tipo === "campo" && <PorPosicionCampo campo={op.fuente.campo} titulo={titulo} />}
+      {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")
+        ? <PorPosicionJornada campo={op.fuente.campo as CampoJornada} titulo={titulo} q={datos} />
+        : <PorPosicionCampo campo={op.fuente.campo} titulo={titulo} />)}
       {datos && op.fuente.tipo === "check" && (op.porPersona ? <PorPersona op={op} d={datos.data ?? null} /> : (
         <p className="px-1 text-xs text-muted-foreground">{t("roles.op.soloPosicion")}</p>
       ))}
@@ -557,27 +578,67 @@ function PorPersona({ d }: { op: Opcion; d: DatosGuia | null }) {
   );
 }
 
-// ── LA ESTRUCTURA (lo de siempre, como BLU) ──
+type CampoJornada = "registra_horas" | "registra_comida" | "registra_bano";
 
-function PosicionesYGente() {
+/** Marca entrada/comida/baño: «Como la empresa» (vacío), Sí o No, como en la
+ *  ficha de la Posición. Se guarda con la misma revisión atómica. */
+function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo: string; q: ReturnType<typeof useDatosGuia> }) {
   const { t } = useLanguage();
-  const fila = (to: string, Icono: typeof Phone, etq: TranslationKey) => (
-    <li>
-      <Link to={to} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-foreground/[0.03]">
-        <Icono className="h-4 w-4 text-muted-foreground" />
-        <span className="flex-1">{t(etq)}</span>
-        <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
-      </Link>
-    </li>
-  );
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const aplicar = useMutation({
+    mutationFn: async ({ pos, valor }: { pos: PosicionGuia; valor: boolean | null }) => {
+      const { data, error } = await sinTipar.rpc("posicion_aplicar_revision", {
+        _id: pos.id, _revision: pos.updated_at,
+        _cambios: {
+          checks: pos.checks, alcances: pos.alcances, acceso_total: pos.acceso_total, todas_creadoras: pos.todas_creadoras,
+          modalidad_id: pos.modalidad_id ?? null, registra_horas: pos.registra_horas ?? null, registra_comida: pos.registra_comida ?? null, registra_bano: pos.registra_bano ?? null,
+          [campo]: valor,
+        },
+      });
+      if (error) throw new Error(error.message);
+      if (!data?.updated_at) throw new Error("sin confirmar");
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: CLAVE_DATOS });
+      void qc.invalidateQueries({ queryKey: ["mi-jornada-config"] });
+      void qc.invalidateQueries({ queryKey: ["mi-turno"] });
+      toast.success(t("roles.op.aplicado"));
+    },
+    onError: (e) => toast.error(mensajeAmigable(e, t("roles.op.fallo"))),
+  });
+  if (q.isLoading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  if (q.isError || !q.data) return <p className="px-1 text-xs text-destructive">{t("roles.fallo")}</p>;
+  const d = q.data;
+  const mias = new Set(d.asignaciones.filter((a) => a.user_id === user?.id).map((a) => a.posicion_id));
+  const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
   return (
-    <div>
-      <Cabeza id="posiciones" color={COLOR_ESTRUCTURA} titulo={t("roles.s.posiciones")} sub={t("roles.s.posiciones.sub")} />
+    <Bloque titulo={t("roles.op.porPosicion")} sub={t("roles.op.porPosicion.sub")}>
       <ul className={cn(PANEL, RENGLONES)}>
-        {fila("/ajustes/posiciones", ShieldCheck, "posiciones.ajustes.titulo" as TranslationKey)}
-        {fila("/ajustes/posiciones?persona=1", Users, "roles.s.gente")}
-        {fila("/ajustes/posiciones?organigrama=1", Network, "roles.grupo.estructura")}
+        {d.posiciones.filter((p) => p.activa).map((p) => {
+          const valor = p[campo] ?? null;
+          const propia = mias.has(p.id);
+          const fija = !!p.protegida || d.acciones?.permisos === false || propia || aplicar.isPending;
+          return (
+            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{p.nombre}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) })}
+                  {propia && <> · {t("settings.exig.motivo.propio")}</>}
+                </p>
+              </div>
+              <select value={valor === null ? "" : valor ? "si" : "no"} disabled={fija} aria-label={`${titulo} · ${p.nombre}`}
+                onChange={(e) => aplicar.mutate({ pos: p, valor: e.target.value === "" ? null : e.target.value === "si" })}
+                className="h-8 rounded-lg border border-input bg-background/60 px-2 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60">
+                <option value="">{t("posiciones.jornada.heredar")}</option>
+                <option value="si">{t("posiciones.jornada.si")}</option>
+                <option value="no">{t("posiciones.jornada.no")}</option>
+              </select>
+            </li>
+          );
+        })}
       </ul>
-    </div>
+    </Bloque>
   );
 }

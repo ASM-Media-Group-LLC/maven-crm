@@ -6,7 +6,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
-import { useExigenciasPorPuesto, useGuardarExigencias, useGuardarSoloNavegador, usePosicionesModoDeTrabajo, type PuestoExigencias } from "@/hooks/useExigencias";
+import { useExigenciasPorPuesto, useGuardarDebeCowork, useGuardarExigencias, useGuardarSoloNavegador, usePosicionesModoDeTrabajo, type PuestoExigencias } from "@/hooks/useExigencias";
 import { minutosValidos, useGraciaEmpresa, useGuardarGracia } from "@/hooks/useGraciaEmpresa";
 import { useLanguage } from "@/hooks/useLanguage";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
@@ -27,6 +27,7 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   const gracia = useGraciaEmpresa();
   const exig = useGuardarExigencias();
   const nav = useGuardarSoloNavegador();
+  const cowork = useGuardarDebeCowork();
   const [pide, setPide] = useState<{ p: PuestoExigencias; valor: boolean } | null>(null);
 
   if (q.isLoading || (campo === "gracia" && gracia.isLoading)) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
@@ -34,15 +35,17 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
 
   const puestos = q.data.puestos;
   const valorDe = (p: PuestoExigencias) =>
-    campo === "pide_camara" ? p.pide_camara : campo === "pide_pantalla" ? p.pide_pantalla : !!modo.data?.[p.id]?.soloNavegador;
+    campo === "pide_camara" ? p.pide_camara : campo === "pide_pantalla" ? p.pide_pantalla
+      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false : !!modo.data?.[p.id]?.soloNavegador;
   const con = campo === "gracia" ? null : puestos.filter(valorDe).length;
-  const guardando = exig.isPending || nav.isPending;
+  const guardando = exig.isPending || nav.isPending || cowork.isPending;
 
   const confirmar = () => {
     if (!pide) return;
     const { p, valor } = pide;
     const fin = { onSuccess: () => { setPide(null); toast.success(t("roles.op.aplicado")); }, onError: (e: unknown) => toast.error(mensajeAmigable(e, t("roles.op.fallo"))) };
     if (campo === "solo_navegador") nav.mutate({ posicion: p.id, valor }, fin);
+    else if (campo === "debe_cowork") cowork.mutate({ posicion: p.id, valor }, fin);
     else exig.mutate({ posicion: p.id, camara: campo === "pide_camara" ? valor : p.pide_camara, pantalla: campo === "pide_pantalla" ? valor : p.pide_pantalla }, fin);
   };
 

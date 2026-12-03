@@ -118,58 +118,72 @@ function Letra({ nombre }: { nombre: string | null }) {
   );
 }
 
+export type PestanaConstructor = "posiciones" | "personas" | "organigrama";
+
 export default function Posiciones() {
   const { t } = useLanguage();
-  const datos = useDatos();
   const [params] = useSearchParams();
   // 27/11/2026: con un color de marca oscuro, «text-primary» sobre el fondo oscuro no se
   // leía (pestaña «People», chips de posición). Lo seleccionado va en el color del texto.
-  const [pestana, setPestana] = useState<"posiciones" | "personas" | "organigrama">(params.has("persona") ? "personas" : params.has("organigrama") ? "organigrama" : "posiciones");
+  const [pestana, setPestana] = useState<PestanaConstructor>(params.has("persona") ? "personas" : params.has("organigrama") ? "organigrama" : "posiciones");
   const [abierta, setAbierta] = useState<string | null>(null);
-
-
-  const posAbierta = datos.data?.posiciones.find((p) => p.id === abierta) ?? null;
 
   return (
     <Page>
     <div className="mt-2 flex w-full flex-col gap-5 pb-16">
-      {posAbierta ? (
-        <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => setAbierta(null)}
-          inicial="resumen" datos={datos.data!} />
-      ) : (
-        <>
-          {/* Un solo bloque arriba: la cabecera de Cowork con las pestañas tras la línea
-              fina, en la píldora de Shift (29/11/2026). */}
-          <CabeceraAjustes abajo={
-            <PestanasPersona
-              items={(["posiciones", "personas", "organigrama"] as const).map((p) => [p, t(`posiciones.tab.${p}`)] as ["posiciones" | "personas" | "organigrama", string])}
-              valor={pestana}
-              onCambio={(k) => setPestana(k as typeof pestana)}
-            />
-          }>
-            <PageHeader
-              icon={<ShieldCheck />}
-              iconClassName={ICONO_CABECERA}
-              title={t("posiciones.titulo")}
-              subtitle={t("posiciones.sub")}
-            />
-          </CabeceraAjustes>
-          {datos.data?.dueno && <AvisoBorrador />}
-          {datos.isError ? (
-            <FalloAjuste texto={t("posiciones.error")} boton={t("posiciones.reintentar")} onReintentar={() => void datos.refetch()} />
-          ) : !datos.data ? (
-            <div className="h-40 animate-pulse rounded-card bg-muted/40" />
-          ) : pestana === "posiciones" ? (
-            <ListaPosiciones datos={datos.data} onAbrir={setAbierta} />
-          ) : pestana === "personas" ? (
-            <ListaPersonas datos={datos.data} />
-          ) : (
-            <Organigrama />
-          )}
-        </>
+      {!abierta && (
+        /* Un solo bloque arriba: la cabecera de Cowork con las pestañas tras la línea
+           fina, en la píldora de Shift (29/11/2026). */
+        <CabeceraAjustes abajo={
+          <PestanasPersona
+            items={(["posiciones", "personas", "organigrama"] as const).map((p) => [p, t(`posiciones.tab.${p}`)] as [PestanaConstructor, string])}
+            valor={pestana}
+            onCambio={(k) => setPestana(k as PestanaConstructor)}
+          />
+        }>
+          <PageHeader
+            icon={<ShieldCheck />}
+            iconClassName={ICONO_CABECERA}
+            title={t("posiciones.titulo")}
+            subtitle={t("posiciones.sub")}
+          />
+        </CabeceraAjustes>
       )}
+      <ConstructorPosiciones pestana={pestana} abierta={abierta} onAbrir={setAbierta} />
     </div>
     </Page>
+  );
+}
+
+/** Lo de adentro (Posiciones, Gente u Organigrama), sin cabecera: lo usan esta
+ *  página y «Roles y accesos» (03/12/2026). */
+export function ConstructorPosiciones({ pestana, abierta, onAbrir }: {
+  pestana: PestanaConstructor; abierta: string | null; onAbrir: (id: string | null) => void;
+}) {
+  const { t } = useLanguage();
+  const datos = useDatos();
+  const posAbierta = datos.data?.posiciones.find((p) => p.id === abierta) ?? null;
+  if (posAbierta) {
+    return (
+      <PermisosDe pos={posAbierta} personas={datos.data!.personas} asignaciones={datos.data!.asignaciones} onVolver={() => onAbrir(null)}
+        inicial="resumen" datos={datos.data!} />
+    );
+  }
+  return (
+    <>
+      {datos.data?.dueno && <AvisoBorrador />}
+      {datos.isError ? (
+        <FalloAjuste texto={t("posiciones.error")} boton={t("posiciones.reintentar")} onReintentar={() => void datos.refetch()} />
+      ) : !datos.data ? (
+        <div className="h-40 animate-pulse rounded-card bg-muted/40" />
+      ) : pestana === "posiciones" ? (
+        <ListaPosiciones datos={datos.data} onAbrir={onAbrir} />
+      ) : pestana === "personas" ? (
+        <ListaPersonas datos={datos.data} />
+      ) : (
+        <Organigrama />
+      )}
+    </>
   );
 }
 
