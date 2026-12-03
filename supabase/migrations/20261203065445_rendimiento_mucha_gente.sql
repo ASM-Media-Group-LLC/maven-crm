@@ -159,6 +159,7 @@ revoke all on function public.chat_difusion_mensajes_cambiados() from public, an
 revoke all on function public.chat_difusion_participantes_nuevos() from public, anon, authenticated;
 
 -- Un trigger por SENTENCIA (no por fila): un envío masivo junta sus filas.
+-- (20261203075643 les cambia el nombre a zz_… para que corran al final.)
 create or replace trigger chat_messages_difusion_insert
   after insert on public.chat_messages
   referencing new table as nuevas
@@ -179,7 +180,9 @@ create or replace trigger chat_participants_difusion_insert
 -- política de INSERT, así que Realtime no deja publicar en ellos.
 do $$
 begin
-  if not exists (
+  -- Sin el esquema realtime (bancos de prueba como PGlite) no hay nada que proteger.
+  if exists (select 1 from pg_namespace where nspname = 'realtime')
+     and not exists (
     select 1 from pg_policies
      where schemaname = 'realtime' and tablename = 'messages' and policyname = 'maven_mi_canal_privado'
   ) then
