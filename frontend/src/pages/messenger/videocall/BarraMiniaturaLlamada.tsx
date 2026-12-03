@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { escritorio, type EstadoMiniaturaLlamada } from "@/lib/escritorio";
 import { escEsDeOtro } from "@/lib/modoDeLlamada";
 
-// LA VENTANA DE LA LLAMADA EN LA APP: TRES TAMAÑOS (Alvaro, 01/12/2026).
-// La app (desktop/src/ventanaDeLlamada.js) decide el tamaño y avisa el modo;
+// LA VENTANA DE LA LLAMADA EN LA APP (Alvaro, 01/12/2026; como Zoom 02/12/2026).
+// La app (desktop/src/ventanaDeLlamada.js) maneja la ventana y avisa el modo;
 // la página dibuja lo que toca y pide los cambios con los controles.
 // Ya no hay barra de arriba en la mini ni botón de anclar: la mini entera se
 // arrastra, y tocarla abre la normal.
@@ -86,7 +86,8 @@ export function useGestoDeMiniatura(alTocar: () => void, arrastrar?: (fase: "ini
   };
 }
 
-/** Esc baja un paso (completa → normal → mini) en la ventana de la app.
+/** Esc deja la pantalla completa en la ventana de la app (como Zoom, 02/12/2026:
+ *  nunca achica la normal a mini). `activo` va solo mientras está en completa.
  *  Si hay un menú o diálogo abierto, Esc es para cerrarlo a él. */
 export function useEscBajaUnPaso(activo: boolean, doc: Document | null | undefined) {
   useEffect(() => {
