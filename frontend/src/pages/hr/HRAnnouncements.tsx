@@ -167,14 +167,14 @@ const HRAnnouncements = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("common.title")}</TableHead>
+                <TableHead movil="titulo">{t("common.title")}</TableHead>
                 <TableHead>{t("common.type")}</TableHead>
                 <TableHead>{t("hr.ann.priority")}</TableHead>
                 <TableHead>{t("hr.ann.audience")}</TableHead>
-                <TableHead>{t("common.status")}</TableHead>
+                <TableHead movil="linea">{t("common.status")}</TableHead>
                 <TableHead>{t("hr.ann.reach")}</TableHead>
                 <TableHead>{t("hr.ann.published")}</TableHead>
-                <TableHead className="text-right">{t("common.actions")}</TableHead>
+                <TableHead movil="acciones" className="text-right">{t("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

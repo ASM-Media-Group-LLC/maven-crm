@@ -140,7 +140,7 @@ export default function ControlFinancieroPage() {
             <div className="overflow-auto max-h-[calc(100vh-28rem)]">
               <Table>
                 <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.costCenter")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.costCenter")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">Total</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.pctOfTotal")}</TableHead>
                 </TableRow></TableHeader>
@@ -178,7 +178,7 @@ export default function ControlFinancieroPage() {
             <div className="overflow-auto max-h-[calc(100vh-28rem)]">
               <Table>
                 <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.department")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.department")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employeesHash")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.salaryCost")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.pctOfTotal")}</TableHead>
@@ -218,7 +218,7 @@ export default function ControlFinancieroPage() {
             <div className="overflow-auto max-h-[calc(100vh-28rem)]">
               <Table>
                 <TableHeader><TableRow className="sticky top-0 z-10 bg-card">
-                  <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
+                  <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.common.employee")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.salary")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.overtime")}</TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.totalCost")}</TableHead>
@@ -262,7 +262,7 @@ export default function ControlFinancieroPage() {
           <div className="rounded-lg border border-border overflow-hidden">
             <Table>
               <TableHeader><TableRow className="bg-card">
-                <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.concept")}</TableHead>
+                <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.control.concept")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.common.amount")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.pctOfRevenue")}</TableHead>
               </TableRow></TableHeader>
@@ -292,9 +292,9 @@ export default function ControlFinancieroPage() {
           <div className="rounded-lg border border-border overflow-hidden">
             <Table>
               <TableHeader><TableRow className="bg-card">
-                <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.concept")}</TableHead>
+                <TableHead movil="titulo" className="text-xs font-medium text-muted-foreground">{t("finanzas.control.concept")}</TableHead>
                 <TableHead className="text-xs font-medium text-muted-foreground">{t("finanzas.control.currentMonth")}</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
+                <TableHead movil="linea" className="text-xs font-medium text-muted-foreground">{t("common.status")}</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 <TableRow className="hover:bg-muted/30"><TableCell className="text-sm font-medium">{t("finanzas.common.payroll")}</TableCell><TableCell className="text-sm">{fmt(payroll.reduce((s, p) => s + (Number(p.net_total) || 0), 0))}</TableCell><TableCell><Badge variant="secondary">{t("finanzas.control.current")}</Badge></TableCell></TableRow>

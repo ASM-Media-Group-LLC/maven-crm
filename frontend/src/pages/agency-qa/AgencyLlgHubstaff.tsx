@@ -71,7 +71,7 @@ export default function AgencyLlgHubstaff() {
             <table className="tabla-movil w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">LLG</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">LLG</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.days")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.hours")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.activityShort")}</th>

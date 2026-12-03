@@ -162,7 +162,8 @@ export function TarjetaDeApariencia({ conDensidad = true }: { conDensidad?: bool
 
         {/* Fila Tema — control segmentado de 3 opciones. */}
         <div className="space-y-2">
-          <Label className="text-xs">{t("settings.themeLabel")}</Label>
+          {/* block: el rótulo es inline y la píldora se le montaba encima (03/12/2026). */}
+          <Label className="block text-xs">{t("settings.themeLabel")}</Label>
           <div className="inline-flex h-9 w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
             {themeOptions.map(({ value, label, icon: Icon }) => {
               const isActive = theme === value;

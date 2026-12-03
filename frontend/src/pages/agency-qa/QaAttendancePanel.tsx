@@ -90,14 +90,14 @@ export default function QaAttendancePanel({ role }: { role: QaRole }) {
             <table className="tabla-movil w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">{t("agencyQa.person")}</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">{t("agencyQa.person")}</th>
                   <th className="px-3 py-3 text-left font-semibold">{t("agencyQa.attendance.shift")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.days")}</th>
                   <th className="px-3 py-3 text-right font-semibold"><LogIn className="inline h-3 w-3" /> {t("agencyQa.attendance.checkIn")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.attendance.onTime")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.attendance.late")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("agencyQa.attendance.avgDelay")}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
+                  <th data-movil="linea" className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody>

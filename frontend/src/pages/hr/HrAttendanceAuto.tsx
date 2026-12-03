@@ -117,7 +117,7 @@ export default function HrAttendanceAuto() {
             <table className="tabla-movil w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">{t("hr.att.person")}</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">{t("hr.att.person")}</th>
                   <th className="px-3 py-3 text-left font-semibold">{t("common.role")}</th>
                   <th className="px-3 py-3 text-left font-semibold">{t("hr.card.shift")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("common.days")}</th>
@@ -125,7 +125,7 @@ export default function HrAttendanceAuto() {
                   <th className="px-3 py-3 text-right font-semibold">{t("hr.card.onTime")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("hr.card.lateArrivals")}</th>
                   <th className="px-3 py-3 text-right font-semibold">{t("hr.att.avgDelay")}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
+                  <th data-movil="linea" className="px-4 py-3 text-left font-semibold">{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody>

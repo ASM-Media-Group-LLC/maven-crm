@@ -86,9 +86,11 @@ const Notificaciones = () => {
             }
           />
 
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Teléfono (03/12/2026): los tres filtros en una fila pareja de tres, y no
+              dos arriba y uno suelto abajo. */}
+          <div className="grid grid-cols-3 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
             <Select value={moduleFilter ?? ""} onValueChange={(v) => setModuleFilter(v || null)}>
-              <SelectTrigger className="w-36 h-8 text-xs">
+              <SelectTrigger className="h-9 w-full text-xs sm:h-8 sm:w-36">
                 <SelectValue placeholder={t("page.notif.module")} />
               </SelectTrigger>
               <SelectContent>
@@ -98,7 +100,7 @@ const Notificaciones = () => {
               </SelectContent>
             </Select>
             <Select value={priorityFilter ?? ""} onValueChange={(v) => setPriorityFilter(v || null)}>
-              <SelectTrigger className="w-32 h-8 text-xs">
+              <SelectTrigger className="h-9 w-full text-xs sm:h-8 sm:w-32">
                 <SelectValue placeholder={t("settings.notif.tab.priority")} />
               </SelectTrigger>
               <SelectContent>
@@ -108,7 +110,7 @@ const Notificaciones = () => {
               </SelectContent>
             </Select>
             <Select value={statusFilter ?? ""} onValueChange={(v) => setStatusFilter(v || null)}>
-              <SelectTrigger className="w-32 h-8 text-xs">
+              <SelectTrigger className="h-9 w-full text-xs sm:h-8 sm:w-32">
                 <SelectValue placeholder={t("common.status")} />
               </SelectTrigger>
               <SelectContent>
@@ -118,7 +120,7 @@ const Notificaciones = () => {
               </SelectContent>
             </Select>
             {hasFilters && (
-              <Button variant="ghost" size="sm" className="text-xs" onClick={clearFilters}>
+              <Button variant="ghost" size="sm" className="col-span-3 text-xs sm:col-span-1" onClick={clearFilters}>
                 {t("page.notif.clearFilters")}
               </Button>
             )}

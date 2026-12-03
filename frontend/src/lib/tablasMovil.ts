@@ -10,7 +10,12 @@ const rotular = (raiz: ParentNode) => {
     for (const cuerpo of Array.from(tabla.tBodies)) {
       for (const fila of Array.from(cuerpo.rows)) {
         for (const celda of Array.from(fila.cells)) {
-          if (celda.colSpan > 1) { celda.removeAttribute("data-label"); continue; }
+          if (celda.colSpan > 1) { celda.removeAttribute("data-label"); celda.removeAttribute("data-movil"); continue; }
+          // Cómo va en el teléfono (titulo · linea · oculto), lo dice su <th data-movil>
+          // (03/12/2026, ver components/ui/table.tsx).
+          const movil = cabeceras?.[celda.cellIndex]?.getAttribute("data-movil");
+          if (movil) { if (celda.getAttribute("data-movil") !== movil) celda.setAttribute("data-movil", movil); }
+          else if (celda.hasAttribute("data-movil")) celda.removeAttribute("data-movil");
           const rotulo = cabeceras?.[celda.cellIndex]?.textContent?.trim() ?? "";
           if (rotulo) celda.setAttribute("data-label", rotulo);
           else celda.removeAttribute("data-label");

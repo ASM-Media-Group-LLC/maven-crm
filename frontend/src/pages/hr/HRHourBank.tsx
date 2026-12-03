@@ -257,11 +257,11 @@ const HRHourBank = () => {
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card">
                     <TableRow>
-                      <TableHead className="text-xs">{t("hr.employee")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs">{t("hr.employee")}</TableHead>
                       <TableHead className="text-xs">{t("hr.bank.balance")}</TableHead>
                       <TableHead className="text-xs">{t("hr.progress")}</TableHead>
                       <TableHead className="text-xs">{t("hr.bank.lastMovement")}</TableHead>
-                      <TableHead className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                      <TableHead movil="acciones" className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -299,12 +299,12 @@ const HRHourBank = () => {
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card">
                     <TableRow>
-                      <TableHead className="text-xs">{t("hr.employee")}</TableHead>
+                      <TableHead movil="titulo" className="text-xs">{t("hr.employee")}</TableHead>
                       <TableHead className="text-xs">{t("common.type")}</TableHead>
                       <TableHead className="text-xs">{t("common.hours")}</TableHead>
                       <TableHead className="text-xs">{t("common.reason")}</TableHead>
                       <TableHead className="text-xs">{t("common.date")}</TableHead>
-                      <TableHead className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
+                      <TableHead movil="acciones" className="text-xs sticky right-0 bg-card">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

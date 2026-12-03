@@ -434,16 +434,16 @@ const AdminApiKeys = ({ crearCon = null }: { crearCon?: string | null } = {}) =>
             <table className="tabla-movil w-full text-sm">
               <thead>
                 <tr className="border-b border-border/60 text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">{t("common.name")}</th>
+                  <th data-movil="titulo" className="px-4 py-3 font-medium">{t("common.name")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.key")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.created")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.createdBy")}</th>
                   <th className="px-4 py-3 font-medium" title={t("apiKeys.col.actsAsHint")}>{t("apiKeys.col.actsAs")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.ipWhitelist")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.expires")}</th>
-                  <th className="px-4 py-3 font-medium">{t("common.status")}</th>
+                  <th data-movil="linea" className="px-4 py-3 font-medium">{t("common.status")}</th>
                   <th className="px-4 py-3 font-medium">{t("apiKeys.col.webhook")}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t("common.actions")}</th>
+                  <th data-movil="acciones" className="px-4 py-3 text-right font-medium">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody>

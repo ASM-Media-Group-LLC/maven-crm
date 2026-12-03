@@ -89,7 +89,7 @@ export default function QaAnomaliesPanel({ role }: { role: QaRole }) {
             <table className="tabla-movil w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-semibold">{t("agencyQa.person")}</th>
+                  <th data-movil="titulo" className="px-4 py-3 text-left font-semibold">{t("agencyQa.person")}</th>
                   <th className="px-3 py-3 text-left font-semibold">{t("common.day")}</th>
                   <th className="px-3 py-3 text-left font-semibold">{t("agencyQa.anomaly.col")}</th>
                   <th className="px-4 py-3 text-left font-semibold">{t("agencyQa.anomaly.detail")}</th>

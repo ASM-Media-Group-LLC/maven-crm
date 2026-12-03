@@ -178,7 +178,9 @@ export default function CalendarioPage() {
             {/* La grilla horaria no entra en un teléfono: 7 columnas de ~50 px
                 con bloques posicionados al minuto son ilegibles. Debajo de `sm`
                 se reusa la misma agenda de la vista de mes. */}
-            <div className={`${PANEL} sm:hidden`}>
+            {/* Sin nada en la semana, el aviso grande de abajo ya lo dice: la agenda no
+                lo repite (03/12/2026: en el teléfono salía dos veces). */}
+            <div className={cn(PANEL, "sm:hidden", !hayAlgo && "hidden")}>
               <AgendaDelTelefono
                 dias={diasConAlgo}
                 locale={locale}
@@ -189,7 +191,7 @@ export default function CalendarioPage() {
             </div>
           </>
         ) : (
-          <div className={PANEL}>
+          <div className={cn(PANEL, !hayAlgo && "max-sm:hidden")}>
             {/* ⚠️ En un teléfono, 7 columnas dan celdas de ~50 px donde las
                 píldoras quedan ilegibles. Debajo de `sm` va una AGENDA: solo
                 los días que tienen algo, uno debajo del otro. Es lo que hacen

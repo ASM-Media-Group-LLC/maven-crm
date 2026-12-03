@@ -250,7 +250,7 @@ const OpportunitiesPage = () => {
           <table className="tabla-movil w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2 font-medium">{t("sales.creator")}</th>
+                <th data-movil="titulo" className="px-3 py-2 font-medium">{t("sales.creator")}</th>
                 <th className="px-3 py-2 font-medium">{t("opp.col.product")}</th>
                 <th className="px-3 py-2 font-medium">{t("opp.col.value")}</th>
                 <th className="px-3 py-2 font-medium">{t("opp.col.stage")}</th>
