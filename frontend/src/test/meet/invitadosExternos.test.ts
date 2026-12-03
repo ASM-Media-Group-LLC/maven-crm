@@ -195,17 +195,21 @@ describe("errores de las edges: por código y en el idioma de quien mira", () =>
 });
 
 describe("1 · quién invita gente de afuera lo decide la Posición", () => {
-  it("supervisor y arriba siguen pudiendo; si no, hace falta N:meet.invitar_externos", async () => {
+  // 02/12/2026 (llamar es un acceso): ya no basta ser supervisor; solo la
+  // Posición con N:meet.invitar_externos o el interruptor de la persona.
+  it("hace falta N:meet.invitar_externos (o el interruptor de la persona)", async () => {
     const { puedeInvitarExternos } = await import("@/hooks/usePuedoInvitarExternos");
     const base = { uid: "u", aplica: true, total: false, bloqueada: false, checks: {} as Record<string, boolean> };
-    expect(puedeInvitarExternos(true, undefined)).toBe(true);
-    expect(puedeInvitarExternos(false, base)).toBe(false);
-    expect(puedeInvitarExternos(false, { ...base, checks: { "N:meet.invitar_externos": true } })).toBe(true);
-    expect(puedeInvitarExternos(false, { ...base, checks: { "N:meet.invitar_externos": true }, bloqueada: true })).toBe(false);
+    expect(puedeInvitarExternos(undefined)).toBe(false);
+    expect(puedeInvitarExternos(base)).toBe(false);
+    expect(puedeInvitarExternos({ ...base, checks: { "N:meet.invitar_externos": true } })).toBe(true);
+    expect(puedeInvitarExternos({ ...base, checks: { "N:meet.invitar_externos": true }, bloqueada: true })).toBe(false);
+    expect(puedeInvitarExternos({ ...base, interruptores: { "N:meet.invitar_externos": true } })).toBe(true);
   });
   it("meet-room lo revisa en el link (Meet y llamada) y al admitir; meet-guest al usar el link", () => {
     const invite = bloque(MEET_ROOM, 'action === "inviteLink"', "// ═══════");
-    expect(invite).toContain("await esSupervisorOMas(admin, userId) || await tieneFuncionDeInvitar(admin, userId)");
+    expect(invite).toContain("const puedeInvitar = await tieneFuncionDeInvitar(admin, userId);");
+    expect(invite).not.toContain("esSupervisorOMas");
     expect(bloque(MEET_ROOM, 'action === "decideGuest"', "// ═══════")).toContain("tieneFuncionDeInvitar(admin, userId)");
     expect(MEET_GUEST).toContain("tieneFuncionDeInvitar(admin, link.created_by)");
   });

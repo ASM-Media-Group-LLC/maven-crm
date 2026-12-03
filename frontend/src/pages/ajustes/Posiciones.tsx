@@ -38,6 +38,7 @@ import { Chip, chipsDe, GentePosicion, Inicial, PESTANAS_FICHA, ResumenPosicion,
 import { Organigrama } from "@/components/posiciones/Organigrama";
 import { CoworkDelPuesto } from "@/components/posiciones/AccesosCowork";
 import { entrarVerComo } from "@/lib/verComoPersona";
+import { usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
 
 // Posiciones activas. El editor mantiene un borrador local y muestra el antes y
 // después antes de aplicar una revisión atómica, con control de concurrencia.
@@ -433,6 +434,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
   const [buscarPermiso, setBuscarPermiso] = useState("");
   const [editandoDatos, setEditandoDatos] = useState(false);
   const [accesosDe, setAccesosDe] = useState<Persona | null>(null);
+  const conAjustes = usePersonasConInterruptores().data;
   const genteFicha = asignaciones.filter((a) => a.posicion_id === guardada.id)
     .map((a) => personas.find((p) => p.id === a.user_id)).filter(Boolean) as Persona[];
   // Como Blu: los grupos arrancan cerrados y se abren con la flecha.
@@ -548,6 +550,7 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
           otrasDe={(uid) => asignaciones.filter((a) => a.user_id === uid && a.posicion_id !== guardada.id)
             .map((a) => datos?.posiciones.find((x) => x.id === a.posicion_id)?.nombre).filter(Boolean) as string[]}
           deshabilitada={(uid) => !!datos?.marcas.find((m) => m.user_id === uid)?.deshabilitada}
+          conAjustes={(uid) => !!conAjustes?.has(uid)}
           quitados={(uid) => datos?.revisiones.find((r) => r.user_id === uid)?.denegadas.length ?? 0}
           onAccesos={datos ? (p) => setAccesosDe(personas.find((x) => x.id === p.id) ?? null) : undefined} />
       )}
@@ -788,6 +791,8 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
   const nombresPos = new Map(datos.posiciones.map((p) => [p.id, p.nombre]));
   const posDe = (uid: string) => datos.asignaciones.filter((a) => a.user_id === uid).map((a) => a.posicion_id);
   const visibles = datos.personas.filter((p) => !buscar || (p.full_name ?? "").toLowerCase().includes(buscar.toLowerCase()));
+  // «Tiene ajustes» (02/12/2026): alguien con interruptores propios.
+  const conAjustes = usePersonasConInterruptores().data;
 
   const [params] = useSearchParams();
   const [editando, setEditando] = useState<Persona | null>(() => datos.personas.find(p => p.id === params.get("persona") && p.editable) ?? null);
@@ -830,7 +835,8 @@ function ListaPersonas({ datos }: { datos: NonNullable<ReturnType<typeof useDato
                 const m = marcas.get(p.id);
                 return (
                   <div key={p.id} className="grid gap-2 px-4 py-3.5 md:grid-cols-[1.1fr_1.4fr_1.5fr] md:gap-4">
-                    <div><span className="flex items-center gap-2 font-medium"><Letra nombre={p.full_name} />{p.full_name}</span></div>
+                    <div><span className="flex items-center gap-2 font-medium"><Letra nombre={p.full_name} />{p.full_name}
+                      {conAjustes?.has(p.id) && <Chip tono="ambar">{t("posiciones.interruptores.tieneAjustes")}</Chip>}</span></div>
                     <div>
                       <button type="button" disabled={!p.editable} onClick={() => setEditando(p)} aria-label={t("posiciones.personas.asignar", { nombre: p.full_name ?? "" })}
                         className="flex max-w-full flex-wrap items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-left transition-colors hover:border-primary/50 hover:bg-foreground/[0.03] disabled:cursor-default disabled:opacity-70 sm:max-w-[320px]">

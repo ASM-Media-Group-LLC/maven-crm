@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ChatSidebar from "./ChatSidebar";
@@ -377,7 +378,11 @@ export default function MessengerPage() {
       if (otroId) {
         // `initiateCall` crea el "ringing" (dispara el modal por realtime + el
         // push) y abre la sala.
-        await initiateCall(conv.id, otroId, conv.displayName, tipo);
+        try {
+          await initiateCall(conv.id, otroId, conv.displayName, tipo);
+        } catch (e) {
+          toast.error(mensajeDeLlamar(e, t("messenger.llamada.noSePudo")));
+        }
         return;
       }
     }
@@ -395,8 +400,8 @@ export default function MessengerPage() {
     }
     try {
       await initiateGroupCall(conv.id, (miembros ?? []).map((m) => m.user_id as string), conv.displayName, tipo);
-    } catch {
-      toast.error(t("messenger.llamada.noSePudo"));
+    } catch (e) {
+      toast.error(mensajeDeLlamar(e, t("messenger.llamada.noSePudo")));
     }
   };
 

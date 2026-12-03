@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { copiarConAviso } from "@/lib/copiarConAviso";
-import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 import { copiarTexto } from "@/lib/copiarTexto";
 import { CalendarCheck, CalendarPlus, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,7 +65,7 @@ export default function AgendarMeet({ onAgendada, claseBoton }: { onAgendada?: (
       if (c.fallidos?.length) toast.error(t("meet.schedule.someFailed", { list: c.fallidos.join(", ") }));
       onAgendada?.();
     } catch (e) {
-      toast.error(mensajeAmigable(e, t("meet.schedule.error")));
+      toast.error(mensajeDeLlamar(e, t("meet.schedule.error")));
     } finally {
       setEnviando(false);
     }

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Phone, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { codigoDeLlamar, mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -79,7 +80,8 @@ export default function AgregarALaLlamada({ roomName, uid, tipo, invitados, alIn
       setAbierto(false);
       alInvitar();
     } catch (e) {
-      toast.error(t(esContactoNoPermitido(e) ? "messenger.contacto.bloqueado" : "messenger.enLlamada.agregar.error"));
+      // Sumar gente es llamar (02/12/2026): sin la opción, la base dice por qué.
+      toast.error(codigoDeLlamar(e) ? mensajeDeLlamar(e) : t(esContactoNoPermitido(e) ? "messenger.contacto.bloqueado" : "messenger.enLlamada.agregar.error"));
     } finally {
       setLlamando(false);
     }

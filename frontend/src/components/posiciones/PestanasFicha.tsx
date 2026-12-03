@@ -175,9 +175,11 @@ function NivelDeMando({ posicion }: { posicion: string }) {
 
 // ─── Gente ──────────────────────────────────────────────────────────────────
 
-export function GentePosicion({ pos, gente, otrasDe, deshabilitada, quitados, onAccesos }: {
+export function GentePosicion({ pos, gente, otrasDe, deshabilitada, quitados, onAccesos, conAjustes }: {
   pos: PosicionFicha; gente: PersonaFicha[];
   otrasDe: (uid: string) => string[]; deshabilitada: (uid: string) => boolean; quitados: (uid: string) => number;
+  /** Tiene interruptores propios (02/12/2026). */
+  conAjustes?: (uid: string) => boolean;
   onAccesos?: (p: PersonaFicha) => void;
 }) {
   const { t } = useLanguage();
@@ -199,6 +201,7 @@ export function GentePosicion({ pos, gente, otrasDe, deshabilitada, quitados, on
                   <span className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
                     {otras.length > 0 && <span>{t("posiciones.ficha.gente.tambien", { pos: otras.join(" · ") })}</span>}
                     {deshabilitada(p.id) && <Chip tono="ambar">{t("posiciones.ficha.gente.deshabilitada")}</Chip>}
+                    {conAjustes?.(p.id) && <Chip tono="ambar">{t("posiciones.interruptores.tieneAjustes")}</Chip>}
                     {n > 0 && <span>{t("posiciones.ficha.gente.ajustada", { n })}</span>}
                   </span>
                 </span>

@@ -168,7 +168,9 @@ export function useVideoCall() {
       if (error || !call) {
         console.error("Failed to create call:", error);
         setCalling(false);
-        return;
+        // Llamar es un acceso (02/12/2026): la base dice por qué no (código en
+        // el hint) y la pantalla lo traduce (lib/permisoDeLlamar).
+        throw error ?? new Error("calls insert");
       }
 
       // Insert participants

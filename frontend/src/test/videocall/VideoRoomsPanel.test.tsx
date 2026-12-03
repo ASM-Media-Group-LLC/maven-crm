@@ -43,6 +43,8 @@ vi.mock("@/lib/meetLinkInvitado", () => ({
   linkParaCompartir: vi.fn(async () => "https://app.test/unirse/abc.def"),
 }));
 
+// Crear un Meet es un acceso de la Posición (02/12/2026); aquí, sí puede.
+vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ canFunction: () => true }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };

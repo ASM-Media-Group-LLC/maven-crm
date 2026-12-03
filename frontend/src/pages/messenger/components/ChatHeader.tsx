@@ -25,6 +25,8 @@ import { avisarEvento, type ClienteParaAvisos } from "../avisoDeSistema";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useContactosRestringidos } from "@/hooks/useContactosRestringidos";
 import BannerReconectando from "@/components/messenger/BannerReconectando";
+import { useDevolverLlamada } from "@/hooks/useDevolverLlamada";
+import { FUNCION_LLAMAR, FUNCION_LLAMAR_GRUPO, puedeIniciarDesdeElChat } from "@/lib/permisoDeLlamar";
 
 interface ChatHeaderProps {
   conversation: ConversationWithDetails;
@@ -62,7 +64,11 @@ export default function ChatHeader({
   const { user } = useAuth();
   const { t } = useLanguage();
   const { canFunction } = usePermissions();
-  const funcionLlamar = canFunction("N:msg.llamar", true);
+  // LLAMAR ES UN ACCESO (02/12/2026): cerrado por defecto. 1 a 1 con N:msg.llamar
+  // (o devolviendo una perdida de esta persona, 30 min); grupo con
+  // N:msg.llamar_grupo. La base lo vuelve a revisar al crear la llamada.
+  const llamar = canFunction(FUNCION_LLAMAR, false);
+  const llamarGrupo = canFunction(FUNCION_LLAMAR_GRUPO, false);
   const { isOnline, getStatus, getStatusText, getStatusColorPersonal } = useOnlinePresence();
 
   const isGroup = conversation.type === "group";
@@ -108,7 +114,10 @@ export default function ChatHeader({
   // Un chatter solo llama a su supervisor (Alvaro, 18/11/2026): en un directo con
   // alguien a quien no puede llamar, no hay botones de llamada (la base frena igual).
   const restringidos = useContactosRestringidos();
-  const puedeLlamar = isGroup || !otherUserId || !restringidos.has(otherUserId);
+  const devolver = useDevolverLlamada(!isGroup && !llamar && otherUserId !== user?.id ? otherUserId : null);
+  const funcionLlamar = puedeIniciarDesdeElChat({ esGrupo: isGroup, llamar, llamarGrupo, devolver });
+  // Sin la opción (ni llamada por devolver), no hay botones de llamar.
+  const puedeLlamar = funcionLlamar && (isGroup || !otherUserId || !restringidos.has(otherUserId));
   const otherProfile = otherUserId ? profiles[otherUserId] : null;
   const online = otherUserId ? isOnline(otherUserId) : false;
   const status = otherUserId ? getStatus(otherUserId) : null;
@@ -299,10 +308,10 @@ export default function ChatHeader({
           {/* Llamada de voz (sin cámara) y videollamada, como en Skype. */}
           {puedeLlamar && (
             <>
-              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "audio")} title={t("messenger.header.llamadaDeVoz")} aria-label={t("messenger.header.llamadaDeVoz")}>
+              <Button variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "audio")} title={!llamar && !isGroup ? t("messenger.llamada.devolver") : t("messenger.header.llamadaDeVoz")} aria-label={t("messenger.header.llamadaDeVoz")}>
                 <Phone className="h-4 w-4" />
               </Button>
-              <Button disabled={!funcionLlamar} variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "video")} title={t("messenger.header.videollamada")} aria-label={t("messenger.header.videollamada")}>
+              <Button variant="ghost" size="icon" className={BOTON_BARRA} onClick={() => onStartVideoCall(conversation, "video")} title={t("messenger.header.videollamada")} aria-label={t("messenger.header.videollamada")}>
                 <Video className="h-4 w-4" />
               </Button>
             </>
