@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
@@ -12,8 +11,8 @@ import PreJoinLobby from "./messenger/videocall/PreJoinLobby";
 import { useQuienesEstanEnLaSala } from "@/hooks/useQuienesEstanEnLaSala";
 import MeetGuestGate from "./meet/MeetGuestGate";
 import InvitarDeAfuera from "./meet/InvitarDeAfuera";
-import { salaAdmiteInvitados } from "@/lib/meetLinkInvitado";
-import { useRoleTier } from "@/hooks/useRoleTier";
+import { linkParaCompartir, salaAdmiteInvitados } from "@/lib/meetLinkInvitado";
+import { usePuedoInvitarExternos } from "@/hooks/usePuedoInvitarExternos";
 import type { BackgroundEffect } from "./messenger/videocall/BackgroundSelector";
 import { Loader2 } from "lucide-react";
 import BotonPantallaCompleta from "./messenger/videocall/BotonPantallaCompleta";
@@ -27,7 +26,6 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAnunciarLlamada } from "@/hooks/useAnunciarLlamada";
 import { BloqueoSoloApp, useLlamadasSoloApp } from "@/components/CoworkSoloApp";
 import { salaPideApp } from "@/lib/coworkSoloApp";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
 import { abrirLlamadaEnMismaVentana } from "@/lib/abrirLlamada";
 import { escritorio } from "@/lib/escritorio";
 
@@ -42,7 +40,8 @@ export default function VideoCallPage() {
   const { user } = useAuth();
   // Invitar gente de afuera (link directo, sin sala de espera): supervisores y
   // arriba, en un Meet o en una llamada del Messenger (Alvaro, 17/11/2026).
-  const { isSupervisorOrAbove } = useRoleTier();
+  // 02/12/2026: o la función de Posición N:meet.invitar_externos.
+  const puedeInvitar = usePuedoInvitarExternos();
   // Llamadas del Messenger (Alvaro, 18/11/2026): contestar o llamar = entrar
   // ya, sin sala previa; la de voz arranca sin cámara.
   const directo = searchParams.get("directo") === "1";
@@ -139,31 +138,20 @@ export default function VideoCallPage() {
     resolveAndRedirect();
   }, [roomName, navigate]);
 
-  // Link para "Copiar enlace" en salas de Meet: el PÚBLICO (/entrar/<código>),
-  // que atiende con y sin cuenta. El interno /call/... exige login y dejaba a
-  // los invitados externos mirando la pantalla de login (feedback 21/08).
-  // Mientras resuelve (o si falla), se queda el link interno de siempre.
+  // Link para "Copiar enlace" en salas de Meet: el directo de invitado
+  // (/unirse/…), el ÚNICO que se comparte (Alvaro, 02/12/2026). El interno
+  // /call/... exige login y dejaba a los de afuera mirando la pantalla de login
+  // (feedback 21/08). Mientras resuelve (o si falla), «Copiar enlace» no aparece.
   const { data: meetShareLink } = useQuery({
     queryKey: ["meet-share-link", roomName],
-    enabled: !!user?.id && !!roomName?.startsWith("meet_"),
+    enabled: !!user?.id && !!roomName?.startsWith("meet_") && puedeInvitar,
     staleTime: Infinity,
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(
-        `${SUPABASE_URL}/functions/v1/meet-room`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${session?.access_token}`,
-          },
-          body: JSON.stringify({ action: "resolve", livekitRoom: roomName }),
-        },
-      );
-      const json = await res.json();
-      if (!res.ok || !json.room?.code) return null;
-      return `${getPublicBaseUrl()}/entrar/${json.room.code}`;
+      try {
+        return await linkParaCompartir(roomName!);
+      } catch {
+        return null;
+      }
     },
   });
 
@@ -302,8 +290,9 @@ export default function VideoCallPage() {
               : undefined
           }
           shareLink={meetShareLink ?? undefined}
-          // En una llamada del Messenger se suma gente con «Agregar», no con un link.
-          hideShareLink={esDelMessenger}
+          // En una llamada del Messenger se suma gente con «Agregar», no con un
+          // link. En un Meet, sin el link de invitado no se ofrece el interno.
+          hideShareLink={esDelMessenger || (roomName.startsWith("meet_") && !meetShareLink)}
           accionesBarra={
             <>
               {esDelMessenger && user && (
@@ -315,7 +304,7 @@ export default function VideoCallPage() {
                   alInvitar={() => void invitados.recargar()}
                 />
               )}
-              {isSupervisorOrAbove && salaAdmiteInvitados(roomName) && <InvitarDeAfuera livekitRoom={roomName} />}
+              {puedeInvitar && salaAdmiteInvitados(roomName) && <InvitarDeAfuera livekitRoom={roomName} />}
               <BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />
             </>
           }
@@ -354,7 +343,7 @@ export default function VideoCallPage() {
             estar fuera de la pestaña. */}
         {/* Admitir a alguien de afuera es invitarlo: solo supervisores y
             arriba (la edge decideGuest lo exige igual). */}
-        {roomName.startsWith("meet_") && isSupervisorOrAbove && <MeetGuestGate livekitRoom={roomName} />}
+        {roomName.startsWith("meet_") && puedeInvitar && <MeetGuestGate livekitRoom={roomName} />}
       </LlamadaEnVentanaFlotante>
     </div>
   );

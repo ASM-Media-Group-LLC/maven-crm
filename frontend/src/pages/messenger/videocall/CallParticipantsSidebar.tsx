@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { LKParticipant } from "@/hooks/useLiveKit";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
+import { esIdentidadDeInvitado } from "@/lib/invitadoDeAfuera";
 
 interface CallParticipantsSidebarProps {
   participants: LKParticipant[];
@@ -18,12 +19,14 @@ interface CallParticipantsSidebarProps {
   onEndForAll?: () => void;
   onSetCanPublish?: (identity: string, canPublish: boolean) => void;
   onSetCohost?: (identity: string, isCohost: boolean) => void;
+  /** Quien mira es un invitado de afuera (02/12/2026): sin menú de moderación. */
+  soyInvitado?: boolean;
 }
 
 
 export default function CallParticipantsSidebar({
   participants, isAdmin, onMuteParticipant, onRemoveParticipant, onClose,
-  onMuteAll, onEndForAll, onSetCanPublish, onSetCohost,
+  onMuteAll, onEndForAll, onSetCanPublish, onSetCohost, soyInvitado = false,
 }: CallParticipantsSidebarProps) {
   const { t } = useLanguage();
   const handRaisedFirst = [...participants].sort((a, b) => {
@@ -70,6 +73,10 @@ export default function CallParticipantsSidebar({
                   {p.isLocal && (
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{t("messenger.preview.tu")}</span>
                   )}
+                  {/* Gente de afuera, sin cuenta (02/12/2026): que se note. */}
+                  {esIdentidadDeInvitado(p.identity) && (
+                    <span data-testid="insignia-invitado" className="shrink-0 text-[9px] px-1.5 py-0.5 rounded bg-warning/15 text-warning">{t("messenger.tile.invitado")}</span>
+                  )}
                 </div>
               </div>
 
@@ -84,7 +91,7 @@ export default function CallParticipantsSidebar({
                 {/* Silenciar lo puede hacer cualquiera (como en Google), así que
                     el menú tiene sentido para todos; el resto de las acciones
                     siguen siendo del anfitrión y se ocultan más abajo. */}
-                {!p.isLocal && (
+                {!p.isLocal && !soyInvitado && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button aria-label={t("messenger.tile.masOpcionesPara", { name: p.name })} className="h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">

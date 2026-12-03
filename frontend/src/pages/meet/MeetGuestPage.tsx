@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Video, Loader2, DoorClosed, Clock } from "lucide-react";
+import { Video, Loader2, DoorClosed, Clock, UserX } from "lucide-react";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante";
 import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
@@ -13,6 +13,7 @@ import { useMeetGuest } from "@/hooks/useMeetGuest";
 import { normalizeRoomCode } from "@/lib/coworkRoomCode";
 import { useLanguage } from "@/hooks/useLanguage";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { jsonSeguro, limpiarNombreDeInvitado } from "@/lib/invitadoDeAfuera";
 
 // Ruta PÚBLICA (/entrar/:code). Es el ÚNICO link que hace falta compartir de una
 // reunión, porque atiende los dos casos como el modo "Trusted" de Google Meet:
@@ -23,13 +24,18 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
 //
 // El token de LiveKit del invitado lo emite la edge `meet-guest` recién cuando
 // alguien lo admitió — nunca antes.
+//
+// 02/12/2026 (Alvaro): lo que se COMPARTE ahora es el link directo /unirse.
+// Esta página queda para los links /entrar que ya se mandaron.
 export default function MeetGuestPage() {
   const { t } = useLanguage();
   const { code: rawCode } = useParams<{ code: string }>();
   const navigate = useNavigate();
   const code = normalizeRoomCode(rawCode || "");
-  const { status, error, roomName, guestName, call, knock, getToken, leave, telemetria } = useMeetGuest(code);
+  const { status, error, roomName, guestName, call, knock, getToken, leave, telemetria, salidaForzada } = useMeetGuest(code);
   const [name, setName] = useState("");
+  // La misma limpieza que el servidor (sin invisibles ni RTL, 02/12/2026).
+  const nombreLimpio = limpiarNombreDeInvitado(name);
   const [checkingSession, setCheckingSession] = useState(true);
   // El invitado colgó. Antes esto era `window.location.reload()`: la página se
   // recargaba, el invitado seguía admitido y volvía DERECHO a la llamada, así
@@ -63,7 +69,7 @@ export default function MeetGuestPage() {
             body: JSON.stringify({ action: "joinByCode", code }),
           }
         );
-        const json = await res.json();
+        const json = await jsonSeguro(res) as { room?: { isHost?: boolean; name: string; livekit_room_name: string } };
         if (!alive) return;
         if (res.ok && json.room) {
           const params = new URLSearchParams();
@@ -125,6 +131,11 @@ export default function MeetGuestPage() {
             // ve «Reintentar»: «Volver» le gastaba la admisión.
             telemetria={telemetria}
             sinVolverEnError
+            // 02/12/2026: sin «Copiar enlace» ni menús de moderación, y si lo
+            // sacan o termina la reunión, su pantalla final.
+            hideShareLink
+            soyInvitado
+            onSalidaForzada={salidaForzada}
             onLeave={() => { setSali(true); void leave(); }}
             accionesBarra={<BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />}
           />
@@ -143,6 +154,19 @@ export default function MeetGuestPage() {
         <p className="text-sm text-muted-foreground text-center">
           {t("meet.guest.deniedHint")}
         </p>
+      </Shell>
+    );
+  }
+
+  // Lo sacó el anfitrión (02/12/2026): sin «Pedir entrada de nuevo».
+  if (status === "removed") {
+    return (
+      <Shell>
+        <div className="flex items-center justify-center h-14 w-14 rounded-full bg-destructive/10">
+          <UserX className="h-7 w-7 text-destructive" />
+        </div>
+        <p className="text-foreground font-semibold text-center" data-testid="invitado-sacado">{t("meet.final.sacado")}</p>
+        <p className="text-sm text-muted-foreground text-center">{t("meet.final.sacadoHint")}</p>
       </Shell>
     );
   }
@@ -206,13 +230,13 @@ export default function MeetGuestPage() {
         <Input
           value={name}
           onChange={(e) => setName(e.target.value.slice(0, 40))}
-          onKeyDown={(e) => e.key === "Enter" && name.trim().length >= 2 && knock(name.trim())}
+          onKeyDown={(e) => { if (e.key === "Enter" && nombreLimpio) void knock(nombreLimpio); }}
           placeholder={t("meet.guest.yourName")}
           className="rounded-full text-center"
         />
         <Button
-          onClick={() => knock(name.trim())}
-          disabled={name.trim().length < 2}
+          onClick={() => { if (nombreLimpio) void knock(nombreLimpio); }}
+          disabled={!nombreLimpio}
           className="w-full rounded-full"
         >
           {t("meet.guest.ask")}

@@ -39,8 +39,8 @@ describe("link de invitado: firma", () => {
 
 describe("link de invitado: vencimiento", () => {
   const ahora = new Date("2026-11-17T15:00:00Z");
-  it("llamada del Messenger: 24 h; Meet: 7 días o 12 h tras la hora agendada", () => {
-    expect(vencimientoDelLink("llamada", ahora).toISOString()).toBe("2026-11-18T15:00:00.000Z");
+  it("llamada del Messenger: 12 h de tope (02/12/2026); Meet: 7 días o 12 h tras la hora agendada", () => {
+    expect(vencimientoDelLink("llamada", ahora).toISOString()).toBe("2026-11-18T03:00:00.000Z");
     expect(vencimientoDelLink("meet", ahora).toISOString()).toBe("2026-11-24T15:00:00.000Z");
     const lejos = new Date("2026-12-20T15:00:00Z");
     expect(vencimientoDelLink("meet", ahora, lejos).toISOString()).toBe("2026-12-21T03:00:00.000Z");

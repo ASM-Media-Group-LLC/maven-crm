@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { escritorio } from "@/lib/escritorio";
 import { enlaceDeApp, guardarPreferencia, leerPreferencia } from "@/lib/abrirEnApp";
 import { RUTA_DESCARGAR_CON_GUIA } from "@/lib/guiaApp";
+import { supabase } from "@/integrations/supabase/client";
 
 // LA ENTRADA A UNA REUNIÓN, COMO ZOOM (Alvaro, 30/11/2026: «a veces me manda
 // para la app, otras para el navegador»). Antes de entrar por un link de
@@ -14,6 +15,12 @@ import { RUTA_DESCARGAR_CON_GUIA } from "@/lib/guiaApp";
 // elección». Dentro de la app, en el teléfono o con la elección recordada de
 // navegador, se entra directo. Si eligió la app y no se abre, se ofrece
 // descargarla o seguir en el navegador.
+//
+// 02/12/2026 (Alvaro): quien llega de afuera casi nunca tiene la app. Lo grande
+// es «Entrar desde el navegador»; «Abrir en la app de Maven» queda chico debajo.
+// Y «Recordar mi elección» arranca DESMARCADO para quien no tiene sesión de
+// Maven (un invitado en una computadora prestada no deja nada guardado); con
+// sesión, marcado como antes.
 
 export function ofreceEntrada(p: { ua: string; enApp: boolean; tactil: boolean }): boolean {
   if (p.enApp || p.tactil) return false;
@@ -26,7 +33,14 @@ export function EntradaComoZoom({ children }: { children: ReactNode }) {
   const { pathname, search, hash } = useLocation();
   const ruta = `${pathname}${search}${hash}`;
   const [modo, setModo] = useState<"decidir" | "elegir" | "abriendo" | "navegador">("decidir");
-  const [recordar, setRecordar] = useState(true);
+  const [recordar, setRecordar] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void supabase.auth.getSession()
+      .then(({ data }) => { if (vivo && data?.session) setRecordar(true); })
+      .catch(() => { /* sin sesión: queda desmarcado */ });
+    return () => { vivo = false; };
+  }, []);
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
@@ -75,11 +89,11 @@ export function EntradaComoZoom({ children }: { children: ReactNode }) {
         <>
           <p className="text-center text-sm text-muted-foreground">{t("meet.entrada.sub")}</p>
           <div className="mt-2 flex w-full flex-col gap-2">
-            <Button className="h-12 w-full gap-2 rounded-full text-base" onClick={abrirApp}>
-              <MonitorSmartphone className="h-5 w-5" />{t("meet.entrada.app")}
+            <Button className="h-12 w-full gap-2 rounded-full text-base" onClick={enNavegador} data-testid="entrada-navegador">
+              <Globe className="h-5 w-5" />{t("meet.entrada.navegador")}
             </Button>
-            <Button variant="outline" className="h-11 w-full gap-2 rounded-full" onClick={enNavegador}>
-              <Globe className="h-4 w-4" />{t("meet.entrada.navegador")}
+            <Button variant="ghost" className="h-10 w-full gap-2 rounded-full text-sm text-muted-foreground" onClick={abrirApp} data-testid="entrada-app">
+              <MonitorSmartphone className="h-4 w-4" />{t("meet.entrada.app")}
             </Button>
           </div>
           <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">

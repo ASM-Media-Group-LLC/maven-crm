@@ -27,6 +27,16 @@ const SALIDAS_A_PROPOSITO = new Set<number>([
   DisconnectReason.USER_REJECTED,
 ]);
 
+/** Salidas a propósito que NO eligió la persona (02/12/2026): la sacó el
+ *  anfitrión o terminó la reunión para todos. La vista no se queda congelada y
+ *  vacía: el invitado de afuera ve su pantalla final («Te sacaron de la
+ *  reunión» / «La reunión terminó»), sin botón para volver si lo sacaron. */
+export function motivoDeSalidaForzada(razon?: DisconnectReason | number | null): "sacado" | "terminada" | null {
+  if (razon === DisconnectReason.PARTICIPANT_REMOVED) return "sacado";
+  if (razon === DisconnectReason.ROOM_DELETED || razon === DisconnectReason.ROOM_CLOSED) return "terminada";
+  return null;
+}
+
 /** ¿La sala se CAYÓ (red, servidor, algo que no eligió nadie)?
  *  Ante una razón desconocida, sí: quedarse fuera en silencio es peor que un
  *  intento de más. La otra pestaña nunca: volver ahí arma la pelea entre las

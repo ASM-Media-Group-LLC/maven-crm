@@ -68,10 +68,11 @@ const DIA = 24 * HORA;
 /** Cuánto vive un link nuevo.
  *  · Meet: 7 días (una reunión recurrente de la semana no obliga a mandar otro
  *    link), o hasta 12 h después de la hora agendada si es más tarde.
- *  · Llamada del Messenger: 24 h. Es «te llamo ahora», no una sala fija.
+ *  · Llamada del Messenger: 12 h como tope (02/12/2026; antes 24 h). Igual
+ *    muere ANTES: con la llamada en la que se creó (linkSirveParaLaLlamada).
  *  Igual, al terminar la reunión el link deja de servir aunque no haya vencido. */
 export function vencimientoDelLink(familia: "meet" | "llamada", ahora: Date, agendadaPara?: Date | null): Date {
-  if (familia === "llamada") return new Date(ahora.getTime() + DIA);
+  if (familia === "llamada") return new Date(ahora.getTime() + 12 * HORA);
   const semana = ahora.getTime() + 7 * DIA;
   const trasLaReunion = agendadaPara ? agendadaPara.getTime() + 12 * HORA : 0;
   return new Date(Math.max(semana, trasLaReunion));
@@ -84,13 +85,44 @@ export function sirveParaReusar(venceEn: string | Date, ahora: Date): boolean {
 }
 
 /** Nombre del invitado como lo van a ver los de adentro: sin espacios de más,
- *  sin caracteres de control y con tope. null si no alcanza. */
+ *  sin caracteres de control y con tope. null si no alcanza.
+ *  02/12/2026: también sin caracteres invisibles (ancho cero) ni los que dan
+ *  vuelta el texto (RTL): con ellos un nombre se hacía pasar por otro. Es la
+ *  MISMA regla que frontend/src/lib/invitadoDeAfuera.ts (un test lo compara),
+ *  y la usan todos los caminos: knock, joinLink y lo que se dibuja. */
+// deno-lint-ignore no-control-regex
+const INVISIBLES = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g;
 export function nombreDeInvitado(raw: unknown): string | null {
   const limpio = String(raw ?? "")
-    // deno-lint-ignore no-control-regex
-    .replace(/[\u0000-\u001f\u007f<>]/g, "")
-    .trim().replace(/\s+/g, " ").slice(0, 40);
+    .replace(INVISIBLES, "")
+    .trim().replace(/\s+/g, " ").slice(0, 40).trim();
   return limpio.length >= 2 ? limpio : null;
+}
+
+/** Cuánto vale el token de LiveKit de un invitado (segundos). 02/12/2026: 2 h
+ *  (antes 4). Solo sirve para ENTRAR: el cliente pide otro antes de que venza. */
+export const TTL_TOKEN_INVITADO_S = 2 * 60 * 60;
+
+/** Una llamada del Messenger (fila de `calls`), lo que hace falta de ella. */
+export interface LlamadaDelLink { created_at: string; call_status: string }
+
+/** ¿Este link (creado en `linkCreadoEn`) sirve para la llamada que hay AHORA en
+ *  su sala? (02/12/2026). La sala de una conversación es siempre la misma
+ *  (call-<conversación>): sin esto, un link de hoy abría las llamadas internas
+ *  de mañana. Sirve solo si la última llamada de la sala sigue viva y empezó
+ *  ANTES de crearse el link (es decir, es la llamada en la que se creó). */
+export function linkSirveParaLaLlamada(linkCreadoEn: string, llamada: LlamadaDelLink | null): boolean {
+  if (!llamada) return false;
+  if (llamada.call_status !== "ringing" && llamada.call_status !== "accepted") return false;
+  const inicio = Date.parse(llamada.created_at);
+  const creado = Date.parse(linkCreadoEn);
+  return Number.isFinite(inicio) && Number.isFinite(creado) && inicio <= creado;
+}
+
+/** El id de dispositivo que manda el navegador del invitado (lo genera y lo
+ *  guarda él). Solo letras, números, - y _; si no tiene esa forma, no hay. */
+export function idDeDispositivo(raw: unknown): string | null {
+  return typeof raw === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(raw) ? raw : null;
 }
 
 /** Correos para la invitación de un Meet agendado: válidos, sin repetir, con tope. */
@@ -103,4 +135,19 @@ export function correosDeInvitacion(raw: unknown, tope = 25): string[] {
     if (ok.size >= tope) break;
   }
   return [...ok];
+}
+
+/** La función de Posición para invitar gente de afuera (02/12/2026, decisión de
+ *  Alvaro: lo decide la estructura de la empresa, no el rol). */
+export const FUNCION_INVITAR_EXTERNOS = "N:meet.invitar_externos";
+
+/** ¿Esta persona tiene esa función en su Posición (o es la dueña)? Lo responde
+ *  la base (tiene_funcion). Si la consulta falla, «no»: el piso de siempre
+ *  (supervisor y arriba) lo revisa cada edge por su lado. */
+// deno-lint-ignore no-explicit-any
+export async function tieneFuncionDeInvitar(admin: any, uid: string | null | undefined): Promise<boolean> {
+  if (!uid) return false;
+  const { data, error } = await admin.rpc("tiene_funcion", { _uid: uid, _clave: FUNCION_INVITAR_EXTERNOS });
+  if (error) { console.warn("[meet-link] tiene_funcion:", error.message); return false; }
+  return data === true;
 }

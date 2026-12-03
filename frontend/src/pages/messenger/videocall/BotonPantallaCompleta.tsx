@@ -26,6 +26,9 @@ export default function BotonPantallaCompleta({ estadoMiniatura }: { estadoMinia
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
+  // 02/12/2026: en el navegador que no deja pantalla completa (Safari del
+  // iPhone, un iframe) el botón no hacía nada: no se dibuja.
+  if (!enLaApp && !pantallaCompletaDisponible()) return null;
   const texto = t(completa ? "messenger.enLlamada.pantallaCompleta.salir" : "messenger.enLlamada.pantallaCompleta.entrar");
   return (
     <button
@@ -39,4 +42,9 @@ export default function BotonPantallaCompleta({ estadoMiniatura }: { estadoMinia
       {completa ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
     </button>
   );
+}
+
+/** ¿El navegador deja poner la página en pantalla completa? */
+export function pantallaCompletaDisponible(doc: Pick<Document, "fullscreenEnabled"> | null = typeof document === "undefined" ? null : document): boolean {
+  return !!doc && doc.fullscreenEnabled === true;
 }

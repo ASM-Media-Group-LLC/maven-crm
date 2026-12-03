@@ -23,8 +23,11 @@ function json(req: Request, data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
 }
 
-function err(req: Request, msg: string, status = 400) {
-  return json(req, { error: msg }, status);
+// 02/12/2026: con un CÓDIGO (`code`) que el navegador traduce
+// (meet.errores.<código>). Nada de «Unauthorized» ni «LiveKit RemoveParticipant
+// 502» en pantalla; el texto queda de respaldo para clientes viejos.
+function err(req: Request, msg: string, status = 400, code = "fallo") {
+  return json(req, { error: msg, code }, status);
 }
 
 function base64UrlEncode(data: Uint8Array): string {
@@ -112,12 +115,41 @@ function userIdFromIdentity(identity: string): string | null {
   return /^[0-9a-f-]{36}$/i.test(head) ? head : null;
 }
 
+/** Deja anotado que el anfitrión sacó a este invitado (02/12/2026).
+ *  · Meet: su pedido queda `denied` con hora de salida. Ni el «volver tras una
+ *    caída» ni el claim lo dejan, y meet-guest no deja entrar de nuevo a ese
+ *    DISPOSITIVO (la huella va en el pedido; nunca se bloquea por IP).
+ *  · Llamada del Messenger: meet_invitados_entradas (migración PENDIENTE, el
+ *    dueño dijo «todavía no»). Sin la tabla, esto no hace nada.
+ *  Nada de esto corta la expulsión si falla. */
+// deno-lint-ignore no-explicit-any
+async function cerrarLaPuertaAlInvitado(admin: any, room: string, identity: string, userId: string): Promise<void> {
+  const ahora = new Date().toISOString();
+  // Sin la tabla (migración pendiente) devuelve error: no es un problema.
+  await admin.from("meet_invitados_entradas")
+    .update({ sacado_at: ahora, sacado_por: userId })
+    .eq("guest_identity", identity).eq("livekit_room_name", room);
+  const pedido = identity.slice("guest_".length);
+  if (room.startsWith("meet_") && /^[0-9a-f-]{36}$/i.test(pedido)) {
+    const { data: reunion } = await admin.from("meet_rooms").select("id").eq("livekit_room_name", room).maybeSingle();
+    if (!reunion) return;
+    const { error: e2 } = await admin.from("meet_guest_requests")
+      .update({ status: "denied", left_at: ahora, salio_a_proposito: true })
+      .eq("id", pedido).eq("meet_room_id", reunion.id);
+    if (e2) {
+      // Sin la columna salio_a_proposito (migración vieja): sin ella.
+      await admin.from("meet_guest_requests").update({ status: "denied", left_at: ahora })
+        .eq("id", pedido).eq("meet_room_id", reunion.id);
+    }
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(req) });
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) return err(req, "Unauthorized", 401);
+    if (!authHeader?.startsWith("Bearer ")) return err(req, "Unauthorized", 401, "sin_sesion");
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
@@ -125,13 +157,13 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const { data: userData, error: authErr } = await supabase.auth.getUser();
-    if (authErr || !userData?.user) return err(req, "Unauthorized", 401);
+    if (authErr || !userData?.user) return err(req, "Unauthorized", 401, "sin_sesion");
     const userId = userData.user.id;
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
     const room = String(body.room ?? "").trim();
-    if (!room) return err(req, "room required");
+    if (!room) return err(req, "room required", 400, "solicitud_invalida");
 
     // ── La sala tiene que ser de la agencia de quien llama (entrega 3c) ──
     // ANTES de cualquier acción, también de «quién está»: con el nombre de una
@@ -140,7 +172,7 @@ serve(async (req) => {
     // rol). Una sala de otra agencia contesta igual que una que no existe.
     const miAgencia = await agenciaDePersona(admin, userId);
     const sala = await revisarSala(admin, miAgencia, room);
-    if (!sala.ok) return err(req, sala.error, sala.status);
+    if (!sala.ok) return err(req, sala.error, sala.status, "sala_no_encontrada");
 
     const lkUrl = Deno.env.get("LIVEKIT_URL")!;
     const lkKey = Deno.env.get("LIVEKIT_API_KEY")!;
@@ -156,7 +188,7 @@ serve(async (req) => {
       const res = await twirp(lkUrl, lkKey, lkSecret, room, "ListParticipants", { room });
       // Sala que todavía no existe en LiveKit = nadie adentro, no es un error.
       if (!res.ok && res.status === 404) return json(req, { personas: [] });
-      if (!res.ok) return err(req, `LiveKit ListParticipants ${res.status}`, 502);
+      if (!res.ok) return err(req, `LiveKit ListParticipants ${res.status}`, 502, "livekit");
 
       const participantes = ((res.data?.participants ?? []) as LkParticipantEnSala[]).filter((p) => {
         if (p.permission?.hidden) return false;               // grabadora (egress) y similares
@@ -218,19 +250,19 @@ serve(async (req) => {
     const { data: canModerate, error: permErr } = await admin.rpc("can_moderate_livekit_room", {
       _user_id: userId, _room: room,
     });
-    if (permErr) return err(req, permErr.message, 500);
+    if (permErr) return err(req, permErr.message, 500, "fallo");
 
     if (!canModerate) {
       if (!ACCIONES_DE_CUALQUIER_PARTICIPANTE.has(action)) {
-        return err(req, "No eres anfitrión de esta llamada", 403);
+        return err(req, "No eres anfitrión de esta llamada", 403, "no_anfitrion");
       }
       // "Estar en la llamada" se comprueba contra LiveKit, no contra lo que diga
       // el cliente: solo silencia quien realmente está adentro en este momento.
       const enSala = await twirp(lkUrl, lkKey, lkSecret, room, "ListParticipants", { room });
-      if (!enSala.ok) return err(req, `LiveKit ListParticipants ${enSala.status}`, 502);
+      if (!enSala.ok) return err(req, `LiveKit ListParticipants ${enSala.status}`, 502, "livekit");
       const estoyAdentro = ((enSala.data?.participants ?? []) as LkParticipant[])
         .some((p) => userIdFromIdentity(p.identity) === userId);
-      if (!estoyAdentro) return err(req, "Tienes que estar en la llamada para silenciar a alguien", 403);
+      if (!estoyAdentro) return err(req, "Tienes que estar en la llamada para silenciar a alguien", 403, "fuera_de_la_llamada");
     }
 
     // Un co-anfitrión no puede tocar al anfitrión ORIGINAL (regla de Google).
@@ -273,14 +305,14 @@ serve(async (req) => {
     // ═══ MUTE a una persona ═══
     if (action === "muteParticipant") {
       const identity = String(body.identity ?? "");
-      if (!identity) return err(req, "identity required");
+      if (!identity) return err(req, "identity required", 400, "solicitud_invalida");
       // A diferencia de expulsar, silenciar SÍ alcanza al anfitrión: en Google
       // cualquiera puede silenciar a cualquiera, y el afectado reactiva su
       // micrófono cuando quiera. Por eso acá no corre protectTarget.
 
       const participants = await listParticipants();
       const target = participants.find((p) => p.identity === identity);
-      if (!target) return err(req, "Esa persona ya no está en la llamada", 404);
+      if (!target) return err(req, "Esa persona ya no está en la llamada", 404, "ya_no_esta");
 
       const muted = await muteAudioOf(target);
 
@@ -331,15 +363,15 @@ serve(async (req) => {
     if (action === "setCanPublish") {
       const identity = String(body.identity ?? "");
       const canPublish = body.canPublish === true;
-      if (!identity) return err(req, "identity required");
+      if (!identity) return err(req, "identity required", 400, "solicitud_invalida");
       const blocked = await protectTarget(identity);
-      if (blocked) return err(req, blocked, 403);
+      if (blocked) return err(req, blocked, 403, "anfitrion_protegido");
 
       const res = await twirp(lkUrl, lkKey, lkSecret, room, "UpdateParticipant", {
         room, identity,
         permission: { can_subscribe: true, can_publish: canPublish, can_publish_data: true },
       });
-      if (!res.ok) return err(req, `LiveKit UpdateParticipant ${res.status}`, 502);
+      if (!res.ok) return err(req, `LiveKit UpdateParticipant ${res.status}`, 502, "livekit");
 
       // Quitar la palabra no apaga lo que ya está publicando: hay que mutearlo.
       if (!canPublish) {
@@ -353,12 +385,21 @@ serve(async (req) => {
     // ═══ EXPULSAR ═══
     if (action === "removeParticipant") {
       const identity = String(body.identity ?? "");
-      if (!identity) return err(req, "identity required");
+      if (!identity) return err(req, "identity required", 400, "solicitud_invalida");
       const blocked = await protectTarget(identity);
-      if (blocked) return err(req, blocked, 403);
+      if (blocked) return err(req, blocked, 403, "anfitrion_protegido");
+
+      // SACADO NO VUELVE (02/12/2026, decisión de Alvaro): un invitado de
+      // afuera que el anfitrión saca no puede volver a ESTA reunión. Se anota
+      // ANTES de sacarlo (si ya se había ido, igual queda la puerta cerrada) y
+      // meet-guest lo mira en cada entrada: mismo dispositivo o misma IP.
+      if (identity.startsWith("guest_")) await cerrarLaPuertaAlInvitado(admin, room, identity, userId);
 
       const res = await twirp(lkUrl, lkKey, lkSecret, room, "RemoveParticipant", { room, identity });
-      if (!res.ok) return err(req, `LiveKit RemoveParticipant ${res.status}`, 502);
+      // Ya no estaba (404): para quien lo sacó, el resultado es el mismo.
+      if (!res.ok && !(res.status === 404 && identity.startsWith("guest_"))) {
+        return err(req, `LiveKit RemoveParticipant ${res.status}`, 502, "livekit");
+      }
       return json(req, { ok: true });
     }
 
@@ -375,7 +416,7 @@ serve(async (req) => {
       // alcanza con poder moderar (ya validado arriba).
       const coworkHost = room.startsWith("cowork_");
       if (!callerIsOwner && !isMavenAdmin && !coworkHost) {
-        return err(req, "Solo el anfitrión puede terminar la llamada para todos", 403);
+        return err(req, "Solo el anfitrión puede terminar la llamada para todos", 403, "solo_anfitrion");
       }
 
       const res = await twirp(lkUrl, lkKey, lkSecret, room, "DeleteRoom", { room });
@@ -383,7 +424,7 @@ serve(async (req) => {
       // vacía, DeleteRoom devuelve 404 y "terminar" tiene que funcionar igual.
       // Cualquier otro error sí es un problema.
       if (!res.ok && res.status !== 404) {
-        return err(req, `LiveKit DeleteRoom ${res.status}`, 502);
+        return err(req, `LiveKit DeleteRoom ${res.status}`, 502, "livekit");
       }
 
       // Una reunión de Meet además se marca terminada: su código deja de servir.
@@ -397,10 +438,10 @@ serve(async (req) => {
 
     // ═══ CO-ANFITRIONES (solo Meet, solo el creador) ═══
     if (action === "setCohost") {
-      if (!room.startsWith("meet_")) return err(req, "Los co-anfitriones son de las reuniones de Meet");
+      if (!room.startsWith("meet_")) return err(req, "Los co-anfitriones son de las reuniones de Meet", 400, "cohost_invalido");
       const identity = String(body.identity ?? "");
       const targetUserId = userIdFromIdentity(identity);
-      if (!targetUserId) return err(req, "Un invitado sin cuenta no puede ser co-anfitrión");
+      if (!targetUserId) return err(req, "Un invitado sin cuenta no puede ser co-anfitrión", 400, "cohost_invalido");
 
       const { data: callerIsOwner } = await admin.rpc("is_livekit_room_owner", {
         _user_id: userId, _room: room,
@@ -409,17 +450,17 @@ serve(async (req) => {
         _user_id: userId, _group: "admin",
       });
       if (!callerIsOwner && !isMavenAdmin) {
-        return err(req, "Solo el anfitrión puede dar controles de anfitrión", 403);
+        return err(req, "Solo el anfitrión puede dar controles de anfitrión", 403, "solo_anfitrion");
       }
 
       const { data: meetRoom } = await admin.from("meet_rooms")
         .select("id, created_by").eq("livekit_room_name", room).maybeSingle();
-      if (!meetRoom) return err(req, "Reunión no encontrada", 404);
-      if (meetRoom.created_by === targetUserId) return err(req, "Ya es el anfitrión");
+      if (!meetRoom) return err(req, "Reunión no encontrada", 404, "sala_no_encontrada");
+      if (meetRoom.created_by === targetUserId) return err(req, "Ya es el anfitrión", 400, "cohost_invalido");
       // Co-anfitrión solo alguien de la agencia de la reunión (la base también
       // lo exige: meet_misma_agencia). Un invitado de afuera no tiene cuenta.
       if (body.isCohost === true && await agenciaDePersona(admin, targetUserId) !== sala.agencia) {
-        return err(req, "Esa persona no es de tu agencia");
+        return err(req, "Esa persona no es de tu agencia", 400, "cohost_invalido");
       }
 
       if (body.isCohost === true) {
@@ -435,9 +476,9 @@ serve(async (req) => {
       return json(req, { ok: true, isCohost: body.isCohost === true });
     }
 
-    return err(req, "Unknown action: " + action);
+    return err(req, "Unknown action: " + action, 400, "solicitud_invalida");
   } catch (e) {
     console.error("livekit-moderate error:", e);
-    return err(req, "Internal server error", 500);
+    return err(req, "Internal server error", 500, "fallo");
   }
 });

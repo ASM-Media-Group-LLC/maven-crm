@@ -315,3 +315,23 @@ export function enMeetDeMaven(
   const visto = Date.parse(fila.last_seen_at);
   return Number.isFinite(visto) && ahora - visto <= LATIDO_VENCIDO_MS;
 }
+
+/** ¿Es una llamada de Maven que cuenta como trabajo? (02/12/2026, Alvaro): un
+ *  Meet (`meet_…`) o una llamada interna del Messenger (`call-…`). Cowork no:
+ *  tiene su propio reloj. */
+export function esSalaDeLlamadaMaven(sala: string | null | undefined): boolean {
+  return esSalaDeMeet(sala) || (typeof sala === "string" && sala.startsWith("call-"));
+}
+
+/** ¿El latido dice que está AHORA en un Meet o una llamada de Maven? Misma
+ *  tolerancia que el reloj (90 s). Lo usa el reloj de TODO el equipo, no solo
+ *  de anfitriones (02/12/2026); va con latir_llamada_maven de
+ *  20261203040736_meet_reloj_e_invitar_externos. */
+export function enLlamadaDeMaven(
+  fila: { sala: string | null; last_seen_at: string } | null | undefined,
+  ahora: number,
+): boolean {
+  if (!fila || !esSalaDeLlamadaMaven(fila.sala)) return false;
+  const visto = Date.parse(fila.last_seen_at);
+  return Number.isFinite(visto) && ahora - visto <= LATIDO_VENCIDO_MS;
+}

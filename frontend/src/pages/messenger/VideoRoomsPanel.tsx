@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
-import { getPublicBaseUrl } from "@/lib/getPublicUrl";
+import { linkParaCompartir } from "@/lib/meetLinkInvitado";
 import { useNavigate } from "react-router-dom";
 import { Video, Plus, Link2, X, Users2, KeyRound, Copy, PhoneOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,16 +44,16 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
     abrirLlamada(url, target);
   };
 
-  // El link que se comparte es /entrar/<código>: sirve con cuenta (entra directo)
-  // y sin cuenta (pide entrada y espera que alguien la acepte).
-  const shareLink = (room: MeetRoom) => `${getPublicBaseUrl()}/entrar/${room.code}`;
+  // El link que se comparte es el directo de invitado /unirse/… (Alvaro,
+  // 02/12/2026: un solo link; /entrar/<código> ya no se reparte).
+  const shareLink = (room: MeetRoom) => linkParaCompartir(room.livekit_room_name);
 
   const handleCreate = async () => {
     setCreating(true);
     try {
       const room = await createRoom();
       openCall(room);
-      await navigator.clipboard.writeText(shareLink(room)).catch(() => { /* sin portapapeles */ });
+      await shareLink(room).then((l) => navigator.clipboard.writeText(l)).catch(() => { /* sin link o sin portapapeles */ });
       toast.success(t("messenger.rooms.creada", { codigo: room.code }), { description: t("messenger.rooms.linkCopiado") });
     } catch (e: any) {
       toast.error(mensajeAmigable(e, t("messenger.rooms.noSePudoCrear")));
@@ -198,8 +198,10 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
                     className="h-8 w-8 shrink-0"
                     title={t("messenger.rooms.copiarLink")}
                     onClick={() => {
-                      navigator.clipboard.writeText(shareLink(room));
-                      toast.success(t("messenger.rooms.linkCopiadoSirve"));
+                      void shareLink(room)
+                        .then((l) => navigator.clipboard.writeText(l))
+                        .then(() => toast.success(t("messenger.rooms.linkCopiadoSirve")))
+                        .catch((e) => toast.error(mensajeAmigable(e)));
                     }}
                   >
                     <Link2 className="h-3 w-3" />

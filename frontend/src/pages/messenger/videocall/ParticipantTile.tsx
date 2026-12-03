@@ -12,6 +12,7 @@ import { LKParticipant } from "@/hooks/useLiveKit";
 import { cn } from "@/lib/utils";
 import { useVideoZoom } from "./useVideoZoom";
 import { useLanguage } from "@/hooks/useLanguage";
+import { esIdentidadDeInvitado } from "@/lib/invitadoDeAfuera";
 
 interface ParticipantTileProps {
   participant: LKParticipant;
@@ -605,6 +606,12 @@ const ParticipantTile = memo(function ParticipantTile({
           <span className={cn("truncate font-medium text-white drop-shadow", compact ? "text-[10px]" : "text-[11px]")}>
             {participant.isLocal ? t("messenger.preview.tu") : participant.name}
           </span>
+          {/* Gente de afuera, sin cuenta (02/12/2026). */}
+          {esIdentidadDeInvitado(participant.identity) && (
+            <span data-testid="insignia-invitado" className={cn("shrink-0 rounded bg-black/40 px-1 font-medium text-warning", compact ? "text-[8px]" : "text-[9px]")}>
+              {t("messenger.tile.invitado")}
+            </span>
+          )}
           {participant.isMuted && (
             <MicOff aria-label={t("messenger.tile.silenciado")} className={cn("shrink-0 text-red-400 drop-shadow", compact ? "h-2.5 w-2.5" : "h-3 w-3")} />
           )}

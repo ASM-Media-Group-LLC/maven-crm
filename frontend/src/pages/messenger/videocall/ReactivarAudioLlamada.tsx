@@ -27,7 +27,8 @@ export default function ReactivarAudioLlamada({ room }: { room: Room | null }) {
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 bg-warning/10 px-2 py-1 text-xs text-warning">
       <button
         type="button"
-        className="inline-flex items-center gap-1.5 rounded-full bg-warning/20 px-2.5 py-1 font-semibold hover:bg-warning/30"
+        // 02/12/2026: 44 px de alto como mínimo, para el dedo en el teléfono.
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-warning/20 px-3.5 py-2 text-sm font-semibold hover:bg-warning/30"
         onClick={() => {
           setFallo(false);
           // Arranca dentro del clic para aprovechar el permiso de reproducción.

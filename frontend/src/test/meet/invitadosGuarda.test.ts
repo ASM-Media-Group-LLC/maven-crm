@@ -61,9 +61,11 @@ describe("quién invita: supervisores y arriba", () => {
     expect(b).toContain("correosDeInvitacion(body.emails)");
   });
 
-  it("en la llamada, el botón y la sala de espera solo para supervisores y arriba", () => {
-    expect(VIDEOCALL).toMatch(/isSupervisorOrAbove && salaAdmiteInvitados\(roomName\)/);
-    expect(VIDEOCALL).toMatch(/roomName\.startsWith\("meet_"\) && isSupervisorOrAbove && <MeetGuestGate/);
+  // 02/12/2026: supervisores y arriba, o la Posición con N:meet.invitar_externos.
+  it("en la llamada, el botón y la sala de espera solo para quien puede invitar", () => {
+    expect(VIDEOCALL).toContain("usePuedoInvitarExternos()");
+    expect(VIDEOCALL).toMatch(/puedeInvitar && salaAdmiteInvitados\(roomName\)/);
+    expect(VIDEOCALL).toMatch(/roomName\.startsWith\("meet_"\) && puedeInvitar && <MeetGuestGate/);
   });
 });
 

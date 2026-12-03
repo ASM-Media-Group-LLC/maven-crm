@@ -2,7 +2,6 @@ import { useState } from "react";
 import { copiarConAviso } from "@/lib/copiarConAviso";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { copiarTexto } from "@/lib/copiarTexto";
-import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Video, Plus, KeyRound, Loader2, Copy, Link2, PhoneOff, ArrowRight, Pencil, Pin, PinOff, GripVertical, MoreHorizontal, RotateCw } from "lucide-react";
@@ -19,18 +18,11 @@ import { isCompleteRoomCode } from "@/lib/coworkRoomCode";
 import { parseJoinInput } from "@/lib/meetJoinInput";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useRoleTier } from "@/hooks/useRoleTier";
-import { invocarMeetRoom } from "@/lib/meetLinkInvitado";
+import { usePuedoInvitarExternos } from "@/hooks/usePuedoInvitarExternos";
+import { linkParaCompartir } from "@/lib/meetLinkInvitado";
 import AgendarMeet from "./AgendarMeet";
 import { abrirLlamada } from "@/lib/abrirLlamada";
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, CabezaMeet, cuandoSeCreo } from "./PiezasMeet";
-
-// El link que se COMPARTE es /entrar/<código>, no /call/<sala>: esa página manda
-// a la llamada a quien tiene cuenta en Maven y le pide entrada a quien no la
-// tiene (sala de espera). Un link a /call/ directo dejaría al invitado externo
-// mirando la pantalla de login.
-function shareLink(room: MeetRoom) {
-  return `${getPublicBaseUrl()}/entrar/${room.code}`;
-}
 
 // La llamada vive en /call/:roomName (VideoCallPage + livekit-token), igual que
 // cualquier otra videollamada de Maven. Se abre en pestaña aparte para que quien
@@ -65,19 +57,15 @@ export default function MeetPage() {
   const { isSupervisorOrAbove } = useRoleTier();
   const canCreate = isSupervisorOrAbove && (explicitPermission("Meet", "Crear reunión") ?? true);
 
-  // El link que se comparte: para supervisores y arriba, el DIRECTO de invitado
-  // (/unirse/…: escribe su nombre y entra, sin sala de espera). Para el resto,
-  // /entrar/<código>: los de Maven entran y alguien de afuera tiene que esperar
-  // a que un supervisor lo admita. Si pedir el directo falla, cae al de código.
-  const linkParaCompartir = async (room: MeetRoom): Promise<string> => {
-    if (!isSupervisorOrAbove) return shareLink(room);
-    try {
-      const r = await invocarMeetRoom("inviteLink", { livekitRoom: room.livekit_room_name });
-      return `${getPublicBaseUrl()}/unirse/${r.link}`;
-    } catch {
-      return shareLink(room);
-    }
-  };
+  // UN SOLO LINK (Alvaro, 02/12/2026): todos comparten el link DIRECTO de
+  // invitado (/unirse/…: escribe su nombre y entra, sin sala de espera), también
+  // quien no es supervisor (queda a nombre de quien creó la reunión, lo decide
+  // la edge). /entrar/<código> ya no se reparte; si pedir el link falla, el
+  // error se avisa en vez de copiar otro.
+  const linkParaCompartirDe = (room: MeetRoom): Promise<string> => linkParaCompartir(room.livekit_room_name);
+  // Quién puede: la Posición decide (N:meet.invitar_externos) o supervisor y
+  // arriba. Sin eso no se ofrece copiar el link (02/12/2026).
+  const puedeInvitar = usePuedoInvitarExternos();
 
   const handleCreate = async () => {
     setCreating(true);
@@ -86,11 +74,11 @@ export default function MeetPage() {
       openCall(room);
       // «Link copiado» solo si de verdad se copió; si no, el link va en el aviso
       // para copiarlo a mano (28/11/2026).
-      const link = await linkParaCompartir(room);
-      const copiado = await copiarTexto(link);
+      const link = puedeInvitar ? await linkParaCompartirDe(room).catch(() => null) : null;
+      const copiado = link ? await copiarTexto(link) : false;
       toast.success(t("meet.created", { code: room.code }), {
-        description: copiado ? t("meet.createdDesc") : `${t("common.copiarAMano")} ${link}`,
-        duration: copiado ? undefined : 20_000,
+        description: copiado ? t("meet.createdDesc") : link ? `${t("common.copiarAMano")} ${link}` : undefined,
+        duration: copiado || !link ? undefined : 20_000,
       });
     } catch (e: any) {
       toast.error(mensajeAmigable(e, t("meet.createError")));
@@ -117,7 +105,11 @@ export default function MeetPage() {
   };
 
   const copyLink = async (room: MeetRoom) => {
-    await copiarConAviso(await linkParaCompartir(room), t("meet.linkCopied"));
+    try {
+      await copiarConAviso(await linkParaCompartirDe(room), t("meet.linkCopied"));
+    } catch (e) {
+      toast.error(mensajeAmigable(e, t("meet.invite.error")));
+    }
   };
 
   const copyCode = (room: MeetRoom) => {
@@ -386,7 +378,7 @@ export default function MeetPage() {
                               <span className="font-mono tracking-[0.2em]">{room.code}</span>
                               <Copy className="h-3 w-3 opacity-60" />
                             </button>
-                            <button
+                            {puedeInvitar && <button
                               type="button"
                               onClick={(e) => { frenar(e); void copyLink(room); }}
                               className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary tactil:h-9"
@@ -394,7 +386,7 @@ export default function MeetPage() {
                               aria-label={t("meet.copyLink")}
                             >
                               <Link2 className="h-3.5 w-3.5" /> {t("meet.copyLinkShort")}
-                            </button>
+                            </button>}
                             <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
                               {t("meet.join")} <ArrowRight className="h-3.5 w-3.5" />
                             </span>

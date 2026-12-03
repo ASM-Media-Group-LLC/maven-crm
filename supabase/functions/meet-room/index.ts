@@ -11,7 +11,7 @@ import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, agenciaDeReunion, revisarSala, SIN_AGENCIA } from "../_shared/livekit-agencia.ts";
-import { correosDeInvitacion, firmarLink, sirveParaReusar, vencimientoDelLink } from "../_shared/meet-link.ts";
+import { correosDeInvitacion, firmarLink, sirveParaReusar, tieneFuncionDeInvitar, vencimientoDelLink } from "../_shared/meet-link.ts";
 
 const corsHeaders = (req: Request) => corsFor(req, { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" });
 
@@ -47,7 +47,7 @@ async function esSupervisorOMas(admin: any, userId: string): Promise<boolean> {
   return data === true;
 }
 
-const SOLO_SUPERVISORES = "Solo supervisores y arriba pueden invitar gente de afuera";
+const SOLO_SUPERVISORES = "Tu puesto no permite invitar gente de afuera";
 
 const secretoDeLinks = () =>
   Deno.env.get("MEET_LINK_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -65,12 +65,17 @@ function escapar(s: string): string {
 async function linkDeInvitado(admin: any, opts: {
   sala: string; familia: "meet" | "llamada"; agencia: string; userId: string;
   meetRoomId: string | null; agendadaPara: Date | null;
+  /** Llamada del Messenger (02/12/2026): solo se reusa un link creado DESPUÉS
+   *  de que empezó la llamada en curso; uno de una llamada anterior ya no sirve. */
+  noAntesDe?: string | null;
 }): Promise<{ link: string; expiresAt: string }> {
   const ahora = new Date();
-  const { data: vivos, error: leerErr } = await admin.from("meet_invite_links")
+  let consulta = admin.from("meet_invite_links")
     .select("id, expires_at")
     .eq("livekit_room_name", opts.sala).eq("created_by", opts.userId)
-    .is("revoked_at", null).gt("expires_at", ahora.toISOString())
+    .is("revoked_at", null).gt("expires_at", ahora.toISOString());
+  if (opts.noAntesDe) consulta = consulta.gte("created_at", opts.noAntesDe);
+  const { data: vivos, error: leerErr } = await consulta
     .order("expires_at", { ascending: false }).limit(1);
   if (leerErr) throw new Error(leerErr.message);
   const vivo = (vivos ?? [])[0];
@@ -277,8 +282,9 @@ serve(async (req) => {
       const requestId = String(body.requestId ?? "");
       const admit = body.admit === true;
       if (!requestId) return err(req, "requestId required");
-      // Dejar entrar a alguien de afuera es invitarlo: supervisores y arriba.
-      if (!(await esSupervisorOMas(admin, userId))) return err(req, SOLO_SUPERVISORES, 403);
+      // Dejar entrar a alguien de afuera es invitarlo: supervisores y arriba, o
+      // la función de Posición N:meet.invitar_externos (02/12/2026).
+      if (!(await esSupervisorOMas(admin, userId)) && !(await tieneFuncionDeInvitar(admin, userId))) return err(req, SOLO_SUPERVISORES, 403);
 
       const { data: request } = await admin.from("meet_guest_requests")
         .select("id, status, meet_room_id").eq("id", requestId).maybeSingle();
@@ -310,13 +316,18 @@ serve(async (req) => {
     // Messenger (call-<conversación>). Solo supervisores y arriba.
     // ═══════════════════════════════════════════════════════════════
     if (action === "inviteLink") {
-      if (!(await esSupervisorOMas(admin, userId))) return err(req, SOLO_SUPERVISORES, 403);
+      // QUIÉN REPARTE LINKS PARA GENTE DE AFUERA (Alvaro, 02/12/2026): lo decide
+      // la Posición (función N:meet.invitar_externos). Supervisores y arriba
+      // siguen pudiendo, como antes, para que nada se rompa.
+      const puedeInvitar = await esSupervisorOMas(admin, userId) || await tieneFuncionDeInvitar(admin, userId);
+      if (!puedeInvitar) return err(req, SOLO_SUPERVISORES, 403);
       const sala = await revisarSala(admin, miAgencia, body.livekitRoom);
       if (!sala.ok) return err(req, sala.error, sala.status);
       const livekitRoom = String(body.livekitRoom);
 
       let meetRoomId: string | null = null;
       let agendadaPara: Date | null = null;
+      let noAntesDe: string | null = null;
       if (sala.familia === "meet") {
         const { data: room } = await admin.from("meet_rooms").select("*")
           .eq("livekit_room_name", livekitRoom).maybeSingle();
@@ -331,12 +342,31 @@ serve(async (req) => {
           .select("user_id").eq("conversation_id", conversacion).eq("user_id", userId).limit(1);
         if (pErr) return err(req, pErr.message, 500);
         if (!soyParte?.length) return err(req, "Sala no encontrada", 404);
+        // EL LINK ES DE ESTA LLAMADA (02/12/2026): meet-guest lo deja de
+        // aceptar cuando esta llamada termina o empieza otra en la conversación.
+        // Si la llamada no tiene fila (se entró por link), se crea ya en curso,
+        // igual que asegurarLlamada() del navegador.
+        const desde = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+        const { data: vivas, error: lErr } = await admin.from("calls").select("id, created_at")
+          .eq("room_id", livekitRoom).in("call_status", ["ringing", "accepted"]).gte("created_at", desde)
+          .order("created_at", { ascending: false }).limit(1);
+        if (lErr) return err(req, lErr.message, 500);
+        let viva = (vivas ?? [])[0] ?? null;
+        if (!viva) {
+          const { data: nueva, error: cErr } = await admin.from("calls").insert({
+            caller_id: userId, receiver_id: null, call_status: "accepted", start_time: new Date().toISOString(),
+            room_id: livekitRoom, conversation_id: conversacion, call_type: "video", is_group: true,
+          }).select("id, created_at").single();
+          if (cErr) return err(req, cErr.message, 500);
+          viva = nueva;
+        }
+        noAntesDe = viva.created_at;
       } else {
         return err(req, "Las salas de Cowork no tienen link de invitado", 403);
       }
 
       const { link, expiresAt } = await linkDeInvitado(admin, {
-        sala: livekitRoom, familia: sala.familia, agencia: sala.agencia, userId, meetRoomId, agendadaPara,
+        sala: livekitRoom, familia: sala.familia, agencia: sala.agencia, userId, meetRoomId, agendadaPara, noAntesDe,
       });
       return json(req, { link, expiresAt });
     }
