@@ -45,12 +45,18 @@ describe("invitado de afuera: el token es solo de LiveKit y de esa sala", () => 
   });
 });
 
-describe("quién invita: supervisores y arriba", () => {
-  it("crear, agendar, repartir links y admitir exigen supervisor_or_above", () => {
-    for (const accion of ['action === "create"', 'action === "inviteLink"', 'action === "schedule"', 'action === "decideGuest"']) {
+// 02/12/2026 (llamar es un acceso): lo decide la Posición, no el rol.
+describe("quién crea e invita: la Posición", () => {
+  it("crear y agendar exigen N:meet.crear; repartir links y admitir, N:meet.invitar_externos", () => {
+    for (const accion of ['action === "create"', 'action === "schedule"']) {
       const b = bloque(MEET_ROOM, accion, "// ═══════");
-      expect(b, accion).toContain("esSupervisorOMas(admin, userId)");
+      expect(b, accion).toContain("tieneFuncion(admin, userId, FUNCION_CREAR_MEET)");
+      expect(b, accion).toContain("CODIGO_CREAR_MEET");
     }
+    for (const accion of ['action === "inviteLink"', 'action === "decideGuest"']) {
+      expect(bloque(MEET_ROOM, accion, "// ═══════"), accion).toContain("tieneFuncionDeInvitar(admin, userId)");
+    }
+    expect(MEET_ROOM).not.toContain("esSupervisorOMas");
     expect(MEET_ROOM).not.toContain('_fallback_group: "member"');
   });
 
@@ -61,7 +67,7 @@ describe("quién invita: supervisores y arriba", () => {
     expect(b).toContain("correosDeInvitacion(body.emails)");
   });
 
-  // 02/12/2026: supervisores y arriba, o la Posición con N:meet.invitar_externos.
+  // 02/12/2026: la Posición con N:meet.invitar_externos (o el interruptor).
   it("en la llamada, el botón y la sala de espera solo para quien puede invitar", () => {
     expect(VIDEOCALL).toContain("usePuedoInvitarExternos()");
     expect(VIDEOCALL).toMatch(/puedeInvitar && salaAdmiteInvitados\(roomName\)/);

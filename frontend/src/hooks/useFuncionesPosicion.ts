@@ -24,6 +24,9 @@ export function useFuncionesPosicion() {
       if (data.denegadas !== undefined && (!Array.isArray(data.denegadas) || data.denegadas.some(k => typeof k !== "string"))) {
         throw new Error("No se pudieron verificar las restricciones de la persona");
       }
+      if (data.interruptores !== undefined && (!data.interruptores || typeof data.interruptores !== "object" || Array.isArray(data.interruptores) || Object.values(data.interruptores).some(v => typeof v !== "boolean"))) {
+        throw new Error("No se pudieron verificar los ajustes de la persona");
+      }
       if (data.alcances !== undefined && (!data.alcances || typeof data.alcances !== "object" || Array.isArray(data.alcances) || Object.values(data.alcances).some(v => v !== null && !["all", "subordinates", "self", "none"].includes(v)))) {
         throw new Error("No se pudo verificar el alcance de los permisos");
       }

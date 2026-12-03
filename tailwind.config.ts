@@ -71,6 +71,11 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        marca: {
+          DEFAULT: "hsl(var(--marca))",
+          foreground: "hsl(var(--marca-foreground))",
+          texto: "hsl(var(--marca-texto))",
+        },
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",

@@ -15,7 +15,8 @@ const TabsList = React.forwardRef<
       // Glass liviano sin backdrop-blur — bg-white/5 + border-white/10.
       // El blur lo quitamos para evitar repaint glitchy combinado con
       // animaciones de scale en cards cercanas (Chrome bug).
-      "inline-flex h-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-1 text-muted-foreground",
+      // Píldora de Argos (02/12/2026): una sola cápsula gris, la elegida clara y rellena.
+      "inline-flex h-8 items-center justify-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 text-muted-foreground dark:bg-black/30",
       className,
     )}
     {...props}
@@ -33,9 +34,9 @@ const TabsTrigger = React.forwardRef<
       // Estado activo = gradiente de MARCA Maven (accent violeta → primary azul),
       // unificado con el botón primario y el wordmark. Light: full opacity para que
       // text-white contraste; dark: ~30% opacity para que se vea sutil sobre el fondo.
-      "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ring-offset-background transition-all",
-      "data-[state=inactive]:text-foreground/70 data-[state=inactive]:hover:bg-foreground/5 dark:data-[state=inactive]:hover:bg-white/10 data-[state=inactive]:hover:text-foreground",
-      "data-[state=active]:bg-gradient-to-r data-[state=active]:from-accent data-[state=active]:to-primary dark:data-[state=active]:from-accent/30 dark:data-[state=active]:to-primary/30 data-[state=active]:text-white data-[state=active]:ring-1 data-[state=active]:ring-white/15 data-[state=active]:shadow-[0_3px_12px_-3px_hsl(var(--accent)/0.5)] data-[state=active]:font-semibold",
+      "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium ring-offset-background transition-all",
+      "data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground",
+      "data-[state=active]:bg-foreground/90 data-[state=active]:text-background data-[state=active]:shadow-sm",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
       className,
     )}

@@ -55,7 +55,7 @@ export default function SelectorDeTablero({ actual, titulo, clase }: {
   const ficha = TABLEROS.find((tab) => tab.clave === actual);
   const texto = titulo ?? (ficha ? t(ficha.titulo) : t("dashboard.title"));
 
-  const claseTitulo = clase ?? "font-display text-lg font-bold leading-tight tracking-tight";
+  const claseTitulo = clase ?? "font-display text-xl font-bold leading-tight tracking-tight";
 
   // Solo el admin se pasea entre departamentos.
   if (tier !== "admin") {

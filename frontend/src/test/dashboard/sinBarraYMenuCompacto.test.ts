@@ -44,10 +44,19 @@ describe("el menú izquierdo", () => {
   it("arranca abierto y más angosto", () => {
     expect(fuente("AppShell.tsx")).toContain('<SidebarProvider defaultOpen style={{ "--sidebar-width": "13.5rem" } as CSSProperties}>');
   });
-  it("trae el botón para plegarlo y, abajo, idioma, mensajes y campana", () => {
+  // 02/12/2026 (Alvaro: la barrita de iconos de abajo «muy apretado», el «Log out»
+  // de Ajustes «se ve raro»): mensajes y campana suben junto a la lupa; abajo queda
+  // solo la persona y, al tocarla, el menú con idioma, claro/oscuro y cerrar sesión.
+  it("trae el botón para plegarlo y, arriba junto a la lupa, mensajes y campana", () => {
     const s = fuente("DashboardSidebar.tsx");
-    expect(s).toMatch(/<SidebarTrigger className="h-8 w-8 rounded-full"/);
-    expect(s).toMatch(/<SelectorDeIdioma \/>\s*<MessagesBell \/>\s*<NotificationBell \/>/);
+    expect(s).toMatch(/<SidebarTrigger className=\{cn\("rounded-full"/);
+    expect(s).toMatch(/<MessagesBell \/>\s*<NotificationBell \/>\s*<\/div>\s*\)\}\s*<SidebarTrigger/);
+  });
+  it("abajo, la persona con su menú: idioma, claro/oscuro y cerrar sesión", () => {
+    const s = fuente("DashboardSidebar.tsx");
+    expect(s).toContain('t("topbar.idioma")');
+    expect(s).toContain('t("topbar.logout")');
+    expect(s).toContain("ChevronsUpDown");
   });
 });
 

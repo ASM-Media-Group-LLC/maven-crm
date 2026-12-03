@@ -335,8 +335,8 @@ export default function HROffboardingNew() {
             {STEPS.map((s, i) => (
               <div key={i} className="flex items-center gap-2">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
-                  i < step ? "bg-gradient-to-r from-accent to-primary text-primary-foreground"
-                  : i === step ? "bg-gradient-to-r from-accent to-primary text-primary-foreground ring-4 ring-accent/30"
+                  i < step ? "bg-marca text-primary-foreground"
+                  : i === step ? "bg-marca text-primary-foreground ring-4 ring-accent/30"
                   : "bg-muted text-muted-foreground"
                 }`}>
                   {i < step ? <Check className="h-4 w-4" /> : i + 1}
@@ -345,11 +345,11 @@ export default function HROffboardingNew() {
                   <p className={`text-sm font-medium ${i <= step ? "text-foreground" : "text-muted-foreground"}`}>{t(s.label)}</p>
                   <p className="text-xs text-muted-foreground">{t(s.description)}</p>
                 </div>
-                {i < STEPS.length - 1 && <div className={`hidden sm:block w-12 h-0.5 mx-2 ${i < step ? "bg-gradient-to-r from-accent to-primary" : "bg-muted"}`} />}
+                {i < STEPS.length - 1 && <div className={`hidden sm:block w-12 h-0.5 mx-2 ${i < step ? "bg-marca" : "bg-muted"}`} />}
               </div>
             ))}
           </div>
-          <Progress value={progress} className="h-1.5" indicatorClassName="bg-gradient-to-r from-accent to-primary" />
+          <Progress value={progress} className="h-1.5" indicatorClassName="bg-marca" />
         </div>
       </div>
 

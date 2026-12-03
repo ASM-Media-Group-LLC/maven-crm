@@ -614,7 +614,7 @@ const Avatar = ({ src, fallback, size = 48 }: { src: string | null; fallback: st
   const initial = fallback.charAt(0).toUpperCase();
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-accent text-white shadow-sm ring-2 ring-primary/20"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-white shadow-sm ring-2 ring-primary/20"
       style={{ width: size, height: size }}
     >
       {src ? (

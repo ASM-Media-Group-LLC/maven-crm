@@ -93,6 +93,11 @@ vi.mock("@/hooks/usePermissions", () => ({
       estado.permisosExplicitos.push(sub);
       return true;
     },
+    // Crear un Meet: N:meet.crear de la Posición (02/12/2026).
+    canFunction: (clave: string) => {
+      estado.permisosExplicitos.push(clave);
+      return true;
+    },
   }),
 }));
 vi.mock("@/hooks/useUserRole", () => ({ useUserRole: () => ({ isAdmin: true, role: "admin", isLoading: false }) }));
@@ -300,12 +305,15 @@ describe("Meet en inglés", () => {
     expect(screen.getByText("New meeting")).toBeTruthy();
     expect(screen.getByText("Schedule")).toBeTruthy();
     expect(enEspanol()).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    // Renombrar vive en el ⋯ de la cajita (02/12/2026).
+    const menu = screen.getAllByRole("button", { name: translations["meet.card.menu"].en })[0];
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
     const dialogo = await screen.findByRole("dialog");
     expect(within(dialogo).getByText("Meeting name")).toBeTruthy();
     expect(enEspanol(dialogo)).toEqual([]);
-    // El permiso se consulta con su llave de role_permissions.
-    expect(estado.permisosExplicitos).toContain("Crear reunión");
+    // Crear un Meet lo decide la Posición (02/12/2026: llamar es un acceso).
+    expect(estado.permisosExplicitos).toContain("N:meet.crear");
   });
 
   for (const status of ["idle", "pending", "denied", "ended"]) {

@@ -10,12 +10,13 @@ import { PageHeader } from "@/components/ui/page-header";
 // manda en la pantalla (pestañas, buscador, el mes). Solo presentación.
 
 /** El cuadro del ícono: redondo y con el degradé de Cowork. */
-export const ICONO_REDONDO = "h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6";
+// 02/12/2026: como el de Argos — chico y gris, sin círculo de degradé.
+export const ICONO_REDONDO = "text-muted-foreground [&_svg]:h-5 [&_svg]:w-5";
 
 /** El botón principal de la cabecera (píldora clara, como «Crear sesión» de Cowork). */
-export const BOTON_PRINCIPAL = "h-9 gap-1.5 rounded-full px-5 shadow-md";
+export const BOTON_PRINCIPAL = "h-8 gap-1.5 rounded-full px-3.5 text-xs";
 /** El secundario: píldora con borde fino. */
-export const BOTON_SECUNDARIO = "h-9 gap-1.5 rounded-full px-4";
+export const BOTON_SECUNDARIO = "h-8 gap-1.5 rounded-full px-3 text-xs";
 
 /** LA CABECERA: una sola tarjeta con el degradé suave. `children` va tras la línea fina. */
 export function CabezaOficina({ titulo, sub, icono, acciones, children, className = "" }: {
@@ -43,4 +44,4 @@ export const PESTANA_PILDORA =
   "h-7 shrink-0 rounded-full px-3 text-xs font-medium text-muted-foreground shadow-none data-[state=active]:bg-foreground/90 data-[state=active]:bg-none data-[state=active]:text-background data-[state=active]:shadow-sm data-[state=active]:ring-0 data-[state=inactive]:text-muted-foreground";
 
 /** La tarjeta de cada bloque, como las de Cowork: borde fino, fondo de tarjeta. */
-export const TARJETA = "rounded-card border border-border/70 bg-card/60 p-3 dark:border-border/40 sm:p-5";
+export const TARJETA = "rounded-xl border border-border/50 bg-foreground/[0.025] p-3 sm:p-5";

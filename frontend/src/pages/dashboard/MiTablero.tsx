@@ -76,7 +76,7 @@ export function MiTableroVista({ nombre, fecha, horas, avisos, accesos }: {
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <SelectorDeTablero actual="mio" titulo={nombre ? t("chatters.dash.hello", { name: nombre }) : undefined} clase="font-display text-2xl font-bold tracking-tight" />
+            <SelectorDeTablero actual="mio" titulo={nombre ? t("chatters.dash.hello", { name: nombre }) : undefined} clase="font-display text-xl font-bold leading-tight tracking-tight" />
             <p className="text-sm text-muted-foreground first-letter:uppercase">{fecha}</p>
           </div>
           <Button asChild variant="outline" size="sm" className="rounded-control">

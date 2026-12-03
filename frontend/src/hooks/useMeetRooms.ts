@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { ErrorConCodigo } from "@/lib/permisoDeLlamar";
 
 export interface MeetRoom {
   id: string;
@@ -27,7 +28,8 @@ async function invokeMeet(action: string, payload: Record<string, unknown> = {})
     }
   );
   const json = await res.json();
-  if (!res.ok) throw new Error(json.error || "Request failed");
+  // El código (02/12/2026: «tu Posición no permite crear reuniones») lo traduce la pantalla.
+  if (!res.ok) throw new ErrorConCodigo(json.error || "Request failed", typeof json.codigo === "string" ? json.codigo : null);
   return json;
 }
 

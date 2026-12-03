@@ -744,9 +744,9 @@ export default function OnboardingWizard({ onCancel, initialStep, editCreatorId 
                   <div
                     className={`flex items-center justify-center h-8 w-8 rounded-full text-sm font-semibold shrink-0 transition-colors ${
                       isDone
-                        ? "bg-gradient-to-r from-accent to-primary text-white"
+                        ? "bg-foreground/90 text-background"
                         : isActive
-                        ? "bg-gradient-to-r from-accent to-primary text-white ring-2 ring-accent/30"
+                        ? "bg-foreground/90 text-background ring-2 ring-accent/30"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >
@@ -768,7 +768,7 @@ export default function OnboardingWizard({ onCancel, initialStep, editCreatorId 
               );
             })}
           </div>
-          <Progress value={(step / 4) * 100} className="h-1.5" indicatorClassName="bg-gradient-to-r from-accent to-primary" />
+          <Progress value={(step / 4) * 100} className="h-1.5" indicatorClassName="bg-marca" />
         </div>
 
         {/* Step Content */}

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { mensajeDeLlamar } from "@/lib/permisoDeLlamar";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ChatSidebar from "./ChatSidebar";
@@ -92,7 +93,7 @@ function PanelContexto({ conv, userId, isOnline, onMute, onArchive, onClose }: {
       <div className="flex flex-col items-center gap-3 px-5 py-6 text-center">
         <div className="relative">
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary/25 blur-2xl" />
-          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-lg font-bold text-primary">
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-foreground/[0.06] text-lg font-bold text-primary">
             {foto ? (
               <img src={foto} alt="" className="h-full w-full object-cover" />
             ) : esGrupo ? (
@@ -377,7 +378,11 @@ export default function MessengerPage() {
       if (otroId) {
         // `initiateCall` crea el "ringing" (dispara el modal por realtime + el
         // push) y abre la sala.
-        await initiateCall(conv.id, otroId, conv.displayName, tipo);
+        try {
+          await initiateCall(conv.id, otroId, conv.displayName, tipo);
+        } catch (e) {
+          toast.error(mensajeDeLlamar(e, t("messenger.llamada.noSePudo")));
+        }
         return;
       }
     }
@@ -395,8 +400,8 @@ export default function MessengerPage() {
     }
     try {
       await initiateGroupCall(conv.id, (miembros ?? []).map((m) => m.user_id as string), conv.displayName, tipo);
-    } catch {
-      toast.error(t("messenger.llamada.noSePudo"));
+    } catch (e) {
+      toast.error(mensajeDeLlamar(e, t("messenger.llamada.noSePudo")));
     }
   };
 

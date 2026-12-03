@@ -261,6 +261,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "nueva": true
               },
               {
+                "clave": "N:msg.llamar_grupo",
+                "etiqueta": "posiciones.c.llamada_grupo",
+                "nueva": true
+              },
+              {
                 "clave": "N:msg.borrar",
                 "etiqueta": "posiciones.c.borrar_conversaciones",
                 "nueva": true
@@ -310,6 +315,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "Meet|Terminar reunión",
                 "etiqueta": "posiciones.c.terminar_reunion",
                 "nueva": false
+              },
+              {
+                "clave": "N:meet.crear",
+                "etiqueta": "posiciones.c.crear_meet",
+                "nueva": true
               },
               {
                 "clave": "N:meet.invitar_externos",

@@ -61,7 +61,7 @@ export const SistemaSection = () => (
       <Regla titulo="Color">
         <Muestra>
           <div className="flex gap-1.5">
-            <span className="h-8 flex-1 rounded-control bg-gradient-to-r from-accent to-primary" title="acento de marca" />
+            <span className="h-8 flex-1 rounded-control bg-marca" title="acento de marca" />
             <span className="h-8 flex-1 rounded-control bg-success" title="success" />
             <span className="h-8 flex-1 rounded-control bg-warning" title="warning" />
             <span className="h-8 flex-1 rounded-control bg-destructive" title="destructive" />
@@ -92,7 +92,7 @@ export const SistemaSection = () => (
           </div>
           <div className="flex items-center gap-3 text-xs">
             <span className="w-16 shrink-0 text-muted-foreground">Teléfono</span>
-            <div className="h-2.5 rounded-full bg-gradient-to-r from-accent to-primary" style={{ width: "23%" }} />
+            <div className="h-2.5 rounded-full bg-marca" style={{ width: "23%" }} />
             <span className="whitespace-nowrap text-muted-foreground">{TELEFONO_PX} px, una columna</span>
           </div>
         </Muestra>

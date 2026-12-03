@@ -20,7 +20,8 @@ export { PANEL, RENGLONES };
 
 /** El ícono de la cabecera: redondo y con degradé, como el de Cowork. Va en el
  *  `iconClassName` del PageHeader. */
-export const ICONO_CABECERA = "h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 [&_svg]:h-6 [&_svg]:w-6";
+// Como el de Argos: chico, gris y sin círculo de color (02/12/2026).
+export const ICONO_CABECERA = "h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5";
 
 /** LA CABECERA DE COWORK: la tarjeta con degradé que envuelve al PageHeader de la
  *  página (`children`, con `iconClassName={ICONO_CABECERA}`). `abajo` va tras la línea
