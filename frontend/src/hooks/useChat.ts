@@ -7,6 +7,7 @@ import {
   TTL_TECLEO_MS,
 } from "@/hooks/useTypingInbox";
 import { useAuth } from "@/hooks/useAuth";
+import { CONVERSACION_TIBIA_MS } from "@/lib/muchaGente";
 import { useReanudarAlVolver } from "@/hooks/useReanudarAlVolver";
 import { registrarEnElCanalDelChat, useEscuchaDelChat, useSaludDelChat, reportarSaludDelChat } from "@/hooks/canalDelChat";
 import { cerrarNotificacionesDeChat } from "@/lib/insigniaDeLaApp";
@@ -865,7 +866,8 @@ export const REPASO_CAIDO_MS = 4000;
  *  diga "en-vivo". Es una lectura chica (casi siempre vuelve vacía) y solo de la
  *  conversación abierta: un evento perdido llega en ≤5 s, no en 40. */
 export const REPASO_ABIERTO_MS = 5000;
-export const CONVERSACION_TIBIA_MS = 120_000;
+// 03/12/2026: el valor vive en lib/muchaGente (lo comparten vistos y reacciones).
+export { CONVERSACION_TIBIA_MS };
 
 /**
  * Mezcla filas que llegaron (por el canal en vivo, por el canal de la lista o

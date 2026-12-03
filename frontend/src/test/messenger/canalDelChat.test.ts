@@ -14,6 +14,9 @@
 //  - tras conectar, la próxima caída vuelve a esperar 1 s (la cuenta se reinicia);
 //  - de los DELETE solo llega la baja de MI fila de chat_participants: Realtime
 //    no pasa los borrados por la RLS y sin filtro traería los de toda la base.
+//  - 03/12/2026: lo que quedaba sin filtro (mensajes nuevos y editados, gente
+//    que entra a un chat) llega por el canal PRIVADO `user:<yo>`, que difunde
+//    la base solo a los participantes; con la misma forma { new, old }.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const base = vi.hoisted(() => {
@@ -31,12 +34,20 @@ const base = vi.hoisted(() => {
       this.alEstado = cb;
       return this;
     }
+    unsubscribe() {
+      this.removido = true;
+      return Promise.resolve("ok");
+    }
   }
   const canales: CanalFalso[] = [];
+  // Los canales privados de difusión (user:<uid>) van aparte: los casos de
+  // abajo cuentan los canales de cambios, como siempre.
+  const difusiones: CanalFalso[] = [];
+  const opciones: unknown[] = [];
   const supabase = {
-    channel(topic: string) {
+    channel(topic: string, opts?: unknown) {
       const c = new CanalFalso(topic);
-      canales.push(c);
+      if (topic.startsWith("user:")) { difusiones.push(c); opciones.push(opts); } else canales.push(c);
       return c;
     },
     removeChannel(c: CanalFalso) {
@@ -45,7 +56,7 @@ const base = vi.hoisted(() => {
       return Promise.resolve("ok");
     },
   };
-  return { supabase, canales };
+  return { supabase, canales, difusiones, opciones };
 });
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: base.supabase }));
@@ -59,6 +70,7 @@ import {
 import { MINIMO_OCULTO_MS } from "@/hooks/useReanudarAlVolver";
 
 const vivos = () => base.canales.filter((c) => !c.removido);
+const difusionesVivas = () => base.difusiones.filter((c) => !c.removido);
 const microtareas = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 const ref = (o: OyentesDelChat) => ({ current: o });
 // Todo lo registrado se suelta al final de cada caso, pase lo que pase: el
@@ -73,6 +85,14 @@ function registrarEnElCanalDelChat(userId: string, r: RefDeOyentes): () => void 
 
 function emitir(tabla: string, evento: string, fila: Record<string, unknown>) {
   let entregas = 0;
+  // Lo que difunde la base por el canal privado (ver la migración 20261203065445).
+  for (const c of difusionesVivas()) {
+    for (const e of c.escuchas) {
+      if ((e.filtro as unknown as { event: string }).event !== `${tabla}:${evento}`) continue;
+      entregas++;
+      e.cb({ type: "broadcast", event: `${tabla}:${evento}`, payload: { filas: [{ new: fila, old: {} }] } });
+    }
+  }
   for (const c of vivos()) {
     for (const e of c.escuchas) {
       if (e.filtro.table !== tabla || e.filtro.event !== evento) continue;
@@ -109,6 +129,8 @@ function ponerVisibilidad(v: DocumentVisibilityState) {
 beforeEach(() => {
   vi.useFakeTimers();
   base.canales.length = 0;
+  base.difusiones.length = 0;
+  base.opciones.length = 0;
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
 });
 afterEach(async () => {
@@ -127,20 +149,24 @@ describe("canal del chat", () => {
     await microtareas();
     expect(vivos()).toHaveLength(1);
     const claves = vivos()[0].escuchas.map((e) => `${e.filtro.table}:${e.filtro.event}${e.filtro.filter ? ` [${e.filtro.filter}]` : ""}`);
+    // 03/12/2026: en postgres_changes quedan SOLO escuchas filtradas.
     expect(claves.sort()).toEqual([
       "chat_conversations:UPDATE [type=eq.group]",
-      "chat_messages:INSERT",
-      "chat_messages:UPDATE",
       "chat_participants:DELETE [user_id=eq.u1]",
-      "chat_participants:INSERT",
       "chat_participants:UPDATE [user_id=eq.u1]",
     ]);
-    // Ningún DELETE sin filtro: Realtime no los pasa por la RLS.
-    expect(vivos()[0].escuchas.filter((e) => e.filtro.event === "DELETE" && !e.filtro.filter)).toEqual([]);
-    expect(claves).toHaveLength(Object.keys(ESCUCHAS_DEL_CHAT).length);
+    expect(vivos()[0].escuchas.filter((e) => !e.filtro.filter)).toEqual([]);
+    // Lo demás, por el canal privado de la persona.
+    expect(difusionesVivas()).toHaveLength(1);
+    expect(difusionesVivas()[0].topic).toBe("user:u1");
+    expect(base.opciones[0]).toEqual({ config: { private: true } });
+    const difundidas = difusionesVivas()[0].escuchas.map((e) => (e.filtro as unknown as { event: string }).event).sort();
+    expect(difundidas).toEqual(["chat_messages:INSERT", "chat_messages:UPDATE", "chat_participants:INSERT"]);
+    expect(claves.length + difundidas.length).toBe(Object.keys(ESCUCHAS_DEL_CHAT).length);
     sueltos.forEach((f) => f());
     await microtareas();
     expect(vivos()).toHaveLength(0);
+    expect(difusionesVivas()).toHaveLength(0);
   });
 
   it("cada evento llega una vez a cada uno que lo pidió, con el callback más nuevo", async () => {
@@ -209,7 +235,7 @@ describe("canal del chat", () => {
     const tarde = vi.fn();
     const s3 = registrarEnElCanalDelChat("u1", ref({ "chat_messages:INSERT": tarde }));
     await microtareas();
-    primero.escuchas.find((e) => e.filtro.table === "chat_messages" && e.filtro.event === "INSERT")?.cb({ new: {}, old: {} });
+    primero.escuchas.find((e) => e.filtro.table === "chat_participants" && e.filtro.event === "UPDATE")?.cb({ new: { user_id: "u1" }, old: {} });
     expect(tarde).not.toHaveBeenCalled();
 
     s1(); s2(); s3();
@@ -404,6 +430,55 @@ describe("canal del chat", () => {
     await microtareas();
     expect(vivos().map((c) => c.topic.split("::")[0])).toEqual(["chat-u2"]);
     s2();
+    await microtareas();
+  });
+});
+
+describe("canal privado de la persona (03/12/2026)", () => {
+  it("reparte cada fila del envío a quien la pidió, con la forma { new, old }", async () => {
+    const llega = vi.fn();
+    const s = registrarEnElCanalDelChat("u1", ref({ "chat_messages:UPDATE": llega }));
+    await microtareas();
+    const [canal] = difusionesVivas();
+    const escucha = canal.escuchas.find((e) => (e.filtro as unknown as { event: string }).event === "chat_messages:UPDATE");
+    escucha?.cb({ payload: { filas: [{ new: { id: "m1" }, old: { id: "m1", content: "a" } }, { new: { id: "m2" } }, null] } });
+    expect(llega).toHaveBeenCalledTimes(2);
+    expect(llega).toHaveBeenNthCalledWith(1, { new: { id: "m1" }, old: { id: "m1", content: "a" } });
+    expect(llega).toHaveBeenNthCalledWith(2, { new: { id: "m2" }, old: {} });
+    s();
+    await microtareas();
+  });
+
+  it("si el privado se cae, se rehace solo (mismo topic) y avisa alRevivir; el de cambios no se toca", async () => {
+    const rev = vi.fn();
+    const s = registrarEnElCanalDelChat("u1", ref({ alRevivir: rev }));
+    await microtareas();
+    const [cambios] = vivos();
+    const [privado] = difusionesVivas();
+    privado.alEstado?.("SUBSCRIBED");
+    privado.alEstado?.("CHANNEL_ERROR");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(privado.removido).toBe(true);
+    const [nuevo] = difusionesVivas();
+    expect(nuevo).not.toBe(privado);
+    expect(nuevo.topic).toBe("user:u1");
+    nuevo.alEstado?.("SUBSCRIBED");
+    expect(rev).toHaveBeenCalledTimes(1);
+    expect(vivos()).toEqual([cambios]);
+    s();
+    await microtareas();
+  });
+
+  it("una caída del canal de cambios no rehace el privado", async () => {
+    const s = registrarEnElCanalDelChat("u1", ref({}));
+    await microtareas();
+    const [privado] = difusionesVivas();
+    privado.alEstado?.("SUBSCRIBED");
+    vivos()[0].alEstado?.("CHANNEL_ERROR");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(base.canales).toHaveLength(2);
+    expect(difusionesVivas()).toEqual([privado]);
+    s();
     await microtareas();
   });
 });

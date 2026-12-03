@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef, ReactNode } from "react";
 import { alCambiarSilencioTotal, enSilencioTotal } from "@/lib/silencioTotal";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -31,6 +31,50 @@ function retirarPresencia(canal: RealtimeChannel): Promise<boolean> {
  *  ningún efecto funcional. "offline" es aparecer como desconectado (solo
  *  admins lo pueden elegir). */
 export type UserStatus = "available" | "busy" | "away" | "offline";
+
+/** 03/12/2026 (mucha gente): con 150 personas cada entrada/salida/cambio de
+ *  estado redibujaba TODA la app que lee la presencia, varias veces por
+ *  segundo. Ahora se aplica como mucho una vez por segundo (la primera al
+ *  instante, el resto juntas al final del segundo) y solo si algo cambió. */
+export const PRESENCIA_CADA_MS = 1_000;
+/** Ausente se publica tras unos segundos oculta: cambiar de pestaña un
+ *  momento no manda dos mensajes a los 150 conectados. */
+export const AUSENTE_TRAS_MS = 4_000;
+
+type FotoPresencia = {
+  ids: Set<string>; statuses: Record<string, UserStatus>; texts: Record<string, string>; colors: Record<string, string>;
+  /** Lo que leen versionesConectadas y enSilencioTotalDe (build y silencio de
+   *  cada pestaña): si cambia, hay que redibujar aunque nadie entró ni salió. */
+  extras: string;
+};
+
+/** Lo que se ve de la presencia, en limpio (sin la hora de conexión, que cambia sola). */
+export function fotoDePresencia(state: Record<string, unknown[]>): FotoPresencia {
+  const ids = new Set<string>();
+  const statuses: Record<string, UserStatus> = {};
+  const texts: Record<string, string> = {};
+  const colors: Record<string, string> = {};
+  const extras: string[] = [];
+  Object.entries(state).forEach(([key, presences]) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const p of (presences as any[]) ?? []) extras.push(`${key}:${p?.b ?? ""}:${p?.silencio_total ? 1 : 0}`);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const latest = (presences as any[])?.[0];
+    // "Desconectado" tiene que serlo de verdad: si solo cambiáramos el color
+    // seguiría contando en "X en línea", y el estado sería mentira.
+    if (latest?.status !== "offline") ids.add(key);
+    if (latest?.status) statuses[key] = latest.status as UserStatus;
+    if (latest?.status_text) texts[key] = latest.status_text as string;
+    if (latest?.status_color) colors[key] = latest.status_color as string;
+  });
+  return { ids, statuses, texts, colors, extras: extras.sort().join(",") };
+}
+
+/** Huella para saber si la foto cambió (orden estable). */
+export function huellaDePresencia(f: FotoPresencia): string {
+  const orden = (o: Record<string, string>) => Object.keys(o).sort().map((k) => `${k}=${o[k]}`).join("|");
+  return [[...f.ids].sort().join(","), orden(f.statuses), orden(f.texts), orden(f.colors), f.extras].join("#");
+}
 
 /** Estado personalizado vigente: vacío si no hay texto o si ya expiró. */
 export function statusTextVigente(text?: string | null, expiresAt?: string | null): string {
@@ -179,32 +223,33 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
         propio = presenceChannel;
         channelRef.current = presenceChannel;
         const vigente = () => !cancelado && channelRef.current === presenceChannel;
-        const syncState = () => {
+        // Una vez por segundo como mucho, y solo si cambió algo visible.
+        let ultimaVez = 0;
+        let pendiente: ReturnType<typeof setTimeout> | null = null;
+        let ultimaHuella = "";
+        const aplicar = () => {
+          pendiente = null;
           if (!vigente()) return;
-          const state = presenceChannel.presenceState();
-          const ids = new Set<string>();
-          const statuses: Record<string, UserStatus> = {};
-          const texts: Record<string, string> = {};
-          const colors: Record<string, string> = {};
-          Object.entries(state).forEach(([key, presences]) => {
-            const latest = (presences as any[])?.[0];
-            // "Desconectado" tiene que serlo de verdad: si solo cambiáramos el color
-            // seguiría contando en "X en línea", y el estado sería mentira.
-            if (latest?.status !== "offline") ids.add(key);
-            if (latest?.status) statuses[key] = latest.status as UserStatus;
-            if (latest?.status_text) texts[key] = latest.status_text as string;
-            if (latest?.status_color) colors[key] = latest.status_color as string;
-          });
-          setOnlineUsers(ids);
-          setUserStatuses(statuses);
-          setStatusTexts(texts);
-          setStatusColors(colors);
-
+          ultimaVez = Date.now();
+          const foto = fotoDePresencia(presenceChannel.presenceState() as Record<string, unknown[]>);
+          const huella = huellaDePresencia(foto);
+          if (huella === ultimaHuella) return;
+          ultimaHuella = huella;
+          setOnlineUsers(foto.ids);
+          setUserStatuses(foto.statuses);
+          setStatusTexts(foto.texts);
+          setStatusColors(foto.colors);
+        };
+        const syncState = () => {
+          if (!vigente() || pendiente !== null) return;
+          const falta = PRESENCIA_CADA_MS - (Date.now() - ultimaVez);
+          if (falta <= 0) aplicar();
+          else pendiente = setTimeout(aplicar, falta);
         };
         presenceChannel
+          // Solo `sync`: llega después de cada join/leave con la foto completa;
+          // escuchar los tres era dibujar tres veces lo mismo.
           .on("presence", { event: "sync" }, syncState)
-          .on("presence", { event: "join" }, syncState)
-          .on("presence", { event: "leave" }, syncState)
           .subscribe((estado) => {
             if (!vigente()) return;
             if (estado === "SUBSCRIBED") {
@@ -301,13 +346,34 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
   // untrack para que la presencia caiga de inmediato en vez de quedar colgada.
   useEffect(() => {
     if (!user?.id) return;
-    const onVisibility = () => { track(document.hidden ? "away" : myStatusRef.current); };
+    // 03/12/2026: «ausente» sale tras AUSENTE_TRAS_MS oculta; si vuelve antes,
+    // no se manda nada (ni el ausente ni la vuelta).
+    let ausenteTimer: ReturnType<typeof setTimeout> | null = null;
+    let ausentePublicado = false;
+    const cancelarAusente = () => { if (ausenteTimer !== null) clearTimeout(ausenteTimer); ausenteTimer = null; };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (ausenteTimer !== null || ausentePublicado) return;
+        ausenteTimer = setTimeout(() => {
+          ausenteTimer = null;
+          if (!document.hidden) return;
+          ausentePublicado = true;
+          track("away");
+        }, AUSENTE_TRAS_MS);
+        return;
+      }
+      cancelarAusente();
+      if (!ausentePublicado) return;
+      ausentePublicado = false;
+      track(myStatusRef.current);
+    };
     const onPageHide = () => { void channelRef.current?.untrack(); };
     const onPageShow = () => { track(myStatusRef.current); };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      cancelarAusente();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
@@ -424,18 +490,18 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
   // Al prender o apagar el silencio total se vuelve a publicar la presencia.
   useEffect(() => alCambiarSilencioTotal(() => track()), [track]);
 
-  return React.createElement(
-    OnlinePresenceContext.Provider,
-    {
-      value: {
-        onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
-        getStatusText, myStatusText, setMyStatusText,
-        getStatusColorPersonal, myStatusColor,
-        versionesConectadas, enSilencioTotalDe,
-      },
-    },
-    children
-  );
+  // Memorizado (03/12/2026): sin esto, cada render del proveedor redibujaba a
+  // todos los que leen la presencia aunque nada hubiera cambiado.
+  const value = useMemo(() => ({
+    onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
+    getStatusText, myStatusText, setMyStatusText,
+    getStatusColorPersonal, myStatusColor,
+    versionesConectadas, enSilencioTotalDe,
+  }), [onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
+    getStatusText, myStatusText, setMyStatusText, getStatusColorPersonal, myStatusColor,
+    versionesConectadas, enSilencioTotalDe]);
+
+  return React.createElement(OnlinePresenceContext.Provider, { value }, children);
 }
 
 export function useOnlinePresence() {

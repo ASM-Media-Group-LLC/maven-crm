@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
 import { useSaludDelChat } from "@/hooks/canalDelChat";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { tocaRepasar, ultimosIds, mezclarPorMensajes } from "@/lib/muchaGente";
 
 /** Cuántos ids caben en una consulta: la lista viaja en la URL. */
 export const TANDA_RECIBOS = 100;
@@ -89,6 +90,28 @@ export function useReadReceipts(conversationId: string | null, messages: { id: s
 
   useEffect(() => { loadReceipts(); }, [loadReceipts]);
 
+  // 03/12/2026 (mucha gente): el repaso periódico pide solo los últimos 40
+  // mensajes y mezcla; quieta la conversación (>2 min sin mensajes nuevos) va
+  // cada 45 s en vez de cada 7 s. La carga completa de arriba sigue igual.
+  const actividadRef = useRef(Date.now());
+  const ultimoRepasoRef = useRef(0);
+  const ultimoId = stableMessageIds[stableMessageIds.length - 1] ?? "";
+  useEffect(() => { actividadRef.current = Date.now(); }, [conversationId, ultimoId]);
+  const repasarUltimos = useCallback(async () => {
+    if (!conversationId) return;
+    const ids = ultimosIds(stableMessageIds);
+    if (ids.length === 0) return;
+    const { data, error } = await supabase
+      .from("chat_read_receipts")
+      .select("message_id, user_id, delivered_at, read_at")
+      .in("message_id", ids);
+    // Un fallo NO es «sin recibos»: se conserva lo que hay.
+    if (error || !data) return;
+    setReceipts((prev) => mezclarPorMensajes(prev, data as ReadReceipt[], ids));
+  }, [conversationId, stableMessageIds]);
+  const repasarUltimosRef = useRef(repasarUltimos);
+  repasarUltimosRef.current = repasarUltimos;
+
   // Refs para que la subscripción realtime NO dependa de la lista de mensajes (evita churn
   // de WebSocket por cada mensaje). Se suscribe UNA vez por conversación y filtra por Set.
   const trackedIdsRef = useRef<Set<string>>(new Set());
@@ -151,16 +174,24 @@ export function useReadReceipts(conversationId: string | null, messages: { id: s
     if (!conversationId) return;
     const repasar = () => {
       if (document.visibilityState !== "visible") return;
-      void loadReceiptsRef.current();
+      const ahora = Date.now();
+      if (!tocaRepasar({ ahora, ultimoRepaso: ultimoRepasoRef.current, ultimaActividad: actividadRef.current, caido: salud === "reconectando" })) return;
+      ultimoRepasoRef.current = ahora;
+      void repasarUltimosRef.current();
+    };
+    const alVolver = () => {
+      // Volver a la pestaña: ponerse al día ya, sin esperar el turno de 45 s.
+      if (document.visibilityState === "visible") ultimoRepasoRef.current = 0;
+      repasar();
     };
     const cada = salud === "reconectando" ? REFRESCO_RECIBOS_CAIDO_MS : REFRESCO_RECIBOS_MS;
     const id = window.setInterval(repasar, cada);
-    document.addEventListener("visibilitychange", repasar);
+    document.addEventListener("visibilitychange", alVolver);
     // Al cambiar la salud (vuelve el realtime) o al reabrir, ponerse al día ya.
     repasar();
     return () => {
       window.clearInterval(id);
-      document.removeEventListener("visibilitychange", repasar);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, [conversationId, salud]);
 

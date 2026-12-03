@@ -55,6 +55,16 @@ import { escucharLatido, socketSinLatido } from "@/lib/latidoDelRealtime";
  *    (solo llega `old.id`), así que no hacían nada; el de `chat_conversations`
  *    sí servía, y esta escucha lo reemplaza sin enterarse de lo ajeno.
  *
+ * 03/12/2026 (rendimiento con mucha gente): las TRES escuchas que quedaban sin
+ * filtro (INSERT y UPDATE de `chat_messages`, INSERT de `chat_participants`)
+ * hacían correr la RLS una vez por pestaña conectada por cada mensaje de toda la
+ * empresa (≈ N² con 150 personas). Ahora no son postgres_changes: un trigger de
+ * la base (migración 20261203065445_rendimiento_mucha_gente) le manda cada fila
+ * SOLO a los participantes de esa conversación, por un canal privado por
+ * persona (`user:<uid>`, la base solo deja entrar a su dueño). Llegan con la
+ * misma forma ({ new, old }) a los mismos oyentes. Si ese canal se cae, la salud
+ * pasa a «reconectando» y el repaso de useChat trae lo perdido, como siempre.
+ *
  * Reglas que heredó de useCanalQueRevive (ver ahí el porqué de cada una):
  *  - topic VERSIONADO y la versión NUNCA se reinicia (#1603: pedir el mismo
  *    topic tras un CLOSED devuelve el zombi);
@@ -77,6 +87,9 @@ export type EscuchaDelChat =
 type Definicion = {
   tabla: Tabla;
   evento: Evento;
+  /** Llega por el canal privado de la persona (difusión desde la base), no por
+   *  postgres_changes. */
+  difusion?: true;
   /** Filtro de Realtime (se evalúa antes que la RLS). Sin filtro = toda la tabla. */
   filtro?: (userId: string) => string;
 };
@@ -87,9 +100,9 @@ type Definicion = {
  *  ⚠️ Un DELETE nuevo va FILTRADO a algo mío o no va: sin filtro, Realtime le
  *  manda a cada pestaña los borrados de toda la base (ver arriba). */
 export const ESCUCHAS_DEL_CHAT: Readonly<Record<EscuchaDelChat, Definicion>> = {
-  "chat_messages:INSERT": { tabla: "chat_messages", evento: "INSERT" },
-  "chat_messages:UPDATE": { tabla: "chat_messages", evento: "UPDATE" },
-  "chat_participants:INSERT": { tabla: "chat_participants", evento: "INSERT" },
+  "chat_messages:INSERT": { tabla: "chat_messages", evento: "INSERT", difusion: true },
+  "chat_messages:UPDATE": { tabla: "chat_messages", evento: "UPDATE", difusion: true },
+  "chat_participants:INSERT": { tabla: "chat_participants", evento: "INSERT", difusion: true },
   "chat_participants:UPDATE": { tabla: "chat_participants", evento: "UPDATE", filtro: (uid) => `user_id=eq.${uid}` },
   "chat_participants:DELETE": { tabla: "chat_participants", evento: "DELETE", filtro: (uid) => `user_id=eq.${uid}` },
   "chat_conversations:UPDATE": { tabla: "chat_conversations", evento: "UPDATE", filtro: () => "type=eq.group" },
@@ -123,6 +136,12 @@ type Centro = {
   armadoPendiente: boolean;
   cierrePendiente: boolean;
   soltarVuelta: () => void;
+  /** Canal privado `user:<uid>` con lo que difunde la base (03/12/2026). */
+  difusion: RealtimeChannel | null;
+  difusionSuscrita: boolean;
+  difusionCaida: boolean;
+  difusionIntento: number;
+  difusionTimer: ReturnType<typeof setTimeout> | null;
 };
 
 const centros = new Map<string, Centro>();
@@ -133,6 +152,31 @@ let version = 0;
 
 export function topicDelCanalDelChat(userId: string, v: number): string {
   return `chat-${userId}::v${v}`;
+}
+
+/** Topic privado de la persona. FIJO (sin versión): es a donde la base manda. */
+export function topicPrivadoDe(userId: string): string {
+  return `user:${userId}`;
+}
+
+/** Lo que manda el trigger: { filas: [{ new, old }, …] } (de a 50 como mucho). */
+export function cargasDeLaDifusion(mensaje: unknown): CargaDelChat[] {
+  const payload = (mensaje as { payload?: { filas?: unknown } } | null)?.payload;
+  const filas = payload?.filas;
+  if (!Array.isArray(filas)) return [];
+  return filas
+    .filter((f): f is { new?: Fila; old?: Fila } => !!f && typeof f === "object")
+    .map((f) => ({ new: (f.new ?? {}) as Fila, old: (f.old ?? {}) as Fila }));
+}
+
+/** Suelta un canal de topic FIJO sin envenenar el próximo con el mismo topic:
+ *  `removeChannel` saca de la lista por TOPIC cuando contesta (y se llevaría al
+ *  canal nuevo); aquí se saca este objeto, ya. */
+function soltarCanalFijo(canal: RealtimeChannel): void {
+  const rt = (supabase as unknown as { realtime?: { channels?: RealtimeChannel[] } }).realtime;
+  if (rt && Array.isArray(rt.channels)) rt.channels = rt.channels.filter((c) => c !== canal);
+  const conSalida = canal as unknown as { unsubscribe?: () => Promise<unknown> };
+  void conSalida.unsubscribe?.().catch(() => {});
 }
 
 // ── SALUD DE LA CONEXIÓN (para el banner y el poll adaptativo) ────────────────
@@ -228,7 +272,9 @@ function avisar(c: Centro, que: (o: OyentesDelChat) => void): void {
   }
 }
 
-function armar(c: Centro): void {
+/** `conDifusion`: también rehace el canal privado (al empezar y al volver del
+ *  segundo plano); una caída del canal de cambios no lo toca. */
+function armar(c: Centro, conDifusion = false): void {
   c.armadoPendiente = false;
   if (centros.get(c.userId) !== c || c.oyentes.size === 0) return;
   if (c.timer) {
@@ -246,12 +292,14 @@ function armar(c: Centro): void {
 
   const canal = supabase.channel(topicDelCanalDelChat(c.userId, ++version));
   for (const [clave, def] of Object.entries(ESCUCHAS_DEL_CHAT) as [EscuchaDelChat, Definicion][]) {
+    if (def.difusion) continue; // esas van por el canal privado (armarDifusion)
     escuchar(canal, def, c.userId, (carga) => {
       if (c.canal !== canal) return;
       avisar(c, (o) => o[clave]?.(carga));
     });
   }
   c.canal = canal;
+  if (conDifusion || !c.difusion) armarDifusion(c);
 
   canal.subscribe((estado) => {
     // Nuestro propio removeChannel (o un canal ya reemplazado) dispara CLOSED:
@@ -289,12 +337,65 @@ function armar(c: Centro): void {
   });
 }
 
+/** El canal privado de la persona: lo que la base difunde solo a quien le toca. */
+function armarDifusion(c: Centro): void {
+  if (centros.get(c.userId) !== c || c.oyentes.size === 0) return;
+  if (c.difusionTimer) {
+    clearTimeout(c.difusionTimer);
+    c.difusionTimer = null;
+  }
+  const anterior = c.difusion;
+  if (anterior) {
+    c.difusion = null;
+    c.difusionSuscrita = false;
+    c.difusionCaida = true;
+    soltarCanalFijo(anterior);
+  }
+  const canal = supabase.channel(topicPrivadoDe(c.userId), { config: { private: true } });
+  for (const [clave, def] of Object.entries(ESCUCHAS_DEL_CHAT) as [EscuchaDelChat, Definicion][]) {
+    if (!def.difusion) continue;
+    canal.on("broadcast", { event: clave }, (mensaje: unknown) => {
+      if (c.difusion !== canal) return;
+      for (const carga of cargasDeLaDifusion(mensaje)) avisar(c, (o) => o[clave]?.(carga));
+    });
+  }
+  c.difusion = canal;
+  canal.subscribe((estado) => {
+    if (c.difusion !== canal) return;
+    if (estado === "SUBSCRIBED") {
+      c.difusionIntento = 0;
+      c.difusionSuscrita = true;
+      reportarSaludDelChat("difusion", "en-vivo");
+      if (c.difusionTimer) {
+        clearTimeout(c.difusionTimer);
+        c.difusionTimer = null;
+      }
+      // Volvió tras una caída: lo que llegó mientras tanto se trae al revivir.
+      if (c.difusionCaida) {
+        c.difusionCaida = false;
+        avisar(c, (o) => o.alRevivir?.());
+      }
+      return;
+    }
+    if (ESTADOS_MUERTOS.has(estado)) {
+      c.difusionSuscrita = false;
+      reportarSaludDelChat("difusion", "reconectando");
+      if (c.difusionTimer) return;
+      c.difusionCaida = true;
+      c.difusionTimer = setTimeout(() => {
+        c.difusionTimer = null;
+        armarDifusion(c);
+      }, esperaDeReconexion(c.difusionIntento++));
+    }
+  });
+}
+
 /** Junta todo lo que pase en la misma vuelta (los efectos de un mismo render se
  *  registran uno tras otro): un solo canal para todos. */
 function programarArmado(c: Centro): void {
   if (c.armadoPendiente) return;
   c.armadoPendiente = true;
-  queueMicrotask(() => armar(c));
+  queueMicrotask(() => armar(c, true));
 }
 
 function cerrar(c: Centro): void {
@@ -304,14 +405,25 @@ function cerrar(c: Centro): void {
     c.timer = null;
   }
   c.soltarVuelta();
+  if (c.difusionTimer) {
+    clearTimeout(c.difusionTimer);
+    c.difusionTimer = null;
+  }
   const canal = c.canal;
   c.canal = null;
   c.suscrito = false;
   if (canal) void supabase.removeChannel(canal);
+  const difusion = c.difusion;
+  c.difusion = null;
+  c.difusionSuscrita = false;
+  if (difusion) soltarCanalFijo(difusion);
   if (centros.get(c.userId) === c) centros.delete(c.userId);
   // Sin chat montado no hay nada que reconectar: que un "reconectando" viejo no
   // quede colgado para el próximo montaje (el primer SUBSCRIBED lo pondrá en vivo).
-  if (centros.size === 0) reportarSaludDelChat("lista", "conectando");
+  if (centros.size === 0) {
+    reportarSaludDelChat("lista", "conectando");
+    reportarSaludDelChat("difusion", "conectando");
+  }
 }
 
 /** Canal nuevo para `userId` (volver del segundo plano, recuperar la red). */
@@ -341,6 +453,11 @@ export function registrarEnElCanalDelChat(userId: string, oyentes: RefDeOyentes)
       armadoPendiente: false,
       cierrePendiente: false,
       soltarVuelta: () => {},
+      difusion: null,
+      difusionSuscrita: false,
+      difusionCaida: false,
+      difusionIntento: 0,
+      difusionTimer: null,
     };
     // UNA escucha de la vuelta por pestaña, no una por hook: antes cada hook
     // rearmaba su propio canal al volver.

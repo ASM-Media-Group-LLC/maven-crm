@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { minutosEnHorasEnTexto } from "@/lib/duracion";
 import { AppWindow, MousePointerClick, ShieldAlert } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useMiEstado } from "@/hooks/useMiEstado";
 import { useLanguage } from "@/hooks/useLanguage";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
@@ -17,28 +16,21 @@ import { VOZ_ARGOS } from "@/lib/argosNudge";
 
 interface Alerta { id: string; tipo: "sin_actividad" | "fuera_del_trabajo"; desde: string; minutos: number; detalle: string | null; escalada: boolean; obligatorio?: boolean }
 
-const CADA_MS = 30_000;
-const db = supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown; error: unknown }> };
+// 03/12/2026: ya no pregunta solo; lo trae mi_estado (useMiEstado), una sola
+// llamada compartida con el turno y Cowork. Escondida, cada 60 s como mucho.
 
 export function AvisoAlertaGrave() {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { data: miEstado } = useMiEstado();
   const [alerta, setAlerta] = useState<Alerta | null>(null);
   const dicho = useRef<string>("");
 
   useEffect(() => {
-    if (!user) return;
-    let vivo = true;
-    const leer = async () => {
-      const { data, error } = await db.rpc("mi_alerta_grave");
-      if (!vivo || error) return;
-      const fila = (Array.isArray(data) ? data[0] : null) as Alerta | null;
-      setAlerta(fila ?? null);
-    };
-    void leer();
-    const id = window.setInterval(() => { void leer(); }, CADA_MS);
-    return () => { vivo = false; window.clearInterval(id); };
-  }, [user]);
+    const filas = miEstado?.alerta_grave;
+    // null = esa parte falló: se deja lo último que se supo.
+    if (!filas) return;
+    setAlerta(((filas[0] as unknown) as Alerta | undefined) ?? null);
+  }, [miEstado]);
 
   // Argos habla una vez al abrirse y otra cuando ya avisó a los jefes.
   useEffect(() => {

@@ -5,22 +5,26 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { manosDesde } from "@/lib/manoVigente";
+import { useMisSesionesHost } from "@/hooks/useMisSesionesHost";
 
 export function useSidebarBadges() {
   const { user } = useAuth();
   const { canAccess, dataScope, isLoading: permsLoading } = usePermissions();
   const queryClient = useQueryClient();
+  // Sesiones donde soy anfitrión, compartidas con el aviso de manos (03/12/2026).
+  const { data: sesionesHost, isLoading: hostCargando } = useMisSesionesHost(!permsLoading && canAccess("Cowork"));
+  const huellaHost = (sesionesHost ?? []).join(",");
 
   // Las manos levantadas de Cowork van por realtime: si esperáramos el refetch
   // de 60s, el badge quedaría encendido un minuto después de que alguien ya
   // atendió, y apagado un minuto después de que alguien pidió ayuda.
+  // 03/12/2026: ese realtime ya no está aquí: lo escucha useCoworkRequestAlerts,
+  // SOLO para anfitriones y filtrado a sus sesiones, e invalida este globito.
+  // Antes cada pestaña de cada persona escuchaba la tabla entera.
   useEffect(() => {
     if (!user?.id) return;
     const ch = supabase
       .channel(`sidebar-cowork-requests-${user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "cowork_host_requests" }, () => {
-        queryClient.invalidateQueries({ queryKey: ["sidebar-badges"] });
-      })
       // Correo: el sincronizador actualiza mail_folders (no leídos por carpeta)
       // al traer correo nuevo; sin esto el badge tardaría hasta un minuto.
       .on("postgres_changes", { event: "*", schema: "public", table: "mail_folders", filter: `user_id=eq.${user.id}` }, () => {
@@ -46,7 +50,7 @@ export function useSidebarBadges() {
   // badge — y recién ahí arriba corta y estima, que es justo lo que se
   // quiere: el badge no tiene por qué recorrer la tabla entera.
   const { data } = useQuery({
-    queryKey: ["sidebar-badges", user?.id, permsLoading],
+    queryKey: ["sidebar-badges", user?.id, permsLoading, huellaHost],
     queryFn: async () => {
       const today = hoyBogota();
       const userId = user!.id;
@@ -140,12 +144,7 @@ export function useSidebarBadges() {
       // hacer con ellas, así que no le ponemos badge.
       let coworkRequestsCount = 0;
       if (canAccess("Cowork")) {
-        const { data: misSesiones } = await supabase
-          .from("cowork_memberships")
-          .select("session_id, cowork_sessions!inner(status)")
-          .eq("user_id", userId).eq("role", "host")
-          .eq("cowork_sessions.status", "active");
-        const ids = (misSesiones ?? []).map((m: { session_id: string }) => m.session_id);
+        const ids = sesionesHost ?? [];
         if (ids.length) {
           const { count } = await supabase
             .from("cowork_host_requests")
@@ -173,7 +172,8 @@ export function useSidebarBadges() {
 
       return { promologCount, leadgenCount, closersCount, waInboxCount, tgInboxCount, coworkRequestsCount, correoUnreadCount };
     },
-    enabled: !!user && !permsLoading,
+    // Espera a saber mis sesiones de anfitrión (si falla, sigue sin ellas).
+    enabled: !!user && !permsLoading && !hostCargando,
     // 2 min (era 1): Cowork y Correo —los badges que casi todos ven— ya llegan
     // al instante por el realtime de arriba; el resto (Promolog, LeadGen,
     // Closers, bandejas) puede esperar un minuto más. Simulacro 19/11: con mil

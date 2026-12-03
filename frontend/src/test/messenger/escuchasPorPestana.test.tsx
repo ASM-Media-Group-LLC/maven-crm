@@ -63,7 +63,8 @@ const base = vi.hoisted(() => {
     track() { return Promise.resolve("ok"); }
     untrack() { return Promise.resolve("ok"); }
     presenceState() { return {}; }
-    unsubscribe() { return Promise.resolve("ok"); }
+    // Salir del canal lo deja fuera (el canal privado se suelta así, no con removeChannel).
+    unsubscribe() { this.removido = true; return Promise.resolve("ok"); }
   }
   type Escucha = { type: string; filtro: Filtro; cb: (p: unknown) => void };
   type Filtro = { event: string; schema: string; table: string; filter?: string };
@@ -201,11 +202,18 @@ function montar(extra?: ReactNode) {
 
 const vivos = () => base.canales.filter((c) => !c.removido);
 
-/** Escuchas de postgres_changes en los canales vivos, por tabla:evento [filtro]. */
+/** Escuchas de postgres_changes en los canales vivos, por tabla:evento [filtro].
+ *  Las del canal privado (difusión desde la base, 03/12/2026) se cuentan como
+ *  `difusion <topic> <evento>`: no pasan por la RLS de Realtime. */
 function escuchas(): Record<string, number> {
   const cuenta: Record<string, number> = {};
   for (const c of vivos()) {
     for (const e of c.escuchas) {
+      if (e.type === "broadcast" && c.topic.startsWith("user:")) {
+        const clave = `difusion ${c.topic} ${e.filtro.event}`;
+        cuenta[clave] = (cuenta[clave] ?? 0) + 1;
+        continue;
+      }
       if (e.type !== "postgres_changes") continue;
       const clave = `${e.filtro.table}:${e.filtro.event}${e.filtro.filter ? ` [${e.filtro.filter}]` : ""}`;
       cuenta[clave] = (cuenta[clave] ?? 0) + 1;
@@ -227,6 +235,13 @@ function llega(table: string, event: string, fila: Record<string, unknown>, ante
   let chequeos = 0;
   for (const c of vivos()) {
     for (const e of c.escuchas) {
+      // Lo que difunde la base al canal privado de cada participante (en esta
+      // base falsa, "yo-1" participa de todo lo que llega).
+      if (e.type === "broadcast" && c.topic === `user:${USUARIO.id}` && e.filtro.event === `${table}:${event}`) {
+        chequeos++;
+        e.cb({ type: "broadcast", event: e.filtro.event, payload: { filas: [{ new: fila, old: anterior }] } });
+        continue;
+      }
       if (e.type !== "postgres_changes" || e.filtro.table !== table || (e.filtro.event !== event && e.filtro.event !== "*")) continue;
       if (!pasaElFiltro(e.filtro.filter, fila)) continue;
       chequeos++;
@@ -296,16 +311,17 @@ describe("escuchas de Realtime por pestaña", () => {
     const e = escuchas();
     console.info("MEDIDA cualquier pantalla", JSON.stringify({ canales: vivos().map((c) => c.topic), escuchas: e }));
     expect(e).toEqual({
-      "chat_messages:INSERT": 1,
-      "chat_messages:UPDATE": 1,
-      "chat_participants:INSERT": 1,
+      // 03/12/2026: sin escuchas sin filtro; esto llega por el canal privado.
+      "difusion user:yo-1 chat_messages:INSERT": 1,
+      "difusion user:yo-1 chat_messages:UPDATE": 1,
+      "difusion user:yo-1 chat_participants:INSERT": 1,
       "chat_participants:UPDATE [user_id=eq.yo-1]": 1,
       "chat_participants:DELETE [user_id=eq.yo-1]": 1,
       "chat_conversations:UPDATE [type=eq.group]": 1,
       "notifications:INSERT [user_id=eq.yo-1]": 1,
     });
-    // El canal del chat y el de la campana.
-    expect(vivos()).toHaveLength(2);
+    // El canal del chat, el privado de la persona y el de la campana.
+    expect(vivos()).toHaveLength(3);
   });
 
   it("/messenger con un chat abierto: suma solo las escuchas FILTRADAS del chat abierto", async () => {
@@ -314,7 +330,8 @@ describe("escuchas de Realtime por pestaña", () => {
     const e = escuchas();
     console.info("MEDIDA /messenger", JSON.stringify({ canales: vivos().map((c) => c.topic), escuchas: e }));
     // Las menciones ya no abren canal: viajan en el del chat.
-    expect(e["chat_messages:INSERT"]).toBe(1);
+    expect(e["difusion user:yo-1 chat_messages:INSERT"]).toBe(1);
+    expect(e["chat_messages:INSERT"]).toBeUndefined();
     expect(e["chat_participants:UPDATE [user_id=eq.yo-1]"]).toBe(1);
     expect(e["chat_messages:INSERT [conversation_id=eq.c1]"]).toBe(1);
     // Ninguna tabla del chat con más de una escucha por (tabla, evento).
