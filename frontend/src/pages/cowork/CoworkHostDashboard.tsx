@@ -172,7 +172,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   const gestionaAccesos = canFunction("N:cowork.miembros", false);
   const administraSalas = canFunction("N:cowork.abrir", true);
   const supervisaPantallas = canFunction("N:cowork.verpantallas", true);
-  const { isOnline } = useOnlinePresence();
+  const { isOnline, enSilencioTotalDe } = useOnlinePresence();
   const { mediaStates, supervisores, supervisoresDesde, trackEstadoSupervisor } = useCoworkMediaPresence(cowork.session?.id, userId);
   // La pausa del supervisor (break / almuerzo / ausente) se elige con la tacita
   // de la barra del Hub y se publica por presencia para que los chatters la
@@ -449,6 +449,8 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
 
   // 1:1 state
   const [oneOnOneRequestId, setOneOnOneRequestId] = useState<string | null>(null);
+  // Solicitud que se está atendiendo: su botón se apaga hasta que termine (02/12/2026).
+  const [atendiendoId, setAtendiendoId] = useState<string | null>(null);
   const [oneOnOneRoom, setOneOnOneRoom] = useState<string | null>(null);
   const [oneOnOneName, setOneOnOneName] = useState<string | null>(null);
   const oneOnOneSeenInListRef = useRef(false);
@@ -2211,18 +2213,27 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                     {req.message && <p className="text-[10px] text-muted-foreground">{mensajeDeSolicitud(req.message, t)}</p>}
                     <div className="flex gap-1">
                       {req.status === "open" && (
-                        <Button size="sm" variant="ghost" className={`h-5 text-[10px] rounded-full ${is1on1 ? "text-primary" : "text-warning"}`} onClick={async () => {
-                          if (is1on1) {
-                            await cowork.ackHostRequest(req.id);
-                            setOneOnOneRequestId(req.id);
-                            setOneOnOneRoom(req.oneone_livekit_room!);
-                            setOneOnOneName(cowork.profiles[req.user_id] || "User");
-                            setHubMinimized(true);
-                          } else {
-                            if (req.room_id) enterRoom(req.room_id);
-                            await cowork.resolveHostRequest(req.id);
+                        <Button size="sm" variant="ghost" className={`h-5 text-[10px] rounded-full ${is1on1 ? "text-primary" : "text-warning"}`} disabled={atendiendoId === req.id} onClick={async () => {
+                          if (atendiendoId === req.id) return;
+                          setAtendiendoId(req.id);
+                          try {
+                            if (is1on1) {
+                              await cowork.ackHostRequest(req.id);
+                              setOneOnOneRequestId(req.id);
+                              setOneOnOneRoom(req.oneone_livekit_room!);
+                              setOneOnOneName(cowork.profiles[req.user_id] || "User");
+                              setHubMinimized(true);
+                            } else {
+                              if (req.room_id) enterRoom(req.room_id);
+                              await cowork.resolveHostRequest(req.id);
+                            }
+                          } catch (e) {
+                            toast.error(mensajeAmigable(e));
+                          } finally {
+                            setAtendiendoId(null);
                           }
                         }}>
+                          {atendiendoId === req.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                           {is1on1 ? t("cowork.host.answer") : t("cowork.host.goToRoom")}
                         </Button>
                       )}
@@ -2959,7 +2970,11 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                               return (
                                 <div key={a.user_id} className="flex flex-col items-center gap-1">
                                   <UserAvatar name={cowork.profiles[a.user_id]} src={cowork.avatares[a.user_id]?.src} seed={cowork.avatares[a.user_id]?.seed} size="lg" status={isOnline(a.user_id) ? "online" : "away"} />
-                                  <span className="max-w-[120px] truncate text-[11px] text-muted-foreground">{nombreYApellido(cowork.profiles[a.user_id])}</span>
+                                  <span className="flex max-w-[120px] items-center gap-1 text-[11px] text-muted-foreground">
+                                    <span className="truncate">{nombreYApellido(cowork.profiles[a.user_id])}</span>
+                                    {/* Silencio total (02/12/2026): no oye la sala. */}
+                                    {enSilencioTotalDe(a.user_id) && <VolumeX className="h-3 w-3 shrink-0 text-warning" aria-label={t("cowork.silencioTotal.otro")} />}
+                                  </span>
                                   {ms && (
                                     <div className="flex items-center gap-1.5">
                                       {ms.micOn ? <Mic className="h-3 w-3 text-success" /> : <MicOff className="h-3 w-3 text-destructive/70" />}

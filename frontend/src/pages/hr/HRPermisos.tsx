@@ -32,6 +32,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import StatChip from "@/components/StatChip";
 import KpiDetailDialog, { type KpiRow } from "@/components/dashboard/KpiDetailDialog";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
 import type { TranslationKey } from "@/lib/i18n";
 import { etiqueta, deSiempreSalvoEnIngles, ESTADO_PERMISO, TIPO_PERMISO } from "./etiquetasRrhh";
 import { idiomaFuente } from "@/lib/idiomas";
@@ -332,6 +333,7 @@ function ViewPermisoModal({ permiso, onClose }: { permiso: PermisoRecord | null;
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function HRPermisos() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const f = useFormato();
   const { data: permisos = [], isLoading } = usePermisos();
   const { data: departments = [] } = useDepartments();
@@ -350,9 +352,9 @@ export default function HRPermisos() {
   type KpiKey = "total" | "pendientes" | "aprobados" | "esteMes";
   const [kpiPopup, setKpiPopup] = useState<KpiKey | null>(null);
 
+  // Mientras se guarda, aprobar y rechazar se apagan: no se cruzan (02/12/2026).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase.from("absences")
         .update({ status, approved_by: user?.id, approved_at: new Date().toISOString() })
         .eq("id", id);
@@ -627,10 +629,10 @@ export default function HRPermisos() {
                             </Button>
                             {p.status === "pending" && (
                               <>
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success hover:text-success" onClick={() => updateStatus.mutate({ id: p.id, status: "approved" })}>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success hover:text-success" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: p.id, status: "approved" })}>
                                   <Check className="h-3.5 w-3.5" />
                                 </Button>
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => updateStatus.mutate({ id: p.id, status: "rejected" })}>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: p.id, status: "rejected" })}>
                                   <X className="h-3.5 w-3.5" />
                                 </Button>
                               </>
@@ -704,10 +706,10 @@ export default function HRPermisos() {
                       </Button>
                       {p.status === "pending" && (
                         <>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success hover:text-success ml-auto" onClick={() => updateStatus.mutate({ id: p.id, status: "approved" })}>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-success hover:text-success ml-auto" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: p.id, status: "approved" })}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => updateStatus.mutate({ id: p.id, status: "rejected" })}>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: p.id, status: "rejected" })}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </>

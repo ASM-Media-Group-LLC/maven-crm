@@ -5,6 +5,8 @@ import { AvisoNovedadTurno } from "@/components/turno/AvisoNovedadTurno";
 import type { CSSProperties } from "react";
 import { BarraDeLlamada } from "@/components/BarraDeLlamada";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { SinTrabar } from "@/components/SinTrabar";
+import { PastillaSilencioTotal } from "@/components/cowork/SilencioTotal";
 import { toast } from "sonner";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -141,33 +143,37 @@ const AppShell = () => {
       <div className="fondo-glass flex alto-de-la-app w-full overflow-hidden">
         <DashboardSidebar />
         <div className="flex flex-1 flex-col min-w-0">
-          <DashboardTopbar />
+          <SinTrabar modo="silencio" nombre="DashboardTopbar"><DashboardTopbar /></SinTrabar>
           {/* La llamada abierta en otra pestaña o ventana: volver o colgar (18/11/2026). */}
-          <BarraDeLlamada />
-          <BackToDashboardBar />
-          <AvisoNasCaido />
+          <SinTrabar modo="silencio" nombre="BarraDeLlamada"><BarraDeLlamada /></SinTrabar>
+          <SinTrabar modo="silencio" nombre="BackToDashboardBar"><BackToDashboardBar /></SinTrabar>
+          <SinTrabar modo="silencio" nombre="AvisoNasCaido"><AvisoNasCaido /></SinTrabar>
           {/* Celular: «¿Activar avisos en este celular?» hasta que estén activos (02/12/2026). */}
-          <TarjetaAvisosCelular />
+          <SinTrabar modo="silencio" nombre="TarjetaAvisosCelular"><TarjetaAvisosCelular /></SinTrabar>
           {/* Pendientes y funciones sin usar, para quien cuadra a los empleados (27/11/2026). */}
           {/* Hora de comida del plan o de RR. HH.: un recordatorio al día, en turno (27/11/2026). */}
-          <RecordatorioComida />
+          <SinTrabar modo="silencio" nombre="RecordatorioComida"><RecordatorioComida /></SinTrabar>
           {/* Argos: en su turno y fuera de Cowork → cartel + voz en cualquier página (13/11/2026). */}
-          <AvisoFueraDeCowork />
+          <SinTrabar modo="silencio" nombre="AvisoFueraDeCowork"><AvisoFueraDeCowork /></SinTrabar>
           {/* Argos: 10 min sin actividad o 1 h fuera del trabajo → cartel + voz (19/11/2026). */}
-          <AvisoAlertaGrave />
+          <SinTrabar modo="silencio" nombre="AvisoAlertaGrave"><AvisoAlertaGrave /></SinTrabar>
           {/* Desde el 20/11 se marca entrada, pausa y salida: el aviso, una vez. */}
-          <AvisoNovedadTurno />
+          <SinTrabar modo="silencio" nombre="AvisoNovedadTurno"><AvisoNovedadTurno /></SinTrabar>
+          {/* Silencio total prendido: la pastilla «En silencio · Quitar» (02/12/2026). */}
+          <SinTrabar modo="silencio" nombre="PastillaSilencioTotal"><PastillaSilencioTotal /></SinTrabar>
           <main className="panel-unido estilo-plano relative flex flex-1 flex-col min-h-0 overflow-hidden">
-            <Suspense fallback={<ContentLoadingFallback />}>
-              {irACowork ? <Navigate to="/cowork" replace /> : <Outlet />}
-            </Suspense>
+            <SinTrabar llave={pathname} nombre="pantalla">
+              <Suspense fallback={<ContentLoadingFallback />}>
+                {irACowork ? <Navigate to="/cowork" replace /> : <Outlet />}
+              </Suspense>
+            </SinTrabar>
           </main>
         </div>
       </div>
-      {popups.length > 0 && <Suspense fallback={null}><AnnouncementPopup popups={popups} /></Suspense>}
+      {popups.length > 0 && <SinTrabar modo="silencio" nombre="AnnouncementPopup"><Suspense fallback={null}><AnnouncementPopup popups={popups} /></Suspense></SinTrabar>}
       {/* Argos vigilante: monitor a nivel de toda la app (cámara propia, sin
           LiveKit). El hook se autogatea (no-admin + interruptores); off por defecto. */}
-      <ArgosVigilante />
+      <SinTrabar modo="silencio" nombre="ArgosVigilante"><ArgosVigilante /></SinTrabar>
       {/* La pausa según la base: Argos calla en la comida aunque se abra desde el menú (01/12/2026). */}
       <PausaDelServidor />
     </SidebarProvider>

@@ -1,3 +1,4 @@
+import { enSilencioTotal } from "@/lib/silencioTotal";
 // Tono unificado de "mensaje nuevo" para Messenger, bandeja de WhatsApp,
 // bandeja de Telegram y Chatter Evaluator. Es el "Pulso": dos notas suaves
 // (A4 + E5) que suben juntas en un swell corto.
@@ -59,6 +60,8 @@ function stopActive(ac: AudioContext) {
  *               Los demás lo llaman sin argumento (volumen pleno).
  */
 export function playMessageNotification(volume = 1): void {
+  // Silencio total (02/12/2026): no suenan mensajes ni solicitudes.
+  if (enSilencioTotal()) return;
   const vol = Math.max(0, Math.min(1, volume));
   if (vol <= 0) return;
   const ac = getCtx();

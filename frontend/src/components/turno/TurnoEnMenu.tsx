@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Coffee, Pause, Play, Square, Utensils } from "lucide-react";
+import { Coffee, Loader2, Pause, Play, Square, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -52,6 +52,13 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   const [abrirSalida, setAbrirSalida] = useState(false);
   const [preguntaDesde, setPreguntaDesde] = useState<number | null>(null);
   const cerrandoSolo = useRef(false);
+  // Pausa / volver en camino: un toque a la vez, con ruedita (02/12/2026).
+  const [ocupadoLocal, setOcupadoLocal] = useState(false);
+  const ocupado = ocupadoLocal || !!jornada.pausar?.isPending || !!jornada.retomar?.isPending;
+  /** Tras pedírselo a Cowork, se suelta cuando el turno se vuelve a leer. */
+  const soltarTrasCowork = () => {
+    window.setTimeout(() => { void q.refetch().finally(() => setOcupadoLocal(false)); }, 1500);
+  };
 
   const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : null);
   const fin = ms(tr?.turno_fin);
@@ -128,32 +135,36 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
     });
   };
   const pausar = (kind: "bano" | "almuerzo") => {
+    if (ocupado) return;
     if (independiente) {
       if (!pedirACoworkAhora({ tipo: "pausar", kind })) jornada.pausar.mutate(kind, { onError: (e) => toast.error(mensajeAmigable(e)) });
-      else window.setTimeout(() => void q.refetch(), 1500);
+      else { setOcupadoLocal(true); soltarTrasCowork(); }
       return;
     }
     // Con Cowork abierto, Cowork la abre (y apaga cámara y pantalla). Si no está
     // abierto (supervisores en el Hub, o Cowork cerrado), va directo al servidor
     // y se apaga lo que esté prendido; antes se esperaba a que se abriera Cowork
     // y la pausa nunca llegaba (28/11/2026).
-    if (pedirACoworkAhora({ tipo: "pausar", kind })) { window.setTimeout(() => void q.refetch(), 1500); return; }
+    setOcupadoLocal(true);
+    if (pedirACoworkAhora({ tipo: "pausar", kind })) { soltarTrasCowork(); return; }
     void pausaEnElServidor(kind)
       .then(() => { pedirApagarPorPausa(); toast.success(t("cowork.turno.toast.pausa")); })
       .catch((e: unknown) => toast.error(t("cowork.participant.pauseError"), { description: mensajeAmigable(e) }))
-      .finally(() => void q.refetch());
+      .finally(() => { void q.refetch().finally(() => setOcupadoLocal(false)); });
   };
   const volver = () => {
+    if (ocupado) return;
     if (independiente) {
       if (!pedirACoworkAhora({ tipo: "volver" })) jornada.retomar.mutate(undefined, { onError: (e) => toast.error(mensajeAmigable(e)) });
-      else window.setTimeout(() => void q.refetch(), 1500);
+      else { setOcupadoLocal(true); soltarTrasCowork(); }
       return;
     }
-    if (pedirACoworkAhora({ tipo: "volver" })) { window.setTimeout(() => void q.refetch(), 1500); return; }
+    setOcupadoLocal(true);
+    if (pedirACoworkAhora({ tipo: "volver" })) { soltarTrasCowork(); return; }
     void pausaEnElServidor(null)
       .then(() => pedirReanudarTrasPausa())
       .catch((e: unknown) => toast.error(t("cowork.participant.pauseError"), { description: mensajeAmigable(e) }))
-      .finally(() => void q.refetch());
+      .finally(() => { void q.refetch().finally(() => setOcupadoLocal(false)); });
   };
 
   // Menú lateral plegado: solo un botón redondo con el estado.
@@ -184,16 +195,17 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
           fueraDeHorario={fueraDeHorario}
           onEntrada={() => setAbrirEntrada(true)}
           onVolver={volver}
+          volviendo={ocupado}
           onSalida={() => setAbrirSalida(true)}
           botonPausa={
             // «Pausa» abre el menú baño / comida.
             (config.data.registra_comida || config.data.registra_bano) && <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className={`${CLASE_BOTON_SUAVE} h-10 text-sm`}><Pause className="h-3.5 w-3.5 fill-current" />{t("cowork.turno.pausa")}</button>
+                <button type="button" disabled={ocupado} className={`${CLASE_BOTON_SUAVE} h-10 text-sm disabled:cursor-not-allowed disabled:opacity-60`}>{ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Pause className="h-3.5 w-3.5 fill-current" />}{t("cowork.turno.pausa")}</button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="top" className="w-48">
-                {config.data.registra_bano && <DropdownMenuItem onSelect={() => pausar("bano")} className="gap-2"><Coffee className="h-4 w-4" />{t("cowork.turno.pausaBano")}</DropdownMenuItem>}
-                {config.data.registra_comida && <DropdownMenuItem onSelect={() => pausar("almuerzo")} className="gap-2"><Utensils className="h-4 w-4" />{t("cowork.turno.pausaComida")}</DropdownMenuItem>}
+                {config.data.registra_bano && <DropdownMenuItem disabled={ocupado} onSelect={() => pausar("bano")} className="gap-2"><Coffee className="h-4 w-4" />{t("cowork.turno.pausaBano")}</DropdownMenuItem>}
+                {config.data.registra_comida && <DropdownMenuItem disabled={ocupado} onSelect={() => pausar("almuerzo")} className="gap-2"><Utensils className="h-4 w-4" />{t("cowork.turno.pausaComida")}</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           }

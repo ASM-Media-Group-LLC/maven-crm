@@ -126,12 +126,14 @@ const HROvertimeDetail = () => {
     onError: () => toast({ title: t("common.errorDeleting"), variant: "destructive" }),
   });
 
+  // Mientras se guarda, aprobar y rechazar se apagan: no se cruzan (02/12/2026).
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase.from("overtime").update({ status, approved_at: status === "approved" ? new Date().toISOString() : null }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["overtime"] }); toast({ title: t("hrg.statusUpdated") }); },
+    onError: () => toast({ title: t("common.errorUpdating"), variant: "destructive" }),
   });
 
   function resetForm() {
@@ -269,8 +271,8 @@ const HROvertimeDetail = () => {
                           <div className="flex items-center gap-1">
                             {r.status === "pending" && (
                               <>
-                                <Button variant="ghost" size="sm" className="text-success" onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}><Check className="h-3.5 w-3.5" /></Button>
-                                <Button variant="ghost" size="sm" className="text-destructive" onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}><X className="h-3.5 w-3.5" /></Button>
+                                <Button variant="ghost" size="sm" className="text-success" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}><Check className="h-3.5 w-3.5" /></Button>
+                                <Button variant="ghost" size="sm" className="text-destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}><X className="h-3.5 w-3.5" /></Button>
                               </>
                             )}
                             <Button variant="ghost" size="sm" onClick={() => setViewData(r)}><Eye className="h-3.5 w-3.5" /></Button>
@@ -312,8 +314,8 @@ const HROvertimeDetail = () => {
                     <div className="flex items-center gap-1 pt-2 border-t">
                       {r.status === "pending" && (
                         <>
-                          <Button variant="ghost" size="sm" className="text-success" onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}><Check className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}><X className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="sm" className="text-success" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: r.id, status: "approved" })}><Check className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="sm" className="text-destructive" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: r.id, status: "rejected" })}><X className="h-3.5 w-3.5" /></Button>
                         </>
                       )}
                       <Button variant="ghost" size="sm" onClick={() => setViewData(r)}><Eye className="h-3.5 w-3.5" /></Button>

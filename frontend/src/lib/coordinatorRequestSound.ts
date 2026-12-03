@@ -1,3 +1,4 @@
+import { enSilencioTotal } from "@/lib/silencioTotal";
 // Aviso de "alguien pide coordinador" en el dashboard de Cowork.
 //
 // Es la "Campanita" que eligió Jhon: dos notas que suben (E5 → B5), amable pero
@@ -41,6 +42,8 @@ function chime(ac: AudioContext, dest: AudioNode, at: number, freq: number, dur:
 
 /** Suena cuando entra una solicitud de coordinador nueva. */
 export function playCoordinatorRequestSound(volume = 1): void {
+  // Silencio total (02/12/2026): no suenan mensajes ni solicitudes.
+  if (enSilencioTotal()) return;
   const ac = getCtx();
   if (!ac) return;
   try {

@@ -137,6 +137,8 @@ interface LiveKitCallViewProps {
   // con setVolume(0) de LiveKit sobre cada participante remoto. La pista
   // recuerda ese volumen para los elementos que adjunte RoomAudioSink.
   incomingAudioMuted?: boolean;
+  /** Silencio total (02/12/2026): al prenderse, apaga mi micrófono una vez (después lo puedo volver a prender). */
+  apagarMicro?: boolean;
   // Aviso hacia el DUEÑO de la llamada cuando el silencio local se togglea
   // desde otro lado (el header de la ventanita flotante del provider), para
   // que sincronice su estado/persistencia. La vista no lo usa.
@@ -215,7 +217,7 @@ const TEXTO_FALLO_CAMARA = {
 /** Caritas que caben en la tira de la ventanita; el resto va en «y N más». */
 const CARITAS_EN_TIRA = 3;
 
-export default function LiveKitCallView({ roomName, displayName, callDisplayName, isAdmin = false, onLeave, initialMicOn = true, initialCamOn = true, initialScreenShareOn = false, initialAudioDeviceId, initialVideoDeviceId, initialAudioOutputDeviceId, initialBackgroundEffect = "none", hideShareLink, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, suppressLeaveToast, compact, estadoMiniatura: miniaturaApp, autoPip = true, autoLeaveOnEmpty, getToken, onMediaStateChange, onFaceStateChange, supervisorEncuadre, onLocalScreenTrack, pantallaSoloParaMi, pantallaVisiblePara, pantallaOpcional = false, camaraOpcional = false, pantallaPrestada = null, sinLatidoDeLlamada, incomingAudioMuted, roomSwitcher, recording, shareLink: shareLinkProp, accionesBarra, guardarChat, encima, hideEndForAll, controlesExtra, sinVideoAjeno = false, telemetria, sinVolverEnError = false, hubDelSupervisor = null, mosaicoDePantallas = false }: LiveKitCallViewProps) {
+export default function LiveKitCallView({ roomName, displayName, callDisplayName, isAdmin = false, onLeave, initialMicOn = true, initialCamOn = true, initialScreenShareOn = false, initialAudioDeviceId, initialVideoDeviceId, initialAudioOutputDeviceId, initialBackgroundEffect = "none", hideShareLink, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, suppressLeaveToast, compact, estadoMiniatura: miniaturaApp, autoPip = true, autoLeaveOnEmpty, getToken, onMediaStateChange, onFaceStateChange, supervisorEncuadre, onLocalScreenTrack, pantallaSoloParaMi, pantallaVisiblePara, pantallaOpcional = false, camaraOpcional = false, pantallaPrestada = null, sinLatidoDeLlamada, incomingAudioMuted, apagarMicro = false, roomSwitcher, recording, shareLink: shareLinkProp, accionesBarra, guardarChat, encima, hideEndForAll, controlesExtra, sinVideoAjeno = false, telemetria, sinVolverEnError = false, hubDelSupervisor = null, mosaicoDePantallas = false }: LiveKitCallViewProps) {
   // Lista de salas del navegador (solo Cowork supervisor+): estado del popup.
   const [salasAbiertas, setSalasAbiertas] = useState(false);
   // Las flechas < > de cambiar de sala PREGUNTAN antes (Alvaro, 19/11/2026: en la
@@ -269,6 +271,14 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
       room.off(RoomEvent.TrackSubscribed, aplicar);
     };
   }, [incomingAudioMuted, lk.getRoom, lk.connectionState]);
+  // Silencio total: al prenderlo, el micrófono se apaga (solo en el momento de prenderlo).
+  const microAlPrender = useRef(false);
+  useEffect(() => {
+    if (!apagarMicro) { microAlPrender.current = false; return; }
+    if (microAlPrender.current) return;
+    microAlPrender.current = true;
+    if (lk.isMicOn) void Promise.resolve(lk.toggleMic()).catch(() => { /* ya avisa useLiveKit */ });
+  }, [apagarMicro, lk.isMicOn, lk.toggleMic]);
   const [viewSettings, setViewSettings] = useState<ViewSettings>(DEFAULT_VIEW_SETTINGS);
 
   // ── Pausa de Cowork: apagar todo al pausar, reencender al volver ─────────
