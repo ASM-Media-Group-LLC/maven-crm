@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
+import { alCambiarSilencioTotal, enSilencioTotal } from "@/lib/silencioTotal";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { escucharLaVuelta } from "@/hooks/useReanudarAlVolver";
@@ -57,6 +58,8 @@ interface OnlinePresenceContextType {
    *  build en ms) o que no dicen su versión: las que todavía no verían la etiqueta
    *  API. Lee la presencia en el momento; no consulta la base. */
   versionesConectadas: (minimo: number) => PersonaConVersionVieja[];
+  /** ¿Tiene prendido el «Silencio total» (no oye la sala)? Lee la presencia del momento. */
+  enSilencioTotalDe: (userId: string) => boolean;
 }
 
 const OnlinePresenceContext = createContext<OnlinePresenceContextType>({
@@ -72,6 +75,7 @@ const OnlinePresenceContext = createContext<OnlinePresenceContextType>({
   getStatusColorPersonal: () => null,
   myStatusColor: null,
   versionesConectadas: () => [],
+  enSilencioTotalDe: () => false,
 });
 
 export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
@@ -116,6 +120,8 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
       status: myStatusRef.current === "offline" ? "offline" : (status ?? myStatusRef.current),
       status_text: myStatusTextRef.current || null,
       status_color: myStatusColorRef.current || null,
+      // Silencio total (02/12/2026): los jefes ven un parlante tachado junto a su nombre.
+      silencio_total: enSilencioTotal() || null,
       ...BUILD_EN_LA_PRESENCIA,
     }).then((resultado) => {
       if (channelRef.current !== channel) return;
@@ -409,6 +415,15 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
     return versionesDesdePresencia(canal?.presenceState?.() ?? {}, minimo);
   }, []);
 
+  const enSilencioTotalDe = useCallback((userId: string) => {
+    const canal = channelRef.current as { presenceState?: () => Record<string, unknown[]> } | null;
+    const suyas = (canal?.presenceState?.() ?? {})[userId] as Array<{ silencio_total?: boolean | null }> | undefined;
+    return !!suyas?.some((p) => p?.silencio_total);
+  }, []);
+
+  // Al prender o apagar el silencio total se vuelve a publicar la presencia.
+  useEffect(() => alCambiarSilencioTotal(() => track()), [track]);
+
   return React.createElement(
     OnlinePresenceContext.Provider,
     {
@@ -416,7 +431,7 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
         onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
         getStatusText, myStatusText, setMyStatusText,
         getStatusColorPersonal, myStatusColor,
-        versionesConectadas,
+        versionesConectadas, enSilencioTotalDe,
       },
     },
     children

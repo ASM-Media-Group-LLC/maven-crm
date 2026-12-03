@@ -7,7 +7,19 @@ import { traducir } from "@/lib/i18n";
  *  primer instante a que Maven está lista solo se ve esta barra, nunca una rueda
  *  sola en una pantalla vacía. La usan la carga de páginas y las puertas de sesión
  *  y permisos. */
-export default function PantallaDeCarga() {
+export default function PantallaDeCarga({ dentro = false }: { dentro?: boolean } = {}) {
+  // «dentro» (02/12/2026, que una cosa no trabe a otra): mientras se revisa un permiso
+  // de UNA página, solo corre la barra arriba del contenido; el menú y la barra de
+  // arriba siguen a la vista y se pueden usar (antes la pantalla entera se tapaba).
+  if (dentro) {
+    return (
+      <div role="status" aria-label={traducir("common.loading")} className="relative flex-1 min-h-0">
+        <div className="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden">
+          <div className="h-full w-1/3 animate-[loading-bar_1.2s_ease-in-out_infinite] bg-primary" />
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden">

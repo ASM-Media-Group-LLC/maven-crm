@@ -11,6 +11,7 @@ import { conSesionRenovada, crearRenovador } from '@/lib/sesionVencida';
 import { protegerRenovacion } from '@/lib/entrarConPaciencia';
 import { alLatidoDelSocket, LATIDO_REALTIME_MS } from '@/lib/latidoDelRealtime';
 import { conVerComo } from '@/lib/verComoPersona';
+import { conLimiteDeTiempo } from '@/lib/limiteDeTiempo';
 
 // La base de esta pestaña (Kash, o el edificio si la puerta lo mandó allá) se decide en
 // lib/conexionSupabase.ts, el ÚNICO lugar que lee VITE_SUPABASE_* (guarda:
@@ -38,7 +39,7 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   // lib/entrarConPaciencia.ts.
   // «Ver como esta persona» (01/12/2026): conVerComo marca los pedidos como de solo lectura.
   global: {
-    fetch: conSesionRenovada(conVerComo(protegerRenovacion((input, init) => fetch(input, init))), (viejo) => renovarSesion(viejo)),
+    fetch: conSesionRenovada(conVerComo(protegerRenovacion((input, init) => fetch(input, conLimiteDeTiempo(input, init)))), (viejo) => renovarSesion(viejo)),
   },
   // 17/11/2026 («se sale»): el latido de la conexión en vivo (mensajes, avisos,
   // Cowork) corre en un hilo aparte. Con Maven en segundo plano, Chrome adormece
