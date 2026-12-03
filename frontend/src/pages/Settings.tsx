@@ -43,6 +43,7 @@ import Roadmap from "@/pages/Roadmap";
 import { toast } from "sonner";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { useToast } from "@/hooks/use-toast";
+import { Pildora } from "@/components/hr/PiezasArgos";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -91,23 +92,28 @@ const Row = ({
   title: string;
   description?: string;
 }) => (
+  // CAJITA, como las de Meet (Alvaro, 02/12/2026: «cajitas en lugar de líneas»).
   <Link
     to={to}
-    className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/50 bg-foreground/[0.025] p-3.5 transition-colors hover:border-border hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75">
-      <Icon className="h-4 w-4" />
+    <span className="flex items-center justify-between">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-foreground/80">
+        <Icon className="h-4 w-4" />
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transform-none" />
     </span>
-    <div className="min-w-0 flex-1">
-      <div className="text-sm font-semibold">{title}</div>
-      {/* El gris entero (antes se cortaba con «…» en el teléfono). */}
+    <span className="min-w-0">
+      <span className="block text-sm font-medium text-foreground">{title}</span>
       {description && (
-        <div className="mt-0.5 text-xs text-muted-foreground">{description}</div>
+        <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{description}</span>
       )}
-    </div>
-    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+    </span>
   </Link>
 );
+
+// Botón chico fantasma, como los de la cabecera de Argos.
+const BOTON_CHICO = "h-8 gap-1.5 rounded-full bg-foreground/[0.06] px-3 text-xs text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground";
 
 const MyAccountTab = () => {
   const { t } = useLanguage();
@@ -142,58 +148,80 @@ const MyAccountTab = () => {
       <CabeceraAjustes>
         <PageHeader icon={<UserIcon />} iconClassName={ICONO_CABECERA} title={t("settings.myAccount")} subtitle={t("settings.myAccountDesc")} />
       </CabeceraAjustes>
-      {/* La foto: la tarjeta de Cowork con la cara grande. */}
-      <section className="tarjeta-ficha p-5">
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-full">
-              <UserAvatar
-                name={fullName}
-                src={avatarUrl}
-                seed={profileQ.data?.avatar_seed}
-                className="h-full w-full"
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                disabled={upload.isPending}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 text-white opacity-0 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-100"
-                aria-label={t("settings.changePhotoAria")}
-              >
-                {upload.isPending ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span className="text-[10px]">{t("settings.uploading")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="h-5 w-5" />
-                    <span className="text-[10px]">{t("settings.change")}</span>
-                  </>
-                )}
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleFile(f);
-                }}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-base font-semibold truncate">{fullName}</div>
-              <div className="truncate text-sm text-muted-foreground">{email}</div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("settings.hoverToUpload")}
-              </p>
-              {avatarUrl ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-3 mt-2 h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-destructive"
+      {/* TÚ, EN UNA SOLA FILA (Alvaro, 02/12/2026: «desplayado… no va con el diseño»):
+          la cara, el nombre y el correo, y al lado los botones chicos — cambiar la
+          foto, otro muñequito (y guardarlo) o quitar la foto. Antes eran dos tarjetas
+          grandes estiradas a todo lo ancho. */}
+      <section className="tarjeta-ficha flex flex-wrap items-center gap-4 p-4">
+        <div className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-full">
+          <UserAvatar
+            name={fullName}
+            src={seedDraft ? null : avatarUrl}
+            seed={seedDraft ?? profileQ.data?.avatar_seed ?? user?.id}
+            className="h-full w-full"
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={upload.isPending}
+            className="absolute inset-0 flex items-center justify-center bg-black/60 text-white opacity-0 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-100"
+            aria-label={t("settings.changePhotoAria")}
+          >
+            {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFile(f);
+            }}
+          />
+        </div>
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="truncate text-sm font-semibold">{fullName}</div>
+          <div className="truncate text-xs text-muted-foreground">{email}</div>
+          {seedDraft && <div className="mt-1 text-[11px] text-muted-foreground">{t("settings.doodleDesc")}</div>}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {seedDraft ? (
+            <>
+              <Button type="button" variant="ghost" className={BOTON_CHICO}
+                onClick={() => setSeedDraft(`${user?.id ?? "seed"}:${Math.random().toString(36).slice(2, 8)}`)}>
+                {t("settings.shuffle")}
+              </Button>
+              <Button type="button" variant="ghost" className={BOTON_CHICO} onClick={() => setSeedDraft(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button type="button" className="h-8 rounded-full px-3.5 text-xs"
+                disabled={saveSeed.isPending}
+                onClick={async () => {
+                  try {
+                    await saveSeed.mutateAsync(seedDraft);
+                    setSeedDraft(null);
+                    avisarme(t("settings.doodleSaved"));
+                  } catch (e) {
+                    toast.error(t("settings.couldNotSave"), { description: mensajeAmigable(e) });
+                  }
+                }}>
+                {t("settings.saveThisOne")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="ghost" className={BOTON_CHICO} onClick={() => fileRef.current?.click()} disabled={upload.isPending}>
+                <Camera className="h-3.5 w-3.5" /> {t("settings.change")}
+              </Button>
+              {!avatarUrl && (
+                <Button type="button" variant="ghost" className={BOTON_CHICO}
+                  onClick={() => setSeedDraft(`${user?.id ?? "seed"}:${Math.random().toString(36).slice(2, 8)}`)}>
+                  {t("settings.doodleTitle")}
+                </Button>
+              )}
+              {avatarUrl && (
+                <Button type="button" variant="ghost" className={`${BOTON_CHICO} hover:text-destructive`}
                   disabled={removeAvatar.isPending}
                   onClick={async () => {
                     try {
@@ -202,61 +230,14 @@ const MyAccountTab = () => {
                     } catch (e) {
                       toast.error(t("settings.couldNotRemove"), { description: mensajeAmigable(e) });
                     }
-                  }}
-                >
+                  }}>
                   {t("settings.removePhoto")}
                 </Button>
-              ) : null}
-            </div>
-          </div>
+              )}
+            </>
+          )}
+        </div>
       </section>
-
-      {/* Picker de muñequito: si el usuario no tiene foto, su avatar es un
-          muñequito determinista. Aquí puede "mezclar" variantes y guardar la
-          que le guste (profiles.avatar_seed). La foto real siempre gana. */}
-      <TarjetaAjuste
-        titulo={t("settings.doodleTitle")}
-        sub={t("settings.doodleDesc")}
-        pie={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9 rounded-full px-4"
-              onClick={() =>
-                setSeedDraft(`${user?.id ?? "seed"}:${Math.random().toString(36).slice(2, 8)}`)
-              }
-            >
-              {t("settings.shuffle")}
-            </Button>
-            <Button
-              type="button"
-              className="h-9 rounded-full px-4"
-              disabled={!seedDraft || saveSeed.isPending}
-              onClick={async () => {
-                if (!seedDraft) return;
-                try {
-                  await saveSeed.mutateAsync(seedDraft);
-                  setSeedDraft(null);
-                  avisarme(t("settings.doodleSaved"));
-                } catch (e) {
-                  toast.error(t("settings.couldNotSave"), { description: mensajeAmigable(e) });
-                }
-              }}
-            >
-              {t("settings.saveThisOne")}
-            </Button>
-          </>
-        }
-      >
-        <UserAvatar
-          name={fullName}
-          seed={seedDraft ?? profileQ.data?.avatar_seed ?? user?.id}
-          size="xl"
-          ring
-          className="shrink-0 self-start"
-        />
-      </TarjetaAjuste>
 
       <TarjetaDeApariencia />
       {/* La hora de toda la empresa: solo la ve el dueño (18/11/2026). */}
@@ -524,7 +505,7 @@ const AdminTab = ({ canAccess, isAdmin }: { canAccess: ReturnType<typeof usePerm
       <PageHeader icon={<Shield />} iconClassName={ICONO_CABECERA} title={t("settings.adminTitle")} subtitle={t("settings.adminDesc")} />
     </CabeceraAjustes>
     {/* Las entradas como renglones de una sola tarjeta, con líneas finas. */}
-    <nav className={`tarjeta-ficha overflow-hidden ${RENGLONES}`}>
+    <nav className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {(canAccess("Administración", "Usuarios") || isAdmin) && (
           <Row
             to="/settings?sub=usuarios"
@@ -588,7 +569,7 @@ const ResourcesTab = ({ t }: { t: ReturnType<typeof useLanguage>["t"] }) => (
     <CabeceraAjustes>
       <PageHeader icon={<Palette />} iconClassName={ICONO_CABECERA} title={t("sidebar.resources") || "Recursos"} subtitle={t("settings.resourcesDesc")} />
     </CabeceraAjustes>
-    <nav className={`tarjeta-ficha overflow-hidden ${RENGLONES}`}>
+    <nav className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         <Row
           to="/settings?sub=design-system"
           icon={Palette}
@@ -671,56 +652,20 @@ const Settings = () => {
   return (
     // En mobile el rail de 256px fijos no cabe (deja ~130px para el contenido):
     // se apila como tira horizontal arriba y vuelve a ser columna desde md.
-    <main className="flex flex-col md:flex-row flex-1 overflow-y-auto">
+    // SIN COLUMNA A LA IZQUIERDA (Alvaro, 02/12/2026: el «Log out» de aquí «se ve
+    // raro»): las pestañas van arriba en la píldora de Argos y cerrar sesión vive en
+    // el menú de la persona (abajo a la izquierda), como en Slack o Linear.
+    <main className="flex flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
+        {tabs.length > 1 && (
+          <Pildora<TabKey> etiqueta={t("settings.connectedAs", { role: prettyRole })} valor={active} onCambio={setActive}
+            fichas={tabs.map((tab) => ({ k: tab.key, etq: tab.label }))} />
+        )}
+        <span className="text-xs text-muted-foreground">{t("settings.connectedAs", { role: prettyRole })}</span>
+      </div>
       {/* Left rail — sits flush against the app sidebar (no outer max-w
           centring) so it reads as a proper desktop two-pane layout
           rather than a centred mobile card. */}
-      <aside className="sub-rail w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r bg-card/40 p-3 md:p-4">
-        <div className="md:sticky md:top-4">
-          {/* Header del rail — mismo tratamiento tipográfico que los
-              headers de sección del sidebar principal (text-[11px],
-              tracking-widest, foreground/70). */}
-          <div className="hidden md:block px-2 pb-3 text-xs font-semibold text-foreground/70">
-            {t("settings.connectedAs", { role: prettyRole })}
-          </div>
-          {/* Tabs — mismo lenguaje que la sidebar principal:
-              sidebar-glass-hover en reposo + sidebar-glass-active cuando
-              el tab está seleccionado (accent bar + bg gradient + glow). */}
-          <nav className="flex gap-1 overflow-x-auto pb-1 md:block md:space-y-0.5 md:overflow-visible md:pb-0">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = active === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActive(tab.key)}
-                  className={`flex w-auto md:w-full shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2.5 text-sm sidebar-glass-hover ${
-                    isActive ? "sidebar-glass-active font-medium" : ""
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Cerrar sesión — última opción del rail, separada con border-t
-              para señalar que es una acción (no un tab). Hover destructivo
-              porque la sesión ya no vive como botón en la sidebar global. */}
-          <div className="mt-3 border-t border-border/60 pt-3 md:mt-4 md:pt-4">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-            >
-              <LogOut className="h-4 w-4 shrink-0 transition-colors group-hover:text-destructive" />
-              <span className="truncate">{t("topbar.logout")}</span>
-            </button>
-          </div>
-        </div>
-      </aside>
 
       {/* Right side — active tab content, flush-left so it fills the
           available width on desktop instead of floating in the middle
@@ -844,8 +789,8 @@ const SettingsRightPane = ({
   }
 
   return (
-    <section className="min-w-0 flex-1 overflow-y-auto px-4 py-4 pb-16 sm:px-6 sm:py-6">
-      <div className="w-full">
+    <section className="min-w-0 flex-1 px-4 py-4 pb-16 sm:px-6 sm:py-5">
+      <div className="w-full max-w-3xl">
       {active === "account" && <MyAccountTab />}
       {active === "admin" && showAdmin && <AdminTab canAccess={canAccess} isAdmin={isAdmin} />}
       {active === "resources" && showResources && <ResourcesTab t={t} />}

@@ -9,8 +9,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Botón primario con shadow glow sutil para realzarlo.
-        default: "bg-gradient-to-r from-accent to-primary text-primary-foreground shadow-md shadow-primary/20 hover:opacity-90 hover:shadow-primary/30",
+        // Botón primario: liso, en el verde de la M de Maven (Alvaro, 02/12/2026: sin
+        // degradado ni brillo; «un poquito de vida… el verde de la M»).
+        default: "bg-marca text-marca-foreground hover:bg-marca/90",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         // Outline glass: bg semi-transparente + borde sutil + hover que se
         // ilumina sin saltar de color a 100% del accent. Aurora (10/2026): el
