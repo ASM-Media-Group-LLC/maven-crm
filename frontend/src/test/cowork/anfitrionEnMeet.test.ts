@@ -36,9 +36,13 @@ describe("el anfitrión en un Meet de Maven está trabajando", () => {
     expect(cuentaComoTrabajo(v.estado)).toBe(true);
   });
 
-  it("la edge lo mira solo para anfitriones y lo suma al meet del latido", () => {
+  // 02/12/2026 (Alvaro): ya no solo anfitriones. Toda persona del equipo en un
+  // Meet de Maven (p. ej. entró con su cuenta por el link de invitado) trabaja.
+  it("la edge lo mira para todos y lo suma al meet del latido", () => {
     const e = fuente(edge);
-    expect(e).toMatch(/if \(esAnfitrion\) \{\s*const \{ data: llamada \} = await admin\.from\("llamada_maven_latido"\)/);
+    expect(e).toMatch(/const \{ data: llamada \} = await admin\.from\("llamada_maven_latido"\)/);
+    // 02/12/2026: Meet y llamadas internas del Messenger.
+    expect(e).toContain("const enMeetMaven = enLlamadaDeMaven(llamada, ahora);");
     expect(e).toMatch(/enMeet: !!enMeet \|\| enMeetMaven/);
   });
 

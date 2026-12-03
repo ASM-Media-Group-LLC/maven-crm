@@ -632,6 +632,7 @@ export const messenger = {
   "messenger.callView.salaSiguiente": { es: "Sala siguiente", en: "Next room" },
   "messenger.callView.yNMas": { es: "y {n} más", en: "and {n} more" },
   "messenger.tile.silenciado": { es: "Micrófono apagado", en: "Microphone off" },
+  "messenger.tile.invitado": { es: "Invitado", en: "Guest" },
   "messenger.callView.caidasSeguidas": { es: "Tu internet se está cortando seguido.", en: "Your internet keeps dropping." },
   "messenger.callView.caidasSeguidasConsejo": { es: "Acércate al router o conéctate por cable; si sigue, reinicia el módem.", en: "Move closer to the router or plug in a cable; if it keeps happening, restart your modem." },
   "messenger.callView.caidasSeguidasGuia": { es: "Ver la guía de conexión", en: "Open the connection guide" },

@@ -100,8 +100,9 @@ describe("useMeetGuest", () => {
     await waitFor(() => expect(result.current.status).toBe("ended"));
   });
 
+  // 02/12/2026: el servidor manda un código y el navegador lo traduce.
   it("propaga el mensaje del servidor cuando frena por rate limit", async () => {
-    mockFetchOnce({ error: "Demasiados intentos. Espera unos minutos." }, false, 429);
+    mockFetchOnce({ error: "Demasiados intentos. Espera unos minutos.", code: "demasiados_intentos" }, false, 429);
 
     const { result } = renderHook(() => useMeetGuest(CODE));
     await act(async () => { await result.current.knock("Ana"); });
@@ -118,5 +119,30 @@ describe("useMeetGuest", () => {
 
     await waitFor(() => expect(result.current.status).toBe("idle"));
     expect(window.localStorage.getItem(`meet.guest.${CODE}`)).toBeNull();
+  });
+
+  it("una respuesta que no es JSON (un 502 de un proxy) no rompe: error genérico, nunca «Request failed»", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => ({
+      ok: false, status: 502, json: async () => { throw new SyntaxError("Unexpected token <"); },
+    }));
+    const { result } = renderHook(() => useMeetGuest(CODE));
+    await act(async () => { await result.current.knock("Ana"); });
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).not.toMatch(/request failed|unexpected token/i);
+  });
+
+  it("si el anfitrión lo sacó, queda en «removed» y no vuelve a pedir", async () => {
+    mockFetchOnce({ error: "Te sacaron de esta reunión.", code: "sacado" }, false, 403);
+    const { result } = renderHook(() => useMeetGuest(CODE));
+    await act(async () => { await result.current.knock("Ana"); });
+    expect(result.current.status).toBe("removed");
+  });
+
+  it("manda el id de este dispositivo en cada pedido", async () => {
+    mockFetchOnce({ guestToken: "g".repeat(64), roomName: "Reunión", status: "pending" });
+    const { result } = renderHook(() => useMeetGuest(CODE));
+    await act(async () => { await result.current.knock("Ana"); });
+    const cuerpo = JSON.parse((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body);
+    expect(cuerpo.device).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
   });
 });

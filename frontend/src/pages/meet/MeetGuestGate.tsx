@@ -8,6 +8,7 @@ import { playCoordinatorRequestSound } from "@/lib/coordinatorRequestSound";
 import { sonarUnaVezEntrePestanas } from "@/lib/sonarUnaVezEntrePestanas";
 import { useLanguage } from "@/hooks/useLanguage";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { jsonSeguro, limpiarNombreDeInvitado } from "@/lib/invitadoDeAfuera";
 
 interface GuestRequest {
   id: string;
@@ -52,7 +53,7 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
             body: JSON.stringify({ action: "resolve", livekitRoom }),
           }
         );
-        const json = await res.json();
+        const json = await jsonSeguro(res) as { room?: { id?: string } };
         if (alive && res.ok) setMeetRoomId(json.room?.id ?? null);
       } catch {
         /* si no resuelve, el panel simplemente no aparece */
@@ -149,12 +150,12 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
           body: JSON.stringify({ action: "decideGuest", requestId: request.id, admit }),
         }
       );
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || t("meet.gate.couldNotDecide"));
-      toast.success(t(admit ? "meet.gate.admitted" : "meet.gate.denied", { name: request.guest_name }));
+      // 02/12/2026: sin tirar si no es JSON y sin mostrar el texto crudo del servidor.
+      if (!res.ok) throw new Error(t("meet.gate.couldNotDecide"));
+      toast.success(t(admit ? "meet.gate.admitted" : "meet.gate.denied", { name: nombreVisible(request) }));
       if (meetRoomId) fetchPending(meetRoomId);
-    } catch (e) {
-      toast.error((e as Error).message || t("meet.gate.couldNotDecide"));
+    } catch {
+      toast.error(t("meet.gate.couldNotDecide"));
     } finally {
       setDeciding(null);
     }
@@ -163,7 +164,9 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
   if (!requests.length) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-[130] w-72 flex flex-col gap-2">
+    // 02/12/2026: en el teléfono respeta la muesca y los bordes (safe area) y
+    // no se sale de la pantalla; los botones miden 40 px para el dedo.
+    <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[130] w-72 max-w-[calc(100vw-2rem)] flex flex-col gap-2">
       {requests.map((request) => (
         <div
           key={request.id}
@@ -173,13 +176,13 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
             <UserPlus className="h-4 w-4 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-foreground truncate">{request.guest_name}</div>
+            <div className="text-sm font-medium text-foreground truncate">{nombreVisible(request)}</div>
             <div className="text-[11px] text-muted-foreground">{t("meet.gate.wantsIn")}</div>
           </div>
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-full text-destructive hover:text-destructive"
+            className="h-10 w-10 shrink-0 rounded-full text-destructive hover:text-destructive"
             title={t("meet.gate.deny")}
             aria-label={t("meet.gate.deny")}
             disabled={deciding === request.id}
@@ -189,7 +192,7 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
           </Button>
           <Button
             size="icon"
-            className="h-8 w-8 rounded-full"
+            className="h-10 w-10 shrink-0 rounded-full"
             title={t("meet.gate.admit")}
             aria-label={t("meet.gate.admit")}
 
@@ -202,4 +205,9 @@ export default function MeetGuestGate({ livekitRoom }: { livekitRoom: string }) 
       ))}
     </div>
   );
+}
+
+/** El nombre del invitado tal como lo verá la sala (sin invisibles ni RTL). */
+function nombreVisible(r: GuestRequest): string {
+  return limpiarNombreDeInvitado(r.guest_name) ?? r.guest_name.slice(0, 40);
 }

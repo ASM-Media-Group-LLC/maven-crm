@@ -37,6 +37,12 @@ vi.mock("@/hooks/useMeetRooms", () => ({
   }),
 }));
 
+// UN SOLO LINK (02/12/2026): lo que se copia es el directo /unirse/… que
+// reparte la edge meet-room (inviteLink).
+vi.mock("@/lib/meetLinkInvitado", () => ({
+  linkParaCompartir: vi.fn(async () => "https://app.test/unirse/abc.def"),
+}));
+
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
@@ -83,14 +89,16 @@ describe("VideoRoomsPanel", () => {
   });
 
   it("el link que se copia es el de invitación, NO el de la llamada", async () => {
-    // /call/<sala> deja al invitado sin cuenta en el login; /entrar/<código> lo
-    // manda a la sala de espera. Es la diferencia entre que el link sirva o no.
+    // /call/<sala> deja al invitado sin cuenta en el login; /unirse/… lo deja
+    // entrar con su nombre. /entrar/<código> ya no se reparte (02/12/2026).
     renderPanel();
     fireEvent.click(screen.getByTitle("Copiar link de invitación"));
 
     await waitFor(() => expect(clipboard.writeText).toHaveBeenCalled());
-    const copied = clipboard.writeText.mock.calls.at(-1)![0] as string;
-    expect(copied).toContain("/entrar/ABC234");
+    const llamadas = clipboard.writeText.mock.calls;
+    const copied = llamadas[llamadas.length - 1][0] as string;
+    expect(copied).toContain("/unirse/");
+    expect(copied).not.toContain("/entrar/");
     expect(copied).not.toContain("/call/");
   });
 

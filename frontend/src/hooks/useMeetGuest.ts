@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DestinoDeTelemetria, FilaDeCorte, FilaDeSalud } from "@/lib/saludDeLlamada";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { idDeDispositivoInvitado, jsonSeguro, mensajeDeError, tokenPorVencer } from "@/lib/invitadoDeAfuera";
 
 // Invitado SIN cuenta en Maven: golpea, espera que alguien de adentro lo admita,
 // y recién entonces recibe el token de LiveKit.
 //
 // No usa el cliente de Supabase porque no hay sesión: le pega directo a la edge
 // pública `meet-guest`, que es la única de Meet que atiende sin autenticación.
-export type GuestStatus = "idle" | "knocking" | "pending" | "admitted" | "denied" | "ended" | "error";
+// 02/12/2026: «removed» = el anfitrión lo sacó; no vuelve a esta reunión.
+export type GuestStatus = "idle" | "knocking" | "pending" | "admitted" | "denied" | "ended" | "removed" | "error";
 
 interface ClaimResult {
   status: string;
@@ -20,7 +22,15 @@ interface ClaimResult {
 
 const POLL_MS = 3000;
 
-async function callMeetGuest(action: string, payload: Record<string, unknown>) {
+/** Error de meet-guest con su código (02/12/2026): el texto ya va traducido;
+ *  nunca «Request failed» ni el castellano del servidor a alguien en inglés. */
+class ErrorDeInvitado extends Error {
+  code: string | null;
+  constructor(code: string | null) { super(mensajeDeError(code)); this.code = code; }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function callMeetGuest(action: string, payload: Record<string, unknown>): Promise<any> {
   const res = await fetch(
     `${SUPABASE_URL}/functions/v1/meet-guest`,
     {
@@ -29,12 +39,25 @@ async function callMeetGuest(action: string, payload: Record<string, unknown>) {
         "Content-Type": "application/json",
         apikey: SUPABASE_PUBLISHABLE_KEY,
       },
-      body: JSON.stringify({ action, ...payload }),
+      // El id de este dispositivo: si el anfitrión lo saca, no vuelve desde aquí.
+      body: JSON.stringify({ action, device: idDeDispositivoInvitado(), ...payload }),
     }
   );
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || "Request failed");
+  // Un 502 de un proxy devuelve HTML: no se tira al leerlo.
+  const json = await jsonSeguro(res);
+  if (!res.ok) throw new ErrorDeInvitado(typeof json.code === "string" ? json.code : null);
   return json;
+}
+
+// El almacenamiento puede tirar (ventana privada, bloqueado): siempre con red.
+function leerGuardado(clave: string): string | null {
+  try { return window.localStorage.getItem(clave); } catch { return null; }
+}
+function guardar(clave: string, valor: string): void {
+  try { window.localStorage.setItem(clave, valor); } catch { /* sin almacenamiento */ }
+}
+function borrarGuardado(clave: string): void {
+  try { window.localStorage.removeItem(clave); } catch { /* sin almacenamiento */ }
 }
 
 /** Fuego y olvido, con `keepalive`: sale aunque la página se esté cerrando (la
@@ -74,10 +97,18 @@ export function useMeetGuest(code: string) {
     // Ya colgó una vez: esa admisión se terminó. Se limpia el token guardado
     // para que volver a entrar sea una solicitud NUEVA, con aprobación nueva.
     if (res.status === "left") {
-      try { window.localStorage.removeItem(storageKey(code)); } catch { /* noop */ }
+      borrarGuardado(storageKey(code));
       guestTokenRef.current = null;
       setCall(null);
       setStatus("idle");
+      return true;
+    }
+    // Lo sacó el anfitrión: pantalla final, sin volver a pedir.
+    if (res.status === "removed") {
+      borrarGuardado(storageKey(code));
+      guestTokenRef.current = null;
+      setCall(null);
+      setStatus("removed");
       return true;
     }
     if (res.status === "denied") { setStatus("denied"); return true; }
@@ -109,7 +140,7 @@ export function useMeetGuest(code: string) {
 
   // Si ya había golpeado antes (recarga), retomamos su solicitud.
   useEffect(() => {
-    const saved = window.localStorage.getItem(storageKey(code));
+    const saved = leerGuardado(storageKey(code));
     if (!saved) return;
     guestTokenRef.current = saved;
     setStatus("pending");
@@ -117,7 +148,7 @@ export function useMeetGuest(code: string) {
       .then((res) => { if (!applyClaim(res)) startPolling(); })
       .catch(() => {
         // La solicitud ya no existe (reunión borrada): volvemos a empezar limpio.
-        window.localStorage.removeItem(storageKey(code));
+        borrarGuardado(storageKey(code));
         guestTokenRef.current = null;
         setStatus("idle");
       });
@@ -130,23 +161,49 @@ export function useMeetGuest(code: string) {
     try {
       const res = await callMeetGuest("knock", { code, name });
       guestTokenRef.current = res.guestToken;
-      window.localStorage.setItem(storageKey(code), res.guestToken);
+      guardar(storageKey(code), res.guestToken);
       setRoomName(res.roomName ?? null);
       setGuestName(name);
       setStatus("pending");
       startPolling();
-    } catch (e: any) {
-      setError(e.message || "No se pudo pedir entrada");
+    } catch (e: unknown) {
+      if (e instanceof ErrorDeInvitado && e.code === "sacado") { setStatus("removed"); return; }
+      setError(e instanceof ErrorDeInvitado ? e.message : mensajeDeError(null));
       setStatus("error");
     }
   }, [code, startPolling]);
 
   // LiveKitCallView pide el token con esta función; para el invitado ya lo tenemos
   // del claim que lo admitió.
+  // 02/12/2026: el token vale 2 h. Si al volver tras una caída está por
+  // vencer, se pide otro con el mismo secreto (claim, que sigue admitido).
+  const callRef = useRef(call);
+  callRef.current = call;
   const getToken = useCallback(async () => {
-    if (!call) throw new Error("Todavía no te admitieron");
-    return { token: call.token, url: call.url };
-  }, [call]);
+    const actual = callRef.current;
+    if (!actual) throw new Error("Todavía no te admitieron");
+    const g = guestTokenRef.current;
+    if (!g || !tokenPorVencer(actual.token)) return { token: actual.token, url: actual.url };
+    const res = await callMeetGuest("claim", { guestToken: g }) as ClaimResult;
+    if (res.status === "admitted" && res.token && res.url) {
+      const nueva = { token: res.token, url: res.url, room: res.room ?? actual.room };
+      callRef.current = nueva;
+      setCall(nueva);
+      return { token: nueva.token, url: nueva.url };
+    }
+    applyClaim(res);
+    throw new Error(mensajeDeError(res.status === "removed" ? "sacado" : res.status === "ended" ? "reunion_terminada" : null));
+  }, [applyClaim]);
+
+  /** La sala lo soltó sin que lo eligiera (02/12/2026): lo sacó el anfitrión o
+   *  terminó la reunión. Pantalla final; el secreto ya no sirve. */
+  const salidaForzada = useCallback((motivo: "sacado" | "terminada") => {
+    stopPolling();
+    guestTokenRef.current = null;
+    borrarGuardado(storageKey(code));
+    setCall(null);
+    setStatus(motivo === "sacado" ? "removed" : "ended");
+  }, [code, stopPolling]);
 
   // Colgar TERMINA la admisión. Antes salir no cambiaba nada del lado del
   // servidor: el token seguía guardado y volver a entrar —o simplemente
@@ -159,7 +216,7 @@ export function useMeetGuest(code: string) {
     setCall(null);
     setStatus("idle");
     guestTokenRef.current = null;
-    try { window.localStorage.removeItem(storageKey(code)); } catch { /* noop */ }
+    borrarGuardado(storageKey(code));
     // Aunque el aviso al servidor falle, del lado de esta persona ya salió: lo
     // que se pierde es que su token viejo siga sirviendo, no la salida.
     if (token) await callMeetGuest("leave", { guestToken: token }).catch(() => {});
@@ -195,5 +252,5 @@ export function useMeetGuest(code: string) {
 
   useEffect(() => stopPolling, [stopPolling]);
 
-  return { status, error, roomName, guestName, call, knock, getToken, leave, telemetria };
+  return { status, error, roomName, guestName, call, knock, getToken, leave, telemetria, salidaForzada };
 }

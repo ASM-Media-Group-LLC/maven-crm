@@ -310,6 +310,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "Meet|Terminar reunión",
                 "etiqueta": "posiciones.c.terminar_reunion",
                 "nueva": false
+              },
+              {
+                "clave": "N:meet.invitar_externos",
+                "etiqueta": "posiciones.c.invitar_externos",
+                "nueva": true
               }
             ]
           }

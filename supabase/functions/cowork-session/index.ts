@@ -3,7 +3,7 @@ import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
-  caidaSePaga, enMeetDeMaven, equipoDeCuerpo, estadoDeTiempo, latidoDeCuerpo, latidoDeEquipoAfuera, noCobrabaAlCaerse, sinConexionPagadaMs,
+  caidaSePaga, enLlamadaDeMaven, equipoDeCuerpo, estadoDeTiempo, latidoDeCuerpo, latidoDeEquipoAfuera, noCobrabaAlCaerse, sinConexionPagadaMs,
   EXIGE_TODO, LATIDO_VENCIDO_MS, TOPE_SIN_CONEXION_MS, VENTANA_SIN_CONEXION_MS, type Exigencias, type TramoGuardado,
 } from "../_shared/cowork-tiempo.ts";
 import { agenciaDePersona, agenciaDeSesion, esUuid, revisarPedido, topeDeLaTabla } from "./agencia.ts";
@@ -797,13 +797,17 @@ serve(async (req) => {
       // El ANFITRIÓN en un Meet de Maven (salas meet_…) también está en reunión
       // de trabajo (Alvaro, 17/11/2026: Luis salía «fuera» mientras daba un Meet):
       // su cámara y su pantalla se van a la reunión, y el Hub no puede pedirle
-      // las dos. Solo anfitriones: el chatter trabaja en su sala.
-      let enMeetMaven = false;
-      if (esAnfitrion) {
-        const { data: llamada } = await admin.from("llamada_maven_latido")
-          .select("sala, last_seen_at").eq("user_id", userId).maybeSingle();
-        enMeetMaven = enMeetDeMaven(llamada, ahora);
-      }
+      // las dos.
+      // 02/12/2026 (Alvaro): y TODA persona del equipo que esté en un Meet de
+      // Maven o en una llamada interna del Messenger (por ejemplo, entró con su
+      // cuenta por el link de una reunión con gente de afuera) está
+      // trabajando, igual que en un meet lanzado desde Cowork: el reloj marca
+      // 'meet' y suma. Argos no cambia: el vigía «fuera de Cowork» ya respeta
+      // este latido. Con Cowork cerrado lo anota la base (latir_llamada_maven,
+      // 20261203040736).
+      const { data: llamada } = await admin.from("llamada_maven_latido")
+        .select("sala, last_seen_at").eq("user_id", userId).maybeSingle();
+      const enMeetMaven = enLlamadaDeMaven(llamada, ahora);
 
       // La tolerancia del "no hay nadie" la fija la sesión (reglas del
       // supervisor); sin reglas propias, 60 s.

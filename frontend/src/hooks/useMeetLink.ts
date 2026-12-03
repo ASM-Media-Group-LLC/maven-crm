@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
+import { idDeDispositivoInvitado, jsonSeguro, mensajeDeError, tokenPorVencer } from "@/lib/invitadoDeAfuera";
 
 // Invitado SIN cuenta que entra por LINK DIRECTO (/unirse/<link>): escribe su
 // nombre y entra, sin sala de espera (Alvaro, 17/11/2026). La sala de espera
@@ -8,7 +9,9 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
 // Como useMeetGuest, no usa el cliente de Supabase: el invitado no tiene sesión
 // y nunca la tiene. Le pega a la edge pública `meet-guest`, que valida el link y
 // emite un token de LiveKit acotado a ESA sala.
-export type EstadoLink = "revisando" | "listo" | "entrando" | "adentro" | "invalido" | "error";
+// 02/12/2026: «sacado» (el anfitrión lo sacó: no vuelve) y «terminada» (la
+// reunión terminó para todos) son pantallas finales, sin «Volver a entrar».
+export type EstadoLink = "revisando" | "listo" | "entrando" | "adentro" | "invalido" | "error" | "sacado" | "terminada";
 
 interface Llamada { token: string; url: string; room: string }
 
@@ -19,10 +22,19 @@ async function llamarMeetGuest(action: string, payload: Record<string, unknown>)
       "Content-Type": "application/json",
       apikey: SUPABASE_PUBLISHABLE_KEY,
     },
-    body: JSON.stringify({ action, ...payload }),
+    // El id de este dispositivo va siempre: si el anfitrión lo saca, el
+    // servidor no lo deja volver desde aquí (02/12/2026).
+    body: JSON.stringify({ action, device: idDeDispositivoInvitado(), ...payload }),
   });
-  const json = await res.json().catch(() => ({}));
+  const json = await jsonSeguro(res) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   return { ok: res.ok, status: res.status, json };
+}
+
+/** Qué pantalla corresponde a un error de meet-guest (por su código). */
+function estadoDelError(status: number, code: unknown): EstadoLink {
+  if (code === "sacado") return "sacado";
+  if (code === "reunion_terminada" || code === "llamada_terminada") return "terminada";
+  return status === 404 || status === 410 ? "invalido" : "error";
 }
 
 /** El link tiene que verse como id.firma antes de molestar al servidor. */
@@ -54,8 +66,8 @@ export function useMeetLink(link: string) {
       // 404/410: el link no sirve (falso, vencido, anulado o la reunión
       // terminó). Otro código (429, 5xx) NO es «link inválido»: es un fallo, y
       // se ofrece reintentar en vez de mandar a la persona a pedir otro link.
-      setError(r.json.error || null);
-      setEstado(r.status === 404 || r.status === 410 ? "invalido" : "error");
+      setError(r.json.code ? mensajeDeError(r.json.code) : null);
+      setEstado(estadoDelError(r.status, r.json.code));
     } catch {
       setEstado("error");
     }
@@ -63,41 +75,72 @@ export function useMeetLink(link: string) {
 
   useEffect(() => { void revisar(); }, [revisar]);
 
+  const llamadaRef = useRef<Llamada | null>(null);
+  const nombreRef = useRef<string>("");
+
   const entrar = useCallback(async (nombre: string) => {
     setError(null);
     setEstado("entrando");
     try {
       const r = await llamarMeetGuest("joinLink", { link, name: nombre });
       if (r.ok && r.json.token && r.json.url && r.json.room) {
-        setLlamada({ token: r.json.token, url: r.json.url, room: r.json.room });
+        const nueva = { token: r.json.token, url: r.json.url, room: r.json.room };
+        llamadaRef.current = nueva;
+        nombreRef.current = r.json.guestName ?? nombre;
+        setLlamada(nueva);
         setNombreSala(r.json.roomName ?? nombreSala);
         setMiNombre(r.json.guestName ?? nombre);
         salidaRef.current = r.json.guestToken ?? null;
         setEstado("adentro");
         return;
       }
-      setError(r.json.error || null);
-      setEstado(r.status === 404 || r.status === 410 ? "invalido" : "listo");
+      setError(mensajeDeError(r.json.code));
+      const sigue = estadoDelError(r.status, r.json.code);
+      setEstado(sigue === "error" ? "listo" : sigue);
     } catch {
       setError(null);
       setEstado("error");
     }
   }, [link, nombreSala]);
 
+  // El token vale 2 h (meet-guest, 02/12/2026). Si al volver tras una caída le
+  // quedan menos de 5 minutos, se vuelve a entrar por el link (joinLink) en vez
+  // de intentar con uno vencido. Si el link ya no sirve (lo sacaron, terminó),
+  // se tira el error y la página muestra su pantalla.
   const getToken = useCallback(async () => {
-    if (!llamada) throw new Error("not-joined");
-    return { token: llamada.token, url: llamada.url };
-  }, [llamada]);
+    const actual = llamadaRef.current ?? llamada;
+    if (!actual) throw new Error("not-joined");
+    if (!tokenPorVencer(actual.token)) return { token: actual.token, url: actual.url };
+    const r = await llamarMeetGuest("joinLink", { link, name: nombreRef.current || miNombre || "" });
+    if (r.ok && r.json.token && r.json.url) {
+      const nueva = { token: r.json.token, url: r.json.url, room: r.json.room ?? actual.room };
+      llamadaRef.current = nueva;
+      if (r.json.guestToken) salidaRef.current = r.json.guestToken;
+      return { token: nueva.token, url: nueva.url };
+    }
+    const fin = estadoDelError(r.status, r.json.code);
+    if (fin === "sacado" || fin === "terminada") { llamadaRef.current = null; setLlamada(null); setEstado(fin); }
+    throw new Error(mensajeDeError(r.json.code));
+  }, [llamada, link, miNombre]);
+
+  /** La sala lo soltó sin que lo eligiera (lo sacaron / terminó para todos). */
+  const salidaForzada = useCallback((motivo: "sacado" | "terminada") => {
+    salidaRef.current = null;
+    llamadaRef.current = null;
+    setLlamada(null);
+    setEstado(motivo);
+  }, []);
 
   // Salir: se avisa al servidor (queda la hora de salida en el historial del
   // Meet). Con el link todavía vivo, puede volver a entrar: como en Google Meet.
   const salir = useCallback(async () => {
     const t = salidaRef.current;
     salidaRef.current = null;
+    llamadaRef.current = null;
     setLlamada(null);
     setEstado("listo");
     if (t) await llamarMeetGuest("leave", { guestToken: t }).catch(() => {});
   }, []);
 
-  return { estado, error, nombreSala, agendadaPara, miNombre, llamada, revisar, entrar, getToken, salir };
+  return { estado, error, nombreSala, agendadaPara, miNombre, llamada, revisar, entrar, getToken, salir, salidaForzada };
 }

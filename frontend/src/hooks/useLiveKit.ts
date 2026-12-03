@@ -69,6 +69,7 @@ import {
 } from "@/lib/perfilDeCamara";
 import { ajustarSuscripciones, esSupervisorEnLaSala, soloAudioDeLosCompaneros } from "@/lib/videoAjeno";
 import { anotarVoz } from "@/lib/vozPropia";
+import { esIdentidadDeInvitado, jsonSeguro, mensajeDeError } from "@/lib/invitadoDeAfuera";
 import {
   REINTENTOS_ANTES_DE_AVISAR, VIGILANTE_CAMARA_INICIAL, VIGILAR_CAMARA_MS, causaDeFalloDeCamara, decidirRepararCamara,
   type CausaFalloCamara, type EstadoVigilanteCamara,
@@ -2227,6 +2228,10 @@ export function useLiveKit() {
             setUnreadChatCount((c) => c + 1);
             playChatMessageSound();
           } else if (msg.type === "chat-history") {
+            // 02/12/2026: el historial solo se acepta de alguien de Maven. Un
+            // invitado de afuera podía mandar uno armado y «plantar» mensajes
+            // a nombre de otros.
+            if (!participant || esIdentidadDeInvitado(participant.identity)) return;
             // Alguien que ya estaba me pasa lo que se dijo antes de que entrara.
             // Se fusiona por id y se ordena por hora: si llegan dos historiales
             // (o uno mientras entran mensajes nuevos), no se duplica nada.
@@ -3327,8 +3332,10 @@ export function useLiveKit() {
         body: JSON.stringify({ action, room: room.name, ...payload }),
       }
     );
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || traducir("shared.call.actionFailed"));
+    // 02/12/2026: sin tirar si la respuesta no es JSON, y el error en el idioma
+    // de quien mira (el `code` de la edge), nunca «Unauthorized» ni «LiveKit …».
+    const json = await jsonSeguro(res);
+    if (!res.ok) throw new Error(mensajeDeError(json.code, "shared.call.actionFailed"));
     return json;
   }, []);
 

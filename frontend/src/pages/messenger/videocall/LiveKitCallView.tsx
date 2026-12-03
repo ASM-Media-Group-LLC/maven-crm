@@ -27,7 +27,8 @@ import { suscribirOrdenesDePausa } from "@/lib/ordenesDePausa";
 import { Loader2, WifiOff, Copy, ChevronLeft, ChevronRight, DoorOpen, Check, MonitorUp, LayoutGrid, VideoOff, Mic, MicOff, PhoneOff } from "lucide-react";
 import { createPortal } from "react-dom";
 import { CLAVES_SALA_TOMADA, olvidarSalaSoltada } from "@/lib/sesionDuplicada";
-import { caidaEnCurso, conexionDeSala, marcarCaida, olvidarCaida } from "@/lib/conexionSala";
+import { caidaEnCurso, conexionDeSala, marcarCaida, motivoDeSalidaForzada, olvidarCaida } from "@/lib/conexionSala";
+import { esIdentidadDeInvitado } from "@/lib/invitadoDeAfuera";
 import type { ConexionSala } from "@/lib/coworkTiempoRegla";
 import type { DestinoDeTelemetria } from "@/lib/saludDeLlamada";
 import { cn } from "@/lib/utils";
@@ -190,6 +191,13 @@ interface LiveKitCallViewProps {
   /** Ver las pantallas como en Meet (el dueño en el Hub): con dos o más, un
    *  mosaico; un clic agranda una y las caras quedan chicas al costado. */
   mosaicoDePantallas?: boolean;
+  /** Quien mira es un invitado de afuera, sin sesión (02/12/2026): sin menús
+   *  de moderación (silenciar a todos, sacar) ni «Copiar enlace». */
+  soyInvitado?: boolean;
+  /** La sala lo soltó sin que lo eligiera (02/12/2026): lo sacó el anfitrión
+   *  («sacado») o terminó la reunión para todos («terminada»). La página del
+   *  invitado muestra su pantalla final en vez de una llamada vacía. */
+  onSalidaForzada?: (motivo: "sacado" | "terminada") => void;
 }
 
 /** ¿Este dispositivo se maneja con el dedo? Se mide una sola vez: nadie cambia
@@ -215,7 +223,7 @@ const TEXTO_FALLO_CAMARA = {
 /** Caritas que caben en la tira de la ventanita; el resto va en «y N más». */
 const CARITAS_EN_TIRA = 3;
 
-export default function LiveKitCallView({ roomName, displayName, callDisplayName, isAdmin = false, onLeave, initialMicOn = true, initialCamOn = true, initialScreenShareOn = false, initialAudioDeviceId, initialVideoDeviceId, initialAudioOutputDeviceId, initialBackgroundEffect = "none", hideShareLink, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, suppressLeaveToast, compact, estadoMiniatura: miniaturaApp, autoPip = true, autoLeaveOnEmpty, getToken, onMediaStateChange, onFaceStateChange, supervisorEncuadre, onLocalScreenTrack, pantallaSoloParaMi, pantallaVisiblePara, pantallaOpcional = false, camaraOpcional = false, pantallaPrestada = null, sinLatidoDeLlamada, incomingAudioMuted, roomSwitcher, recording, shareLink: shareLinkProp, accionesBarra, guardarChat, encima, hideEndForAll, controlesExtra, sinVideoAjeno = false, telemetria, sinVolverEnError = false, hubDelSupervisor = null, mosaicoDePantallas = false }: LiveKitCallViewProps) {
+export default function LiveKitCallView({ roomName, displayName, callDisplayName, isAdmin = false, onLeave, initialMicOn = true, initialCamOn = true, initialScreenShareOn = false, initialAudioDeviceId, initialVideoDeviceId, initialAudioOutputDeviceId, initialBackgroundEffect = "none", hideShareLink, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, suppressLeaveToast, compact, estadoMiniatura: miniaturaApp, autoPip = true, autoLeaveOnEmpty, getToken, onMediaStateChange, onFaceStateChange, supervisorEncuadre, onLocalScreenTrack, pantallaSoloParaMi, pantallaVisiblePara, pantallaOpcional = false, camaraOpcional = false, pantallaPrestada = null, sinLatidoDeLlamada, incomingAudioMuted, roomSwitcher, recording, shareLink: shareLinkProp, accionesBarra, guardarChat, encima, hideEndForAll, controlesExtra, sinVideoAjeno = false, telemetria, sinVolverEnError = false, hubDelSupervisor = null, mosaicoDePantallas = false, soyInvitado: soyInvitadoProp = false, onSalidaForzada }: LiveKitCallViewProps) {
   // Lista de salas del navegador (solo Cowork supervisor+): estado del popup.
   const [salasAbiertas, setSalasAbiertas] = useState(false);
   // Las flechas < > de cambiar de sala PREGUNTAN antes (Alvaro, 19/11/2026: en la
@@ -596,6 +604,21 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     [runModeration],
   );
 
+  // 02/12/2026: un invitado de afuera (sin sesión) no ve «Silenciar para
+  // todos» ni «Quitar de la llamada»: el servidor igual se lo negaría con un
+  // «Unauthorized» crudo. Y en los recuadros los handlers van envueltos (aviso
+  // amable si falla, nunca una promesa rechazada sin atender). Memorizados para
+  // no romper el memo de ParticipantTile.
+  const soyInvitado = soyInvitadoProp || esIdentidadDeInvitado(lk.getRoom()?.localParticipant?.identity);
+  const silenciarDesdeRecuadro = useMemo(
+    () => (soyInvitado ? undefined : handleModeration(lk.muteParticipant, t("messenger.callView.silenciado"))),
+    [soyInvitado, handleModeration, lk.muteParticipant, t],
+  );
+  const sacarDesdeRecuadro = useMemo(
+    () => (soyInvitado ? undefined : handleModeration(lk.removeParticipant, t("messenger.callView.sacado"))),
+    [soyInvitado, handleModeration, lk.removeParticipant, t],
+  );
+
   const handleAudioInputChange = useCallback((id: string) => { setAudioInputId(id); lk.switchAudioInput?.(id); }, [lk.switchAudioInput]);
   const handleAudioOutputChange = useCallback((id: string) => { setAudioOutputId(id); lk.switchAudioOutput?.(id); }, [lk.switchAudioOutput]);
   const handleVideoInputChange = useCallback((id: string) => { setVideoInputId(id); lk.switchVideoInput?.(id); }, [lk.switchVideoInput]);
@@ -814,6 +837,16 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   const conexionActual: ConexionSala | null =
     lk.equipoDormido && conexionDeLaSala === "desconectada" ? "dormido" : conexionDeLaSala;
   const salaCaida = conexionDeLaSala === "desconectada";
+  // Lo sacaron o terminó la reunión (02/12/2026): se avisa UNA vez a la página.
+  const motivoForzado = yaEstuvoConectada && lk.connectionState === ConnectionState.Disconnected
+    ? motivoDeSalidaForzada(lk.razonDeSalida) : null;
+  const onSalidaForzadaRef = useRef(onSalidaForzada);
+  onSalidaForzadaRef.current = onSalidaForzada;
+  useEffect(() => {
+    if (!motivoForzado) return;
+    olvidarCaida(roomName);
+    onSalidaForzadaRef.current?.(motivoForzado);
+  }, [motivoForzado, roomName]);
   const salaConectada = lk.connectionState === ConnectionState.Connected;
   // El cartel de «la sala la tiene otro lado», según desde dónde sigue.
   const textosSalaTomada = CLAVES_SALA_TOMADA[lk.quienTieneLaSala ?? "pestana"];
@@ -1343,7 +1376,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   return (
     <div ref={rootRef} className="relative flex flex-col h-full bg-background text-foreground">
       {!enMiniatura && (
-        <CallTopBar roomName={callDisplayName || roomName} participantCount={cantidadDePersonas} onOpenAdjustView={() => setAdjustViewOpen(true)} shareLink={shareLink} hideShareLink={hideShareLink} compact={effectiveCompact} tactil={tactil} extra={selectorDeSalas} acciones={accionesBarra} esLlamada={roomName.startsWith("call-")} estado={estadoDeLaBarra} />
+        <CallTopBar roomName={callDisplayName || roomName} participantCount={cantidadDePersonas} onOpenAdjustView={() => setAdjustViewOpen(true)} shareLink={shareLink} hideShareLink={hideShareLink || soyInvitado} compact={effectiveCompact} tactil={tactil} extra={selectorDeSalas} acciones={accionesBarra} esLlamada={roomName.startsWith("call-")} estado={estadoDeLaBarra} />
       )}
       {encima}
       <ReactivarAudioLlamada room={room} />
@@ -1489,7 +1522,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handlePinParticipant(p.sid); } }}
                     className="min-h-0 cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <ParticipantTile participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                    <ParticipantTile participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                   </div>
                 ))}
               </div>
@@ -1497,7 +1530,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 <div className="flex h-24 shrink-0 justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {carasDelMosaico.map((p) => (
                     <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg">
-                      <ParticipantTile compact participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                      <ParticipantTile compact participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                     </div>
                   ))}
                 </div>
@@ -1508,7 +1541,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
             // los cajones se volvian enormes y la cara quedaba perdida en el
             // medio. Centrado y con tope se ve como en Meet.
             <div className={cn("grid gap-3 h-full mx-auto w-full max-w-[1600px]", gridCols)}>
-              {visibleParticipants.map((p) => <ParticipantTile key={`${p.identity}-${p.sid}`} participant={p} room={room} audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />)}
+              {visibleParticipants.map((p) => <ParticipantTile key={`${p.identity}-${p.sid}`} participant={p} room={room} audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />)}
             </div>
           ) : (
             // En COMPACTO (ventana flotante) las caras van SUPERPUESTAS sobre la
@@ -1525,7 +1558,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 // `min-w-0` es lo que le permite al panel grande achicarse. Sin
                 // eso, un flex item se niega a bajar de su contenido y desborda.
                 <div className={effectiveCompact ? "min-h-0 flex-1" : "flex-1 min-w-0"}>
-                  <ParticipantTile compact={effectiveCompact} participant={spotlightParticipant} room={room} large className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                  <ParticipantTile compact={effectiveCompact} participant={spotlightParticipant} room={room} large className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                 </div>
               )}
               {otrosParticipantes.length > 0 && (
@@ -1536,7 +1569,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                   <div className="flex h-24 shrink-0 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {otrosParticipantes.map((p) => (
                       <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15">
-                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                       </div>
                     ))}
                   </div>
@@ -1547,7 +1580,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                   <div data-tira-caritas className="flex h-16 shrink-0 items-stretch gap-1.5">
                     {otrosParticipantes.slice(0, CARITAS_EN_TIRA).map((p) => (
                       <div key={`${p.identity}-${p.sid}`} className="aspect-video h-full shrink-0 overflow-hidden rounded-lg ring-1 ring-white/15">
-                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                        <ParticipantTile compact={effectiveCompact} participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                       </div>
                     ))}
                     {otrosParticipantes.length > CARITAS_EN_TIRA && (
@@ -1564,7 +1597,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                 ) : (
                   <div className="flex flex-col gap-2 w-48 shrink-0 overflow-y-auto">
                     {otrosParticipantes.map((p) => (
-                      <div key={`${p.identity}-${p.sid}`} className="h-28 shrink-0"><ParticipantTile compact={effectiveCompact} participant={p} room={room} audioDeSala onMuteParticipant={lk.muteParticipant} onRemoveParticipant={lk.removeParticipant} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} /></div>
+                      <div key={`${p.identity}-${p.sid}`} className="h-28 shrink-0"><ParticipantTile compact={effectiveCompact} participant={p} room={room} audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} /></div>
                     ))}
                   </div>
                 )
@@ -1603,7 +1636,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
       {participantsOpen && !enMiniatura && (
           <CallParticipantsSidebar
             participants={lk.participants}
-            isAdmin={isAdmin}
+            isAdmin={isAdmin && !soyInvitado}
+            soyInvitado={soyInvitado}
             onMuteParticipant={handleModeration(lk.muteParticipant, t("messenger.callView.silenciado"))}
             onRemoveParticipant={handleModeration(lk.removeParticipant, t("messenger.callView.sacado"))}
             onSetCanPublish={(identity, canPublish) =>

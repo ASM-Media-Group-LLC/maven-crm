@@ -20,7 +20,10 @@ import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, agenciaDeReunion, agenciaDeSala } from "../_shared/livekit-agencia.ts";
-import { nombreDeInvitado, verificarLink } from "../_shared/meet-link.ts";
+import {
+  idDeDispositivo, linkSirveParaLaLlamada, nombreDeInvitado, tieneFuncionDeInvitar, TTL_TOKEN_INVITADO_S, verificarLink,
+  type LlamadaDelLink,
+} from "../_shared/meet-link.ts";
 
 const corsHeaders = (req: Request) => corsFor(req, { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" });
 
@@ -28,8 +31,11 @@ function json(req: Request, data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
 }
 
-function err(req: Request, msg: string, status = 400) {
-  return json(req, { error: msg }, status);
+// 02/12/2026: cada error va con un CÓDIGO (`code`) y el navegador lo traduce
+// (meet.errores.<código>): el texto en castellano queda solo de respaldo para
+// clientes viejos. Así un invitado en inglés no ve «Este link venció».
+function err(req: Request, msg: string, status = 400, code = "fallo") {
+  return json(req, { error: msg, code }, status);
 }
 
 // ── LiveKit token (mismo esquema que livekit-token / cowork-session) ──────
@@ -52,7 +58,7 @@ async function signHS256(payload: string, secret: string): Promise<string> {
 }
 
 async function createGuestToken(
-  apiKey: string, apiSecret: string, identity: string, name: string, room: string, ttl = 14400,
+  apiKey: string, apiSecret: string, identity: string, name: string, room: string, ttl = TTL_TOKEN_INVITADO_S,
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "HS256", typ: "JWT" };
@@ -61,6 +67,8 @@ async function createGuestToken(
     video: {
       roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true,
       roomAdmin: false, // un invitado nunca modera
+      // Ni cambia su propia metadata (ahí dice isGuest: true).
+      canUpdateOwnMetadata: false,
       // Micrófono, cámara y compartir pantalla (con su audio), como en Google
       // Meet. Nada más: un invitado no publica otras fuentes.
       canPublishSources: ["microphone", "camera", "screen_share", "screen_share_audio"],
@@ -146,12 +154,70 @@ function puedeVolverSolo(p: PedidoDeInvitado, ahora: number): boolean {
   return p.salio_a_proposito === false && Number.isFinite(fuera) && fuera <= REENTRADA_DEL_INVITADO_MS;
 }
 
+// ── SACADO POR EL ANFITRIÓN NO VUELVE (02/12/2026) ─────────────────────────
+// Se bloquea el DISPOSITIVO (un id que genera y guarda el navegador del
+// invitado, hasheado con el salt del servidor), nunca la IP: con la IP se
+// quedaban afuera otros invitados de la misma oficina (Alvaro, 02/12/2026).
+//
+// Dónde queda anotado:
+//  · Meet: en la fila de su pedido (meet_guest_requests). Una entrada por link
+//    directo guarda en `ip_hash` la huella del dispositivo con el prefijo «d:»
+//    (en esas filas la IP no se usa para nada; la sala de espera sí guarda la
+//    IP, que cuenta los rechazos). Al sacarlo, livekit-moderate deja su pedido
+//    `denied` con hora de salida. No necesita tablas nuevas.
+//  · Llamada del Messenger: no tiene pedido. Queda para la tabla
+//    meet_invitados_entradas (migración PENDIENTE, el dueño dijo «todavía
+//    no»). Mientras no exista, esas funciones no anotan ni bloquean nada.
+
+/** La huella del dispositivo como se guarda en meet_guest_requests.ip_hash. */
+const huellaDeDispositivo = (deviceHash: string) => `d:${deviceHash}`;
+
+// deno-lint-ignore no-explicit-any
+async function estaSacado(admin: any, sala: string, deviceHash: string | null, desde?: string | null): Promise<boolean> {
+  if (!deviceHash) return false;
+  let q = admin.from("meet_invitados_entradas").select("id")
+    .eq("livekit_room_name", sala).not("sacado_at", "is", null).eq("device_hash", deviceHash);
+  if (desde) q = q.gte("created_at", desde);
+  const { data, error } = await q.limit(1);
+  if (error) return false; // sin la tabla (migración pendiente): no se bloquea por aquí
+  return (data ?? []).length > 0;
+}
+
+// deno-lint-ignore no-explicit-any
+async function anotarEntrada(admin: any, fila: {
+  guest_identity: string; livekit_room_name: string; invite_link_id?: string | null;
+  device_hash: string | null; guest_name: string;
+}): Promise<void> {
+  // Sin la tabla (migración pendiente) falla en silencio: no es un error.
+  await admin.from("meet_invitados_entradas").insert(fila).then(() => {}, () => {});
+}
+
+/** En un Meet, ¿este dispositivo ya fue sacado de esta reunión? */
+// deno-lint-ignore no-explicit-any
+async function sacadoDelMeet(admin: any, meetRoomId: string, deviceHash: string | null): Promise<boolean> {
+  if (!deviceHash) return false;
+  const { data, error } = await admin.from("meet_guest_requests").select("id")
+    .eq("meet_room_id", meetRoomId).eq("ip_hash", huellaDeDispositivo(deviceHash)).eq("status", "denied")
+    .not("left_at", "is", null).limit(1);
+  if (error) return false;
+  return (data ?? []).length > 0;
+}
+
+/** La última llamada (fila de `calls`) de una sala del Messenger, viva o no. */
+// deno-lint-ignore no-explicit-any
+async function ultimaLlamada(admin: any, sala: string): Promise<LlamadaDelLink | null> {
+  const { data } = await admin.from("calls").select("created_at, call_status")
+    .eq("room_id", sala).gte("created_at", new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
+    .order("created_at", { ascending: false }).limit(1);
+  return (data ?? [])[0] ?? null;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(req) });
 
   try {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { action } = body;
 
     const lkUrl = Deno.env.get("LIVEKIT_URL")!;
@@ -163,16 +229,19 @@ serve(async (req) => {
     const ipSalt = Deno.env.get("MEET_GUEST_IP_SALT") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     // El mismo secreto con el que meet-room firma los links de invitado.
     const secretoDeLinks = Deno.env.get("MEET_LINK_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    // El dispositivo del invitado (02/12/2026), hasheado como la IP.
+    const dispositivo = idDeDispositivo(body.device);
+    const deviceHash = dispositivo ? await hashIp(`dispositivo:${dispositivo}`, ipSalt) : null;
 
     // ═══════════════════════════════════════════════════════════════
     // KNOCK — "quiero entrar". NO devuelve token de LiveKit.
     // ═══════════════════════════════════════════════════════════════
     if (action === "knock") {
       const code = normalizeCode(body.code);
-      const rawName = String(body.name ?? "").trim().replace(/\s+/g, " ");
-      if (code.length !== 6) return err(req, "Código inválido");
-      if (rawName.length < 2) return err(req, "Escribe tu nombre para pedir entrar");
-      const guestName = rawName.slice(0, 40);
+      if (code.length !== 6) return err(req, "Código inválido", 400, "codigo_invalido");
+      // La misma limpieza que el link directo (02/12/2026).
+      const guestName = nombreDeInvitado(body.name);
+      if (!guestName) return err(req, "Escribe tu nombre para pedir entrar", 400, "falta_nombre");
 
       const ipHash = await hashIp(clientIp(req), ipSalt);
 
@@ -183,7 +252,7 @@ serve(async (req) => {
         .select("*", { count: "exact", head: true })
         .eq("ip_hash", ipHash).gte("created_at", since);
       if (recentAttempts !== null && recentAttempts >= MAX_ATTEMPTS_PER_10MIN) {
-        return err(req, "Demasiados intentos. Espera unos minutos.", 429);
+        return err(req, "Demasiados intentos. Espera unos minutos.", 429, "demasiados_intentos");
       }
 
       const { data: room } = await admin.from("meet_rooms")
@@ -195,15 +264,21 @@ serve(async (req) => {
       await admin.from("meet_guest_attempts")
         .delete().lt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 
-      if (!room) return err(req, "Código inválido", 404);
-      if (room.status !== "active") return err(req, "Esa reunión ya terminó", 410);
+      if (!room) return err(req, "Código inválido", 404, "codigo_invalido");
+      if (room.status !== "active") return err(req, "Esa reunión ya terminó", 410, "reunion_terminada");
+
+      // Sacado por el anfitrión: no vuelve a pedir (02/12/2026).
+      if (await estaSacado(admin, room.livekit_room_name, deviceHash)
+          || await sacadoDelMeet(admin, room.id, deviceHash)) {
+        return err(req, "Te sacaron de esta reunión.", 403, "sacado");
+      }
 
       // Dos rechazos en ESTA reunión y no se puede volver a pedir.
       const { count: denials } = await admin.from("meet_guest_requests")
         .select("*", { count: "exact", head: true })
         .eq("meet_room_id", room.id).eq("ip_hash", ipHash).eq("status", "denied");
       if (denials !== null && denials >= MAX_DENIALS_PER_ROOM) {
-        return err(req, "Tu solicitud fue rechazada. Contacta a quien te invitó.", 403);
+        return err(req, "Tu solicitud fue rechazada. Contacta a quien te invitó.", 403, "rechazado");
       }
 
       const guestToken = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
@@ -211,7 +286,7 @@ serve(async (req) => {
       const { error: insErr } = await admin.from("meet_guest_requests").insert({
         meet_room_id: room.id, guest_name: guestName, guest_token: guestToken, ip_hash: ipHash,
       });
-      if (insErr) return err(req, insErr.message, 500);
+      if (insErr) { console.error("[meet-guest] knock:", insErr.message); return err(req, "No se pudo pedir entrada.", 500, "fallo"); }
 
       return json(req, { guestToken, roomName: room.name, status: "pending" });
     }
@@ -238,7 +313,7 @@ serve(async (req) => {
         .select("*", { count: "exact", head: true })
         .eq("ip_hash", ipHash).gte("created_at", since);
       if (recentAttempts !== null && recentAttempts >= MAX_ATTEMPTS_PER_10MIN * 2) {
-        return err(req, "Demasiados intentos. Espera unos minutos.", 429);
+        return err(req, "Demasiados intentos. Espera unos minutos.", 429, "demasiados_intentos");
       }
 
       const linkId = await verificarLink(body.link, secretoDeLinks);
@@ -249,11 +324,11 @@ serve(async (req) => {
       // que recarga la página no se queda afuera por eso.
       if (!link) {
         await admin.from("meet_guest_attempts").insert({ ip_hash: ipHash, ok: false });
-        return err(req, "Este link no es válido", 404);
+        return err(req, "Este link no es válido", 404, "link_invalido");
       }
-      if (link.revoked_at) return err(req, "Este link fue anulado. Pide uno nuevo a quien te invitó.", 410);
+      if (link.revoked_at) return err(req, "Este link fue anulado. Pide uno nuevo a quien te invitó.", 410, "link_anulado");
       if (new Date(link.expires_at).getTime() <= Date.now()) {
-        return err(req, "Este link venció. Pide uno nuevo a quien te invitó.", 410);
+        return err(req, "Este link venció. Pide uno nuevo a quien te invitó.", 410, "link_vencido");
       }
 
       // La sala tiene que seguir siendo de la agencia del link, y quien lo
@@ -262,25 +337,35 @@ serve(async (req) => {
       const agenciaSala = await agenciaDeSala(admin, link.livekit_room_name);
       if (!agenciaSala || agenciaSala !== link.tenant_id
           || await agenciaDePersona(admin, link.created_by) !== link.tenant_id) {
-        return err(req, "Este link ya no sirve. Pide uno nuevo a quien te invitó.", 410);
+        return err(req, "Este link ya no sirve. Pide uno nuevo a quien te invitó.", 410, "link_no_sirve");
       }
       const { data: sigueSupervisor, error: rolErr } = await admin.rpc("is_in_role_group", {
         _user_id: link.created_by, _group: "supervisor_or_above",
       });
-      if (rolErr) return err(req, "No se pudo revisar el link. Intenta de nuevo.", 503);
-      if (sigueSupervisor !== true) return err(req, "Este link ya no sirve. Pide uno nuevo a quien te invitó.", 410);
+      if (rolErr) return err(req, "No se pudo revisar el link. Intenta de nuevo.", 503, "fallo");
+      // O con la función de Posición para invitar gente de afuera (02/12/2026).
+      if (sigueSupervisor !== true && !(await tieneFuncionDeInvitar(admin, link.created_by))) return err(req, "Este link ya no sirve. Pide uno nuevo a quien te invitó.", 410, "link_no_sirve");
 
       // El nombre visible: el de la reunión de Meet, o el de la conversación
       // del Messenger (si es un grupo con nombre). Nada más.
       let nombreVisible = "Reunión";
       let reunion: { id: string; status: string; scheduled_for?: string | null } | null = null;
+      let llamada: LlamadaDelLink | null = null;
       if (link.livekit_room_name.startsWith("meet_")) {
         const { data: room } = await admin.from("meet_rooms")
           .select("id, name, status, scheduled_for").eq("livekit_room_name", link.livekit_room_name).maybeSingle();
-        if (!room || room.status !== "active") return err(req, "Esa reunión ya terminó", 410);
+        if (!room || room.status !== "active") return err(req, "Esa reunión ya terminó", 410, "reunion_terminada");
         reunion = room;
         nombreVisible = room.name || nombreVisible;
       } else {
+        // EL LINK MUERE CON SU LLAMADA (02/12/2026). La sala de una
+        // conversación es siempre la misma: sin esto el link abría las llamadas
+        // internas de los días siguientes. Sirve solo mientras siga viva la
+        // llamada en la que se creó.
+        llamada = await ultimaLlamada(admin, link.livekit_room_name);
+        if (!linkSirveParaLaLlamada(link.created_at, llamada)) {
+          return err(req, "Esa llamada ya terminó. Pide un link nuevo a quien te invitó.", 410, "llamada_terminada");
+        }
         const { data: conv } = await admin.from("chat_conversations")
           .select("name").eq("id", link.livekit_room_name.slice("call-".length)).maybeSingle();
         if (conv?.name) {
@@ -291,6 +376,12 @@ serve(async (req) => {
           nombreVisible = quien?.full_name ? `Llamada con ${quien.full_name}` : "Llamada";
         }
       }
+
+      // Sacado por el anfitrión: ni el «Vas a entrar a…» (02/12/2026).
+      const sacado = action !== "memberLink" && (
+        await estaSacado(admin, link.livekit_room_name, deviceHash, llamada?.created_at ?? null)
+        || (reunion ? await sacadoDelMeet(admin, reunion.id, deviceHash) : false));
+      if (sacado) return err(req, "Te sacaron de esta reunión.", 403, "sacado");
 
       if (action === "linkInfo") {
         return json(req, { ok: true, roomName: nombreVisible, scheduledFor: reunion?.scheduled_for ?? null });
@@ -313,7 +404,7 @@ serve(async (req) => {
       }
 
       const guestName = nombreDeInvitado(body.name);
-      if (!guestName) return err(req, "Escribe tu nombre para entrar");
+      if (!guestName) return err(req, "Escribe tu nombre para entrar", 400, "falta_nombre");
 
       // Para un Meet queda anotado como admitido por quien repartió el link:
       // el historial dice quién dejó entrar a quién, y «Salir» (leave) funciona
@@ -322,19 +413,27 @@ serve(async (req) => {
       let identidad = `guest_${crypto.randomUUID()}`;
       if (reunion) {
         const { data: fila, error: insErr } = await admin.from("meet_guest_requests").insert({
-          meet_room_id: reunion.id, guest_name: guestName, guest_token: guestToken, ip_hash: ipHash,
+          // La huella del dispositivo (o la IP si no mandó id): para no dejarlo
+          // volver si lo sacan, sin bloquear a nadie más de su oficina.
+          meet_room_id: reunion.id, guest_name: guestName, guest_token: guestToken,
+          ip_hash: deviceHash ? huellaDeDispositivo(deviceHash) : ipHash,
           status: "admitted", decided_at: new Date().toISOString(), decided_by: link.created_by,
           invite_link_id: link.id,
         }).select("id").single();
-        if (insErr) return err(req, "No se pudo entrar. Intenta de nuevo.", 500);
+        if (insErr) return err(req, "No se pudo entrar. Intenta de nuevo.", 500, "fallo");
         identidad = `guest_${fila.id}`;
       }
       await admin.from("meet_invite_links").update({ uses: (link.uses ?? 0) + 1 }).eq("id", link.id);
+      await anotarEntrada(admin, {
+        guest_identity: identidad, livekit_room_name: link.livekit_room_name, invite_link_id: link.id,
+        device_hash: deviceHash, guest_name: guestName,
+      });
 
       const token = await createGuestToken(lkKey, lkSecret, identidad, guestName, link.livekit_room_name);
       return json(req, {
         status: "admitted", token, url: lkUrl, room: link.livekit_room_name,
         roomName: nombreVisible, guestName, guestToken: reunion ? guestToken : null,
+        expiresAt: new Date(Date.now() + TTL_TOKEN_INVITADO_S * 1000).toISOString(),
       });
     }
 
@@ -348,7 +447,7 @@ serve(async (req) => {
     // manda `caida`: queda como antes, a propósito.
     if (action === "leave") {
       const guestToken = String(body.guestToken ?? "");
-      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400);
+      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400, "solicitud_invalida");
       const porCaida = body.caida === true;
       const { error: errSalida } = await admin.from("meet_guest_requests")
         .update({ left_at: new Date().toISOString(), salio_a_proposito: !porCaida })
@@ -371,7 +470,7 @@ serve(async (req) => {
     // no puede escribir a nombre de otro ni de otra reunión.
     if (action === "telemetria") {
       const guestToken = String(body.guestToken ?? "");
-      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400);
+      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400, "solicitud_invalida");
       const tipo = body.tipo === "corte" || body.tipo === "salud" ? body.tipo : null;
       if (!tipo) return err(req, "Tipo inválido", 400);
 
@@ -413,7 +512,7 @@ serve(async (req) => {
 
     if (action === "claim") {
       const guestToken = String(body.guestToken ?? "");
-      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400);
+      if (guestToken.length < 32) return err(req, "Solicitud inválida", 400, "solicitud_invalida");
 
       // `*` y no la lista de columnas: mientras la base no tenga
       // `salio_a_proposito`, nombrarla rompería TODOS los claim.
@@ -421,7 +520,12 @@ serve(async (req) => {
         .select("*")
         .eq("guest_token", guestToken).maybeSingle();
       const request = pedido as PedidoDeInvitado | null;
-      if (!request) return err(req, "Solicitud no encontrada", 404);
+      if (!request) return err(req, "Solicitud no encontrada", 404, "solicitud_no_encontrada");
+
+      // Lo sacó el anfitrión (02/12/2026): livekit-moderate deja el pedido
+      // `denied` CON hora de salida (un rechazo en la puerta no la tiene). No
+      // vuelve, ni dentro de los 15 minutos de una caída.
+      if (request.status === "denied" && request.left_at) return json(req, { status: "removed" });
 
       // Ya colgó una vez: esa entrada se consumió. Volver exige pedir de nuevo
       // y que alguien de adentro apruebe otra vez (Jhon, 09/09/2026). Antes la
@@ -436,8 +540,11 @@ serve(async (req) => {
 
       const { data: room } = await admin.from("meet_rooms")
         .select("*").eq("id", request.meet_room_id).maybeSingle();
-      if (!room) return err(req, "Reunión no encontrada", 404);
+      if (!room) return err(req, "Reunión no encontrada", 404, "reunion_terminada");
       if (room.status !== "active") return json(req, { status: "ended" });
+      if (await estaSacado(admin, room.livekit_room_name, deviceHash)) {
+        return json(req, { status: "removed" });
+      }
 
       // La admisión vale solo si la dio alguien de la agencia de la reunión
       // (entrega 3c; meet-room y la base ya lo exigen al admitir). Si no, es como
@@ -457,19 +564,29 @@ serve(async (req) => {
 
       // Identidad propia y marcada, para que en la sala se vea que es un invitado
       // y no se confunda con una cuenta de Maven.
-      const token = await createGuestToken(
-        lkKey, lkSecret, `guest_${request.id}`, request.guest_name, room.livekit_room_name,
-      );
+      const identidad = `guest_${request.id}`;
+      const nombre = nombreDeInvitado(request.guest_name) ?? "Invitado";
+      // Una fila por identidad: el claim se repite (recargas, token por vencer).
+      const { data: yaAnotada } = await admin.from("meet_invitados_entradas").select("id")
+        .eq("guest_identity", identidad).limit(1);
+      if (!yaAnotada?.length) {
+        await anotarEntrada(admin, {
+          guest_identity: identidad, livekit_room_name: room.livekit_room_name,
+          device_hash: deviceHash, guest_name: nombre,
+        });
+      }
+      const token = await createGuestToken(lkKey, lkSecret, identidad, nombre, room.livekit_room_name);
 
       return json(req, {
         status: "admitted", token, url: lkUrl,
-        room: room.livekit_room_name, roomName: room.name, guestName: request.guest_name,
+        room: room.livekit_room_name, roomName: room.name, guestName: nombre,
+        expiresAt: new Date(Date.now() + TTL_TOKEN_INVITADO_S * 1000).toISOString(),
       });
     }
 
-    return err(req, "Unknown action: " + action);
+    return err(req, "Acción desconocida", 400, "solicitud_invalida");
   } catch (e) {
     console.error("meet-guest error:", e);
-    return err(req, "Internal server error", 500);
+    return err(req, "Algo salió mal. Intenta de nuevo.", 500, "fallo");
   }
 });
