@@ -1,36 +1,35 @@
-// LA VENTANA DE LA LLAMADA: TRES TAMAÑOS, COMO ZOOM (Alvaro, 01/12/2026).
+// LA VENTANA DE LA LLAMADA, COMO ZOOM (Alvaro, 02/12/2026: «la ventana se
+// queda, no se puede cerrar, los botones se agrandan raro y nadie sabe hacer
+// nada — no sigue los parámetros de Zoom»).
 //
-// Antes (18/11/2026) la ventana se podía estirar a mano, se achicaba a una
-// ventanita con botón de anclar, y el «↗» la mandaba a pantalla completa con
-// la pantalla completa de la PÁGINA. Mientras macOS animaba esa pantalla
-// completa, la ventana perdía el foco y se achicaba sola: entraba y salía,
-// saltaba, y una vez quedó trabada a 1512×982 sin cómo cerrarla.
-//
-// Ahora hay UN solo estado y tres tamaños fijos:
+// Reemplaza a los tres tamaños fijos del 01/12/2026 (PR #365):
+//   · normal   — se estira libre desde las esquinas (mínimo 640×400), tiene
+//                el botón verde de pantalla completa y RECUERDA dónde y de qué
+//                tamaño la dejaste (ajustes.json de la app, `lugarLlamada`).
 //   · mini     — 320×180, encima de todo y en todos los escritorios, pegada a
-//                la esquina más cercana al soltarla; nunca medio afuera.
-//   · normal   — 1100×700 centrada (máximo el 92 % de la pantalla).
-//   · completa — la pantalla completa del sistema (no la de la página).
-// No se estira a mano en mini ni en normal. Se cambia solo con los controles:
-// la página pide «adelante» (↗) o «atras» (Esc), un paso a la vez.
-// Después de cada cambio, 1,5 s sin cambios automáticos; en pantalla completa
-// nunca se achica sola. Colgar o cerrar la ventana SIEMPRE la cierra.
+//                la esquina más cercana al soltarla. Sale SOLA solo mientras
+//                compartes tu pantalla (como los controles flotantes de Zoom)
+//                o con el botón «Mini» de arriba. Tocarla vuelve a la normal.
+//   · completa — la pantalla completa del sistema. Esc la deja.
+// Cambiar a otra app YA NO achica la llamada: la ventana se queda donde está.
+// Colgar o cerrar la ventana SIEMPRE la cierra, también en pantalla completa.
 //
 // Las medidas son las mismas de frontend/src/lib/modoDeLlamada.ts
-// (test/escritorio/llamadaTresTamanos.test.ts lo exige).
+// (test/escritorio/llamadaComoZoom.test.ts lo exige).
 //
-// Compatibilidad: una página vieja sigue hablando con «estado», «expandir» y
-// «anclaje» (este último ya no hace nada: la mini siempre va encima) y lee
-// { miniatura, anclada }; la nueva lee además { modo }.
+// Compatibilidad: una página vieja sigue hablando con «estado», «expandir»,
+// «anclaje» (no hace nada), «adelante» y «atras», y lee { miniatura, anclada, modo }.
 const { screen } = require("electron");
 const controlesPorVentana = new WeakMap();
 const dialogosPorVentana = new WeakMap();
 
 const TAMANO_MINI = { width: 320, height: 180 };
 const TAMANO_NORMAL = { width: 1100, height: 700 };
+const TAMANO_MINIMO = { width: 640, height: 400 };
 const TOPE_NORMAL = 0.92;
 const MARGEN_MINI = 16;
 const QUIETA_TRAS_CAMBIO_MS = 1500;
+const GUARDAR_LUGAR_MS = 400;
 const ACCIONES = ["estado", "expandir", "anclaje", "adelante", "atras", "mini", "normal", "completa", "cerrar", "sin-llamada"];
 
 /** ¿Esta dirección es una llamada (Messenger) o un Meet de Maven? */
@@ -43,12 +42,31 @@ function esLlamada(url) {
   }
 }
 
-/** La normal, centrada y achicada (sin deformarse) si no cabe. */
+/** La normal de la primera vez: 1100×700 centrada, achicada (sin deformarse) si no cabe. */
 function lugarNormal(area) {
   const escala = Math.min(1, (area.width * TOPE_NORMAL) / TAMANO_NORMAL.width, (area.height * TOPE_NORMAL) / TAMANO_NORMAL.height);
   const width = Math.round(TAMANO_NORMAL.width * escala);
   const height = Math.round(TAMANO_NORMAL.height * escala);
   return { x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2), width, height };
+}
+
+/** Que la caja quede entera dentro del área. */
+function adentro(caja, area) {
+  return {
+    ...caja,
+    x: Math.max(area.x, Math.min(caja.x, area.x + area.width - caja.width)),
+    y: Math.max(area.y, Math.min(caja.y, area.y + area.height - caja.height)),
+  };
+}
+
+/** Dónde la dejó la persona la última vez, entera dentro de la pantalla y
+ *  nunca menor que el mínimo; sin dato (o roto), la normal de la primera vez. */
+function lugarRecordado(guardado, area) {
+  const ok = guardado && ["x", "y", "width", "height"].every((k) => Number.isFinite(guardado[k]));
+  if (!ok) return lugarNormal(area);
+  const width = Math.round(Math.max(Math.min(TAMANO_MINIMO.width, area.width), Math.min(guardado.width, area.width)));
+  const height = Math.round(Math.max(Math.min(TAMANO_MINIMO.height, area.height), Math.min(guardado.height, area.height)));
+  return adentro({ x: Math.round(guardado.x), y: Math.round(guardado.y), width, height }, area);
 }
 
 /** La esquina más cercana a donde quedó la mini. */
@@ -61,25 +79,22 @@ function esquinaMasCercana(caja, area, margen = MARGEN_MINI) {
   };
 }
 
-/** Que la caja quede entera dentro del área. */
-function adentro(caja, area) {
-  return {
-    ...caja,
-    x: Math.max(area.x, Math.min(caja.x, area.x + area.width - caja.width)),
-    y: Math.max(area.y, Math.min(caja.y, area.y + area.height - caja.height)),
-  };
-}
-
-function prepararVentanaDeLlamada(hija) {
+/**
+ * Prepara una ventana de llamada.
+ * @param hija  la BrowserWindow
+ * @param lugar { leer(): caja|null, guardar(caja) } — dónde se recuerda la normal (main.js → ajustes.json)
+ */
+function prepararVentanaDeLlamada(hija, lugar = {}) {
   if (controlesPorVentana.has(hija)) return;
   let modo = "normal";
   let quietaHasta = 0;
-  let pendiente = null;     // el modo que va después de salir de pantalla completa
-  let enLlamada = true;     // una página vieja nunca avisa que terminó
+  let pendiente = null;      // el modo que va después de salir de pantalla completa
   let controlesListos = false;
-  let ultimaMini = null;    // dónde se dejó la mini (se recuerda la esquina)
+  let ultimaMini = null;     // dónde se dejó la mini (se recuerda la esquina)
   let arrastre = null;
   let cerrando = false;
+  let normalDeAhora = null;  // la normal de esta llamada, para volver de la mini
+  let guardarEspera = null;
 
   const vivo = () => !hija.isDestroyed();
   const estado = () => ({ miniatura: modo === "mini", anclada: modo === "mini", modo });
@@ -98,13 +113,28 @@ function prepararVentanaDeLlamada(hija) {
     else hija.setAlwaysOnTop(false);
     hija.setVisibleOnAllWorkspaces(si, { visibleOnFullScreen: true });
   };
+  const leerGuardado = () => { try { return lugar.leer?.() ?? null; } catch { return null; } };
+  const guardarYa = () => {
+    clearTimeout(guardarEspera);
+    guardarEspera = null;
+    if (!vivo() || modo !== "normal" || enPantallaCompleta() || hija.isMinimized()) return;
+    const b = hija.getBounds();
+    normalDeAhora = b;
+    try { lugar.guardar?.(b); } catch { /* sin disco: se pierde y ya */ }
+  };
+  // Se guarda un momento después de soltar (estirar manda muchos eventos).
+  const guardarLuego = () => {
+    if (modo !== "normal" || cerrando) return;
+    clearTimeout(guardarEspera);
+    guardarEspera = setTimeout(guardarYa, GUARDAR_LUGAR_MS);
+  };
 
   const aplicar = (nuevo) => {
     if (!vivo() || cerrando) return;
     arrastre = null;
     quietaHasta = Date.now() + QUIETA_TRAS_CAMBIO_MS;
     // Primero se sale de la pantalla completa; el resto va al terminar
-    // (leave-full-screen). Cambiar el tamaño a mitad de la animación es lo que rebotaba.
+    // (leave-full-screen). Cambiar el tamaño a mitad de la animación rebotaba.
     if (enPantallaCompleta() && nuevo !== "completa") {
       pendiente = nuevo;
       hija.setFullScreen(false);
@@ -112,6 +142,8 @@ function prepararVentanaDeLlamada(hija) {
     }
     if (hija.isMinimized()) hija.restore();
     if (hija.isMaximized()) hija.unmaximize();
+    // Saliendo de la normal se recuerda dónde estaba, para volver igual.
+    if (modo === "normal" && nuevo !== "normal") guardarYa();
     modo = nuevo;
     // En la mini no se ven los tres botoncitos de la Mac encima del video.
     llamar("setWindowButtonVisibility", nuevo !== "mini");
@@ -120,9 +152,12 @@ function prepararVentanaDeLlamada(hija) {
       llamar("setResizable", true); // macOS no entra a pantalla completa si no se puede estirar
       hija.setFullScreen(true);
     } else if (nuevo === "mini") {
-      llamar("setResizable", false);
       const m = marco();
       const caja = { width: TAMANO_MINI.width + m.width, height: TAMANO_MINI.height + m.height };
+      // El mínimo de la normal (640×400) no la dejaría achicarse: se baja antes.
+      llamar("setMinimumSize", caja.width, caja.height);
+      llamar("setResizable", false);
+      llamar("setMaximizable", false);
       const desde = ultimaMini ?? hija.getBounds();
       const area = screen.getDisplayMatching({ ...desde, ...caja }).workArea;
       // Sin lugar recordado, arriba a la derecha (abajo a la derecha ya la usa la ventanita de Maven entero).
@@ -131,16 +166,20 @@ function prepararVentanaDeLlamada(hija) {
       encima(true);
     } else {
       encima(false);
-      llamar("setResizable", false);
-      hija.setBounds(lugarNormal(screen.getDisplayMatching(hija.getBounds()).workArea));
+      llamar("setResizable", true);
+      llamar("setMaximizable", true);
+      llamar("setMinimumSize", TAMANO_MINIMO.width, TAMANO_MINIMO.height);
+      const desde = normalDeAhora ?? leerGuardado();
+      const area = screen.getDisplayMatching(desde ?? hija.getBounds()).workArea;
+      hija.setBounds(lugarRecordado(desde, area));
     }
     avisar();
   };
 
-  // La pantalla completa también puede llegar por el menú del sistema (o una
-  // página vieja que pide la de la página): el estado la sigue.
+  // La pantalla completa también llega por el botón verde de la Mac: el estado la sigue.
   hija.on("enter-full-screen", () => {
     if (modo === "completa") return;
+    if (modo === "normal") guardarYa();
     modo = "completa";
     quietaHasta = Date.now() + QUIETA_TRAS_CAMBIO_MS;
     encima(false);
@@ -149,12 +188,17 @@ function prepararVentanaDeLlamada(hija) {
   hija.on("leave-full-screen", () => {
     const despues = pendiente ?? "normal";
     pendiente = null;
-    modo = "normal"; // ya no está en completa: aplicar() decide el resto
-    if (!cerrando) aplicar(despues);
+    if (cerrando) { modo = "normal"; return; }
+    modo = "saliendo"; // ni completa ni normal: aplicar() decide el resto
+    aplicar(despues);
   });
+  // Estirarla o moverla a mano: se recuerda para la próxima llamada.
+  hija.on("resize", guardarLuego);
+  hija.on("move", guardarLuego);
 
   const cerrar = () => {
     if (!vivo() || cerrando) return;
+    if (modo === "normal") guardarYa();
     cerrando = true;
     arrastre = null;
     const fin = () => { if (vivo()) hija.destroy(); };
@@ -168,14 +212,27 @@ function prepararVentanaDeLlamada(hija) {
     hija.close();
     setTimeout(fin, 1000); // por si la página no suelta
   };
+  // La X de la ventana también la cierra siempre; en pantalla completa primero
+  // sale de ella (en la Mac, si no, queda un escritorio negro).
+  hija.on("close", (e) => {
+    if (cerrando) return;
+    if (enPantallaCompleta()) {
+      e?.preventDefault?.();
+      cerrar();
+      return;
+    }
+    if (modo === "normal") guardarYa();
+    cerrando = true;
+  });
 
   controlesPorVentana.set(hija, (accion) => {
-    if (accion === "estado") { controlesListos = true; enLlamada = true; }
+    if (accion === "estado") controlesListos = true;
     else if (accion === "expandir") { if (modo === "mini") aplicar("normal"); }
     else if (accion === "adelante") aplicar(modo === "mini" ? "normal" : "completa");
-    else if (accion === "atras") aplicar(modo === "completa" ? "normal" : "mini");
+    // Esc solo saca de la pantalla completa: nunca achica la normal a mini.
+    else if (accion === "atras") { if (modo === "completa") aplicar("normal"); }
     else if (accion === "mini" || accion === "normal" || accion === "completa") { if (accion !== modo) aplicar(accion); }
-    else if (accion === "sin-llamada") { enLlamada = false; if (modo !== "normal") aplicar("normal"); }
+    else if (accion === "sin-llamada") { if (modo === "mini") aplicar("normal"); }
     else if (accion === "cerrar") cerrar();
     else if (accion === "arrastre-inicio" && modo === "mini") {
       arrastre = { cursor: screen.getCursorScreenPoint(), bounds: hija.getBounds(), movida: false };
@@ -201,27 +258,12 @@ function prepararVentanaDeLlamada(hija) {
     return estado();
   });
 
-  // Al perder el foco, la normal se achica a mini (que la llamada no se
-  // esconda detrás de Maven). Un momento de gracia: los diálogos del sistema
-  // (permisos, elegir pantalla) también le sacan el foco un instante.
-  // Nunca en pantalla completa ni justo después de un cambio.
-  let espera = null;
-  hija.on("blur", () => {
-    clearTimeout(espera);
-    espera = setTimeout(() => {
-      if (!vivo() || hija.isFocused() || cerrando) return;
-      if (!enLlamada || modo !== "normal" || pendiente || enPantallaCompleta() || hija.isMinimized()) return;
-      if (dialogosPorVentana.get(hija) || Date.now() < quietaHasta) return;
-      aplicar("mini");
-    }, 400);
-  });
   hija.on("focus", () => {
-    clearTimeout(espera);
-    // Una página vieja no sabe agrandarla: al tocarla vuelve a la normal.
+    // Una página vieja no sabe agrandar la mini: al tocarla vuelve a la normal.
     // La nueva espera el toque en el video (así arrastrarla no la agranda).
     if (!controlesListos && modo === "mini" && Date.now() >= quietaHasta) aplicar("normal");
   });
-  hija.on("closed", () => clearTimeout(espera));
+  hija.on("closed", () => clearTimeout(guardarEspera));
   // Un «¿seguro que quieres salir?» de la página no puede dejarla sin cerrar.
   hija.webContents.on?.("will-prevent-unload", (e) => e.preventDefault());
 
@@ -262,6 +304,6 @@ function mantenerDuranteDialogo(w) {
 }
 
 module.exports = {
-  esLlamada, lugarNormal, esquinaMasCercana, prepararVentanaDeLlamada, mostrarVentana, controlarMiniatura,
-  arrastrarMiniatura, mantenerDuranteDialogo, TAMANO_MINI, TAMANO_NORMAL, TOPE_NORMAL, QUIETA_TRAS_CAMBIO_MS,
+  esLlamada, lugarNormal, lugarRecordado, esquinaMasCercana, prepararVentanaDeLlamada, mostrarVentana, controlarMiniatura,
+  arrastrarMiniatura, mantenerDuranteDialogo, TAMANO_MINI, TAMANO_NORMAL, TAMANO_MINIMO, TOPE_NORMAL, QUIETA_TRAS_CAMBIO_MS,
 };

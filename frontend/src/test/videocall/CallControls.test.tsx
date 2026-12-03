@@ -48,7 +48,7 @@ describe("CallControls", () => {
     });
 
     render(<CallControls {...defaultProps} />);
-    fireEvent.click(screen.getAllByRole("button").find((b) => b.querySelector("svg"))!);
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
 
     const pill = await screen.findByText("Seleccionar", {}, { timeout: 2000 }).catch(() => null);
     if (pill) {
@@ -63,7 +63,66 @@ describe("CallControls", () => {
     expect(screen.getByTitle("Micrófono")).toBeInTheDocument();
     expect(screen.getByTitle("Cámara")).toBeInTheDocument();
     expect(screen.getByTitle("Compartir pantalla")).toBeInTheDocument();
-    expect(screen.getByTitle("Levantar mano")).toBeInTheDocument();
+    expect(screen.getByTitle("Participantes")).toBeInTheDocument();
+    expect(screen.getByTitle("Chat")).toBeInTheDocument();
+    expect(screen.getByTitle("Más opciones")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salir" })).toBeInTheDocument();
+  });
+
+  // LA BARRA COMO ZOOM (Alvaro, 02/12/2026): una fila, en el orden de Zoom, con
+  // el nombre bajo cada ícono, y «Salir» rojo al final.
+  it("en el computador: una fila en el orden de Zoom, con nombres y «Salir» rojo al final", () => {
+    const { container } = render(<CallControls {...defaultProps} cantidadDePersonas={3} />);
+    const barra = container.querySelector("[data-barra-zoom]") as HTMLElement;
+    expect(barra).toBeTruthy();
+    const nombres = within(barra).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+    expect(nombres).toEqual([
+      "Micrófono", "Elegir micrófono y altavoz", "Cámara", "Elegir cámara y fondo",
+      "Participantes", "Chat", "Compartir pantalla", "Más opciones", "Salir",
+    ]);
+    expect(barra.textContent).toContain("Silenciar");
+    expect(barra.textContent).toContain("Detener video");
+    expect(barra.textContent).toContain("Compartir");
+    expect(barra.textContent).toContain("Más");
+    const salir = screen.getByRole("button", { name: "Salir" });
+    expect(salir.className).toContain("bg-destructive");
+    expect(salir.textContent).toBe("Salir");
+    // Cuántas personas hay va sobre «Participantes».
+    expect(container.querySelector("[data-cuantas-personas]")?.textContent).toBe("3");
+  });
+
+  it("los botones tienen ancho fijo: cambiar de estado no mueve a nadie", () => {
+    const { rerender } = render(<CallControls {...defaultProps} />);
+    const ancho = (n: string) => screen.getByRole("button", { name: n }).className.match(/w-\[\d+px\]/)?.[0];
+    const antes = ["Micrófono", "Cámara", "Compartir pantalla"].map(ancho);
+    rerender(<CallControls {...defaultProps} isMicOn={false} isCamOn={false} isScreenSharing />);
+    expect(screen.getByText("Activar audio")).toBeInTheDocument();
+    expect(screen.getByText("Iniciar video")).toBeInTheDocument();
+    expect(["Micrófono", "Cámara", "Dejar de compartir"].map(ancho)).toEqual(antes);
+    expect(antes.every(Boolean)).toBe(true);
+  });
+
+  it("«Salir» del anfitrión abre «Finalizar reunión para todos» (rojo) o «Salir de la reunión»", async () => {
+    const onLeave = vi.fn();
+    const onEndForAll = vi.fn();
+    render(<CallControls {...defaultProps} onLeave={onLeave} onEndForAll={onEndForAll} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    expect(onLeave).not.toHaveBeenCalled();
+    const finalizar = await screen.findByText("Finalizar reunión para todos");
+    expect(finalizar.className).toContain("bg-destructive");
+    fireEvent.click(screen.getByText("Salir de la reunión"));
+    expect(onLeave).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    fireEvent.click(await screen.findByText("Finalizar reunión para todos"));
+    expect(onEndForAll).toHaveBeenCalledOnce();
+  });
+
+  it("«Salir» de quien no es anfitrión sale directo", () => {
+    const onLeave = vi.fn();
+    render(<CallControls {...defaultProps} onLeave={onLeave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    expect(onLeave).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Finalizar reunión para todos")).toBeNull();
   });
 
   it("calls onToggleMic when mic button is clicked", () => {
@@ -84,17 +143,17 @@ describe("CallControls", () => {
     expect(defaultProps.onToggleScreenShare).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onToggleHand when hand button is clicked", () => {
+  it("calls onToggleHand when hand button is clicked (en «Más», como Zoom)", async () => {
     render(<CallControls {...defaultProps} />);
-    fireEvent.click(screen.getByTitle("Levantar mano"));
+    fireEvent.click(screen.getByTitle("Más opciones"));
+    fireEvent.click(await screen.findByText("Levantar mano"));
     expect(defaultProps.onToggleHand).toHaveBeenCalledTimes(1);
   });
 
-  it("shows badge on hand raised button when hand is raised", () => {
+  it("shows badge on «Más» when hand is raised", () => {
     render(<CallControls {...defaultProps} isHandRaised />);
-    const handBtn = screen.getByTitle("Levantar mano");
-    const badge = handBtn.querySelector("span.absolute");
-    expect(badge).toBeInTheDocument();
+    const mas = screen.getByTitle("Más opciones");
+    expect(mas.textContent).toContain("✋");
   });
 
   it("applies red styling when mic is off", () => {
@@ -114,7 +173,7 @@ describe("CallControls", () => {
     expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
   });
 
-  it("en la mini solo van el micrófono y colgar, y colgar responde (01/12/2026)", () => {
+  it("en la mini solo van el micrófono y «Salir», y «Salir» responde (01/12/2026)", () => {
     const onLeave = vi.fn();
     const onToggleMic = vi.fn();
     render(<CallControls {...defaultProps} onLeave={onLeave} onToggleMic={onToggleMic} miniaturaDeEscritorio />);
@@ -123,8 +182,16 @@ describe("CallControls", () => {
     expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Micrófono"));
     expect(onToggleMic).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Colgar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
     expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("en la mini, mientras comparto, también «Dejar de compartir» (02/12/2026)", () => {
+    const onToggleScreenShare = vi.fn();
+    render(<CallControls {...defaultProps} isScreenSharing onToggleScreenShare={onToggleScreenShare} miniaturaDeEscritorio />);
+    expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(screen.getByTitle("Dejar de compartir"));
+    expect(onToggleScreenShare).toHaveBeenCalledOnce();
   });
 
   it("shows screen share button when hideScreenShare is false", () => {
@@ -137,7 +204,7 @@ describe("CallControls", () => {
   it("con el interruptor: prendida por defecto, y tocarlo avisa a la pantalla", async () => {
     const onToggle = vi.fn();
     render(<CallControls {...defaultProps} onToggleCancelacionRuido={onToggle} />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
     const sw = await screen.findByRole("switch", { name: /cancelación de ruido/i });
     expect(sw).toHaveAttribute("aria-checked", "true");
     fireEvent.click(sw);
@@ -146,7 +213,7 @@ describe("CallControls", () => {
 
   it("apagada por la persona: el interruptor lo dice", async () => {
     render(<CallControls {...defaultProps} estadoNC="apagada" ncActivada={false} onToggleCancelacionRuido={vi.fn()} />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
     const sw = await screen.findByRole("switch", { name: /cancelación de ruido/i });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(sw).toHaveTextContent(/filtro del navegador/i);
@@ -154,8 +221,8 @@ describe("CallControls", () => {
 
   it("sin interruptor de la pantalla, el menú solo la nombra como nota", async () => {
     render(<CallControls {...defaultProps} />);
-    // El caret del micro es el primer botón de la barra (abre el popover de dispositivos).
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    // La ^ del micro abre el popover de dispositivos (como Zoom).
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
     const nota = await screen.findByRole("note", { name: /cancelación de ruido/i });
     expect(nota).toHaveTextContent(/siempre activa/i);
     expect(screen.queryByRole("switch", { name: /cancelación de ruido/i })).toBeNull();
@@ -163,14 +230,14 @@ describe("CallControls", () => {
 
   it("si este navegador no la puede correr, lo dice (el micro sale sin filtro, nunca mudo)", async () => {
     render(<CallControls {...defaultProps} estadoNC="no_soportada" />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
     const nota = await screen.findByRole("note", { name: /cancelación de ruido/i });
     expect(nota).toHaveTextContent(/no disponible/i);
   });
 
   it("si la pantalla no le pasa el estado, el menú no la menciona", async () => {
     render(<CallControls {...defaultProps} estadoNC={undefined} />);
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByLabelText("Elegir micrófono y altavoz"));
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole("note", { name: /cancelación de ruido/i })).toBeNull();
   });

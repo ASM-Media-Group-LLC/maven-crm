@@ -205,7 +205,7 @@ describe("LiveKitCallView", () => {
   it("renders call controls with leave button", () => {
     lkState = { ...defaultLkState };
     render(<LiveKitCallView {...defaultProps} />);
-    const colgar = screen.getByTitle("Colgar");
+    const colgar = screen.getByRole("button", { name: "Salir" });
     expect(colgar).toBeInTheDocument();
     fireEvent.click(colgar);
     expect(lkState.disconnect).toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe("LiveKitCallView", () => {
     }
   });
 
-  it("la mini muestra solo a quien habla; tocarla pide la normal, arrastrarla no, y Esc baja un paso (01/12/2026)", async () => {
+  it("la mini muestra solo a quien habla; tocarla pide la normal, arrastrarla no; Esc solo deja la completa (02/12/2026)", async () => {
     type Estado = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
     const host = window as Window & { mavenEscritorio?: unknown };
     let evento: ((estado: Estado) => void) | undefined;
@@ -323,7 +323,7 @@ describe("LiveKitCallView", () => {
       // Solo quien habla: sin fila de caras, sin tu cámara, sin barra ni anclar.
       expect(within(videos).queryByText("Tú")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /anclar/i })).not.toBeInTheDocument();
-      // A lo sumo micrófono y colgar.
+      // A lo sumo micrófono y «Salir».
       expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(2);
 
       // Arrastrarla la mueve (la app) y NO la agranda.
@@ -341,6 +341,14 @@ describe("LiveKitCallView", () => {
       act(() => evento?.({ miniatura: false, anclada: false, modo: "normal" }));
       expect(screen.queryByTestId("video-miniatura-llamada")).not.toBeInTheDocument();
       expect(screen.getByText("Remote User")).toBeInTheDocument();
+      // En la normal Esc NO la achica (como Zoom).
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(miniaturaLlamada).not.toHaveBeenCalledWith("atras");
+      // «Mini» arriba a la derecha.
+      fireEvent.click(screen.getByTitle("Achicar a ventanita"));
+      expect(miniaturaLlamada).toHaveBeenCalledWith("mini");
+      // En pantalla completa, Esc la deja.
+      act(() => evento?.({ miniatura: false, anclada: false, modo: "completa" }));
       fireEvent.keyDown(document, { key: "Escape" });
       expect(miniaturaLlamada).toHaveBeenCalledWith("atras");
       expect(lkState.connect).toHaveBeenCalledTimes(1);
@@ -349,6 +357,54 @@ describe("LiveKitCallView", () => {
       delete host.mavenEscritorio;
       conPuntero.PointerEvent = puntoAntes;
     }
+  });
+
+  // COMO ZOOM (02/12/2026): al EMPEZAR a compartir mi pantalla en la app, la
+  // ventana pasa a la mini; al dejar de compartir vuelve a la normal.
+  it("compartir mi pantalla en la app pide la mini, y dejar de compartir la normal", async () => {
+    type Estado = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
+    const host = window as Window & { mavenEscritorio?: unknown };
+    const miniaturaLlamada = vi.fn(async (_accion: string) => ({ miniatura: false, anclada: false, modo: "normal" as const }));
+    host.mavenEscritorio = {
+      esApp: true, plataforma: "mac", miniaturaLlamada, arrastrarMiniaturaLlamada: vi.fn(),
+      alCambiarMiniaturaLlamada: (_cb: (estado: Estado) => void) => () => {},
+    };
+    function VistaDePrueba() {
+      const estadoMiniatura = useMiniaturaLlamada(true);
+      return <LiveKitCallView {...defaultProps} estadoMiniatura={estadoMiniatura} />;
+    }
+    try {
+      const { rerender } = render(<VistaDePrueba />);
+      await screen.findByTitle("Achicar a ventanita");
+      expect(miniaturaLlamada).not.toHaveBeenCalledWith("mini");
+      lkState = { ...lkState, isScreenSharing: true };
+      rerender(<VistaDePrueba />);
+      expect(miniaturaLlamada).toHaveBeenCalledWith("mini");
+      lkState = { ...lkState, isScreenSharing: false };
+      rerender(<VistaDePrueba />);
+      expect(miniaturaLlamada).toHaveBeenLastCalledWith("normal");
+    } finally {
+      delete host.mavenEscritorio;
+    }
+  });
+
+  it("el anfitrión: «Salir» → «Finalizar reunión para todos» la termina y sale", async () => {
+    const endRoomForAll = vi.fn(async () => {});
+    lkState = { ...lkState, endRoomForAll } as typeof lkState;
+    const onLeave = vi.fn();
+    render(<LiveKitCallView {...defaultProps} isAdmin onLeave={onLeave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    expect(onLeave).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(await screen.findByText("Finalizar reunión para todos")); });
+    expect(endRoomForAll).toHaveBeenCalledOnce();
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("quien no es anfitrión (o un invitado) sale directo", () => {
+    const onLeave = vi.fn();
+    render(<LiveKitCallView {...defaultProps} isAdmin onLeave={onLeave} soyInvitado />);
+    fireEvent.click(screen.getByRole("button", { name: "Salir" }));
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
   it("durante una presentación la mini muestra solo la pantalla, en grande", () => {

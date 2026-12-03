@@ -42,6 +42,7 @@ import { BancoLlamada } from "./bancoLlamada";
 import { BancoMicro } from "./bancoMicro";
 import { BancoPedido } from "./bancoPedido";
 import { BancoMiniatura } from "./bancoMiniatura";
+import { BancoBarraZoom } from "./bancoBarraZoom";
 import { BancoLinkCreadora } from "./bancoLinkCreadora";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import VirtualOfficePage from "@/pages/oficina-ai/VirtualOfficePage";
@@ -128,6 +129,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "link-creadora" ? (
     <StrictMode>
       <LanguageProvider><BancoLinkCreadora /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=barra-zoom[&anfitrion=1][&telefono=1][&ancho=640] → la barra como Zoom (02/12/2026).
+  ver === "barra-zoom" ? (
+    <StrictMode>
+      <LanguageProvider><BancoBarraZoom /></LanguageProvider>
     </StrictMode>
   ) :
   // /harness.html?ver=miniatura[&n=7][&pantalla=1] → la ventanita de la llamada (30/11/2026).

@@ -8,6 +8,7 @@ import { Video, Loader2, DoorClosed, Clock, UserX } from "lucide-react";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante";
 import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
+import { cerrarVentanaDeLlamada } from "@/lib/escritorio";
 import { docPipSupported } from "@/pages/cowork/usePipWindow";
 import { useMeetGuest } from "@/hooks/useMeetGuest";
 import { normalizeRoomCode } from "@/lib/coworkRoomCode";
@@ -136,7 +137,8 @@ export default function MeetGuestPage() {
             hideShareLink
             soyInvitado
             onSalidaForzada={salidaForzada}
-            onLeave={() => { setSali(true); void leave(); }}
+            // Salir en la app cierra la ventana de la reunión (02/12/2026, como Zoom).
+            onLeave={() => { setSali(true); void Promise.resolve(leave()).finally(cerrarVentanaDeLlamada); }}
             accionesBarra={<BotonPantallaCompleta estadoMiniatura={estadoMiniatura} />}
           />
         </LlamadaEnVentanaFlotante>
