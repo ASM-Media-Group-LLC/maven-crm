@@ -1404,7 +1404,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
                 como en Gmail: la flecha es parte del botón, no otro botón. */}
             <div
               className={cn(
-                "flex h-10 shrink-0 items-stretch overflow-hidden rounded-full bg-gradient-to-r from-accent to-primary text-white shadow-sm",
+                "flex h-10 shrink-0 items-stretch overflow-hidden rounded-full bg-foreground/90 text-background shadow-sm",
                 !puedeEnviar && "opacity-50",
               )}
             >

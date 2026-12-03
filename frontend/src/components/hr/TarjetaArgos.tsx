@@ -410,7 +410,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
     <section className="tarjeta-ficha mt-4 p-5 lg:p-6">
       <div className="v-cont">
         <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary"><Bot className="h-4 w-4" /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.06] text-primary"><Bot className="h-4 w-4" /></span>
           <p className="text-xs font-medium text-muted-foreground">{t("hr.exp.mgr.titulo")}</p>
         </div>
 

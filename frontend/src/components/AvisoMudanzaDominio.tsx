@@ -109,7 +109,7 @@ export default function AvisoMudanzaDominio() {
 
           <Button
             onClick={irAlNuevo}
-            className="mt-5 w-full rounded-full bg-gradient-to-r from-accent to-primary text-white shadow-md transition-opacity hover:opacity-90"
+            className="mt-5 w-full rounded-full bg-foreground/90 text-background shadow-md transition-opacity hover:opacity-90"
           >
             {t("shared.domainMove.goTo", { domain: dominioNuevo })} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>

@@ -1133,7 +1133,7 @@ const IgLookupBanner = ({ result, loading }: IgLookupBannerProps) => {
   return (
     <div className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2">
-        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-white shadow-sm">
+        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-sm">
           <Sparkles className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0">

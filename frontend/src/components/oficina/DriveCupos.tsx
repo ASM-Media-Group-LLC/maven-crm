@@ -57,7 +57,7 @@ export function BarraDeUso() {
         className="h-2 bg-foreground/10"
         indicatorClassName={cn(
           "rounded-full",
-          casiLleno ? "bg-warning" : "bg-gradient-to-r from-accent to-primary",
+          casiLleno ? "bg-warning" : "bg-marca",
         )}
       />
       <p className="text-xs text-muted-foreground">
@@ -101,7 +101,7 @@ export function BarraDeUsoAgencia() {
           value={Math.max(pct, usado > 0 ? 1.5 : 0)}
           aria-label={texto}
           className="h-2 bg-foreground/10"
-          indicatorClassName={cn("rounded-full", casiLleno ? "bg-warning" : "bg-gradient-to-r from-accent to-primary")}
+          indicatorClassName={cn("rounded-full", casiLleno ? "bg-warning" : "bg-marca")}
         />
       )}
       <p className="text-xs text-muted-foreground">{texto}</p>

@@ -436,15 +436,15 @@ function CoworkPorSesion() {
               izquierda, acciones a la derecha): en columna se comía media
               pantalla y había que scrollear para ver las salas. En móvil se
               apila y queda centrado, como estaba. */}
-          <div className="flex flex-col items-center gap-4 text-center md:flex-row md:items-center md:gap-5 md:text-left">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-accent/20 md:h-12 md:w-12">
-              <Users2 className="h-7 w-7 text-primary md:h-6 md:w-6" />
-            </div>
+          {/* Cabecera de Argos (02/12/2026): ícono chico gris, título y gris debajo,
+              botones chicos a la derecha. */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Users2 className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-xl font-bold tracking-tight text-foreground md:text-2xl">
+              <h1 className="font-display text-xl font-bold leading-tight tracking-tight text-foreground">
                 {t("cowork.page.title")}
               </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {canCreateSessions
                   ? mySessions.length > 0
                     ? t("cowork.page.subtitleCreateBack")
@@ -458,10 +458,9 @@ function CoworkPorSesion() {
             {!permissionLoading && canCreateSessions && (
               <Button
                 onClick={() => setShowCreate(true)}
-                size="lg"
-                className="w-full gap-2 rounded-full px-7 shadow-md md:w-auto"
+                className="h-8 gap-1.5 rounded-full px-3.5 text-xs"
               >
-                <Plus className="h-5 w-5" /> {t("cowork.page.createSession")}
+                <Plus className="h-4 w-4" /> {t("cowork.page.createSession")}
               </Button>
             )}
           </div>
@@ -662,7 +661,7 @@ function CoworkPorSesion() {
                     desliza un pelo al pasar — la tarjeta entera ya es el botón
                     (Alvaro: el botón gigante de Volver no se veía profesional). */}
                 <div className="mt-auto flex items-center justify-end border-t border-border/40 pt-2.5">
-                  <span className="inline-flex items-center gap-1 text-[13px] font-medium text-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
+                  <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-marca-texto transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none">
                     {enteringId === s.id
                       ? <Loader2 className="h-4 w-4 animate-spin" />
                       : <>{s.role ? t("common.back") : t("cowork.common.enter")} <ArrowRight className="h-3.5 w-3.5" /></>}

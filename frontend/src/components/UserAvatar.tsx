@@ -103,7 +103,7 @@ export function UserAvatar({
   return (
     <div className={cn("relative inline-flex shrink-0", s.avatar, className)}>
       {showRing ? (
-        <div className="h-full w-full rounded-full bg-gradient-to-br from-primary to-accent p-[2px]">
+        <div className="h-full w-full rounded-full bg-primary p-[2px]">
           {/* ua-ring-gap: sobre una superficie translúcida (.glass-panel del
               muelle) este hueco opaco punzaba un disco sólido detrás del
               muñequito. La clase deja que el CSS lo vuelva transparente ahí;

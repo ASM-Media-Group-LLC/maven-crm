@@ -33,7 +33,7 @@ export default function PantallaDeCarga({ dentro = false }: { dentro?: boolean }
       >
         <Logo size="lg" />
         <div className="relative h-1 w-[220px] overflow-hidden rounded-full bg-foreground/10">
-          <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-accent to-primary animate-[loading-bar_1.2s_ease-in-out_infinite]" />
+          <div className="h-full w-1/3 rounded-full bg-marca animate-[loading-bar_1.2s_ease-in-out_infinite]" />
         </div>
       </div>
     </>
