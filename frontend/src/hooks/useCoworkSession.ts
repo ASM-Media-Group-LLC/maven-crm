@@ -456,12 +456,12 @@ export function useCoworkSession(sessionId: string | null) {
     if (sePuede && tabla === "cowork_host_requests") {
       aplicarDirecto();
       const desde = manosDesde();
-      setHostRequests((prev) => aplicarCambio(prev, c, (f: HostRequest) => f.status !== "resolved" && typeof f.created_at === "string" && f.created_at >= desde, masNuevoPrimero) ?? prev);
+      setHostRequests((prev) => aplicarCambio<HostRequest>(prev, c, (f: HostRequest) => f.status !== "resolved" && typeof f.created_at === "string" && f.created_at >= desde, masNuevoPrimero) ?? prev);
       return;
     }
     if (sePuede && tabla === "cowork_screenshare_requests") {
       aplicarDirecto();
-      setScreenShareRequests((prev) => aplicarCambio(prev, c, (f: ScreenShareRequest) => (f.status === "pending" || f.status === "approved") && typeof f.created_at === "string", masNuevoPrimero) ?? prev);
+      setScreenShareRequests((prev) => aplicarCambio<ScreenShareRequest>(prev, c, (f: ScreenShareRequest) => (f.status === "pending" || f.status === "approved") && typeof f.created_at === "string", masNuevoPrimero) ?? prev);
       return;
     }
     programarRef.current(tabla);
