@@ -1,7 +1,6 @@
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import AuthLayout from "@/components/auth/AuthLayout";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/use-toast";
@@ -49,9 +48,7 @@ export default function PortalContrasena() {
         <div className="space-y-4 text-center">
           <h1 className="text-2xl font-bold text-white">{t("portal.contrasena.vencio")}</h1>
           <p className="text-sm text-white/60">{t("portal.contrasena.vencioTexto")}</p>
-          <Button asChild className="min-h-11 w-full">
-            <Link to="/forgot-password?desde=portal">{t("portal.contrasena.pedirOtro")}</Link>
-          </Button>
+          <Link to="/forgot-password?desde=portal" className="entrar-boton">{t("portal.contrasena.pedirOtro")}</Link>
         </div>
       )}
     </AuthLayout>

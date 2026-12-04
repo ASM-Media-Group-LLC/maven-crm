@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import AuthLayout from "@/components/auth/AuthLayout";
-import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
 
 // La vuelta de Stripe después de poner la tarjeta (registro solo, vagón 7). El estado del
@@ -17,9 +16,7 @@ export default function Bienvenido() {
           <h2 className="text-2xl font-bold text-white">{t("cobros.bienvenido.titulo")}</h2>
           <p className="text-sm text-white/60">{t("cobros.bienvenido.sub")}</p>
         </div>
-        <Button asChild className="w-full">
-          <Link to="/login">{t("cobros.bienvenido.entrar")}</Link>
-        </Button>
+        <Link to="/login" className="entrar-boton">{t("cobros.bienvenido.entrar")}</Link>
       </div>
     </AuthLayout>
   );
