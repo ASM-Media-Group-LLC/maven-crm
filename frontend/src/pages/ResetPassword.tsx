@@ -146,9 +146,7 @@ const ResetPassword = () => {
             <p className="text-sm text-white/50">
               {t("auth.resetLinkInvalidHint")}
             </p>
-            <Link to="/forgot-password">
-              <Button variant="outline" className="w-full mt-2 border-white/10 text-white hover:bg-white/10">{t("auth.requestNewLink")}</Button>
-            </Link>
+            <Link to="/forgot-password" className="entrar-boton mt-2">{t("auth.requestNewLink")}</Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">

@@ -116,6 +116,18 @@
 .entrar .entrar-caja button[type="submit"]:hover:not(:disabled) { background: var(--en-verde-hover); transform: translateY(-1px); }
 .entrar .entrar-caja button[type="submit"]:disabled { opacity: .6; }
 
+/* Enlaces que se ven como el botón principal (p. ej. «Pedir un enlace nuevo»).
+   La tarjeta es siempre oscura, así que NO usan los colores del tema: en modo
+   claro el botón salía blanco con letra blanca y no se veía (04/12/2026). */
+.entrar .entrar-caja a.entrar-boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  width: 100%; height: 3rem; border-radius: 999px; border: 0;
+  background: var(--en-verde); color: var(--en-sobre-verde);
+  font-weight: 600; font-size: 1rem; text-decoration: none;
+  transition: background .2s ease, transform .2s ease;
+}
+.entrar .entrar-caja a.entrar-boton:hover { background: var(--en-verde-hover); color: var(--en-sobre-verde); transform: translateY(-1px); }
+
 /* Los enlaces de abajo (olvidé mi contraseña, pedir una demo). */
 .entrar .entrar-caja a { color: var(--en-gris); text-decoration: none; transition: color .2s ease; }
 .entrar .entrar-caja a:hover { color: var(--en-verde); text-decoration: none; }
@@ -127,6 +139,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .entrar .entrar-caja button[type="submit"],
+  .entrar .entrar-caja a.entrar-boton,
   .entrar .entrar-volver { transition: none; }
+  .entrar .entrar-caja a.entrar-boton:hover { transform: none; }
   .entrar .entrar-caja button[type="submit"]:hover:not(:disabled) { transform: none; }
 }
