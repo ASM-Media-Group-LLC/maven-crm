@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { esAppNativa } from "@/lib/appNativa";
+import { destrabarToques } from "@/lib/destrabarToques";
 import { DialogosDeModeracion } from "@/pages/messenger/components/Moderacion";
 import { useMiTurno } from "@/hooks/useMiTurno";
 import { AvisoNovedadTurno } from "@/components/turno/AvisoNovedadTurno";
@@ -109,6 +110,12 @@ const AppShell = () => {
   // turno (PR 376) y Apple revisa la app como herramienta para hablar con el equipo.
   const enApp = esAppNativa();
   const irACowork = !enApp && debeIrACowork(estadoCowork, enSalaAqui, pathname);
+  // Si un menú se cerró de golpe al cambiar de pantalla, la página no queda sin toques.
+  useEffect(() => {
+    const t1 = window.setTimeout(() => destrabarToques(), 50);
+    const t2 = window.setTimeout(() => destrabarToques(), 500);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [pathname]);
   useEffect(() => {
     if (irACowork) toast.info(traducir("int.coworkObligatorio.aviso"), { id: "cowork-obligatorio", duration: 8_000 });
   }, [irACowork]);

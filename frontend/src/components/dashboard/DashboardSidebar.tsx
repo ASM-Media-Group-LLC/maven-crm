@@ -1164,8 +1164,10 @@ const UserFooterBlock = ({ collapsed }: { collapsed: boolean }) => {
   // apretado» y el «Log out» de Ajustes «se ve raro»). Como Slack o Linear: la cara
   // y el nombre; al tocarlo, un menú con Mi cuenta, idioma, claro/oscuro y cerrar
   // sesión. Mensajes y avisos subieron junto a la lupa.
+  // modal={false}: en el celular este menú vive dentro del panel lateral y elegir
+  // una opción cierra los dos a la vez; modal dejaba la página sin toques (04/12/2026).
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button type="button"
           className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.06] data-[state=open]:bg-foreground/[0.06]"

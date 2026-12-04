@@ -6,6 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+- 04/12/2026 — App de iPhone: elegir «Settings» en el menú de la persona (dentro del panel lateral del celular) dejaba la página sin toques ni scroll (pointer-events pegado de Radix). Menú no modal + `lib/destrabarToques.ts` al cambiar de pantalla.
 - 04/12/2026 — App de iPhone: en la app la sala de Cowork ya no muestra reloj de horas, minutos de gracia, «Monitor on» ni el aviso de turno (Apple). Pendiente: el aviso de «reporte en chat» llega a admins de TODAS las empresas (es_admin_o_dueno no filtra por empresa) — necesita migración.
 > **04/12/2026 — App de iPhone lista para Apple (revisión 2.1).** Apple pidió más información (video + notas, texto en `docs/app-review-notas.md`). Dentro de la app (esAppNativa) no corre Argos ni recordatorios de turno, no hay Cowork obligatorio, no sale el aviso del turno y el inicio esconde turno y nota de Argos. Fechas del chat en el idioma de cada quien (pt/de/fr/it salían en español). Pendiente: grabar el video, reenviar a revisión y diseño con sensación de iPhone.
 
