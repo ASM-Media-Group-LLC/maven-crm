@@ -51,7 +51,7 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   return (
     <div className="flex flex-col gap-1">
       <div className="px-2">
-        <h3 className="text-[15px] font-semibold">{t("roles.op.porPosicion")}</h3>
+        <h3 className="text-base font-semibold">{t("roles.op.porPosicion")}</h3>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           {t("roles.op.porPosicion.sub")}{con != null && <> {t("roles.op.quienTiene", { n: con, total: puestos.length })}.</>}
         </p>
@@ -66,9 +66,9 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
         {puestos.map((p) => {
           const bloqueo = p.motivo && p.motivo !== "sin_funcion" ? MOTIVO[p.motivo] : null;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{p.nombre}</p>
+                <p className="truncate text-[15px]">{p.nombre}</p>
                 <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                   {(p.personas === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: p.personas }))}
                   {bloqueo && <><span aria-hidden>·</span><Lock className="h-3 w-3" />{t(bloqueo)}</>}

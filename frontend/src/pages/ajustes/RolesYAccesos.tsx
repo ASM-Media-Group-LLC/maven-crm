@@ -86,11 +86,11 @@ const ESTRUCTURA: Array<{ id: PestanaConstructor; etq: TranslationKey; sub: Tran
 const esEstructura = (x: string | null): x is PestanaConstructor => ESTRUCTURA.some((e) => e.id === x);
 
 /** El cuadrito de color con el ícono blanco, como en los Ajustes de la Mac. */
-function Cuadrito({ id, color, grande }: { id: keyof typeof ICONO; color: string; grande?: boolean }) {
+function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color: string; grande?: boolean; enorme?: boolean }) {
   const Icono = ICONO[id];
   return (
     <span className={cn("flex shrink-0 items-center justify-center text-white shadow-sm", color,
-      grande ? "h-10 w-10 rounded-[11px] [&>svg]:h-5 [&>svg]:w-5" : "h-6 w-6 rounded-[7px] [&>svg]:h-3.5 [&>svg]:w-3.5")}>
+      enorme ? "h-16 w-16 rounded-[18px] [&>svg]:h-8 [&>svg]:w-8" : grande ? "h-10 w-10 rounded-[11px] [&>svg]:h-5 [&>svg]:w-5" : "h-6 w-6 rounded-[7px] [&>svg]:h-3.5 [&>svg]:w-3.5")}>
       <Icono strokeWidth={2.2} />
     </span>
   );
@@ -157,7 +157,7 @@ export default function RolesYAccesos() {
       <div className="mt-4 flex w-full gap-6 pb-16 lg:items-start">
         {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
-        <section className={cn("min-w-0 flex-1", !vista && !q.trim() && "max-lg:hidden")}>
+        <section className={cn("min-w-0 max-w-3xl flex-1", !vista && !q.trim() && "max-lg:hidden")}>
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -427,9 +427,9 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
 
 function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <div className="px-2">
-        <h3 className="text-[15px] font-semibold">{titulo}</h3>
+        <h3 className="text-base font-semibold">{titulo}</h3>
         {sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {children}
@@ -444,32 +444,31 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
   const titulo = tituloDe(op, t);
   const donde = (op.donde ?? []).map((k) => t(k)).join(" › ");
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
-      <header className="flex items-center gap-3.5 px-2">
-        <Cuadrito id={sec.id} color={sec.color} grande />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
-            {donde && <span className="text-xs text-muted-foreground">{donde}</span>}
-          </div>
+
+      {/* Como Ajustes de Apple: el ícono grande, el nombre y qué es, al centro. */}
+      <header className="-mt-4 flex flex-col items-center px-2 text-center">
+        <Cuadrito id={sec.id} color={sec.color} enorme />
+        <h2 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight">{titulo}</h2>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+          {donde && <span className="text-xs text-muted-foreground">{donde}</span>}
         </div>
+        <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
+          {op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}
+        </p>
+        {tengo === false && op.fuente.tipo === "check" && <p className="mt-2 text-xs text-muted-foreground/80">{t("roles.op.pideselo")}</p>}
       </header>
 
-      <div className="flex max-w-2xl flex-col gap-5 px-2">
-        <p className="text-[15px] leading-relaxed text-foreground/90">{op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}</p>
-        {op.texto && (
-          <div className="border-l-2 border-marca pl-4">
-            <p className="text-xs font-semibold text-marca-texto">{t("roles.op.ejemplo")}</p>
-            <p className="mt-1 text-[15px] leading-relaxed text-foreground/80">{t(op.texto.e)}</p>
-          </div>
-        )}
-        {tengo === false && op.fuente.tipo === "check" && <p className="text-xs text-muted-foreground">{t("roles.op.pideselo")}</p>}
-      </div>
-      <div className="mx-2 h-px bg-border/40" />
+      {op.texto && (
+        <div className="mx-2 border-l-2 border-marca pl-4">
+          <p className="text-xs font-semibold text-marca-texto">{t("roles.op.ejemplo")}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/85">{t(op.texto.e)}</p>
+        </div>
+      )}
 
       {datos && op.fuente.tipo === "check" && <PorPosicion clave={op.fuente.clave} titulo={titulo} q={datos} />}
       {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")
@@ -526,9 +525,9 @@ function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: R
           const propia = mias.has(p.id);
           const fija = p.acceso_total || !!p.protegida || !puede || propia;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{p.nombre}</p>
+                <p className="truncate text-[15px]">{p.nombre}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {(gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) }))}
                   {p.acceso_total && <> · {t("roles.op.total")}</>}
@@ -632,9 +631,9 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
           const propia = mias.has(p.id);
           const fija = !!p.protegida || d.acciones?.permisos === false || propia || aplicar.isPending;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{p.nombre}</p>
+                <p className="truncate text-[15px]">{p.nombre}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) })}
                   {propia && <> · {t("settings.exig.motivo.propio")}</>}
