@@ -36,14 +36,14 @@ function Franja({ casillas, elegida, onElegir }: {
   elegida?: string; onElegir?: (id: string) => void;
 }) {
   return (
-    <div className={cn(PANEL, "grid grid-cols-2 sm:grid-cols-4", casillas.length > 4 && "lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]",
-      "[&>*]:border-border/70 dark:[&>*]:border-border/40 [&>*:not(:first-child)]:border-l")}
-      style={{ ["--n" as string]: casillas.length }}>
+    // Una sola fila siempre (nunca 4 + 2 descuadrado): si no cabe, se desliza.
+    <div className={cn(PANEL, "flex overflow-x-auto scrollbar-thin-x",
+      "[&>*]:border-border/70 dark:[&>*]:border-border/40 [&>*:not(:first-child)]:border-l")}>
       {casillas.map((c) => {
         const si = !!c.id && c.id === elegida;
         return (
           <button key={c.etq} type="button" onClick={() => c.id && onElegir?.(c.id)}
-            className={cn("relative flex min-w-0 flex-col items-center gap-1 px-2 py-3 text-center outline-none transition",
+            className={cn("relative flex min-w-[7.5rem] flex-1 flex-col items-center gap-1 px-2 py-3 text-center outline-none transition",
               si ? "bg-foreground/[0.045] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary/80" : c.id ? "hover:bg-foreground/[0.03]" : "cursor-default")}>
             <span className={cn("flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium", si ? "text-foreground/80" : "text-muted-foreground")}>
               {c.alerta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
@@ -84,7 +84,7 @@ function FilaPersona({ nombre, sub, chip, medio, derecha, onClick, abierta }: {
 }) {
   return (
     <div onClick={onClick} className={cn("flex min-h-[64px] items-center gap-4 px-4 py-2.5", onClick && "cursor-pointer transition-colors hover:bg-foreground/[0.025]")}>
-      <div className="flex w-64 min-w-0 shrink-0 items-center gap-3">
+      <div className="flex w-52 min-w-0 shrink-0 items-center gap-3 xl:w-64">
         <Cara nombre={nombre} />
         <div className="min-w-0">
           <div className="truncate text-sm font-medium">{nombre}</div>
@@ -136,7 +136,7 @@ const SEMANA: Celda[][] = [
   [{ t: "4–12" }, { t: "4–12" }, { t: "8–4", movido: true }, { t: "4–12" }, { t: "4–12" }, { t: "4–12" }, { t: "", libre: true }],
   [{ t: "10–7" }, { t: "10–7" }, { t: "10–7" }, { t: "", ausencia: "Vacaciones" }, { t: "", ausencia: "Vacaciones" }, { t: "", libre: true }, { t: "", libre: true }],
   [{ t: "Flexible" }, { t: "Flexible" }, { t: "Flexible" }, { t: "Flexible" }, { t: "Flexible" }, { t: "", libre: true }, { t: "", libre: true }],
-  [{ t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }, { t: "8–4 · 4–12" }],
+  [{ t: "AM · PM" }, { t: "AM · PM" }, { t: "AM · PM" }, { t: "AM · PM" }, { t: "AM · PM" }, { t: "AM · PM" }, { t: "AM · PM" }],
   [{ t: "9–6" }, { t: "9–6" }, { t: "9–6" }, { t: "9–6" }, { t: "12–9", movido: true }, { t: "", libre: true }, { t: "", libre: true }],
   [{ t: "8–4" }, { t: "", ausencia: "Incapacidad" }, { t: "8–4" }, { t: "8–4" }, { t: "8–4" }, { t: "8–12" }, { t: "", libre: true }],
 ];
@@ -163,12 +163,12 @@ function Horarios() {
 
       <Seccion titulo="Semana del 1 al 7 de diciembre" extra={<div className="flex gap-2"><BotonIcono icono={ChevronLeft} titulo="Semana anterior" /><BotonIcono icono={ChevronRight} titulo="Semana siguiente" /><Boton><Plus className="h-3.5 w-3.5" />Turno libre</Boton><Boton fuerte><Bell className="h-3.5 w-3.5" />Publicar semana</Boton></div>}>
         <div className="overflow-x-auto">
-          <div className="min-w-[900px]">
-            <div className="grid grid-cols-[16rem_repeat(7,minmax(0,1fr))] items-center gap-2 px-4 py-2 text-[11px] font-medium text-muted-foreground">
+          <div className="min-w-[720px]">
+            <div className="grid grid-cols-[12rem_repeat(7,minmax(0,1fr))] items-center gap-2 px-4 py-2 text-[11px] font-medium text-muted-foreground">
               <span>Persona</span>{DIAS.map((d) => <span key={d} className="text-center">{d}</span>)}
             </div>
             {GENTE.map((p, i) => (
-              <div key={p} className="grid grid-cols-[16rem_repeat(7,minmax(0,1fr))] items-center gap-2 border-t border-border px-4 py-2.5 dark:border-border/30">
+              <div key={p} className="grid grid-cols-[12rem_repeat(7,minmax(0,1fr))] items-center gap-2 border-t border-border px-4 py-2.5 dark:border-border/30">
                 <div className="flex min-w-0 items-center gap-3"><Cara nombre={p} /><div className="min-w-0"><div className="truncate text-sm font-medium">{p}</div><div className="truncate text-xs text-muted-foreground">{TIPO[i]}</div></div></div>
                 {SEMANA[i].map((c, j) => (
                   <div key={j} className="flex justify-center">
@@ -179,7 +179,7 @@ function Horarios() {
                 ))}
               </div>
             ))}
-            <div className="grid grid-cols-[16rem_repeat(7,minmax(0,1fr))] items-center gap-2 border-t border-border px-4 py-2.5 dark:border-border/30">
+            <div className="grid grid-cols-[12rem_repeat(7,minmax(0,1fr))] items-center gap-2 border-t border-border px-4 py-2.5 dark:border-border/30">
               <span className="text-xs font-medium text-muted-foreground">Turnos libres</span>
               {DIAS.map((d, j) => <div key={d} className="flex justify-center">{j === 6 && <span className="whitespace-nowrap rounded-full border border-dashed border-foreground/30 px-2 py-0.5 text-xs font-semibold">8–4 · falta 1</span>}</div>)}
             </div>
@@ -273,13 +273,13 @@ function DiasRaros() {
               derecha={
                 <div className="flex shrink-0 items-center gap-3">
                   <span className={cn("w-24 whitespace-nowrap rounded-full px-2 py-0.5 text-center text-xs font-semibold", c.tono)}>{c.motivo}</span>
-                  <div className="flex w-[19rem] justify-end gap-1.5">
+                  <div className="flex justify-end gap-1.5">
                     <BotonIcono icono={Pencil} titulo="Corregir" onClick={() => quitar(c.id)} />
+                    <BotonIcono icono={Clock} titulo="Marcar tarde" onClick={() => quitar(c.id)} />
                     <BotonIcono icono={X} titulo="Rechazar horas" onClick={() => setRechazando(c.id)} />
-                    <Boton onClick={() => quitar(c.id)}>Tarde</Boton>
                     {c.tipo === "extra"
-                      ? <Boton fuerte onClick={() => quitar(c.id)}><Check className="h-3.5 w-3.5" />Aprobar extra</Boton>
-                      : <Boton fuerte onClick={() => quitar(c.id)}><Check className="h-3.5 w-3.5" />Está bien</Boton>}
+                      ? <span className="w-[8.5rem] text-right"><Boton fuerte onClick={() => quitar(c.id)}><Check className="h-3.5 w-3.5" />Aprobar extra</Boton></span>
+                      : <span className="w-[8.5rem] text-right"><Boton fuerte onClick={() => quitar(c.id)}><Check className="h-3.5 w-3.5" />Está bien</Boton></span>}
                   </div>
                 </div>
               } />
@@ -320,72 +320,70 @@ const PLANILLA: FilaPlanilla[] = [
 const PASOS = ["Abierta", "En revisión", "Aprobada", "Congelada"];
 function Planilla() {
   const [paso, setPaso] = useState(1);
-  const [abierta, setAbierta] = useState<number | null>(0);
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const siguiente = paso === 1 ? { t: "Enviar a aprobar", i: Check } : paso === 2 ? { t: "Aprobar y congelar", i: Lock } : null;
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      {/* Una sola línea: período a la izquierda; estado, descargas y el paso siguiente a la derecha. */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1">
           <BotonIcono icono={ChevronLeft} titulo="Período anterior" />
-          <div><div className="text-base font-semibold">1 – 15 de diciembre</div><div className="text-xs text-muted-foreground">Quincenal · cierra el 15 a medianoche · 2 días de revisión</div></div>
+          <span className="px-1.5 text-base font-semibold">1 – 15 dic</span>
           <BotonIcono icono={ChevronRight} titulo="Período siguiente" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
-            {PASOS.map((p, k) => (
-              <span key={p} className={cn("inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium",
-                k === paso ? "bg-foreground/90 text-background shadow-sm" : k < paso ? "text-success" : "text-muted-foreground")}>
-                {k < paso && <Check className="h-3 w-3" />}{p}
-              </span>
-            ))}
-          </div>
+        <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+          paso === 3 ? PASTILLA.trabajo : paso === 2 ? INFO : PASTILLA.sinCamara)} title="Abierta → En revisión → Aprobada → Congelada">
+          {paso === 3 && <Lock className="h-3 w-3" />}{PASOS[paso]} · paso {paso + 1} de 4
+        </span>
+        <div className="ml-auto flex items-center gap-1.5">
           <BotonIcono icono={Download} titulo="Descargar Excel" />
           <BotonIcono icono={FileText} titulo="Descargar PDF" />
-          {paso === 1 && <Boton fuerte onClick={() => setPaso(2)}>Enviar a aprobar</Boton>}
-          {paso === 2 && <Boton fuerte onClick={() => setPaso(3)}><Lock className="h-3.5 w-3.5" />Aprobar y congelar</Boton>}
+          {siguiente && <Boton fuerte onClick={() => setPaso(paso + 1)}><siguiente.i className="h-3.5 w-3.5" />{siguiente.t}</Boton>}
         </div>
       </div>
 
       <Franja casillas={[
-        { etq: "Total en USD", valor: "$1.546", extra: "4 personas" },
-        { etq: "Total en COP", valor: "$5,83 M", extra: "3 personas" },
-        { etq: "Horas", valor: "522 h", extra: "de 536 planificadas" },
-        { etq: "Extra", valor: "6 h", extra: "2 h por aprobar", alerta: true },
-        { etq: "Ausencias", valor: "3 días", extra: "pagadas" },
-        { etq: "Ajustes", valor: "2", extra: "del período anterior" },
+        { etq: "Total USD", valor: "$1.546", extra: "4 personas" },
+        { etq: "Total COP", valor: "$5,83 M", extra: "3 personas" },
+        { etq: "Horas", valor: "522 h", extra: "de 536" },
+        { etq: "Por decidir", valor: "6", extra: "días raros", alerta: paso === 1 },
       ]} />
-      {paso === 1 && <p className="mt-3 flex items-center gap-1.5 text-sm text-warning"><AlertCircle className="h-4 w-4" />Quedan 6 días raros por decidir antes de enviar a aprobar.</p>}
-      {paso === 3 && <p className="mt-3 flex items-center gap-1.5 text-sm text-success"><Lock className="h-4 w-4" />Congelada: cada persona ya ve su recibo, quedó como gasto en Finanzas y la conexión recibió las horas finales.</p>}
 
-      <Seccion titulo="Lo que se debe, por persona" extra={
-        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          {LEYENDA_DIA.map(([k, e]) => <span key={k} className="flex items-center gap-1.5 whitespace-nowrap"><span className={cn("inline-block h-2 w-3.5 rounded-full", COLOR_DIA[k])} />{e}</span>)}
-        </span>}>
+      <Seccion titulo="Por persona">
         {PLANILLA.map((f) => (
           <Fragment key={f.i}>
             <FilaPersona nombre={GENTE[f.i]} sub={f.pago} abierta={abierta === f.i} onClick={() => setAbierta(abierta === f.i ? null : f.i)}
               medio={
-                <div className="flex items-center gap-4">
-                  <div className="grid flex-1 grid-cols-[repeat(15,minmax(0,1fr))] gap-1" title="Los 15 días del período">
-                    {f.dias.map((d, k) => <span key={k} className={cn("h-2 rounded-full", COLOR_DIA[d])} />)}
+                <div className="flex items-center gap-3">
+                  {/* Los 15 días como la barra de Shift: un tramo por día. */}
+                  <div className="flex h-2 flex-1 gap-[3px]" title="Los 15 días del período">
+                    {f.dias.map((d, k) => <span key={k} className={cn("flex-1 rounded-full", COLOR_DIA[d])} />)}
                   </div>
-                  <span className="w-24 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{f.horas}</span>
-                  <span className="w-32 shrink-0">{f.aviso && <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.sinCamara)}>{f.aviso}</span>}</span>
+                  {f.aviso && <span className={cn("hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold lg:inline", PASTILLA.sinCamara)}>{f.aviso}</span>}
                 </div>
               }
-              derecha={<AvanceFila arriba={f.total} abajo={f.moneda} tono={PASTILLA.neutro} />} />
+              derecha={
+                <span className="flex w-28 shrink-0 flex-col items-end gap-1 text-right leading-tight">
+                  <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{f.total}</span>
+                  <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{f.horas} · {f.moneda}</span>
+                </span>
+              } />
             {abierta === f.i && (
-              <div className="bg-foreground/[0.025] px-4 py-3 pl-16">
-                <div className="max-w-xl divide-y divide-border/60 text-sm dark:divide-border/30">
-                  {f.partes.map(([a, b]) => <div key={a} className="flex justify-between gap-4 py-1.5"><span className="text-muted-foreground">{a}</span><span className="tabular-nums">{b}</span></div>)}
-                  <div className="flex justify-between gap-4 py-1.5 font-semibold"><span>Total</span><span className="tabular-nums">{f.total} {f.moneda}</span></div>
+              <div className="border-t border-border/60 bg-foreground/[0.02] px-4 py-3 dark:border-border/30">
+                <div className="ml-12 max-w-md text-sm">
+                  {f.partes.map(([a, b]) => <div key={a} className="flex justify-between gap-6 py-1"><span className="text-muted-foreground">{a}</span><span className="tabular-nums">{b}</span></div>)}
+                  <div className="mt-1 flex justify-between gap-6 border-t border-border/60 pt-2 font-semibold dark:border-border/30"><span>Total</span><span className="tabular-nums">{f.total} {f.moneda}</span></div>
+                  <div className="mt-3 flex gap-2"><Boton><FileText className="h-3.5 w-3.5" />Recibo</Boton><Boton><Plus className="h-3.5 w-3.5" />Bono o ajuste</Boton></div>
                 </div>
-                <div className="mt-2 flex gap-2"><Boton><FileText className="h-3.5 w-3.5" />Ver recibo</Boton><Boton><Pencil className="h-3.5 w-3.5" />Agregar bono o ajuste</Boton></div>
               </div>
             )}
           </Fragment>
         ))}
       </Seccion>
-      <p className="mt-2 text-xs text-muted-foreground">Si algo se corrige después de congelar, no se reabre: sale como ajuste en el próximo período, con su motivo.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        {LEYENDA_DIA.map(([k, e]) => <span key={k} className="flex items-center gap-1.5 whitespace-nowrap"><span className={cn("inline-block h-2 w-3.5 rounded-full", COLOR_DIA[k])} />{e}</span>)}
+        <span className="ml-auto">Lo corregido después de congelar sale como ajuste en el próximo período.</span>
+      </div>
     </>
   );
 }
