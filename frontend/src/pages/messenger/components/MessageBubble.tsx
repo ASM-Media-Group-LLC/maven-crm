@@ -632,11 +632,12 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             "relative px-3.5 py-2",
             bubbleRadius,
             reactions.length > 0 && "mb-3",
-            // La mía, del color de la marca con SU letra (antes degradé con letra blanca:
-            // con un primario claro, como el skin Negro en oscuro, no se leía). La de
-            // los demás, tarjeta con línea fina en claro y gris suave en oscuro.
+            // COMO IMESSAGE (Alvaro, 04/12/2026: «que se sienta el mensaje que entró
+            // versus el que mandaste… un poco menos azul»): la mía en azul suave con
+            // letra blanca (`burbuja-mia` cambia el primario SOLO adentro, index.css);
+            // la de los demás, blanca en claro y gris en oscuro.
             isMe
-              ? "bg-primary text-primary-foreground shadow-sm"
+              ? "burbuja-mia bg-primary text-primary-foreground shadow-sm"
               : "bg-card text-card-foreground shadow-sm ring-1 ring-border/50 dark:bg-muted dark:ring-white/[0.04]"
           )}>
             {/* La cita lleva al mensaje original, como en WhatsApp (Keila, 02/10). */}
