@@ -69,7 +69,7 @@ export function EntradaComoZoom({ children }: { children: ReactNode }) {
 
   return (
     <Marco>
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary/25 to-accent/20 text-primary">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-marca/15 text-marca-texto">
         <Video className="h-7 w-7" />
       </span>
       <h1 className="text-center font-display text-xl font-bold tracking-tight">{t("meet.entrada.titulo")}</h1>

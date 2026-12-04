@@ -64,7 +64,7 @@ export default function AvisarGeneralDialog({ objetivos, onAvisar, t }: AvisarGe
     cn(
       "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
       activo
-        ? "border-violet-400/50 bg-violet-500/15 text-violet-200 [box-shadow:0_0_18px_-9px_hsl(263_80%_64%)]"
+        ? "border-marca/50 bg-marca/15 text-marca-texto"
         : "border-border bg-muted/30 text-foreground hover:bg-muted/60",
     );
 
@@ -99,7 +99,7 @@ export default function AvisarGeneralDialog({ objetivos, onAvisar, t }: AvisarGe
               <button key={o.uid} type="button" onClick={() => setSel(o.uid)} className={chip(sel === o.uid)}>
                 {o.nombre}
                 {o.esSupervisor && (
-                  <span className="text-[10px] uppercase text-violet-500 dark:text-violet-300">
+                  <span className="text-[10px] uppercase text-marca-texto">
                     {t("cowork.avisar.supervisorTag")}
                   </span>
                 )}

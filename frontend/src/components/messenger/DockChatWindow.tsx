@@ -115,7 +115,7 @@ export default function DockChatWindow({
       role="dialog"
       aria-label={t("messenger.dock.chatCon", { name: conversation.displayName })}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-gradient-to-b from-primary/10 to-transparent px-2.5 py-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-background px-2.5 py-2">
         <div className="relative shrink-0">
           {isGroup ? (
             <Avatar className="h-6 w-6">
