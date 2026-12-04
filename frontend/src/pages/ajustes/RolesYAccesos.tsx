@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
+import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
 import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
 import { InterruptoresDeLaPersona, usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
@@ -98,6 +99,9 @@ function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color
 
 type Vista = { s: "mio" } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
 
+const VeCtx = createContext<{ ve: (op: Opcion) => boolean; todo: boolean }>({ ve: () => true, todo: true });
+const useVe = () => useContext(VeCtx);
+
 export default function RolesYAccesos() {
   const { t } = useLanguage();
   const [params, setParams] = useSearchParams();
@@ -121,6 +125,11 @@ export default function RolesYAccesos() {
     setParams(n, { replace: true });
   };
 
+  // Quien no puede cambiar nada solo ve lo que SÍ tiene (decisión del dueño 03/12):
+  // ni funciones de jefes ni exigencias que a su puesto no le pusieron.
+  const loTengo = useLoTengo();
+  const ve = (op: Opcion) => puedeCambiar || loTengo(op) === true;
+
   // En la computadora siempre hay algo a la derecha (Mi rol de entrada).
   const actual: Vista = vista ?? { s: "mio" };
 
@@ -143,13 +152,14 @@ export default function RolesYAccesos() {
   }
   else {
     const sec = actual as { s: IdSeccion; o?: string };
-    const op = sec.o ? OPCIONES.find((o) => o.id === sec.o && o.seccion === sec.s) : undefined;
+    const op = sec.o ? OPCIONES.find((o) => o.id === sec.o && o.seccion === sec.s && ve(o)) : undefined;
     derecha = op
       ? <FichaOpcion op={op} datos={puedeCambiar ? datos : null} onVolver={() => ir({ s: sec.s })} />
       : <SeccionVista id={sec.s} ir={ir} datos={puedeCambiar ? datos.data ?? null : null} />;
   }
 
   return (
+    <VeCtx.Provider value={{ ve, todo: puedeCambiar }}>
     <Page>
       <div className={cn((vista || q.trim()) && "max-lg:hidden")}>
         <PageHeader title={t("roles.titulo")} subtitle={t("roles.sub")} icon={<ShieldCheck />} iconClassName={ICONO_CABECERA} />
@@ -168,6 +178,7 @@ export default function RolesYAccesos() {
         </section>
       </div>
     </Page>
+    </VeCtx.Provider>
   );
 }
 
@@ -177,6 +188,10 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
   q: string; onBuscar: (x: string) => void; actual: Vista | null; ir: (v: Vista) => void; puedeCambiar: boolean;
 }) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const { ve } = useVe();
+  const nombre = (user?.user_metadata?.full_name as string | undefined) || user?.email || t("roles.s.mio");
+  const iniciales = nombre.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
   const fila = (id: keyof typeof ICONO, color: string, etq: TranslationKey, v: Vista, n?: number) => {
     const elegida = !q.trim() && actual?.s === v.s;
     return (
@@ -195,9 +210,9 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
   return (
     <div className="flex flex-col gap-4">
       <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input value={q} onChange={(e) => onBuscar(e.target.value)} placeholder={t("roles.buscar")} aria-label={t("roles.buscar.aria")}
-          className="h-9 w-full rounded-full border border-border/60 bg-foreground/[0.03] pl-8 pr-8 text-sm placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60" />
+          className="h-9 w-full rounded-lg bg-foreground/[0.06] pl-8 pr-8 text-sm placeholder:text-muted-foreground/80 focus:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
         {q && (
           <button type="button" onClick={() => onBuscar("")} aria-label={t("roles.volver")}
             className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-foreground/15 text-background">
@@ -205,11 +220,19 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
           </button>
         )}
       </label>
-      <Grupo titulo={t("roles.grupo.tu")}>
-        {fila("mio", COLOR_MIO, "roles.s.mio", { s: "mio" })}
-      </Grupo>
+      {/* Como el «Apple ID» de Ajustes: tú, arriba de todo. */}
+      <button type="button" onClick={() => { onBuscar(""); ir({ s: "mio" }); }} aria-current={!q.trim() && actual?.s === "mio" ? "page" : undefined}
+        className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition",
+          !q.trim() && actual?.s === "mio" ? "bg-foreground/[0.08]" : "hover:bg-foreground/[0.04]")}>
+        <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold", COLOR_MIO)}>{iniciales}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold leading-tight text-foreground">{nombre}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t("roles.mio.fila")}</span>
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 lg:hidden" />
+      </button>
       <Grupo titulo={t("roles.grupo.temas")}>
-        {SECCIONES.map((x) => fila(x.id, x.color, x.etiqueta, { s: x.id }, opcionesDe(x.id).length))}
+        {SECCIONES.filter((x) => opcionesDe(x.id).some(ve)).map((x) => fila(x.id, x.color, x.etiqueta, { s: x.id }, opcionesDe(x.id).filter(ve).length))}
       </Grupo>
       {puedeCambiar && (
         <Grupo titulo={t("roles.grupo.estructura")}>
@@ -304,12 +327,14 @@ function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: str
 function MiRol({ ir }: { ir: (v: Vista) => void }) {
   const { t } = useLanguage();
   const loTengo = useLoTengo();
+  const { todo } = useVe();
   const filas = SECCIONES.map((sec) => {
     const ops = opcionesDe(sec.id).filter((o) => o.fuente.tipo === "check");
     return { sec, si: ops.filter((o) => loTengo(o) === true).length, total: ops.length };
   });
   const si = filas.reduce((n, f) => n + f.si, 0);
   const total = filas.reduce((n, f) => n + f.total, 0);
+  const visibles = todo ? filas : filas.filter((f) => f.si > 0);
   return (
     <div>
       <Cabeza id="mio" color={COLOR_MIO} titulo={t("roles.s.mio")} sub={t("roles.s.mio.sub")} />
@@ -318,23 +343,23 @@ function MiRol({ ir }: { ir: (v: Vista) => void }) {
           <p className="text-xs text-muted-foreground">{t("roles.mio.tienes")}</p>
           <p className="mt-0.5 font-display text-3xl font-bold tabular-nums">{si}</p>
         </div>
-        <div>
+        {todo && <div>
           <p className="text-xs text-muted-foreground">{t("roles.mio.noTienes")}</p>
           <p className="mt-0.5 font-display text-3xl font-bold tabular-nums text-muted-foreground">{total - si}</p>
-        </div>
+        </div>}
       </div>
       <ul className={LISTA}>
-        {filas.map(({ sec, si: n, total: de }) => (
+        {visibles.map(({ sec, si: n, total: de }) => (
           <li key={sec.id}>
             <button type="button" onClick={() => ir({ s: sec.id })} className={FILA}>
               <Cuadrito id={sec.id} color={sec.color} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{t(sec.etiqueta)}</p>
-                <div className="mt-1.5 h-1 w-full max-w-[14rem] overflow-hidden rounded-full bg-foreground/10">
+                {todo && <div className="mt-1.5 h-1 w-full max-w-[14rem] overflow-hidden rounded-full bg-foreground/10">
                   <div className="h-full rounded-full bg-marca" style={{ width: `${de ? Math.round((n / de) * 100) : 0}%` }} />
-                </div>
+                </div>}
               </div>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("roles.tema.de", { a: n, b: de })}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{todo ? t("roles.tema.de", { a: n, b: de }) : n}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
             </button>
           </li>
@@ -357,7 +382,8 @@ function quienesLaTienen(op: Opcion, d: DatosGuia | null) {
 function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void; datos: DatosGuia | null }) {
   const { t } = useLanguage();
   const sec = SECCIONES.find((x) => x.id === id)!;
-  const ops = opcionesDe(id);
+  const { ve } = useVe();
+  const ops = opcionesDe(id).filter(ve);
   const escritas = ops.filter((o) => o.texto);
   const otras = ops.filter((o) => !o.texto);
   const lista = (l: Opcion[]) => (
@@ -386,8 +412,9 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
 
 function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
   const { t } = useLanguage();
+  const { ve } = useVe();
   const palabras = palabrasDe(q);
-  const hallados = useMemo(() => OPCIONES
+  const hallados = useMemo(() => OPCIONES.filter(ve)
     .map((o) => {
       const sec = SECCIONES.find((x) => x.id === o.seccion)!;
       const titulo = tituloDe(o, t);
@@ -399,7 +426,7 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
     .sort((a, b) => b.n - a.n)
     // Solo las que se parecen de verdad: al menos la mitad de lo que saca la mejor.
     .filter((x, _i, l) => x.n >= l[0].n * 0.5)
-    .slice(0, 30), [palabras.join(" "), t]); // eslint-disable-line react-hooks/exhaustive-deps
+    .slice(0, 30), [palabras.join(" "), t, ve]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!hallados.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
   return (
@@ -445,12 +472,12 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
   const donde = (op.donde ?? []).map((k) => t(k)).join(" › ");
   return (
     <div className="flex flex-col gap-8">
-      <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
+      <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs lg:hidden text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
 
       {/* Como Ajustes de Apple: el ícono grande, el nombre y qué es, al centro. */}
-      <header className="-mt-4 flex flex-col items-center px-2 text-center">
+      <header className="-mt-4 flex flex-col items-center px-2 pt-2 text-center lg:mt-0">
         <Cuadrito id={sec.id} color={sec.color} enorme />
         <h2 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight">{titulo}</h2>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
@@ -513,33 +540,17 @@ function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: R
   const d = q.data;
   const activas = d.posiciones.filter((p) => p.activa);
   const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
-  const con = activas.filter((p) => p.acceso_total || p.checks?.[clave] === true).length;
   const puede = d.acciones?.permisos !== false;
   // La propia nunca (la cambia alguien de más arriba).
   const mias = new Set(d.asignaciones.filter((a) => a.user_id === user?.id).map((a) => a.posicion_id));
   return (
-    <Bloque titulo={t("roles.op.porPosicion")} sub={`${t("roles.op.porPosicion.sub")} ${t("roles.op.quienTiene", { n: con, total: activas.length })}.`}>
-      <ul className={LISTA}>
-        {activas.map((p) => {
-          const valor = p.acceso_total || p.checks?.[clave] === true;
-          const propia = mias.has(p.id);
-          const fija = p.acceso_total || !!p.protegida || !puede || propia;
-          return (
-            <li key={p.id} className="flex items-center gap-3 px-2 py-3.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px]">{p.nombre}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {(gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) }))}
-                  {p.acceso_total && <> · {t("roles.op.total")}</>}
-                  {propia && <> · {t("settings.exig.motivo.propio")}</>}
-                </p>
-              </div>
-              <Switch checked={valor} disabled={fija || aplicar.isPending} aria-label={`${titulo} · ${p.nombre}`}
-                onCheckedChange={(v) => setPide({ pos: p, valor: v })} />
-            </li>
-          );
-        })}
-      </ul>
+    <Bloque titulo={t("roles.op.porPosicion")} sub={t("roles.op.porPosicion.sub")}>
+      <TienenNoTienen ocupado={aplicar.isPending}
+        puestos={activas.map((p) => ({
+          id: p.id, nombre: p.nombre, personas: gente(p.id), valor: p.acceso_total || p.checks?.[clave] === true,
+          bloqueo: mias.has(p.id) ? t("settings.exig.motivo.propio") : p.acceso_total ? t("roles.op.total") : p.protegida || !puede ? t("roles.op.bloqueada") : null,
+        }))}
+        onTocar={(x) => { const pos = activas.find((p) => p.id === x.id); if (pos) setPide({ pos, valor: !x.valor }); }} />
       <AlertDialog open={!!pide} onOpenChange={(o) => { if (!o && !aplicar.isPending) setPide(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
