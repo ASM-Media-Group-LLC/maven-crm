@@ -304,19 +304,18 @@ type DiaP = "ok" | "tarde" | "ausencia" | "libre" | "falta" | "futuro";
 // Los mismos colores de Shift: trabajó = verde «Trabajando», tarde = ámbar, faltó = rojo del
 // aviso de Argos, ausencia o feriado = azul de «Comida» (tiempo fuera que cuenta), libre = pista.
 const COLOR_DIA: Record<DiaP, string> = { ok: VERDE, tarde: AMBAR, falta: ROJO, ausencia: AZUL, libre: "", futuro: "" };
-const LEYENDA_DIA: Array<[DiaP, string]> = [["ok", "Trabajó"], ["tarde", "Llegó tarde"], ["ausencia", "Feriado o ausencia"], ["falta", "Faltó"]];
 type FilaPlanilla = {
-  i: number; pago: string; horas: string; partes: Array<[string, string]>; total: string; moneda: "USD" | "COP"; aviso?: string; dias: DiaP[];
+  i: number; pago: string; horas: string; extra?: string; partes: Array<[string, string]>; total: string; moneda: "USD" | "COP"; aviso?: string; dias: DiaP[];
 };
 const D = (s: string) => s.split("").map((c) => ({ o: "ok", t: "tarde", e: "ok", f: "ausencia", a: "ausencia", l: "libre", x: "falta", "-": "futuro" } as Record<string, DiaP>)[c]);
 const PLANILLA: FilaPlanilla[] = [
-  { i: 0, pago: "Por hora · $4,50", horas: "88 h", partes: [["80 h normales × $4,50", "$360,00"], ["2 h extra × $4,50 (1×)", "$9,00"], ["8 h feriado × $4,50 (2×)", "$72,00"]], total: "$441,00", moneda: "USD", dias: D("ooeotllfoo-----") },
-  { i: 1, pago: "Por hora · $4,00", horas: "78 h", partes: [["78 h normales × $4,00", "$312,00"], ["Bono por meta", "$30,00"], ["Ajuste 16–30 nov (1 h reclamada)", "+$8,00"]], total: "$350,00", moneda: "USD", dias: D("oooooolooo-----") },
+  { i: 0, pago: "Por hora · $4,50", horas: "88 h", extra: "2 h", partes: [["80 h normales × $4,50", "$360,00"], ["2 h extra × $4,50 (1×)", "$9,00"], ["8 h feriado × $4,50 (2×)", "$72,00"]], total: "$441,00", moneda: "USD", dias: D("ooeotllfoo-----") },
+  { i: 1, pago: "Por hora · $4,00", horas: "78 de 80 h", partes: [["78 h normales × $4,00", "$312,00"], ["Bono por meta", "$30,00"], ["Ajuste 16–30 nov (1 h reclamada)", "+$8,00"]], total: "$350,00", moneda: "USD", dias: D("oooooolooo-----") },
   { i: 2, pago: "Sueldo fijo", horas: "56 de 64 h", partes: [["Fijo de la quincena ($3.600.000/mes)", "$1.800.000"], ["2 días de vacaciones (pagadas)", "$0"]], total: "$1.800.000", moneda: "COP", dias: D("oooaallooo-----") },
-  { i: 3, pago: "Por hora · $5,00", horas: "88 h", partes: [["88 h normales × $5,00", "$440,00"], ["2 h por aprobar (pasó su máximo)", "—"]], total: "$440,00", moneda: "USD", aviso: "2 h por aprobar", dias: D("oooeolloeo-----") },
-  { i: 4, pago: "Fijo + extra", horas: "80 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["4 h extra aprobadas", "$45.000"]], total: "$2.045.000", moneda: "COP", dias: D("ooeoeoooeo-----") },
+  { i: 3, pago: "Por hora · $5,00", horas: "88 de 88 h", partes: [["88 h normales × $5,00", "$440,00"], ["2 h por aprobar (pasó su máximo)", "—"]], total: "$440,00", moneda: "USD", aviso: "2 h por aprobar", dias: D("oooeolloeo-----") },
+  { i: 4, pago: "Fijo + extra", horas: "80 h", extra: "4 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["4 h extra aprobadas", "$45.000"]], total: "$2.045.000", moneda: "COP", dias: D("ooeoeoooeo-----") },
   { i: 5, pago: "Sueldo fijo", horas: "70 de 72 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["2 h no trabajadas", "−$12.500"]], total: "$1.987.500", moneda: "COP", dias: D("toooooltoo-----") },
-  { i: 6, pago: "Por hora · $4,50", horas: "62 h", partes: [["62 h normales × $4,50", "$279,00"], ["1 día de incapacidad (pagado)", "$36,00"]], total: "$315,00", moneda: "USD", aviso: "Abandonó 1 turno", dias: D("oaoooxlooo-----") },
+  { i: 6, pago: "Por hora · $4,50", horas: "62 de 72 h", partes: [["62 h normales × $4,50", "$279,00"], ["1 día de incapacidad (pagado)", "$36,00"]], total: "$315,00", moneda: "USD", aviso: "Abandonó 1 turno", dias: D("oaoooxlooo-----") },
 ];
 const PASOS = ["Abierta", "En revisión", "Aprobada", "Congelada"];
 function Planilla() {
@@ -354,19 +353,37 @@ function Planilla() {
         {PLANILLA.map((f) => (
           <Fragment key={f.i}>
             <FilaPersona nombre={GENTE[f.i]} sub={f.pago} abierta={abierta === f.i} onClick={() => setAbierta(abierta === f.i ? null : f.i)}
-              medio={
-                <div className="flex items-center gap-3">
-                  {/* Los 15 días como la barra de Shift: un tramo por día. */}
-                  <div className="flex h-2 flex-1 gap-[2px] overflow-hidden rounded-full bg-foreground/[0.06]" title="Los 15 días del período">
-                    {f.dias.map((d, k) => <span key={k} className={cn("flex-1", COLOR_DIA[d] || "bg-transparent")} />)}
+              medio={(() => {
+                // Claro de un vistazo (04/12: «tanta línea… ni se entiende»): una sola barra
+                // «horas trabajadas de las que le tocaban», con su %, y al lado en palabras lo
+                // que cambia el pago.
+                const n = (k: DiaP) => f.dias.filter((d) => d === k).length;
+                const [hecho, total] = f.horas.includes(" de ") ? f.horas.replace(" h", "").split(" de ").map(Number) : [Number(f.horas.replace(" h", "")), Number(f.horas.replace(" h", ""))];
+                const parte = total ? hecho / total : 0;
+                const notas = [
+                  n("tarde") && `${n("tarde")} ${n("tarde") === 1 ? "tarde" : "tardes"}`,
+                  n("falta") && `${n("falta")} ${n("falta") === 1 ? "falta" : "faltas"}`,
+                  n("ausencia") && `${n("ausencia")} ${n("ausencia") === 1 ? "día" : "días"} fuera`,
+                  f.extra && `${f.extra} extra`,
+                ].filter(Boolean) as string[];
+                return (
+                  <div className="flex items-center gap-3">
+                    <div className="flex w-36 shrink-0 flex-col gap-1">
+                      <Barra parte={parte} tono={parte >= 0.97 ? VERDE : parte >= 0.85 ? AMBAR : ROJO} />
+                      <span className="text-[11px] tabular-nums text-muted-foreground">{hecho} de {total} h · {Math.round(parte * 100)}%</span>
+                    </div>
+                    <div className="flex min-w-0 flex-wrap gap-1">
+                      {notas.length === 0 && <span className="text-xs text-muted-foreground">Sin novedades</span>}
+                      {notas.map((t) => <span key={t} className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.neutro)}>{t}</span>)}
+                      {f.aviso && <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.sinCamara)}>{f.aviso}</span>}
+                    </div>
                   </div>
-                  {f.aviso && <span className={cn("hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold lg:inline", PASTILLA.sinCamara)}>{f.aviso}</span>}
-                </div>
-              }
+                );
+              })()}
               derecha={
                 <span className="flex w-28 shrink-0 flex-col items-end gap-1 text-right leading-tight">
                   <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{f.total}</span>
-                  <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{f.horas} · {f.moneda}</span>
+                  <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{f.moneda}</span>
                 </span>
               } />
             {abierta === f.i && (
@@ -381,10 +398,7 @@ function Planilla() {
           </Fragment>
         ))}
       </Seccion>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-        {LEYENDA_DIA.map(([k, e]) => <span key={k} className="flex items-center gap-1.5 whitespace-nowrap"><span className={cn("inline-block h-2 w-3.5 rounded-full", COLOR_DIA[k])} />{e}</span>)}
-        <span className="ml-auto">Lo corregido después de congelar sale como ajuste en el próximo período.</span>
-      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Lo corregido después de congelar sale como ajuste en el próximo período.</p>
     </>
   );
 }
