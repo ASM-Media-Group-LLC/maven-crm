@@ -79,6 +79,18 @@ Deno.serve(async (req) => {
     // «Llamada de video · N min» en la conversación (llamada_al_chat).
     if (evento.event === "room_finished") {
       const sala = evento.room?.name;
+      // COMO ZOOM (Alvaro, 03/12/2026): un Meet termina cuando sale el último y pasa
+      // al historial. Menos «Mi sala» (personal) y las agendadas para más adelante.
+      if (sala && sala.startsWith("meet_")) {
+        const admin = createClient(PROJECT_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+        const ahora = new Date().toISOString();
+        const { error } = await admin.from("meet_rooms")
+          .update({ status: "ended", ended_at: ahora })
+          .eq("livekit_room_name", sala).eq("status", "active").eq("personal", false)
+          .or(`scheduled_for.is.null,scheduled_for.lte.${new Date(Date.now() + 15 * 60_000).toISOString()}`);
+        if (error) console.warn("[livekit-webhook] cerrar meet:", error.message);
+        return json({ ok: true });
+      }
       if (!sala || !sala.startsWith("call-")) return json({ ok: true, ignorado: "room_finished de otra sala" });
       const admin = createClient(PROJECT_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const ahora = new Date().toISOString();

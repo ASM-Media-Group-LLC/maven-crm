@@ -18,14 +18,28 @@ const estado = params.get("estado");
 const ahora = Date.now();
 const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
 
-const sala = (id: string, name: string, code: string, min: number, host: boolean, pinned = false, orden: number | null = null) => ({
+const sala = (id: string, name: string, code: string, min: number, host: boolean, pinned = false, orden: number | null = null,
+  extra: { status?: string; duro?: number; agendada?: number; personal?: boolean } = {}) => ({
   pinned, sort_order: orden, joined_at: hace(min),
-  meet_rooms: { id, code, name, livekit_room_name: `meet_${id}`, created_at: hace(min), created_by: host ? "yo" : "otro", status: "active" },
+  meet_rooms: {
+    id, code, name, livekit_room_name: `meet_${id}`, created_at: hace(min), created_by: host ? "yo" : "otro",
+    status: extra.status ?? "active",
+    ended_at: extra.status === "ended" ? hace(min - (extra.duro ?? 30)) : null,
+    scheduled_for: extra.agendada != null ? new Date(ahora + extra.agendada * 60_000).toISOString() : null,
+    personal: !!extra.personal,
+  },
 });
+// Como Zoom (03/12/2026): una abierta ahora, «Mi sala», dos agendadas y el historial.
 const SALAS = [
-  sala("r1", "Oficina", "KX7P2M", 35, true, true, 0),
-  sala("r2", "Revisión semanal con Unlok — precios del paquete premium, guiones nuevos y el turno de la noche", "HB4TQ9", 60 * 26, false, false, 1),
-  sala("r3", "Entrevista: chatter nueva", "PZ3W8D", 60 * 24 * 5, true, false, 2),
+  sala("r1", "Oficina", "KX7P2M", 12, true, false, 0),
+  sala("p1", "Sala de Alvaro", "MSALA7", 60 * 24 * 3, true, false, null, { personal: true }),
+  sala("a1", "Revisión semanal con Unlok", "HB4TQ9", 60, true, false, null, { agendada: 60 * 20 }),
+  sala("a2", "Entrevista: diseñadora nueva", "PZ3W8D", 60, false, false, null, { agendada: 60 * 50 }),
+  sala("h1", "Reunión", "AAA222", 90, true, false, null, { status: "ended", duro: 45 }),
+  sala("h2", "Equipo de ventas", "BBB333", 60 * 5, false, false, null, { status: "ended", duro: 70 }),
+  sala("h3", "Reunión", "CCC444", 60 * 26, true, false, null, { status: "ended", duro: 20 }),
+  sala("h4", "Cliente: presentación de precios", "DDD555", 60 * 28, false, false, null, { status: "ended", duro: 130 }),
+  sala("h5", "Reunión", "EEE666", 60 * 24 * 4, true, false, null, { status: "ended", duro: 8 }),
 ];
 
 const TABLAS: Record<string, unknown[]> = {
@@ -59,7 +73,7 @@ function instalar() {
   // El permiso por posición: el dueño, sin posición que lo limite (si no, «Nueva
   // reunión» y «Agendar» no aparecen).
   const RPC: Record<string, unknown> = {
-    mis_funciones_posicion: { uid: "yo", aplica: false, total: true, bloqueada: false, checks: {} },
+    mis_funciones_posicion: { uid: "yo", aplica: true, total: false, bloqueada: false, checks: { "N:meet.crear": true, "N:meet.invitar_externos": true } },
   };
   s.rpc = (fn: string) => {
     const b = constructor("_");

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { copiarConAviso } from "@/lib/copiarConAviso";
 import { mensajeDeLlamar } from "@/lib/permisoDeLlamar";
@@ -20,7 +21,8 @@ import { BOTON_SECUNDARIO } from "./PiezasMeet";
 // (Alvaro, 17/11/2026). La edge meet-room (acción schedule) crea la reunión,
 // el link directo de invitado y manda el correo armado del lado del servidor.
 // Si el correo no está configurado, la reunión igual queda y el link se copia.
-export default function AgendarMeet({ onAgendada, claseBoton }: { onAgendada?: () => void; claseBoton?: string }) {
+// `disparador`: dibujar otro botón para abrirla (los botones grandes de Meet, 03/12/2026).
+export default function AgendarMeet({ onAgendada, claseBoton, disparador }: { onAgendada?: () => void; claseBoton?: string; disparador?: (abrir: () => void) => ReactNode }) {
   const { t } = useLanguage();
   const formato = useFormato();
   const [abierto, setAbierto] = useState(false);
@@ -73,10 +75,12 @@ export default function AgendarMeet({ onAgendada, claseBoton }: { onAgendada?: (
 
   return (
     <>
-      <Button variant={claseBoton ? "ghost" : "outline"} className={claseBoton ?? `${BOTON_SECUNDARIO} bg-card/40`} onClick={() => setAbierto(true)}>
-        <CalendarPlus className="h-4 w-4" />
-        {t("meet.schedule.button")}
-      </Button>
+      {disparador ? disparador(() => setAbierto(true)) : (
+        <Button variant={claseBoton ? "ghost" : "outline"} className={claseBoton ?? `${BOTON_SECUNDARIO} bg-card/40`} onClick={() => setAbierto(true)}>
+          <CalendarPlus className="h-4 w-4" />
+          {t("meet.schedule.button")}
+        </Button>
+      )}
       <Dialog open={abierto} onOpenChange={cerrar}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>{t("meet.schedule.title")}</DialogTitle></DialogHeader>

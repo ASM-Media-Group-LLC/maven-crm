@@ -46,6 +46,27 @@ async function rememberMembership(admin: any, meetRoomId: string, userId: string
 const SIN_INVITAR = "Tu Posición no permite invitar gente de afuera";
 const SIN_CREAR = "Tu Posición no permite crear reuniones";
 
+// COMO ZOOM (Alvaro, 03/12/2026): una reunión termina cuando sale el último
+// (livekit-webhook, room_finished). Por si ese aviso no llegó, antes de contar el
+// tope se cierran las mías que llevan más de 12 h abiertas y no están agendadas
+// para más adelante. «Mi sala» (personal) nunca se cierra ni cuenta en el tope.
+const TOPE_ABIERTAS = 10;
+// deno-lint-ignore no-explicit-any
+async function abiertasQueCuentan(admin: any, userId: string): Promise<number> {
+  const hace12h = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const ahora = new Date().toISOString();
+  await admin.from("meet_rooms")
+    .update({ status: "ended", ended_at: ahora })
+    .eq("created_by", userId).eq("status", "active").eq("personal", false)
+    .lt("created_at", hace12h)
+    .or(`scheduled_for.is.null,scheduled_for.lt.${hace12h}`);
+  const { count } = await admin.from("meet_rooms")
+    .select("*", { count: "exact", head: true })
+    .eq("created_by", userId).eq("status", "active").eq("personal", false);
+  return count ?? 0;
+}
+const MUCHAS_ABIERTAS = `Tienes ${TOPE_ABIERTAS} reuniones abiertas. Termina alguna para crear otra.`;
+
 const secretoDeLinks = () =>
   Deno.env.get("MEET_LINK_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -132,12 +153,7 @@ serve(async (req) => {
       if (!(await tieneFuncion(admin, userId, FUNCION_CREAR_MEET))) return err(req, SIN_CREAR, 403, CODIGO_CREAR_MEET);
 
       // Tope por persona para que nadie acumule reuniones abiertas para siempre.
-      const { count: activeCount } = await admin.from("meet_rooms")
-        .select("*", { count: "exact", head: true })
-        .eq("created_by", userId).eq("status", "active");
-      if (activeCount !== null && activeCount >= 10) {
-        return err(req, "Tienes 10 reuniones abiertas. Termina alguna para crear otra.");
-      }
+      if (await abiertasQueCuentan(admin, userId) >= TOPE_ABIERTAS) return err(req, MUCHAS_ABIERTAS, 400, "MEET_TOPE");
 
       const rawName = String(body.name ?? "").trim();
       const name = (rawName || "Reunión").slice(0, 80);
@@ -149,6 +165,33 @@ serve(async (req) => {
         .single();
       if (insErr) return err(req, insErr.message, 500);
 
+      await rememberMembership(admin, room.id, userId);
+      return json(req, { room });
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // MI SALA — la sala fija de la persona, como la sala personal de Zoom
+    // (Alvaro, 03/12/2026). Si no la tiene, se crea; siempre es la misma.
+    // ═══════════════════════════════════════════════════════════════
+    if (action === "miSala") {
+      if (!(await tieneFuncion(admin, userId, FUNCION_CREAR_MEET))) return err(req, SIN_CREAR, 403, CODIGO_CREAR_MEET);
+      const columnas = "id, code, name, livekit_room_name, created_at";
+      const { data: ya } = await admin.from("meet_rooms").select(columnas)
+        .eq("created_by", userId).eq("personal", true).eq("status", "active").maybeSingle();
+      if (ya) { await rememberMembership(admin, ya.id, userId); return json(req, { room: ya }); }
+      const { data: perfil } = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
+      const nombre = String(perfil?.full_name || "").trim().split(/\s+/)[0];
+      const livekitRoom = `meet_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+      const { data: room, error: insErr } = await admin.from("meet_rooms")
+        .insert({ name: (nombre ? `Sala de ${nombre}` : "Mi sala").slice(0, 80), livekit_room_name: livekitRoom, created_by: userId, personal: true })
+        .select(columnas).single();
+      if (insErr) {
+        // Dos pestañas a la vez: la otra ya la creó (índice único). Se devuelve esa.
+        const { data: otra } = await admin.from("meet_rooms").select(columnas)
+          .eq("created_by", userId).eq("personal", true).eq("status", "active").maybeSingle();
+        if (otra) { await rememberMembership(admin, otra.id, userId); return json(req, { room: otra }); }
+        return err(req, insErr.message, 500);
+      }
       await rememberMembership(admin, room.id, userId);
       return json(req, { room });
     }
@@ -398,12 +441,7 @@ serve(async (req) => {
       const correos = correosDeInvitacion(body.emails);
       const zona = String(body.timeZone ?? "").slice(0, 60) || "America/Bogota";
 
-      const { count: activeCount } = await admin.from("meet_rooms")
-        .select("*", { count: "exact", head: true })
-        .eq("created_by", userId).eq("status", "active");
-      if (activeCount !== null && activeCount >= 10) {
-        return err(req, "Tienes 10 reuniones abiertas. Termina alguna para crear otra.");
-      }
+      if (await abiertasQueCuentan(admin, userId) >= TOPE_ABIERTAS) return err(req, MUCHAS_ABIERTAS, 400, "MEET_TOPE");
 
       const name = (String(body.name ?? "").trim() || "Reunión").slice(0, 80);
       const livekitRoom = `meet_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
