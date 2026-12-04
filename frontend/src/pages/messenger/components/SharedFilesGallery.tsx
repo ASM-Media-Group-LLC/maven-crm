@@ -20,6 +20,7 @@ type TabType = "all" | "media" | "documents" | "links";
 
 import { formatFileSize as _formatFileSize } from "../uploadUtils";
 import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
+import { LOCALE_INTL } from "@/lib/idiomas";
 
 function formatFileSize(bytes: number | null) {
   if (!bytes) return "";
@@ -28,7 +29,7 @@ function formatFileSize(bytes: number | null) {
 
 // En español, el "es" de siempre; solo en inglés pasa a en-US.
 function formatDate(d: string, lang: Language) {
-  return new Date(d).toLocaleDateString(lang === "en" ? "en-US" : "es", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString(lang === "es" ? "es" : LOCALE_INTL[lang], { day: "numeric", month: "short", year: "numeric" });
 }
 
 // Extract URLs from text content

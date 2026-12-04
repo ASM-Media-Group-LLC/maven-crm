@@ -12,6 +12,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import type { Language } from "@/lib/i18n";
 import type { Traductor } from "../preview";
 import { isSameGroup } from "../utils";
+import { LOCALE_INTL } from "@/lib/idiomas";
 
 /** Dónde quedó cada conversación al salir de la página: el mensaje de arriba
  *  de la pantalla y cuánto se veía de él. Vive mientras la app esté abierta;
@@ -62,7 +63,7 @@ function formatDateSeparator(dateStr: string, t: Traductor, lang: Language): str
   if (date.toDateString() === now.toDateString()) return t("common.today");
   if (date.toDateString() === yesterday.toDateString()) return t("messenger.preview.ayer");
   // En español, el "es" de siempre; solo en inglés pasa a en-US.
-  return date.toLocaleDateString(lang === "en" ? "en-US" : "es", { day: "numeric", month: "long", year: "numeric" });
+  return date.toLocaleDateString(lang === "es" ? "es" : LOCALE_INTL[lang], { day: "numeric", month: "long", year: "numeric" });
 }
 
 function groupMessages(messages: ChatMessage[]) {

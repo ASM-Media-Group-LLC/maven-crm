@@ -8,6 +8,7 @@
 import { ConversationWithDetails } from "./types";
 import { datosDeLlamada, textoDeLlamada } from "./components/AvisoDeLlamada";
 import type { Language, TranslationKey } from "@/lib/i18n";
+import { LOCALE_INTL } from "@/lib/idiomas";
 
 // El `t` del componente que dibuja (useLanguage). Se pasa desde afuera y no se
 // usa `traducir()` porque esto se DIBUJA: tiene que seguir al botón ES/EN.
@@ -15,7 +16,7 @@ export type Traductor = (key: TranslationKey, params?: Record<string, string | n
 
 // En español se queda el locale "es" de siempre (hora 14:30, "14 jul"): cambiarlo
 // por "es-CO" cambiaría lo que ya se ve. Solo en inglés pasa a en-US.
-const localeDe = (lang: Language) => (lang === "en" ? "en-US" : "es");
+const localeDe = (lang: Language) => (lang === "es" ? "es" : LOCALE_INTL[lang]);
 
 export function formatTime(dateStr: string | undefined, t: Traductor, lang: Language) {
   if (!dateStr) return "";

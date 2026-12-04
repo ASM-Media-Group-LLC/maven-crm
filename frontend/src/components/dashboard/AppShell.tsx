@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { esAppNativa } from "@/lib/appNativa";
 import { DialogosDeModeracion } from "@/pages/messenger/components/Moderacion";
 import { useMiTurno } from "@/hooks/useMiTurno";
 import { AvisoNovedadTurno } from "@/components/turno/AvisoNovedadTurno";
@@ -104,7 +105,10 @@ const AppShell = () => {
   // sala no usa el resto de Maven; se le manda a Cowork (ver useCoworkObligatorio).
   const { pathname } = useLocation();
   const { estado: estadoCowork, enSalaAqui } = useCoworkObligatorio();
-  const irACowork = debeIrACowork(estadoCowork, enSalaAqui, pathname);
+  // En la app de iPhone no hay vigilancia ni Cowork obligatorio: el celular no marca
+  // turno (PR 376) y Apple revisa la app como herramienta para hablar con el equipo.
+  const enApp = esAppNativa();
+  const irACowork = !enApp && debeIrACowork(estadoCowork, enSalaAqui, pathname);
   useEffect(() => {
     if (irACowork) toast.info(traducir("int.coworkObligatorio.aviso"), { id: "cowork-obligatorio", duration: 8_000 });
   }, [irACowork]);
@@ -152,11 +156,11 @@ const AppShell = () => {
           <SinTrabar modo="silencio" nombre="TarjetaAvisosCelular"><TarjetaAvisosCelular /></SinTrabar>
           {/* Pendientes y funciones sin usar, para quien cuadra a los empleados (27/11/2026). */}
           {/* Hora de comida del plan o de RR. HH.: un recordatorio al día, en turno (27/11/2026). */}
-          <SinTrabar modo="silencio" nombre="RecordatorioComida"><RecordatorioComida /></SinTrabar>
+          {!enApp && <SinTrabar modo="silencio" nombre="RecordatorioComida"><RecordatorioComida /></SinTrabar>}
           {/* Argos: en su turno y fuera de Cowork → cartel + voz en cualquier página (13/11/2026). */}
-          <SinTrabar modo="silencio" nombre="AvisoFueraDeCowork"><AvisoFueraDeCowork /></SinTrabar>
+          {!enApp && <SinTrabar modo="silencio" nombre="AvisoFueraDeCowork"><AvisoFueraDeCowork /></SinTrabar>}
           {/* Argos: 10 min sin actividad o 1 h fuera del trabajo → cartel + voz (19/11/2026). */}
-          <SinTrabar modo="silencio" nombre="AvisoAlertaGrave"><AvisoAlertaGrave /></SinTrabar>
+          {!enApp && <SinTrabar modo="silencio" nombre="AvisoAlertaGrave"><AvisoAlertaGrave /></SinTrabar>}
           {/* Desde el 20/11 se marca entrada, pausa y salida: el aviso, una vez. */}
           <SinTrabar modo="silencio" nombre="AvisoNovedadTurno"><AvisoNovedadTurno /></SinTrabar>
           {/* Silencio total prendido: la pastilla «En silencio · Quitar» (02/12/2026). */}
@@ -173,7 +177,7 @@ const AppShell = () => {
       {popups.length > 0 && <SinTrabar modo="silencio" nombre="AnnouncementPopup"><Suspense fallback={null}><AnnouncementPopup popups={popups} /></Suspense></SinTrabar>}
       {/* Argos vigilante: monitor a nivel de toda la app (cámara propia, sin
           LiveKit). El hook se autogatea (no-admin + interruptores); off por defecto. */}
-      <SinTrabar modo="silencio" nombre="ArgosVigilante"><ArgosVigilante /></SinTrabar>
+      {!enApp && <SinTrabar modo="silencio" nombre="ArgosVigilante"><ArgosVigilante /></SinTrabar>}
       {/* La pausa según la base: Argos calla en la comida aunque se abra desde el menú (01/12/2026). */}
       <PausaDelServidor />
     </SidebarProvider>

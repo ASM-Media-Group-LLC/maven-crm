@@ -28,6 +28,7 @@ import { useMisPendientes, type Cifra } from "@/hooks/useMisPendientes";
 import { supabase } from "@/integrations/supabase/client";
 import { rutaDeCifra } from "@/lib/cifrasDeHoy";
 import { enHoras } from "@/lib/duracion";
+import { esAppNativa } from "@/lib/appNativa";
 import { hoyBogota } from "@/lib/diaBogota";
 import { horaBogota, TOLERANCIA_TARDE_MIN } from "@/lib/llegadas";
 import { conProblemaAhora, noHaVenido, numerosArgosHoy, type FilaTurno } from "@/lib/turnoTabla";
@@ -523,11 +524,14 @@ function TableroEmpleado() {
   ];
 
   const nombre = perfil?.full_name?.split(" ")[0] ?? "";
+  // En la app de iPhone no se marca turno (PR 376) ni se muestra la nota de Argos:
+  // el teléfono es para hablar con el equipo, no para medir a nadie.
+  const enApp = esAppNativa();
   return (
     <Pagina>
       <PageHeader
         title={nombre ? t("chatters.dash.hello", { name: nombre }) : t("dashboard.title")}
-        subtitle={t("dashboard.porPersona.subEmpleado")}
+        subtitle={t(enApp ? "dashboard.porPersona.subEmpleadoApp" : "dashboard.porPersona.subEmpleado")}
         actions={
           <Button asChild size="lg" className="h-11 rounded-full px-6 text-sm font-semibold">
             <Link to="/cowork"><Headset className="mr-2 h-4 w-4" />{t("dashboard.porPersona.entrarSala")}</Link>
@@ -535,6 +539,7 @@ function TableroEmpleado() {
         }
       />
 
+      {!enApp && (<>
       <Seccion titulo={t("dashboard.porPersona.miTurno")}>
         <FranjaNumeros casillas={miTurno} etiqueta={t("dashboard.porPersona.miTurno")} />
       </Seccion>
@@ -553,6 +558,7 @@ function TableroEmpleado() {
           </ul>
         )}
       </Seccion>
+      </>)}
 
       <MisPendientes pend={pend} />
     </Pagina>

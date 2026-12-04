@@ -1,8 +1,9 @@
 import type { Language } from "@/lib/i18n";
 import type { Traductor } from "./preview";
+import { LOCALE_INTL } from "@/lib/idiomas";
 
 // En español se queda el locale "es" de siempre; solo en inglés pasa a en-US.
-const localeDe = (lang: Language) => (lang === "en" ? "en-US" : "es");
+const localeDe = (lang: Language) => (lang === "es" ? "es" : LOCALE_INTL[lang]);
 
 // Nombre a mostrar de un perfil, con degradado útil cuando falta full_name:
 // full_name → nombre de WhatsApp → "Usuario" (último recurso). Un perfil ausente

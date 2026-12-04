@@ -45,6 +45,7 @@ export const dashboard = {
   "dashboard.porPersona.estado.pendiente": { es: "Pendiente", en: "Pending" },
   "dashboard.porPersona.estado.aprobada": { es: "Aprobada", en: "Approved" },
   "dashboard.porPersona.estado.rechazada": { es: "Rechazada", en: "Rejected" },
+  "dashboard.porPersona.subEmpleadoApp": { es: "Tus chats, reuniones y lo que tienes pendiente", en: "Your chats, meetings and what you have pending" },
   "dashboard.porPersona.miTurno": { es: "Mi turno de hoy", en: "My shift today" },
   "dashboard.porPersona.horario": { es: "Horario", en: "Schedule" },
   "dashboard.porPersona.sinTurno": { es: "Sin turno hoy", en: "No shift today" },
