@@ -655,7 +655,7 @@ const Settings = () => {
     // SIN COLUMNA A LA IZQUIERDA (Alvaro, 02/12/2026: el «Log out» de aquí «se ve
     // raro»): las pestañas van arriba en la píldora de Argos y cerrar sesión vive en
     // el menú de la persona (abajo a la izquierda), como en Slack o Linear.
-    <main className="flex flex-1 flex-col overflow-y-auto">
+    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
         {tabs.length > 1 && (
           <Pildora<TabKey> etiqueta={t("settings.connectedAs", { role: prettyRole })} valor={active} onCambio={setActive}

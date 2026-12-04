@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 // Si alguien vuelve a montar estas piezas sin la condición, la app se ve como vigilancia.
 
 const fuentes = import.meta.glob(
-  ["../../components/dashboard/AppShell.tsx", "../../components/turno/AvisoNovedadTurno.tsx", "../../pages/centro/CentroDeOperaciones.tsx", "../../pages/cowork/CoworkParticipantView.tsx", "../../components/turno/TurnoEnMenu.tsx"],
+  ["../../components/dashboard/AppShell.tsx", "../../components/turno/AvisoNovedadTurno.tsx", "../../pages/centro/CentroDeOperaciones.tsx", "../../pages/cowork/CoworkParticipantView.tsx", "../../components/turno/TurnoEnMenu.tsx", "../../pages/Settings.tsx"],
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
@@ -36,5 +36,9 @@ describe("la app de iPhone no vigila", () => {
     expect(s).toContain("{!enApp && (<>\n          <RelojCowork");
     expect(s).toContain("{!enApp && <IndicadorMonitorActivo");
     expect(de("TurnoEnMenu.tsx")).toContain("if (esAppNativa()) return null;");
+  });
+
+  it("Ajustes hace scroll en el celular (sin min-h-0 no se llega a «Borrar mi cuenta»)", () => {
+    expect(de("pages/Settings.tsx")).toContain('<main className="flex min-h-0 flex-1 flex-col overflow-y-auto">');
   });
 });
