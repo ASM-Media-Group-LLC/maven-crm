@@ -10,7 +10,7 @@ import {
   ChevronRight, ChevronLeft, Download, Lock, Plus, ArrowLeftRight, Hand, Bell, FileText, Settings2, Search,
 } from "lucide-react";
 import { SubtabNav, SubtabNavItem } from "@/components/ui/subtab-nav";
-import { AvanceFila, PASTILLA } from "@/components/hr/PiezasShift";
+import { AvanceFila, COLOR_BARRA, COLOR_FRANJA, PASTILLA } from "@/components/hr/PiezasShift";
 import { cn } from "@/lib/utils";
 
 type Pestana = "horarios" | "hoy" | "raros" | "planilla" | "ausencias" | "mis-horas" | "conexion" | "ajustes";
@@ -25,7 +25,9 @@ const PESTANAS: Array<{ id: Pestana; nombre: string; icono: typeof Clock; n?: nu
   { id: "ajustes", nombre: "Ajustes", icono: Settings2 },
 ];
 
-const INFO = "bg-sky-500/15 text-sky-700 dark:bg-sky-500/45 dark:text-foreground";
+// Solo colores de la plataforma (los de Shift): el azul es el de «Comida» (chart-1).
+const INFO = "bg-[hsl(var(--chart-1)/0.15)] text-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.55)] dark:text-foreground";
+const VERDE = COLOR_BARRA.trabajo, AMBAR = COLOR_BARRA.sinCamara, ROJO = COLOR_BARRA.aviso, AZUL = COLOR_FRANJA.comida;
 
 // ── Piezas (las mismas de Argos → Shift) ────────────────────────────────────
 const PANEL = "overflow-hidden rounded-2xl border border-border/80 dark:border-border/40";
@@ -99,7 +101,7 @@ function FilaPersona({ nombre, sub, chip, medio, derecha, onClick, abierta }: {
 }
 
 /** La barra de avance de Shift (pista gris + lo hecho). */
-function Barra({ parte, tono = "bg-success" }: { parte: number; tono?: string }) {
+function Barra({ parte, tono = VERDE }: { parte: number; tono?: string }) {
   return (
     <div className="relative h-2 overflow-hidden rounded-full bg-foreground/[0.06]">
       <div className={cn("absolute inset-y-0 left-0 rounded-full", tono)} style={{ width: `${Math.min(1, parte) * 100}%` }} />
@@ -203,11 +205,11 @@ function Horarios() {
 // ── Hoy ─────────────────────────────────────────────────────────────────────
 function Hoy() {
   const filas: Array<{ i: number; horario: string; chip?: string; parte: number; arriba: string; abajo: string; tono: string; barra: string }> = [
-    { i: 0, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.65, arriba: "Trabajando", abajo: "5 h 10 de 8 h", tono: PASTILLA.trabajo, barra: "bg-success" },
-    { i: 4, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.58, arriba: "En comida", abajo: "quedan 12 min", tono: INFO, barra: "bg-sky-500" },
-    { i: 5, horario: "9:00 AM – 6:00 PM", parte: 0.44, arriba: "Tarde 18 min", abajo: "entró 9:18 AM", tono: PASTILLA.sinCamara, barra: "bg-warning" },
-    { i: 3, horario: "Flexible · máx. 8 h", parte: 0.34, arriba: "Trabajando", abajo: "2 h 45", tono: PASTILLA.trabajo, barra: "bg-success" },
-    { i: 6, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0, arriba: "No ha llegado", abajo: "desde 8:00 AM", tono: PASTILLA.aviso, barra: "bg-destructive" },
+    { i: 0, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.65, arriba: "Trabajando", abajo: "5 h 10 de 8 h", tono: PASTILLA.trabajo, barra: VERDE },
+    { i: 4, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0.58, arriba: "En comida", abajo: "quedan 12 min", tono: INFO, barra: AZUL },
+    { i: 5, horario: "9:00 AM – 6:00 PM", parte: 0.44, arriba: "Tarde 18 min", abajo: "entró 9:18 AM", tono: PASTILLA.sinCamara, barra: AMBAR },
+    { i: 3, horario: "Flexible · máx. 8 h", parte: 0.34, arriba: "Trabajando", abajo: "2 h 45", tono: PASTILLA.trabajo, barra: VERDE },
+    { i: 6, horario: "8:00 AM – 4:00 PM", chip: "AM", parte: 0, arriba: "No ha llegado", abajo: "desde 8:00 AM", tono: PASTILLA.aviso, barra: ROJO },
     { i: 2, horario: "Vacaciones aprobadas", parte: 0, arriba: "Vacaciones", abajo: "vuelve el lunes", tono: PASTILLA.neutro, barra: "" },
     { i: 1, horario: "4:00 PM – 12:00 AM", chip: "PM", parte: 0, arriba: "Empieza", abajo: "4:00 PM", tono: PASTILLA.neutro, barra: "" },
   ];
@@ -298,23 +300,22 @@ function DiasRaros() {
 }
 
 // ── Planilla ────────────────────────────────────────────────────────────────
-type DiaP = "ok" | "tarde" | "extra" | "feriado" | "ausencia" | "libre" | "falta" | "futuro";
-const COLOR_DIA: Record<DiaP, string> = {
-  ok: "bg-success", tarde: "bg-warning", extra: "bg-violet-500", feriado: "bg-sky-500", ausencia: "bg-sky-500/40",
-  libre: "bg-foreground/[0.08]", falta: "bg-destructive", futuro: "bg-foreground/[0.04]",
-};
-const LEYENDA_DIA: Array<[DiaP, string]> = [["ok", "A tiempo"], ["tarde", "Tarde"], ["extra", "Con extra"], ["feriado", "Feriado"], ["ausencia", "Ausencia"], ["falta", "Faltó"], ["libre", "Libre"]];
+type DiaP = "ok" | "tarde" | "ausencia" | "libre" | "falta" | "futuro";
+// Los mismos colores de Shift: trabajó = verde «Trabajando», tarde = ámbar, faltó = rojo del
+// aviso de Argos, ausencia o feriado = azul de «Comida» (tiempo fuera que cuenta), libre = pista.
+const COLOR_DIA: Record<DiaP, string> = { ok: VERDE, tarde: AMBAR, falta: ROJO, ausencia: AZUL, libre: "", futuro: "" };
+const LEYENDA_DIA: Array<[DiaP, string]> = [["ok", "Trabajó"], ["tarde", "Llegó tarde"], ["ausencia", "Feriado o ausencia"], ["falta", "Faltó"]];
 type FilaPlanilla = {
   i: number; pago: string; horas: string; partes: Array<[string, string]>; total: string; moneda: "USD" | "COP"; aviso?: string; dias: DiaP[];
 };
-const D = (s: string) => s.split("").map((c) => ({ o: "ok", t: "tarde", e: "extra", f: "feriado", a: "ausencia", l: "libre", x: "falta", "-": "futuro" } as Record<string, DiaP>)[c]);
+const D = (s: string) => s.split("").map((c) => ({ o: "ok", t: "tarde", e: "ok", f: "ausencia", a: "ausencia", l: "libre", x: "falta", "-": "futuro" } as Record<string, DiaP>)[c]);
 const PLANILLA: FilaPlanilla[] = [
   { i: 0, pago: "Por hora · $4,50", horas: "88 h", partes: [["80 h normales × $4,50", "$360,00"], ["2 h extra × $4,50 (1×)", "$9,00"], ["8 h feriado × $4,50 (2×)", "$72,00"]], total: "$441,00", moneda: "USD", dias: D("ooeotllfoo-----") },
   { i: 1, pago: "Por hora · $4,00", horas: "78 h", partes: [["78 h normales × $4,00", "$312,00"], ["Bono por meta", "$30,00"], ["Ajuste 16–30 nov (1 h reclamada)", "+$8,00"]], total: "$350,00", moneda: "USD", dias: D("oooooolooo-----") },
-  { i: 2, pago: "Sueldo fijo · $3.600.000/mes", horas: "56 de 64 h", partes: [["Fijo de la quincena", "$1.800.000"], ["2 días de vacaciones (pagadas)", "$0"]], total: "$1.800.000", moneda: "COP", dias: D("oooaallooo-----") },
+  { i: 2, pago: "Sueldo fijo", horas: "56 de 64 h", partes: [["Fijo de la quincena ($3.600.000/mes)", "$1.800.000"], ["2 días de vacaciones (pagadas)", "$0"]], total: "$1.800.000", moneda: "COP", dias: D("oooaallooo-----") },
   { i: 3, pago: "Por hora · $5,00", horas: "88 h", partes: [["88 h normales × $5,00", "$440,00"], ["2 h por aprobar (pasó su máximo)", "—"]], total: "$440,00", moneda: "USD", aviso: "2 h por aprobar", dias: D("oooeolloeo-----") },
-  { i: 4, pago: "Fijo + extra · $4.000.000/mes", horas: "80 h", partes: [["Fijo de la quincena", "$2.000.000"], ["4 h extra aprobadas", "$45.000"]], total: "$2.045.000", moneda: "COP", dias: D("ooeoeoooeo-----") },
-  { i: 5, pago: "Sueldo fijo · $4.000.000/mes", horas: "70 de 72 h", partes: [["Fijo de la quincena", "$2.000.000"], ["2 h no trabajadas", "−$12.500"]], total: "$1.987.500", moneda: "COP", dias: D("toooooltoo-----") },
+  { i: 4, pago: "Fijo + extra", horas: "80 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["4 h extra aprobadas", "$45.000"]], total: "$2.045.000", moneda: "COP", dias: D("ooeoeoooeo-----") },
+  { i: 5, pago: "Sueldo fijo", horas: "70 de 72 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["2 h no trabajadas", "−$12.500"]], total: "$1.987.500", moneda: "COP", dias: D("toooooltoo-----") },
   { i: 6, pago: "Por hora · $4,50", horas: "62 h", partes: [["62 h normales × $4,50", "$279,00"], ["1 día de incapacidad (pagado)", "$36,00"]], total: "$315,00", moneda: "USD", aviso: "Abandonó 1 turno", dias: D("oaoooxlooo-----") },
 ];
 const PASOS = ["Abierta", "En revisión", "Aprobada", "Congelada"];
@@ -356,8 +357,8 @@ function Planilla() {
               medio={
                 <div className="flex items-center gap-3">
                   {/* Los 15 días como la barra de Shift: un tramo por día. */}
-                  <div className="flex h-2 flex-1 gap-[3px]" title="Los 15 días del período">
-                    {f.dias.map((d, k) => <span key={k} className={cn("flex-1 rounded-full", COLOR_DIA[d])} />)}
+                  <div className="flex h-2 flex-1 gap-[2px] overflow-hidden rounded-full bg-foreground/[0.06]" title="Los 15 días del período">
+                    {f.dias.map((d, k) => <span key={k} className={cn("flex-1", COLOR_DIA[d] || "bg-transparent")} />)}
                   </div>
                   {f.aviso && <span className={cn("hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold lg:inline", PASTILLA.sinCamara)}>{f.aviso}</span>}
                 </div>
@@ -407,7 +408,7 @@ function Ausencias() {
       <Seccion titulo="Pedidos por aprobar">
         {pedidos.length === 0 && <Vacio>No hay pedidos pendientes.</Vacio>}
         {pedidos.map((p) => (
-          <FilaPersona key={p.id} nombre={GENTE[p.i]} sub={p.tipo} chip={<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />}
+          <FilaPersona key={p.id} nombre={GENTE[p.i]} sub={p.tipo} chip={<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[hsl(var(--chart-1))]" />}
             medio={<p className="line-clamp-2 text-sm text-muted-foreground">{p.fechas}</p>}
             derecha={<div className="flex gap-1.5"><BotonIcono icono={X} titulo="Rechazar" onClick={() => quitar(p.id)} /><Boton fuerte onClick={() => quitar(p.id)}><Check className="h-3.5 w-3.5" />Aprobar</Boton></div>} />
         ))}
@@ -417,7 +418,7 @@ function Ausencias() {
       <Seccion titulo="Saldo de vacaciones" extra={<span className="text-[11px] text-muted-foreground">1,25 días por mes · pasan hasta 5 al año siguiente</span>}>
         {([[0, 12], [1, 4], [2, 8], [5, 9], [6, 15]] as const).map(([i, quedan]) => (
           <FilaPersona key={i} nombre={GENTE[i]} sub={`Ingresó ${["mar 2024", "ene 2025", "jun 2024", "", "", "ago 2023", "oct 2025"][i]}`}
-            medio={<Barra parte={quedan / 15} tono={quedan <= 4 ? "bg-warning" : "bg-success"} />}
+            medio={<Barra parte={quedan / 15} tono={quedan <= 4 ? AMBAR : VERDE} />}
             derecha={<AvanceFila arriba={`${quedan} días`} abajo="de 15" tono={quedan <= 4 ? PASTILLA.sinCamara : PASTILLA.trabajo} />} />
         ))}
       </Seccion>
@@ -439,10 +440,10 @@ function Ausencias() {
 function MisHoras() {
   const [reclamo, setReclamo] = useState(false);
   const dias: Array<{ d: string; h: string; parte: number; arriba: string; abajo: string; tono: string; barra: string; reclamar?: boolean }> = [
-    { d: "Lun 1", h: "7:58 AM – 4:02 PM", parte: 1, arriba: "A tiempo", abajo: "8 h", tono: PASTILLA.trabajo, barra: "bg-success" },
-    { d: "Mar 2", h: "7:55 AM – 4:00 PM", parte: 1, arriba: "A tiempo", abajo: "8 h", tono: PASTILLA.trabajo, barra: "bg-success", reclamar: true },
-    { d: "Mié 3", h: "8:01 AM – 6:10 PM", parte: 1, arriba: "+2 h extra", abajo: "aprobadas", tono: "bg-violet-500/15 text-violet-700 dark:bg-violet-500/45 dark:text-foreground", barra: "bg-violet-500" },
-    { d: "Jue 4", h: "7:56 AM – ahora", parte: 0.65, arriba: "Trabajando", abajo: "5 h 10 de 8 h", tono: PASTILLA.trabajo, barra: "bg-success" },
+    { d: "Lun 1", h: "7:58 AM – 4:02 PM", parte: 1, arriba: "A tiempo", abajo: "8 h", tono: PASTILLA.trabajo, barra: VERDE },
+    { d: "Mar 2", h: "7:55 AM – 4:00 PM", parte: 1, arriba: "A tiempo", abajo: "8 h", tono: PASTILLA.trabajo, barra: VERDE, reclamar: true },
+    { d: "Mié 3", h: "8:01 AM – 6:10 PM", parte: 1, arriba: "+2 h extra", abajo: "aprobadas", tono: PASTILLA.trabajo, barra: VERDE },
+    { d: "Jue 4", h: "7:56 AM – ahora", parte: 0.65, arriba: "Trabajando", abajo: "5 h 10 de 8 h", tono: PASTILLA.trabajo, barra: VERDE },
     { d: "Vie 5", h: "8:00 AM – 4:00 PM", parte: 0, arriba: "Mañana", abajo: "8:00 AM", tono: PASTILLA.neutro, barra: "" },
   ];
   return (
