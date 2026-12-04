@@ -6,6 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+- 04/12/2026 (Claude, rama horas-fase1-dia-guardado): HORARIOS Y HORAS fase 1 «el día guardado» (docs/horarios-y-horas.md en PR #395): tabla horas_dia (una fila por persona y día: horario, entrada/salida, horas de Argos vía argos_gracia_calculo, tarde/faltó/sin horario, regla v1), horas_cerrar_dia/horas_cerrar_ultimos solo del servidor, cron horas-cerrar-dias 1:30 AM Bogotá. Solo agrega, nada existente cambia. Prueba supabase/tests/horas_dia_guardado.ts (18/18). Migración 20261204180000 NO aplicada: esperar OK del dueño; luego 2 semanas en sombra comparando con Shift.
 - 04/12/2026 — Reportes del Messenger por empresa (migración `20261204150000_reportes_por_empresa`, ya aplicada): el aviso va solo a admins/dueños de la empresa de quien reporta y cada admin ve y revisa solo los de su empresa (`chat_reportes.tenant_id`). App reenviada a Apple 04/12 9:01 (Waiting for Review) con video del simulador y notas.
 - 04/12/2026 — App de iPhone: elegir «Settings» en el menú de la persona (dentro del panel lateral del celular) dejaba la página sin toques ni scroll (pointer-events pegado de Radix). Menú no modal + `lib/destrabarToques.ts` al cambiar de pantalla.
 - 04/12/2026 — App de iPhone: en la app la sala de Cowork ya no muestra reloj de horas, minutos de gracia, «Monitor on» ni el aviso de turno (Apple).
