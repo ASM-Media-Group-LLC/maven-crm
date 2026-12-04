@@ -4,6 +4,7 @@ const { app, BrowserWindow, desktopCapturer, dialog, screen, webContents } = req
 const path = require("node:path");
 const { pantallaPermitida, primeraVezSinPermiso, guiaPermisoPantalla, pedirAMacOS } = require("./permisoPantalla");
 const { mantenerDuranteDialogo } = require("./ventanaDeLlamada");
+const { mostrarMarco } = require("./marcoPantalla");
 const automaticas = new WeakSet();
 const pendientes = new WeakSet();
 const esMac = process.platform === "darwin";
@@ -91,6 +92,11 @@ function crearManejadorDePantalla(esDeMaven) {
         : await elegirFuente(fuentes, padre);
       if (elegida && !wc.isDestroyed()) {
         respuesta = { video: elegida, ...(pedido.audioRequested && !esMac ? { audio: "loopback" } : {}) };
+        // Marco verde alrededor de la pantalla elegida (marcoPantalla.js). No en
+        // Cowork (automática) ni al elegir una ventana suelta.
+        if (!automatica && elegida.id.startsWith("screen:") && elegida.display_id) {
+          try { mostrarMarco(wc, elegida.display_id); } catch { /* sin marco, se comparte igual */ }
+        }
       }
     } catch {
       if (!automatica && !padre.isDestroyed()) {

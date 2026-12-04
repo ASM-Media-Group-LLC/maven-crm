@@ -4,6 +4,15 @@
 import { useState } from "react";
 import CallTopBar from "@/pages/messenger/videocall/CallTopBar";
 import CallControls from "@/pages/messenger/videocall/CallControls";
+import ParticipantTile from "@/pages/messenger/videocall/ParticipantTile";
+import type { LKParticipant } from "@/hooks/useLiveKit";
+
+// 04/12/2026: cuadritos con «Silenciar» al pasar el ratón y «Preparando…» al compartir.
+const persona = (i: number, name: string, extra: Partial<LKParticipant> = {}): LKParticipant => ({
+  sid: `s${i}`, identity: `u${i}`, name, isSpeaking: false, isMuted: false, isCameraOff: true,
+  isScreenSharing: false, isLocal: false, handRaised: false, reactions: [], connectionQuality: "excellent", hasVideoTrack: false, ...extra,
+});
+const gente = [persona(0, "Alvaro", { isLocal: true }), persona(1, "Daniel Ospina"), persona(2, "Vanessa Giraldo", { isMuted: true }), persona(3, "Breyner Garzon")];
 
 const q = new URLSearchParams(location.search);
 const anfitrion = q.get("anfitrion") === "1";
@@ -14,6 +23,12 @@ export function BancoBarraZoom() {
   const [mic, setMic] = useState(true);
   const [cam, setCam] = useState(true);
   const [pantalla, setPantalla] = useState(false);
+  const [preparando, setPreparando] = useState(false);
+  const compartir = () => {
+    if (pantalla) { setPantalla(false); return; }
+    setPreparando(true);
+    setTimeout(() => { setPreparando(false); setPantalla(true); }, 2500);
+  };
   const [vista, setVista] = useState<"orador" | "galeria">("galeria");
   const nada = () => {};
   return (
@@ -28,14 +43,17 @@ export function BancoBarraZoom() {
           onMini={nada}
           telefono={telefono}
         />
-        <div className="flex-1 p-3">
-          <div className="h-full rounded-xl bg-muted/40" />
+        <div className="grid flex-1 grid-cols-2 gap-2 p-3">
+          {gente.map((g) => (
+            <ParticipantTile key={g.sid} participant={g} room={null as never} audioDeSala
+              onMuteParticipant={(id) => alert(`Silenciado: ${id}`)} onPinParticipant={nada} />
+          ))}
         </div>
         <CallControls
-          isMicOn={mic} isCamOn={cam} isScreenSharing={pantalla} isHandRaised={false}
+          isMicOn={mic} isCamOn={cam} isScreenSharing={pantalla} preparandoPantalla={preparando} isHandRaised={false}
           isChatOpen={false} unreadChatCount={2} isParticipantsOpen={false}
           onToggleMic={() => setMic((v) => !v)} onToggleCam={() => setCam((v) => !v)}
-          onToggleScreenShare={() => setPantalla((v) => !v)} onToggleHand={nada} onToggleChat={nada}
+          onToggleScreenShare={compartir} onToggleHand={nada} onToggleChat={nada}
           onToggleParticipants={nada} onSendReaction={nada} onLeave={() => alert("Salir")}
           onEndForAll={anfitrion ? () => alert("Finalizar para todos") : undefined}
           onAudioInputChange={nada} onAudioOutputChange={nada} onVideoInputChange={nada}

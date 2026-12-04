@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  Mic, MicOff, Video as VideoIcon, VideoOff, Monitor, MonitorOff,
+  Mic, MicOff, Video as VideoIcon, VideoOff, Monitor, MonitorOff, Loader2,
   PhoneOff, Hand, MessageSquare, Smile, Users,
   ChevronUp, MoreVertical, MoreHorizontal, SwitchCamera, LayoutGrid, Info, Volume2, ChevronDown, Check, Cloud, Sparkles, AudioLines,
   type LucideIcon,
@@ -25,6 +25,8 @@ interface CallControlsProps {
   isMicOn: boolean;
   isCamOn: boolean;
   isScreenSharing: boolean;
+  /** Tocó «Compartir» y la pantalla todavía no sale: el botón dice «Preparando…». */
+  preparandoPantalla?: boolean;
   isHandRaised: boolean;
   isChatOpen: boolean;
   unreadChatCount: number;
@@ -566,7 +568,7 @@ function BotonZoom({ icon: Icon, label, title, onClick, className, iconClass, ba
 }
 
 export default function CallControls({
-  isMicOn, isCamOn, isScreenSharing, isHandRaised, isChatOpen, unreadChatCount, isParticipantsOpen,
+  isMicOn, isCamOn, isScreenSharing, preparandoPantalla = false, isHandRaised, isChatOpen, unreadChatCount, isParticipantsOpen,
   currentAudioInputId, currentAudioOutputId, currentVideoInputId,
   onToggleMic, estadoNC, ncActivada, onToggleCancelacionRuido, onToggleCam, onToggleScreenShare, onToggleHand,
   onToggleChat, onToggleParticipants,
@@ -616,12 +618,12 @@ export default function CallControls({
 
   const botonDePantalla = !hideScreenShare && (
     <ControlBtn
-      icon={isScreenSharing ? MonitorOff : Monitor}
+      icon={preparandoPantalla ? Loader2 : isScreenSharing ? MonitorOff : Monitor}
       active={isScreenSharing || undefined}
       onClick={onToggleScreenShare}
       // Si la captura no está disponible, el mismo botón explica el motivo.
-      label={t("messenger.call.compartirPantalla")}
-      className={puedeCompartir ? undefined : "opacity-60"}
+      label={t(preparandoPantalla ? "messenger.zoom.preparando" : "messenger.call.compartirPantalla")}
+      className={cn(!puedeCompartir && "opacity-60", preparandoPantalla && "[&_svg]:animate-spin")}
       compact={compact || miniaturaDeEscritorio}
       tactil={tactil}
     />
@@ -1146,13 +1148,16 @@ export default function CallControls({
           />
           {!hideScreenShare && (
             <BotonZoom
-              icon={isScreenSharing ? MonitorOff : Monitor}
-              label={t(isScreenSharing ? "messenger.zoom.detener" : "messenger.zoom.compartir")}
+              // «Preparando…» al instante (Alvaro, 03/12/2026: «parece como si se
+              // hubiera trabado»): el diálogo del sistema y la captura tardan.
+              icon={preparandoPantalla ? Loader2 : isScreenSharing ? MonitorOff : Monitor}
+              label={t(preparandoPantalla ? "messenger.zoom.preparando" : isScreenSharing ? "messenger.zoom.detener" : "messenger.zoom.compartir")}
               title={t(isScreenSharing ? "messenger.call.dejarDeCompartir" : "messenger.call.compartirPantalla")}
               onClick={onToggleScreenShare}
               pressed={isScreenSharing}
+              busy={preparandoPantalla}
               // Verde como en Zoom; compartiendo, rojo para dejar de hacerlo.
-              iconClass={isScreenSharing ? "text-destructive" : "text-success"}
+              iconClass={preparandoPantalla ? "animate-spin text-success" : isScreenSharing ? "text-destructive" : "text-success"}
               className={puedeCompartir ? undefined : "opacity-60"}
             />
           )}

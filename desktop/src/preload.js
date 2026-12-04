@@ -75,6 +75,8 @@ contextBridge.exposeInMainWorld("mavenEscritorio", {
   },
   /** Cowork: true = al compartir, la pantalla completa sola, sin la ventanita para elegir. */
   pantallaAutomatica: (si) => ipcRenderer.send("maven:pantalla-auto", Boolean(si)),
+  /** Marco verde de la pantalla compartida: true = ya sale, false = dejó de compartir. Desde el 04/12/2026. */
+  marcoPantalla: (si) => ipcRenderer.send("maven:marco-pantalla", Boolean(si)),
   /** Las veces que la app se cayó o se congeló y se recuperó sola (se leen una vez). */
   ultimoCierre: () => ipcRenderer.invoke("maven:ultimo-cierre"),
   /** ¿Alguien ve la ventana? false = minimizada o escondida en la barra. */

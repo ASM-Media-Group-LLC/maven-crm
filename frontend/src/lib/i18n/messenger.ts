@@ -577,6 +577,7 @@ export const messenger = {
   "messenger.zoom.detenerVideo": { es: "Detener video", en: "Stop video" },
   "messenger.zoom.iniciarVideo": { es: "Iniciar video", en: "Start video" },
   "messenger.zoom.compartir": { es: "Compartir", en: "Share" },
+  "messenger.zoom.preparando": { es: "Preparando…", en: "Preparing…" },
   "messenger.zoom.detener": { es: "Detener", en: "Stop" },
   "messenger.zoom.grabar": { es: "Grabar", en: "Record" },
   "messenger.zoom.mas": { es: "Más", en: "More" },
@@ -690,6 +691,7 @@ export const messenger = {
   // el menú del recuadro (ParticipantTile) y el de la lista (CallParticipantsSidebar).
   "messenger.tile.quitarDeLaLlamada": { es: "Eliminar", en: "Remove" },
   "messenger.tile.masOpcionesPara": { es: "Más opciones para {name}", en: "More options for {name}" },
+  "messenger.tile.silenciar": { es: "Silenciar", en: "Mute" },
   "messenger.tile.silenciarParaTodos": { es: "Silenciar para todos", en: "Mute for everyone" },
   "messenger.tile.silenciarA": { es: "¿Silenciar a {name}?", en: "Mute {name}?" },
   "messenger.tile.silenciarDesc": { es: "Deja de escucharse para toda la sala, no solo para ti. Se le avisa que lo silenciaron y puede volver a activar su micrófono cuando quiera — tú no puedes hacerlo por él.", en: "They stop being heard by the whole room, not just you. They're told they were muted and can turn their microphone back on whenever they want — you can't do it for them." },

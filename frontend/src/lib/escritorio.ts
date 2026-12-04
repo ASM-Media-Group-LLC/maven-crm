@@ -50,6 +50,8 @@ export type MavenEscritorio = {
   memoria?: () => Promise<{ app_mb?: number; equipo_gb?: number; libre_gb?: number; cpu_equipo_pct?: number | null; cpu_app_pct?: number } | null>;
   /** true: al compartir, la app elige sola la pantalla completa, sin preguntar (Cowork). Desde el 18/11/2026. */
   pantallaAutomatica?: (si: boolean) => void;
+  /** Marco verde de la pantalla compartida: true = ya sale, false = dejó de compartir (app 04/12/2026 en adelante). */
+  marcoPantalla?: (si: boolean) => void;
   /** Las veces que la app se cayó o se congeló y se recuperó sola (se leen una vez). Desde el 18/11/2026. */
   ultimoCierre?: () => Promise<unknown[]>;
   /** El correo y la contraseña que la app recuerda en este equipo, cifrados con

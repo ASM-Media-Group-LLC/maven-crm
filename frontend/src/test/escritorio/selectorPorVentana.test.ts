@@ -53,6 +53,8 @@ function preparar() {
     webContents: { fromFrame: (frame: { wc: unknown }) => frame.wc },
     screen: { getPrimaryDisplay: () => ({ id: "1" }) }, desktopCapturer: { getSources }, dialog: { showMessageBox },
   };
+  // Marco verde (marcoPantalla.js): solo se mira a quién se le pide.
+  const mostrarMarco = vi.fn();
   const modulo = { exports: {} as {
     crearManejadorDePantalla: (permitido: (url: string) => boolean) => (pedido: unknown, responder: ReturnType<typeof vi.fn>) => Promise<void>;
     ponerPantallaAutomatica: (wc: unknown, si: boolean) => void;
@@ -62,6 +64,7 @@ function preparar() {
     if (id === "node:path") return path;
     if (id === "./permisoPantalla") return permiso;
     if (id === "./ventanaDeLlamada") return { mantenerDuranteDialogo };
+    if (id === "./marcoPantalla") return { mostrarMarco };
     throw new Error(id);
   }, modulo, "/maven/desktop/src");
   const manejador = modulo.exports.crearManejadorDePantalla((url) => url.startsWith("https://app.maven-ai.me"));
@@ -70,7 +73,7 @@ function preparar() {
     const terminado = manejador({ frame: { wc: w.webContents }, securityOrigin: origen, audioRequested: true }, responder);
     return { responder, terminado };
   };
-  return { Ventana, ventanas, pedir, ...modulo.exports, permiso, getSources, mantenerDuranteDialogo, liberar, showMessageBox };
+  return { Ventana, ventanas, pedir, ...modulo.exports, permiso, getSources, mantenerDuranteDialogo, liberar, showMessageBox, mostrarMarco };
 }
 const siguiente = async () => { await Promise.resolve(); await Promise.resolve(); };
 
@@ -96,6 +99,8 @@ describe("compartir desde la ventana que lo solicita", () => {
     const automatico = p.pedir(cowork);
     await automatico.terminado;
     expect(automatico.responder).toHaveBeenCalledWith(expect.objectContaining({ video: expect.objectContaining({ id: "screen:1" }) }));
+    // Cowork (automática): sin marco verde todo el turno.
+    expect(p.mostrarMarco).not.toHaveBeenCalled();
     const manual = p.pedir(llamada);
     const manual2 = p.pedir(otra);
     await siguiente();
@@ -108,6 +113,8 @@ describe("compartir desde la ventana que lo solicita", () => {
     await manual.terminado;
     expect(manual.responder).toHaveBeenCalledTimes(1);
     expect(manual.responder).toHaveBeenCalledWith(expect.objectContaining({ video: expect.objectContaining({ id: "window:2" }) }));
+    // Una ventana suelta tampoco lleva marco.
+    expect(p.mostrarMarco).not.toHaveBeenCalled();
     expect(selector2.webContents.ipc.handlers.has("selector:fuentes")).toBe(true);
     selector2.webContents.ipc.handlers.get("selector:elegir")!({}, null);
     await manual2.terminado;
@@ -161,6 +168,8 @@ describe("compartir desde la ventana que lo solicita", () => {
     compartir.click();
     await pedido.terminado;
     expect(pedido.responder).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ video: expect.objectContaining({ id: "screen:1" }) }));
+    // Pantalla completa elegida a mano: marco verde en esa pantalla.
+    expect(p.mostrarMarco).toHaveBeenCalledExactlyOnceWith(llamada.webContents, "1");
   });
 
   it("denegar permiso explica el bloqueo en la llamada y nunca enumera pantallas", async () => {
