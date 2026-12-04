@@ -2884,7 +2884,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                           type="button"
                           disabled={participants.length === 0}
                           onClick={(e) => { e.stopPropagation(); setAvisarSala(room.id); }}
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-violet-300/80 transition-colors hover:bg-violet-500/15 hover:text-violet-200 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                           aria-label={t("cowork.avisar.trigger")}
                           title={t("cowork.avisar.trigger")}
                         >
@@ -3424,7 +3424,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                     chatter): sin esto la operación quedaba coja fuera de la
                     computadora (Álvaro, 26/10). */}
                 {puedeAvisar && participants.length > 0 && (
-                  <Button variant="outline" className="mt-2 h-10 w-full gap-1.5 rounded-xl text-xs text-violet-300 hover:text-violet-200" onClick={() => { const id = room.id; setSalaEnHoja(null); setAvisarSala(id); }}>
+                  <Button variant="outline" className="mt-2 h-10 w-full gap-1.5 rounded-xl text-xs text-marca-texto hover:text-marca-texto" onClick={() => { const id = room.id; setSalaEnHoja(null); setAvisarSala(id); }}>
                     <Megaphone className="h-3.5 w-3.5" /> {t("cowork.avisar.trigger")}
                   </Button>
                 )}
