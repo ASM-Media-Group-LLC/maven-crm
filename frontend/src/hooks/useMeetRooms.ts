@@ -11,6 +11,12 @@ export interface MeetRoom {
   created_at?: string;
   isHost?: boolean;
   pinned?: boolean;
+  /** 'active' o 'ended' (terminada: va al historial). */
+  status?: string;
+  scheduled_for?: string | null;
+  ended_at?: string | null;
+  /** «Mi sala»: la sala fija de la persona (03/12/2026). */
+  personal?: boolean;
 }
 
 async function invokeMeet(action: string, payload: Record<string, unknown> = {}) {
@@ -37,6 +43,7 @@ async function invokeMeet(action: string, payload: Record<string, unknown> = {})
 // con `livekit-token`; este hook solo administra las reuniones.
 export function useMeetRooms() {
   const [myRooms, setMyRooms] = useState<MeetRoom[]>([]);
+  const [historial, setHistorial] = useState<MeetRoom[]>([]);
   const [loading, setLoading] = useState(true);
   // Un fallo no es «vacío» (29/11/2026): si la lista no llega, la portada lo dice
   // y ofrece reintentar en vez de mostrar «no tienes reuniones».
@@ -52,9 +59,11 @@ export function useMeetRooms() {
 
     const { data, error: fallo } = await supabase
       .from("meet_room_members")
-      .select("pinned, sort_order, joined_at, meet_rooms!inner(id, code, name, livekit_room_name, created_at, created_by, status)")
+      // Abiertas Y terminadas (03/12/2026, como Zoom): las terminadas son el historial.
+      .select("pinned, sort_order, joined_at, meet_rooms!inner(id, code, name, livekit_room_name, created_at, created_by, status, scheduled_for, ended_at, personal)")
       .eq("user_id", user.id)
-      .eq("meet_rooms.status", "active");
+      .order("joined_at", { ascending: false })
+      .limit(200);
 
     if (fallo || data == null) { setError(true); setLoading(false); return; }
     setError(false);
@@ -68,7 +77,7 @@ export function useMeetRooms() {
       return String(b.joined_at).localeCompare(String(a.joined_at));
     });
 
-    setMyRooms(filas.map((f) => ({
+    const todas: MeetRoom[] = filas.map((f) => ({
       id: f.meet_rooms.id,
       code: f.meet_rooms.code,
       name: f.meet_rooms.name,
@@ -76,7 +85,16 @@ export function useMeetRooms() {
       created_at: f.meet_rooms.created_at,
       isHost: f.meet_rooms.created_by === user.id,
       pinned: !!f.pinned,
-    })));
+      status: f.meet_rooms.status,
+      scheduled_for: f.meet_rooms.scheduled_for ?? null,
+      ended_at: f.meet_rooms.ended_at ?? null,
+      personal: !!f.meet_rooms.personal,
+    }));
+    // myRooms sigue siendo SOLO las abiertas (el resto de Maven la usa así);
+    // las terminadas van aparte, como historial (03/12/2026).
+    setMyRooms(todas.filter((r) => r.status !== "ended"));
+    setHistorial(todas.filter((r) => r.status === "ended")
+      .sort((x, y) => String(y.ended_at ?? y.created_at).localeCompare(String(x.ended_at ?? x.created_at))));
     setLoading(false);
   }, []);
 
@@ -114,13 +132,20 @@ export function useMeetRooms() {
     await invokeMeet("reorder", { orderedIds });
   }, []);
 
+  /** «Mi sala»: la sala fija; si no existe, la edge la crea. */
+  const miSala = useCallback(async (): Promise<MeetRoom> => {
+    const res = await invokeMeet("miSala");
+    await refresh();
+    return { ...res.room, isHost: true, personal: true };
+  }, [refresh]);
+
   const endRoom = useCallback(async (id: string) => {
     await invokeMeet("end", { id });
     await refresh();
   }, [refresh]);
 
   return {
-    myRooms, setMyRooms, loading, error,
-    createRoom, joinByCode, resolveByLivekitRoom, renameRoom, setPinned, reorder, endRoom, refresh,
+    myRooms, setMyRooms, historial, loading, error,
+    createRoom, joinByCode, resolveByLivekitRoom, renameRoom, setPinned, reorder, endRoom, refresh, miSala,
   };
 }

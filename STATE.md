@@ -12,6 +12,8 @@
 
 > **03/12/2026 — Diseño: tanda comunicación (rama `diseno-comunicacion`).** Cowork (situaciones, avisar a todos, botones de sala), entrada a Meet y ventanita del chat: fuera el morado y los degradados, va el verde de marca y fondo plano. Los colores de RRHH (tipos de vacaciones, turnos, permisos) se dejan: distinguen cosas. App de Mac 2.1.2612032308 publicada (llamada sin marco blanco).
 
+> **04/12/2026 — Meet como Zoom (rama `meet-pantalla-zoom`).** Portada con 4 botones grandes (Nueva reunión, Unirse, Programar, Mi sala), «Abiertas ahora», «Próximas» e «Historial» por día sin botones. Un Meet se cierra solo al salir el último (livekit-webhook room_finished) y, por si acaso, las de más de 12 h al crear otra; «Mi sala» fija por persona (`meet_rooms.personal`, migración `20261204030000_meet_sala_personal`, hay que APLICARLA ANTES de unir: las funciones la usan). Pendiente: silenciar a una persona desde su cuadrito, compartir pantalla al instante y marco verde (otra tanda).
+
 > **04/12/2026 — Burbujas del chat como iMessage (rama `chat-burbujas-imessage`).** Lo que uno manda va en azul suave tipo iMessage (más apagado en oscuro), lo que llega sigue blanco/gris. El fondo del chat no cambia. Clase `burbuja-mia` en index.css.
 
 ## Stack y deploy
