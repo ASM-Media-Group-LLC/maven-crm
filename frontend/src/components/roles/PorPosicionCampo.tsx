@@ -55,8 +55,8 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   return (
     <div className="flex flex-col gap-2">
       <div className="px-2">
-        <h3 className="text-base font-semibold">{t("roles.op.porPosicion")}</h3>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">{t("roles.op.porPosicion.sub")}</p>
+        <h3 className="font-display text-lg font-semibold tracking-tight">{t("roles.op.porPosicion")}</h3>
+        <p className="mt-1 text-[13px] text-muted-foreground">{t("roles.op.porPosicion.sub")}</p>
       </div>
       <TienenNoTienen ocupado={guardando} si={pide_ ? "roles.tn.pide" : "roles.tn.tienen"} no={pide_ ? "roles.tn.noPide" : "roles.tn.noTienen"}
         puestos={puestos.map((p) => ({ id: p.id, nombre: p.nombre, personas: p.personas, valor: valorDe(p), bloqueo: motivoDe(p) }))}
@@ -101,7 +101,7 @@ function Gracia({ puestos, motivoDe }: { puestos: PuestoExigencias[]; motivoDe: 
   return (
     <div className="flex flex-col gap-6 px-2">
       <div>
-        <h3 className="text-base font-semibold">{t("roles.gr.empresa")}</h3>
+        <h3 className="font-display text-lg font-semibold tracking-tight">{t("roles.gr.empresa")}</h3>
         <p className="mt-0.5 text-[13px] text-muted-foreground">{t("roles.gr.sub")}</p>
         <div className="mt-3"><Minutos posicion={null} valor={g.minutos} puede={g.puede_cambiar} grande /></div>
       </div>

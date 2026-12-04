@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from "re
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Building2, Check, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
+  Building2, Check, Lightbulb, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
   Phone, Search, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
-import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
+import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
 
 // ROLES Y ACCESOS COMO LOS AJUSTES DE LA MAC (Alvaro, 03/12/2026). La estructura
 // sigue siendo la de BLU/Infloww (Posición + interruptores por persona); esto
@@ -456,8 +456,8 @@ function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; child
   return (
     <div className="flex flex-col gap-2">
       <div className="px-2">
-        <h3 className="text-base font-semibold">{titulo}</h3>
-        {sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{sub}</p>}
+        <h3 className="font-display text-lg font-semibold tracking-tight">{titulo}</h3>
+        {sub && <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {children}
     </div>
@@ -471,7 +471,7 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
   const titulo = tituloDe(op, t);
   const donde = (op.donde ?? []).map((k) => t(k)).join(" › ");
   return (
-    <div className="flex flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-10">
       <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs lg:hidden text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
@@ -491,9 +491,9 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
       </header>
 
       {op.texto && (
-        <div className="mx-2 border-l-2 border-marca pl-4">
-          <p className="text-xs font-semibold text-marca-texto">{t("roles.op.ejemplo")}</p>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-foreground/85">{t(op.texto.e)}</p>
+        <div className="mx-2 -mt-2 rounded-2xl bg-foreground/[0.04] px-5 py-4">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-marca-texto"><Lightbulb className="h-4 w-4" />{t("roles.op.ejemplo")}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">{t(op.texto.e)}</p>
         </div>
       )}
 
@@ -569,32 +569,62 @@ function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: R
   );
 }
 
-function PorPersona({ d }: { op: Opcion; d: DatosGuia | null }) {
+/** Por persona: la gente con su puesto y si ya la tiene; se toca a alguien
+ *  y abajo salen sus ajustes propios. Se busca por nombre o por puesto. */
+function PorPersona({ op, d }: { op: Opcion; d: DatosGuia | null }) {
   const { t } = useLanguage();
   const conAjustes = usePersonasConInterruptores();
   const [persona, setPersona] = useState("");
-  const personas = useMemo(() => [...(d?.personas ?? [])].sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "")), [d]);
-  const marcadas = personas.filter((p) => conAjustes.data?.has(p.id));
+  const [busca, setBusca] = useState("");
+  const [todos, setTodos] = useState(false);
+  const clave = op.fuente.tipo === "check" ? op.fuente.clave : "";
+  const filas = useMemo(() => {
+    const posDe = new Map((d?.posiciones ?? []).map((p) => [p.id, p]));
+    return [...(d?.personas ?? [])].map((x) => {
+      const pos = (d?.asignaciones ?? []).filter((a) => a.user_id === x.id).map((a) => posDe.get(a.posicion_id)).filter(Boolean) as PosicionGuia[];
+      return { id: x.id, nombre: x.full_name ?? "—", puesto: pos.map((p) => p.nombre).join(", "), tiene: pos.some((p) => p.acceso_total || p.checks?.[clave] === true) };
+    }).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [d, clave]);
+  const propio = (id: string) => !!conAjustes.data?.has(id);
+  const q = normalizar(busca.trim());
+  const halladas = q ? filas.filter((f) => normalizar(`${f.nombre} ${f.puesto}`).includes(q))
+    : [...filas.filter((f) => propio(f.id)), ...filas.filter((f) => !propio(f.id))];
+  const vistas = q || todos ? halladas : halladas.slice(0, 6);
   return (
     <Bloque titulo={t("roles.op.porPersona")} sub={t("roles.op.porPersona.sub")}>
-      <div className="flex flex-col gap-3 px-2 pt-1">
-        <select value={persona} onChange={(e) => setPersona(e.target.value)} aria-label={t("roles.op.porPersona.elegir")}
-          className="h-9 w-full rounded-lg border border-input bg-background/60 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
-          <option value="">{t("roles.op.porPersona.elegir")}</option>
-          {personas.map((p) => <option key={p.id} value={p.id}>{p.full_name ?? "—"}</option>)}
-        </select>
-        {marcadas.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-muted-foreground">{t("roles.op.porPersona.conAjuste")}:</span>
-            {marcadas.map((p) => (
-              <button key={p.id} type="button" onClick={() => setPersona(p.id)}
-                className={cn("rounded-full px-2 py-0.5 text-[11px] transition", persona === p.id ? "bg-foreground/90 text-background" : TONO_CHIP.ambar)}>
-                {p.full_name}
+      <div className="flex flex-col gap-1 px-2 pt-2">
+        <label className="relative mb-2 block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("roles.pp.buscar")} aria-label={t("roles.pp.buscar")}
+            className="h-9 w-full rounded-lg bg-foreground/[0.06] pl-8 pr-3 text-sm placeholder:text-muted-foreground/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+        </label>
+        {vistas.length === 0 && <p className="py-2 text-sm text-muted-foreground">{t("roles.pp.nadie")}</p>}
+        <ul className={LISTA}>
+          {vistas.map((f) => (
+            <li key={f.id}>
+              <button type="button" onClick={() => setPersona(persona === f.id ? "" : f.id)} aria-expanded={persona === f.id}
+                className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left transition hover:bg-foreground/[0.03]", persona === f.id && "bg-foreground/[0.04]")}>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold">
+                  {f.nombre.split(" ").slice(0, 2).map((x) => x[0]).join("")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px]">{f.nombre}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{f.puesto || t("roles.pp.sinPuesto")}</span>
+                </span>
+                {propio(f.id) && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", TONO_CHIP.ambar)}>{t("roles.op.porPersona.conAjuste")}</span>}
+                <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs", f.tiene ? "text-success" : "text-muted-foreground")}>
+                  {f.tiene ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}{t(f.tiene ? "roles.pp.tiene" : "roles.pp.noTiene")}
+                </span>
               </button>
-            ))}
-          </div>
+              {persona === f.id && <div className="pb-4 pl-11 pt-1"><InterruptoresDeLaPersona persona={f.id} /></div>}
+            </li>
+          ))}
+        </ul>
+        {!q && !todos && halladas.length > 6 && (
+          <button type="button" onClick={() => setTodos(true)} className="mt-1 w-fit px-1 text-sm text-marca-texto hover:underline">
+            {t("roles.pp.verTodos", { n: halladas.length })}
+          </button>
         )}
-        {persona && <InterruptoresDeLaPersona persona={persona} />}
       </div>
     </Bloque>
   );
