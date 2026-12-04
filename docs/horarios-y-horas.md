@@ -1,0 +1,286 @@
+# Horarios y horas — propuesta completa (04/12/2026)
+
+Propuesta para que Maven lleve **toda la planilla de horas y los horarios** de cualquier empresa, de punta a punta. Maven **no paga** (no se conecta a bancos): cuenta las horas, las convierte en monto y las entrega, ya sea en su propia planilla o por una conexión (API) a otra plataforma. Kash es el primer cliente: **Backstage recibe las horas de Maven** para pagar a los chatters.
+
+Todo lo que aquí dice «quien tenga el permiso» es una **opción de la Posición**. El Dueño se la da a quien quiera (Admin, RR. HH., Finanzas…), y a una persona se le puede dar o quitar aparte. Nada está amarrado a un cargo.
+
+---
+
+## 1. Lo que hay hoy (y por qué rehacerlo)
+
+Hoy Maven ya mide mucho: turno (entrada/salida), Cowork con cámara y pantalla, pausas, tardanzas, horario flexible y la bandeja «Revisar flexibles» de Argos. Pero está **repartido y no cuadra**:
+
+| Problema | Qué pasa hoy |
+|---|---|
+| **Siete fuentes de horario** | El horario se busca en 5 lugares distintos en orden, más otros 3 que no se usan para nada. Dos pantallas de admin siguen escribiendo el modelo viejo. |
+| **Tardanzas con otra regla** | El detector de tardanzas usa otro horario (no ve el horario semanal ni los días libres) y mira Cowork, no la entrada. Argos y el correo pueden decir cosas distintas. |
+| **El pago no se guarda** | Las horas pagadas se recalculan cada vez que alguien mira. Si cambias un horario o una pausa, **cambia lo de días pasados**. |
+| **La planilla no usa las horas** | Finanzas → Nómina suma sueldos fijos; RR. HH. → Nómina usa Hubstaff (ya no se usa); horas extra y banco de horas se llenan a mano. Nada conecta con lo marcado. |
+| **Quien no está en Cowork cobra 0** | Solo cuenta el tiempo en Cowork con cámara y pantalla, aunque tenga el turno abierto. |
+| **Fijo sin horas extra** | Trabajar después de su hora o en su día libre nunca se paga. |
+| **Pausas del menú** | Las pausas tomadas desde el menú no entran al cupo pagado (solo las de Cowork). |
+| **Todo en hora de Bogotá** | Fijo en el código; otras empresas en otro país quedarían mal. |
+| **Reporte de horas del mes** | Pierde ~5 horas en cada borde del mes por un error de zona horaria. |
+| **Backstage tiene su propio reloj** | «Mi jornada» y el marcaje de staff de Backstage miden aparte de Maven. Dos relojes nunca cuadran. |
+
+**Conclusión:** no hace falta medir más; hace falta **una sola fuente, un día que se cierra y queda guardado, y una planilla que salga de ahí.**
+
+---
+
+## 2. La idea en una frase
+
+> **Un día de trabajo = una fila guardada.** Al cerrar cada día, Maven guarda para cada persona: qué horario le tocaba, a qué hora entró y salió, cuánto trabajó, cuánto en pausa, si llegó tarde, si hubo horas extra, y cuánto vale. Todo lo demás (Argos, planilla, recibos, API, Backstage) **lee esa fila**.
+
+Así se acaban las peleas entre pantallas: hay un solo número.
+
+---
+
+## 3. El área «Horarios y horas»
+
+Un solo lugar en el menú, con pestañas. Lo que la persona no tiene permiso de ver, no aparece.
+
+### 3.1 Horarios
+- **Horario base de cada persona**, como ya decidimos: **Fijo** · **Elige entre varios** · **Full flexible**, por Posición y con excepción por persona. Con almuerzo y pausas según su modalidad.
+- **Tablero de la semana** (estilo Shift): filas de personas, columnas de días. El jefe mueve un día suelto («esta semana Grace entra el jueves a las 12»). La base no cambia; solo esa semana.
+- **Turnos libres**: el jefe publica un turno vacío («sábado 8–4, falta uno») y alguien lo toma; el jefe aprueba.
+- **Pedidos de la gente** (cada empresa los prende o apaga):
+  - pedir cambio de día u hora;
+  - intercambiar turno con un compañero (los dos aceptan);
+  - tomar un turno libre.
+  
+  **Siempre autoriza el jefe** (quien tenga el permiso «Aprueba cambios de horario»).
+- **Publicar la semana**: al publicar o cambiar, a cada uno le llega su horario.
+- **Historia**: cada cambio de horario aplica **de ahí en adelante**. Los días ya cerrados no se tocan.
+
+### 3.2 Hoy (horas del día)
+Lo que pasa en vivo, para el jefe: quién entró, quién está en pausa (y cuánto le queda), quién llegó tarde, quién no ha llegado, quién se pasó. Es la misma información de Argos, en lista, sin repetir avisos: **Argos sigue igual** (no se quita nada de la vigilancia).
+
+### 3.3 Días raros (la bandeja)
+Solo llegan los días que necesitan una decisión humana:
+- olvidó marcar salida;
+- trabajó fuera de su horario o en su día libre (posible hora extra);
+- pasó su máximo semanal o diario;
+- mucho tiempo sin pantalla o sin cámara;
+- llegó muy tarde;
+- la persona **reclamó** un día.
+
+Botones: **Bien · Tarde · Aprobar extra · Rechazar horas · Corregir**. Cada decisión guarda quién, cuándo y por qué, y le avisa a la persona.
+
+### 3.4 Planilla
+- **Corte que elige cada empresa**: semanal, quincenal o mensual (y desde qué día).
+- Para cada persona del período:
+  - horas normales;
+  - horas extra aprobadas (con su recargo);
+  - domingos y feriados trabajados (con su recargo);
+  - ausencias justificadas;
+  - lo no trabajado;
+  - comisiones o bonos anotados;
+  - ajustes de períodos anteriores;
+  - **total en su moneda**.
+- **Tipos de pago**, por persona o Posición:
+  - **Por hora**: horas × tarifa.
+  - **Sueldo fijo**: el fijo, menos lo proporcional a lo no trabajado. Las ausencias aprobadas no descuentan.
+  - **Fijo + extra**: el fijo más las extra aprobadas.
+  - **Comisión o bono**: montos que se anotan aparte. Maven no los calcula, solo los suma.
+- **Sin multas**: solo se paga lo trabajado.
+- **Flujo**:
+  1. **Abierta**: se va llenando sola cada día.
+  2. **En revisión**: RR. HH. limpia los días raros.
+  3. **Aprobada**: el Dueño, o quien tenga «Aprueba planilla», le da el visto bueno.
+  4. **Congelada**: ya no cambia.
+- **Corrección después de aprobar**: no se reabre. La diferencia sale como **ajuste en el período siguiente**, con su motivo, y la persona lo ve.
+- **Salidas**:
+  - Excel y PDF del período;
+  - **recibo por persona**, que la persona descarga;
+  - al congelar, queda anotado como **gasto en Finanzas** de Maven (sin pagar nada).
+- **Moneda por persona** (USD, COP…): totales separados por moneda.
+
+### 3.5 Ausencias
+- **Feriados**: calendario por empresa. Ese día no hay falta; si se trabaja, va con recargo de feriado.
+- **Vacaciones y permisos**: la persona pide días, el jefe aprueba. Cada tipo dice si es pagado o no.
+- **Incapacidad**: con nota adjunta; no es falta.
+- **Saldo de días**: cuántos días de vacaciones le quedan a cada uno; se suman por mes trabajado y se restan al usarlos.
+- Una ausencia aprobada **apaga los avisos de Argos de ese día** para esa persona: no se le exige entrar.
+
+### 3.6 Mis horas (lo que ve cada persona)
+- Su horario de la semana.
+- Sus días: entrada, salida, pausas, horas, si fue tarde.
+- **Cuánto lleva ganado** en el período y su recibo cuando se congela.
+- **Reclamar un día** («ese día sí trabajé hasta las 6»): llega a la bandeja de días raros.
+- Pedir vacaciones o un cambio de turno.
+
+### 3.7 Conexión (API)
+Para empresas que pagan por fuera, o para Backstage:
+- **Llave de conexión** por empresa, creada por quien tenga el permiso «Conecta sistemas externos» (por defecto, el Dueño).
+  - Se ve quién la creó y cuándo se usó.
+  - Se puede apagar.
+  - Nunca se muestra dos veces.
+- **Qué entrega**:
+  - **En vivo, provisional**: horas de hoy y del período abierto, marcadas «provisional».
+  - **Final**: períodos aprobados y congelados, por persona y por día, con montos y ajustes, marcados «final».
+- **Aviso automático** (webhook) cuando un período se congela o sale un ajuste, para que la otra plataforma no tenga que estar preguntando.
+- Solo lectura: por la API **nadie cambia horas**. Se corrige en Maven y se vuelve a mandar.
+- Cada empresa ve solo lo suyo.
+
+---
+
+## 4. Qué cuenta como hora trabajada
+
+Lo elige **la Posición** (con excepción por persona):
+
+| Opción | Para quién | Qué se paga |
+|---|---|---|
+| **Cowork con cámara y pantalla** | Kash chatters (como hoy) | Tiempo en Cowork con cámara y pantalla, menos inactividad, más gracia y pausas pagadas. |
+| **Turno en la computadora con actividad** | Oficina normal | Turno abierto en la computadora mientras hay actividad (mouse/teclado); la inactividad larga no se paga. |
+| **Turno abierto** | Gente de confianza | De la entrada a la salida, menos pausas no pagadas. |
+
+Reglas que **no cambian**:
+- **El celular nunca cuenta.** Se puede ver y entrar a Cowork, pero no marca ni suma horas. Solo el Dueño puede permitirlo a una Posición. En Kash, prohibido.
+- Las pausas siguen como están: silencio dentro de su tiempo, aviso al pasarse, margen y desconectar si la empresa lo usa. La comida se paga o no según la empresa (Kash: no). **Lo que se pasa nunca se paga.**
+- Cualquier tiempo fuera de horario va a la bandeja: **se paga solo si se aprueba**.
+
+---
+
+## 5. Horas extra y recargos
+
+- **Cuándo hay extra**: lo que se trabaja después de su hora (Fijo), el segundo horario del mismo día («Elige entre varios») o lo que pasa del máximo semanal (Full flexible).
+- **Siempre se aprueba.** Sin aprobación, no se paga.
+- **Recargo por empresa**: normal (ej. 1×, 1,25×, 1,5×), domingo y feriado. Kash: 1×.
+- Opcional por empresa: **banco de horas** (la extra se guarda como tiempo libre en vez de pagarse).
+
+---
+
+## 6. Backstage: la primera prueba real
+
+1. **Un solo reloj: Maven.**
+   - Todos marcan en Maven.
+   - «Mi jornada» y el marcaje de staff de Backstage se retiran, con un período de transición en el que se ven los dos lado a lado para comparar.
+2. **Backstage lee por la API.** Su pantalla de pago de chatters muestra las horas que manda Maven, solo lectura, con la etiqueta «provisional» o «final».
+3. **El pago de chatters sigue como hoy**: fijo + comisión + ajuste. Las horas se ven al lado para controlar, pero **no cambian el fijo**.
+4. **Si algo está mal**, se corrige en Maven (bandeja de días raros) y Backstage lo recibe solo.
+5. Va en las pantallas de pago que ya existen en Backstage, sin mezclarse con el resto del área de chatters.
+
+Si funciona para Backstage, funciona para cualquier empresa que conecte su contabilidad.
+
+---
+
+## 7. Permisos (todos opcionales, por Posición)
+
+| Permiso | Qué deja hacer | Por defecto |
+|---|---|---|
+| Ve horarios del equipo | Ver el tablero y «Hoy» | Jefes, RR. HH. |
+| Arma horarios | Cambiar base y semana, publicar turnos libres | RR. HH. |
+| Aprueba cambios de horario | Aprobar pedidos, intercambios y turnos tomados | Jefes, RR. HH. |
+| Decide días raros | Bien, Tarde, Aprobar extra, Rechazar, Corregir | RR. HH. |
+| Aprueba ausencias | Vacaciones, permisos, incapacidad | RR. HH. |
+| Ve montos | Ver dinero de otros | Dueño, Finanzas |
+| Revisa planilla | Pasar a «En revisión» y limpiarla | RR. HH. |
+| Aprueba planilla | Aprobar y congelar | Dueño |
+| Conecta sistemas externos | Crear y apagar llaves de la API | Dueño |
+| Celular cuenta horas | Permitir horas desde el celular | Nadie (solo el Dueño lo prende) |
+
+Reglas de siempre:
+- nadie aprueba ni corrige **sus propias** horas;
+- nadie da más de lo que tiene;
+- todo queda con rastro de quién, cuándo y por qué.
+
+---
+
+## 8. Ajustes de empresa (para cualquier empresa)
+
+- Zona horaria de la empresa (deja de estar fija en Bogotá).
+- Corte de planilla.
+- Moneda principal.
+- Recargos de extra, domingo y feriado.
+- Calendario de feriados.
+- Tipos de ausencia y si se pagan.
+- Días de vacaciones por año.
+- Minutos antes para poder entrar (hoy 15) y tolerancia (hoy 5).
+- Si la gente puede pedir cambios, intercambiar o tomar turnos libres.
+- Avisos: horario de la semana, recordatorio antes de entrar, olvidó marcar salida, planilla lista.
+
+---
+
+## 9. Qué se quita o se junta
+
+- `/hr/nomina` (usaba Hubstaff, que ya no se usa para chatters) → se reemplaza por **Planilla**.
+- `/finanzas/nomina` y `/finanzas/horas-variables` → **Planilla**. Finanzas solo recibe el gasto ya congelado.
+- `/admin/horarios`, `/admin/tardanzas`, `/admin/reporte-horas`, `/hr/asistencia`, horas extra y banco de horas manuales → dentro de **Horarios y horas**.
+- Pantallas viejas de horarios (`work_schedules`) y la página huérfana de horas → se borran del código.
+- El detector de tardanzas pasa a usar **el mismo horario** que todo lo demás.
+- Las dos tablas de pausas quedan leídas por **una sola regla** para el pago.
+- **Los datos viejos no se borran** (quedan guardados); solo se quitan pantallas y menú.
+- **Argos y sus avisos en vivo no se tocan.**
+
+---
+
+## 10. Orden de construcción (por fases)
+
+Cada fase se publica sola y no rompe el trabajo diario de Kash. Los cambios de base se hacen **solo con tu OK**.
+
+1. **El día guardado.**
+   - Una sola regla de horario y de horas.
+   - Cada día se cierra y queda guardado.
+   - Se arreglan: tardanzas con el mismo horario, pausas del menú, reporte del mes, «quien no está en Cowork cobra 0» (con la opción de la Posición), zona horaria por empresa.
+   - Durante dos semanas se compara con lo de hoy para ver que cuadre.
+2. **Área «Horarios y horas»: Horarios, Hoy, Días raros, Mis horas.** El tablero semanal, los pedidos, los avisos y la bandeja.
+3. **Ausencias.** Feriados, vacaciones, incapacidad, saldo de días; conectadas con Argos y con la planilla.
+4. **Planilla.**
+   - Cortes, tipos de pago, extra con recargo y ajustes.
+   - Aprobar y congelar.
+   - Excel/PDF, recibos y el gasto en Finanzas.
+   - Se quitan las nóminas viejas.
+5. **Conexión (API) + Backstage.**
+   - Llaves, datos provisionales y finales, aviso automático.
+   - Backstage lee las horas para el pago de chatters.
+   - Transición de «Mi jornada» y luego se retira.
+
+**Antes de construir:** pantallas de muestra del área para que las veas y las apruebes.
+
+---
+
+## 11. Lo que tomamos de Hubstaff (y lo que evitamos)
+
+Estudiamos solo lo que Hubstaff publica (ayuda, producto, documentación de su API y opiniones de usuarios). Tomamos ideas de cómo funciona, nunca su código ni su diseño.
+
+**Lo que sumamos a la propuesta:**
+- **Estados del día más finos**:
+  - **A tiempo**;
+  - **Tarde**;
+  - **Temprano**;
+  - **Faltó** (no trabajó nada);
+  - **Abandonó** (entró pero no llegó a las horas mínimas de su turno).
+  
+  Las horas mínimas las pone la Posición.
+- **Horas extra como reglas de la empresa**, diaria (ej. más de 8 h) y semanal (ej. más de 44 h), cada una con su recargo.
+  - Primero se cuenta la diaria y la semanal solo sobre el resto, así nada se paga dos veces.
+  - Aviso a la persona **una hora antes** de entrar en extra.
+- **Vacaciones que se acumulan solas**, por año, por mes (proporcional a su fecha de ingreso) o por horas trabajadas.
+  - Con tope máximo y opción de pasar el saldo al año siguiente.
+  - Pedido con día entero o medio día, motivo y archivo adjunto.
+- **Feriados ya cargados por país** (Colombia, EE. UU., etc.), editables, que se repiten cada año.
+- **Margen antes de congelar**: el período cierra y queda unos días (por defecto 2) en revisión antes de aprobarse, para que se arreglen los días raros.
+- **«Lo que se debe»**: una vista con el total por pagar del período, por persona y por tipo (normal, extra, feriado, bono). Al tocar una fila se ve el detalle.
+- **Toda la hoja junta al aprobar**: horas, manuales, actividad, extra, ausencias y monto en una sola fila por persona.
+- **Rechazar siempre con motivo**, y la persona lo ve.
+- **Turnos que se repiten** (semanal o cada dos semanas, hasta una fecha) y **notas en el turno** que la persona ve.
+- **A quién avisar**, por empresa y por persona: a la persona y su jefe, solo a la persona, o a nadie.
+- **Calendario del equipo** visible para todos o solo lo de cada uno (lo elige la empresa), y suscripción desde el calendario del celular.
+- **API**:
+  - fechas en hora universal;
+  - límite de llamadas por minuto;
+  - historial de cambios de horas también por la API;
+  - aviso automático al congelar el período.
+
+**Lo que evitamos (quejas comunes de Hubstaff):**
+- **Tardanzas falsas por retraso al sincronizar**: Maven decide «tarde» con la hora de la marca de entrada en el servidor, no cuando llega el dato.
+- **Vacaciones aprobadas que igual dan avisos de falta**: en Maven, aprobar una ausencia **apaga ese día** en Argos y en la planilla, sin pasos extra.
+- **Cortes en la hora de la empresa que parten el día de la persona**: cada día se cuenta en la zona horaria de la empresa y se muestra así siempre. Una persona en otra zona ve su horario convertido.
+- **Enviar la hoja antes de tiempo bloquea el reloj**: en Maven la persona no «envía» nada; el día se cierra solo y ella puede reclamar.
+- **Capturas de pantalla invasivas**: no se agregan. Seguimos con la regla de Cowork (cámara y pantalla) solo para las Posiciones que la usan.
+- **Montos difíciles de encontrar**: «Mis horas» muestra arriba, en grande, lo ganado del período.
+- **Permisos confusos**: cada permiso es una opción con nombre claro en la Posición, con ejemplo, como «Roles y accesos».
+
+**Lo que no hacemos (por ahora):**
+- **Pagar**: Hubstaff paga por Wise, PayPal y otros. Maven no mueve dinero: entrega montos, recibos y la API.
+- **Cerca GPS** para trabajo en campo: no aplica mientras el celular no cuente horas.
