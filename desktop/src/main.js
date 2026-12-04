@@ -30,6 +30,7 @@ const { avisarLlamada, cerrarAvisoLlamada } = require("./llamada");
 const { iniciarVigiaDeApps, segundosInactivo } = require("./apps");
 const { pedirPermisoSiToca } = require("./permisoPantalla");
 const { crearManejadorDePantalla, ponerPantallaAutomatica } = require("./compartirPantalla");
+const { avisoDeLaPagina: avisoDelMarco } = require("./marcoPantalla");
 const { revisarCamaraYMicrofono } = require("./permisoCamaraWindows");
 const { guardarAcceso, leerAcceso, olvidarAcceso, hayAccesoGuardado } = require("./acceso");
 const { vigilarVentana, leerYBorrarCierres } = require("./recuperarse");
@@ -358,6 +359,12 @@ function crearVentana() {
 // (Alvaro, 17/11/2026): así se puede volver a compartir sola tras una caída.
 ipcMain.on("maven:pantalla-auto", (e, si) => {
   if (esDeMaven(e.sender.getURL()) && e.senderFrame === e.sender.mainFrame) ponerPantallaAutomatica(e.sender, Boolean(si));
+});
+
+// Marco verde de la pantalla compartida: la página avisa si ya sale (true) o si
+// dejó de compartir (false). Solo cuenta lo que dice la página de Maven.
+ipcMain.on("maven:marco-pantalla", (e, si) => {
+  if (esDeMaven(e.sender.getURL())) avisoDelMarco(e.sender, Boolean(si));
 });
 
 function configurarPermisos() {

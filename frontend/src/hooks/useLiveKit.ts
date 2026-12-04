@@ -500,6 +500,10 @@ export function useLiveKit() {
   const ultimoErrorCamaraRef = useRef<unknown>(null);
   const falloCamaraParaSaludRef = useRef<CausaFalloCamara | null>(null);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  // «Preparando…» desde el toque hasta que la pantalla sale o se cancela
+  // (Alvaro, 03/12/2026: «se tarda un rato, parece como si se hubiera trabado»).
+  const [preparandoPantalla, setPreparandoPantalla] = useState(false);
+  const preparandoPantallaRef = useRef(false);
   // Quién apaga la cancelación de ruido si el filtro deja de funcionar andando
   // (se fija más abajo, cuando existe `apagarNCPorFallo`; acá va por ref para
   // que los tres lugares que crean el procesador no dependan del orden).
@@ -3141,8 +3145,12 @@ export function useLiveKit() {
   const toggleScreenShare = useCallback(async () => {
     const room = roomRef.current;
     if (!room) return;
+    // Un segundo toque mientras se prepara no abre otro diálogo.
+    if (preparandoPantallaRef.current) return;
+    const marcarPreparando = (v: boolean) => { preparandoPantallaRef.current = v; setPreparandoPantalla(v); };
     try {
       const newState = !isScreenSharingRef.current;
+      if (newState && puedeCompartirPantalla()) marcarPreparando(true);
       // `audio: true` = además del video, capturar el AUDIO de lo compartido
       // (el de la pestaña o el del sistema). Sin esto, mostrar un video o poner
       // música se veía pero no se oía.
@@ -3212,6 +3220,8 @@ export function useLiveKit() {
       falloDePantallaRef.current = clasificarFalloDePantalla(err);
       const motivo = motivoDeFalloAlCompartir(err);
       if (motivo) toast.error(traducir("shared.call.screenShareFailed"), { description: motivo });
+    } finally {
+      marcarPreparando(false);
     }
   }, [debouncedRefresh]);
 
@@ -3603,6 +3613,7 @@ export function useLiveKit() {
     micEnCamino,
     isCamOn,
     isScreenSharing,
+    preparandoPantalla,
     isHandRaised,
     activeSpeaker,
     error,

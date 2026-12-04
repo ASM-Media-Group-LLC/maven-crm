@@ -787,6 +787,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     const id = window.setInterval(mirar, 1000);
     return () => window.clearInterval(id);
   }, [lk.getRoom]);
+  // Marco verde de la app (desktop/src/marcoPantalla.js): se confirma cuando la
+  // pantalla sale de verdad y se quita al dejar de compartir o al salir.
+  useEffect(() => { escritorio()?.marcoPantalla?.(compartiendoReal); }, [compartiendoReal]);
+  useEffect(() => () => { escritorio()?.marcoPantalla?.(false); }, []);
   const onLocalScreenTrackRef = useRef(onLocalScreenTrack);
   onLocalScreenTrackRef.current = onLocalScreenTrack;
   useEffect(() => { onLocalScreenTrackRef.current?.(localScreenTrack); }, [localScreenTrack]);
@@ -1828,6 +1832,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         micEnCamino={lk.micEnCamino}
         isCamOn={lk.isCamOn}
         isScreenSharing={lk.isScreenSharing}
+        preparandoPantalla={lk.preparandoPantalla}
         isHandRaised={lk.isHandRaised}
         isChatOpen={chatOpen}
         unreadChatCount={lk.unreadChatCount}

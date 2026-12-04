@@ -469,6 +469,26 @@ const ParticipantTile = memo(function ParticipantTile({
       {(onPinParticipant || !compact) && (
       <div className="absolute inset-0 z-[5] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
         <div className="flex items-center gap-1 pointer-events-auto">
+          {/* SILENCIAR A UNO DESDE SU CUADRITO, COMO ZOOM (Alvaro, 03/12/2026: «no
+              pude poner en mute solo una persona»). Antes estaba escondido en el
+              menú ⋯ y no existía en los cuadritos chicos. Se ve al pasar el ratón
+              y sigue pidiendo confirmación (ver el comentario del menú). La
+              ventanita flotante no pasa onMuteParticipant, así que ahí no sale. */}
+          {!participant.isLocal && !participant.esTileDePantalla && onMuteParticipant && !participant.isMuted && (
+            <button
+              type="button"
+              onClick={() => setConfirmarSilencio(true)}
+              className={cn(
+                "rounded-full backdrop-blur-sm flex items-center justify-center gap-1.5 bg-[hsl(220_3%_18%/0.85)] text-foreground hover:bg-[hsl(220_3%_25%/0.95)] transition-colors",
+                compact ? "h-8 w-8" : "h-10 px-3.5 text-sm font-medium",
+              )}
+              title={t("messenger.tile.silenciarA", { name: participant.name })}
+              aria-label={t("messenger.tile.silenciarA", { name: participant.name })}
+            >
+              <MicOff className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+              {!compact && t("messenger.tile.silenciar")}
+            </button>
+          )}
           {onPinParticipant && (
             <button
               onClick={() => onPinParticipant(participant.sid)}
