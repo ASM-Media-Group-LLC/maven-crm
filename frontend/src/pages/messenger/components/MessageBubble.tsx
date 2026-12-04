@@ -54,6 +54,8 @@ interface MessageBubbleProps {
   showAvatar: boolean;
   showSender: boolean;
   isLastInGroup: boolean;
+  /** El primero de una tanda lleva la colita de WhatsApp arriba. */
+  isFirstInGroup?: boolean;
   reactions: ReactionGroup[];
   onToggleReaction: (emoji: string) => void;
   readByUsers: string[];
@@ -67,9 +69,18 @@ interface MessageBubbleProps {
   isPartOfGrid?: boolean;
 }
 
+/** 1 a 3 emojis y nada más (espacios aparte): se muestran grandes, como WhatsApp. */
+function esSoloEmoji(texto: string): boolean {
+  const t = texto.replace(/\s+/g, "");
+  if (!t || t.length > 40) return false;
+  if (!/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0f|\u20e3)+$/u.test(t)) return false;
+  const grafemas = (t.match(/\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f|\u20e3|\u200d\p{Extended_Pictographic})*/gu) ?? []).length;
+  return grafemas >= 1 && grafemas <= 3;
+}
+
 const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   puedeBorrar = false, message, isMe, chatType, profiles, highlight, onReply, onOpenProfile, deletedArchive, onCopy, onEdit, onDelete, onRetry,
-  replyMessage, onIrALaCita, showAvatar, showSender, isLastInGroup,
+  replyMessage, onIrALaCita, showAvatar, showSender, isLastInGroup, isFirstInGroup = false,
   reactions, onToggleReaction, readByUsers, deliveredByUsers, totalParticipants,
   threadCount = 0, unreadThreadCount = 0, onOpenThread,
   adjacentImages, isGridLeader, isPartOfGrid,
@@ -83,6 +94,40 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   // Táctil: las acciones (reaccionar, ⋮) salen al tocar la burbuja. Siempre
   // visibles ocupaban 64 px al lado de CADA mensaje y el chat se veía atiborrado.
   const [accionesTactiles, setAccionesTactiles] = useState(false);
+  // DESLIZAR PARA RESPONDER Y DOBLE TOQUE (como WhatsApp, 04/12/2026), solo con el
+  // dedo: deslizar la burbuja a la derecha la deja lista para responder; dos toques
+  // seguidos le ponen ❤️. Con mouse no cambia nada (doble clic sigue eligiendo texto).
+  const [desliz, setDesliz] = useState(0);
+  const toque = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+  const ultimoToque = useRef(0);
+  const puedeDeslizar = !message._localStatus && message.type !== "system";
+  const gestos = puedeDeslizar ? {
+    onTouchStart: (e: React.TouchEvent) => {
+      const p = e.touches[0];
+      toque.current = { x: p.clientX, y: p.clientY, horizontal: null };
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const t0 = toque.current; if (!t0) return;
+      const p = e.touches[0];
+      const dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+      if (t0.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) t0.horizontal = Math.abs(dx) > Math.abs(dy) * 1.5 && dx > 0;
+      if (t0.horizontal) setDesliz(Math.max(0, Math.min(72, dx * 0.6)));
+    },
+    onTouchEnd: () => {
+      const t0 = toque.current; toque.current = null;
+      if (t0?.horizontal) {
+        if (desliz >= 48) { onReply(); navigator.vibrate?.(10); }
+        setDesliz(0);
+        return;
+      }
+      if (t0 && t0.horizontal === null) {
+        const ahora = Date.now();
+        if (ahora - ultimoToque.current < 300) { ultimoToque.current = 0; onToggleReaction("❤️"); setAccionesTactiles(false); }
+        else ultimoToque.current = ahora;
+      }
+    },
+    onTouchCancel: () => { toque.current = null; setDesliz(0); },
+  } : {};
   // «Responder» se eligió en el menú: al cerrarse no le devuelve el foco al ⋮.
   const respondiendoRef = useRef(false);
   const [lightboxSrc, setLightboxSrc] = useState("");
@@ -236,9 +281,15 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
     );
   };
 
-  const bubbleRadius = isMe
-    ? cn("rounded-3xl rounded-tr-xl", isLastInGroup ? "rounded-br-md" : "rounded-br-3xl")
-    : cn("rounded-3xl rounded-tl-xl", isLastInGroup ? "rounded-bl-md" : "rounded-bl-3xl");
+  // COMO WHATSAPP (Alvaro, 04/12/2026): esquinas finas, y el primero de cada
+  // tanda lleva su colita arriba, hacia quien lo mandó (esa esquina va recta).
+  const conColita = isFirstInGroup;
+  const bubbleRadius = cn("rounded-lg", conColita && (isMe ? "rounded-tr-none" : "rounded-tl-none"));
+  // Solo 1 a 3 emojis (sin texto): grandes y sin burbuja, como WhatsApp.
+  const soloEmoji = message.type === "text" && !message.file_url && !replyMessage
+    && esSoloEmoji(message.content || "");
+  // La hora y las ✓✓ van al final del texto, en la misma línea si cabe.
+  const horaEnLinea = message.type === "text" && !message.file_url;
 
   // Qué es este archivo: la regla vive en galeriaDelChat para que la burbuja y
   // el visor (que pasa de una foto a otra) digan lo mismo.
@@ -485,12 +536,21 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
     <>
       <div
         ref={ref}
+        {...gestos}
+        style={desliz ? { transform: `translateX(${desliz}px)` } : undefined}
         className={cn(
-          "flex items-end gap-2 group px-1",
+          "relative flex items-end gap-2 group px-1",
+          !desliz && "transition-transform duration-200",
           isMe ? "justify-end" : "justify-start",
           isLastInGroup ? "mb-2" : "mb-0.5"
         )}
       >
+        {desliz > 0 && (
+          <span aria-hidden="true" className="absolute -left-9 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-card shadow-sm"
+            style={{ opacity: Math.min(1, desliz / 48) }}>
+            <Reply className="h-3.5 w-3.5 text-muted-foreground" />
+          </span>
+        )}
         {!isMe && (
           <div className="w-8 shrink-0 flex justify-center">
             {showAvatar && esApi ? (
@@ -629,17 +689,28 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
           </div>
 
           <div className={cn(
-            "relative px-3.5 py-2",
+            "relative",
+            soloEmoji ? "px-1 py-0.5" : "px-2.5 py-1.5",
             bubbleRadius,
             reactions.length > 0 && "mb-3",
             // VERDE TIPO WHATSAPP (Alvaro, 04/12/2026; antes azul iMessage: «que se sienta el mensaje que entró
             // versus el que mandaste»): la mía en verde sobrio con
             // letra blanca (`burbuja-mia` cambia el primario SOLO adentro, index.css);
             // la de los demás, blanca en claro y gris en oscuro.
-            isMe
-              ? "burbuja-mia bg-primary text-primary-foreground shadow-sm"
-              : "bg-card text-card-foreground shadow-sm ring-1 ring-border/50 dark:bg-muted dark:ring-white/[0.04]"
+            soloEmoji
+              ? (isMe ? "burbuja-mia text-foreground" : "text-foreground")
+              : isMe
+                ? "burbuja-mia bg-primary text-primary-foreground shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]"
+                : "bg-card text-card-foreground shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] dark:bg-muted"
           )}>
+            {conColita && !soloEmoji && (
+              <svg viewBox="0 0 8 13" aria-hidden="true"
+                className={cn("colita-burbuja", isMe ? "-right-2 fill-primary" : "-left-2 fill-card dark:fill-muted")}>
+                {isMe
+                  ? <path d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" transform="translate(0 -1)" />
+                  : <path d="M2.812 1H8v11.193L1.533 3.568C.474 2.156 1.042 1 2.812 1z" transform="translate(0 -1)" />}
+              </svg>
+            )}
             {/* La cita lleva al mensaje original, como en WhatsApp (Keila, 02/10). */}
             {replyMessage && (
               <button
@@ -665,9 +736,10 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
               <p className={cn("text-[11px] font-semibold mb-0.5", isMe ? "text-primary-foreground/90" : "text-primary")}>{senderName}</p>
             )}
 
-            {renderContent()}
+            <div className={cn(horaEnLinea && "flex flex-wrap items-end justify-end gap-x-2")}>
+            <div className={cn(horaEnLinea && "min-w-0 max-w-full", soloEmoji && "[&_p]:text-[2.6rem] [&_p]:leading-tight")}>{renderContent()}</div>
 
-            <div className="flex items-center gap-1 mt-1 justify-end">
+            <div className={cn("flex items-center gap-1 justify-end", horaEnLinea ? "ml-auto translate-y-0.5 shrink-0" : "mt-1", soloEmoji && "rounded-full bg-card/90 px-1.5 shadow-sm dark:bg-muted")}>
               {esApi && (
                 <EtiquetaApi nombre={senderName} persona={remitente.personaReal} esMio={isMe} sobreColor={isMe} />
               )}
@@ -707,6 +779,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                   onAbrirInfo={abrirInfo}
                 />
               )}
+            </div>
             </div>
             <ReactionsDisplay reactions={reactions} profiles={profiles} isMe={isMe} onToggle={onToggleReaction} />
           </div>

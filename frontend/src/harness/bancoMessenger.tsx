@@ -80,6 +80,8 @@ const MENSAJES: Fila[] = [
   msj("g1", "p3", 60, "Gracias Breyner! Les paso el reporte del jueves para que lo vean.", { type: "file", file_url: "banco/reporte.pdf", file_name: "reporte-turno-jueves.pdf", file_size: 482_000 }),
   msj("g1", "p1", 25, "Perfecto. Mañana revisamos las horas de la semana con RR. HH. y cerramos el informe antes del viernes para que salga la nómina sin atrasos."),
   msj("g1", "p2", 4, "¿Alguien vio el aviso de Argos de esta mañana? Me salió que la cámara de dos personas se cortó."),
+  msj("g1", YO_ID, 3, "Sí, ya lo vi. Lo reviso ahora"),
+  msj("g1", YO_ID, 2, "👍🙏"),
   msj("d1", "p1", 40, "Hola Alvaro, ¿tienes un minuto para revisar el horario de diciembre?"),
   msj("d1", YO_ID, 30, "Sí, mándamelo y lo vemos."),
   msj("d1", "p1", 12, "Te lo dejé en la Oficina, carpeta de RR. HH."),

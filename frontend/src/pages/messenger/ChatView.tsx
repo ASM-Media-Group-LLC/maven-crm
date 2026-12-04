@@ -76,6 +76,16 @@ export default function ChatView({
   const { t } = useLanguage();
   // Grupo "anuncios": solo admins escriben. Un no-admin ve un aviso en vez del composer.
   const amAdmin = conversation.participants.find(p => p.user_id === user?.id)?.role === "admin";
+  // LÍNEA «SIN LEER» COMO WHATSAPP (04/12/2026): hasta dónde había leído al ABRIR
+  // el chat. Se guarda al entrar (después se marca leído y cambiaría); lo que llega
+  // mientras el chat está abierto no mueve la línea.
+  const leidoAlEntrar = () => ({
+    conv: conversation.id,
+    hasta: conversation.participants.find(p => p.user_id === user?.id)?.last_read_at ?? null,
+    abierto: new Date().toISOString(),
+  });
+  const [sinLeer, setSinLeer] = useState(leidoAlEntrar);
+  if (sinLeer.conv !== conversation.id) setSinLeer(leidoAlEntrar());
   const announcementLocked = conversation.type === "group" && conversation.msg_permission === "admins" && !amAdmin;
   // Lista de miembros oculta: el buscador de @ no enseña a nadie hasta que se
   // teclean 2 letras, así se puede mencionar sin poder pasear el roster.
@@ -363,6 +373,8 @@ export default function ChatView({
         getReadByUsers={getReadByUsers}
         getDeliveredByUsers={getDeliveredByUsers}
         totalParticipants={conversation.participants.length}
+        sinLeerDesde={sinLeer.hasta}
+        sinLeerHasta={sinLeer.abierto}
         highlightedMsgId={highlightedMsgId}
         onOpenThread={handleOpenThreadWithTracking}
         getThreadCount={getThreadCount}

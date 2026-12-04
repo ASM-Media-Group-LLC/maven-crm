@@ -2087,18 +2087,22 @@ body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }
 }
 
 
-/* BURBUJA PROPIA VERDE TIPO WHATSAPP (Alvaro, 04/12/2026): antes era azul iMessage, pero
-   el ✓✓ azul de «leído» no se distinguía sobre la burbuja azul. Ahora es un verde un poco
-   más sobrio que el de WhatsApp, con letra blanca, y el ✓✓ leído va en celeste WhatsApp
-   sobre su pastillita blanca. Cambia el primario SOLO dentro de la burbuja, así todo lo
-   de adentro (hora, ✓✓, cita, editar) sigue usando sus clases. */
+/* BURBUJA PROPIA VERDE CLARO, IGUAL QUE WHATSAPP (Alvaro, 04/12/2026: «quedó muy verde,
+   un poquito más claro»). En claro, el verde clarito de WhatsApp (#D9FDD3) con letra
+   oscura; en oscuro, su verde profundo (#005C4B) con letra blanca. El ✓✓ leído va en el
+   celeste de WhatsApp directo sobre la burbuja (sin la pastillita de antes, que solo hacía
+   falta cuando la burbuja tomaba el color de cada skin). Cambia el primario SOLO dentro de
+   la burbuja, así todo lo de adentro (hora, ✓✓, cita, editar) sigue usando sus clases. */
 .burbuja-mia {
-  --primary: 163 84% 27%;
-  --primary-foreground: 0 0% 100%;
-  --visto-burbuja: 199 89% 40%;
+  --primary: 111 91% 91%;
+  --primary-foreground: 206 33% 10%;
+  --visto-burbuja: 199 85% 42%;
 }
 .dark .burbuja-mia {
-  --primary: 168 90% 22%;
-  --primary-foreground: 0 0% 100%;
-  --visto-burbuja: 199 89% 40%;
+  --primary: 169 100% 18%;
+  --primary-foreground: 200 18% 93%;
+  --visto-burbuja: 199 80% 62%;
 }
+.burbuja-mia .pastilla-visto { background: transparent; padding: 0; margin: 0; }
+/* La colita de WhatsApp: del mismo color que su burbuja. */
+.colita-burbuja { position: absolute; top: 0; width: 8px; height: 13px; }

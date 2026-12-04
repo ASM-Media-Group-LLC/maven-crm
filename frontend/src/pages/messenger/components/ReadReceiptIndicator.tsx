@@ -86,7 +86,7 @@ export default function ReadReceiptIndicator({ isMe, deliveredByUsers, readByUse
     : allRead
       ? (
         // Pastilla del color de la letra + ✓✓ azul: ver el comentario de arriba.
-        <span className={cn("inline-flex rounded-full", sobreBurbuja && "bg-primary-foreground px-[3px] py-px -my-px")}>
+        <span className={cn("inline-flex rounded-full", sobreBurbuja && "pastilla-visto bg-primary-foreground px-[3px] py-px -my-px")}>
           <CheckCheck
             className={cn("h-3 w-3", sobreBurbuja ? "text-visto-burbuja" : "text-visto")}
             strokeWidth={2.75}
