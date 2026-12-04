@@ -1,3 +1,5 @@
+import { BOTON_BARRA } from "@/pages/messenger/videocall/botonBarra";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { copiarConAviso } from "@/lib/copiarConAviso";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
@@ -76,7 +78,7 @@ export default function InvitarDeAfuera({ livekitRoom }: { livekitRoom: string }
           type="button"
           title={t("meet.invite.button")}
           // 02/12/2026: 40 px en el teléfono (el dedo), 32 en la computadora.
-          className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card/40 px-3 text-xs text-foreground transition-colors hover:bg-card md:h-8 md:min-w-0"
+          className={cn(BOTON_BARRA, "text-marca-texto hover:text-marca-texto")}
         >
           {/* Un enlace, no un «+persona»: al lado está «Agregar» (gente de Maven)
               con el mismo ícono y se veían dos botones iguales (Alvaro, 26/11/2026). */}

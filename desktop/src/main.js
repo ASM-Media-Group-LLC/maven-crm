@@ -282,8 +282,16 @@ function crearVentana() {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
-          backgroundColor: "#101827",
+          backgroundColor: esLlamada(url) ? "#0a0a0a" : "#101827",
           acceptFirstMouse: true, // la mini de llamada se mueve desde el primer clic (02/12/2026)
+          // La llamada abierta DESDE la app (Messenger, Meet, Cowork) tampoco lleva la barra
+          // blanca del sistema (Alvaro, 03/12/2026: «horrible el marco»): igual que la
+          // ventana de reunión que llega por link (abrirVentanaDeReunion).
+          ...(esLlamada(url)
+            ? (esMac
+              ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 14, y: 14 } }
+              : { titleBarStyle: "hidden", titleBarOverlay: { color: "#0a0a0a", symbolColor: "#c9d1e0", height: 40 } })
+            : {}),
           webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false },
         },
       };
@@ -294,7 +302,13 @@ function crearVentana() {
   // La ventana de una llamada se estira libre y recuerda su tamaño; cambiar de
   // app NO la achica (ventanaDeLlamada.js, 02/12/2026).
   ventana.webContents.on("did-create-window", (hija, { url }) => {
-    if (esDeMaven(url) && esLlamada(url)) prepararVentanaDeLlamada(hija, lugarDeLaLlamada);
+    if (esDeMaven(url) && esLlamada(url)) {
+      prepararVentanaDeLlamada(hija, lugarDeLaLlamada);
+      // Sin barra del sistema: la barra de la llamada deja lugar al semáforo (index.css).
+      hija.webContents.on("did-finish-load", () => {
+        hija.webContents.executeJavaScript('document.documentElement.classList.add("ventana-reunion")').catch(() => {});
+      });
+    }
   });
   ventana.webContents.on("will-navigate", (e, url) => {
     if (!esDeMaven(url)) {

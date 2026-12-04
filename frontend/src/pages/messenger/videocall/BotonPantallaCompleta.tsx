@@ -1,3 +1,4 @@
+import { BOTON_BARRA } from "@/pages/messenger/videocall/botonBarra";
 import { useEffect, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -34,7 +35,7 @@ export default function BotonPantallaCompleta({ estadoMiniatura }: { estadoMinia
     <button
       type="button"
       onClick={alternar}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/60 text-foreground hover:bg-primary/10"
+      className={BOTON_BARRA}
       title={texto}
       aria-label={texto}
       data-testid="boton-pantalla-completa"
