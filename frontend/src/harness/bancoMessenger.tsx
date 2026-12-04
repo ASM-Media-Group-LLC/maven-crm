@@ -85,6 +85,8 @@ const MENSAJES: Fila[] = [
   msj("d1", "p1", 40, "Hola Alvaro, ¿tienes un minuto para revisar el horario de diciembre?"),
   msj("d1", YO_ID, 30, "Sí, mándamelo y lo vemos."),
   msj("d1", "p1", 12, "Te lo dejé en la Oficina, carpeta de RR. HH."),
+  msj("d1", YO_ID, 10, "🎤 Nota de voz (0:18)", { type: "file", file_url: "banco/nota.webm", file_name: "voice-note-1-18s.webm", file_size: 90_000 }),
+  msj("d1", "p1", 8, "🎤 Nota de voz (0:42)", { type: "file", file_url: "banco/nota2.webm", file_name: "voice-note-2-42s.webm", file_size: 210_000 }),
   msj("d2", "p2", 50, "Ya cerré la sesión del sábado."),
   msj("d2", YO_ID, 45, "Perfecto, gracias Daniel."),
   msj("g2", "p4", 90, "Recordatorio: el lunes es feriado, el turno AM entra a las 10."),

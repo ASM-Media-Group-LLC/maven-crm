@@ -1,6 +1,7 @@
-// LA BARRA DE ENVÍO RÁPIDO DEL MESSENGER NO SE TOCA; SU «+» SOLO SE VE MEJOR.
+// LA BARRA DE ENVÍO RÁPIDO (EmojiBar) Y SU «+».
 //
-// ⚠️ Innegociable (Jhon): la fila de emojis arriba del cuadro de escritura, con su
+// Desde el 04/12/2026 el Messenger ya no la usa (lo pidió el dueño); queda en el Chatter.
+// Antes, innegociable (Jhon): la fila de emojis arriba del cuadro de escritura, con su
 // «+» y su lápiz, queda en el mismo lugar y hace lo mismo. Lo único que cambió el
 // 02/10 es lo que se ve DENTRO del popup del «+»: el selector de Google en lugar
 // de la lista de categorías del Chatter. Elegir ahí sigue sumando el emoji a la
@@ -37,12 +38,14 @@ function BarraDelMessenger({ onPick }: { onPick: (e: string) => void }) {
 }
 
 describe("la barra de envío rápido del Messenger", () => {
-  it("MessageInput sigue montando la misma barra y solo le pasa el selector al «+»", () => {
+  // 04/12/2026: el DUEÑO (Alvaro) pidió quitar la fila de emojis de arriba del cajón
+  // («mejor un botoncito que abra los emojis», como WhatsApp). La decisión de Jhon
+  // queda reemplazada: en escritorio y teléfono, emojis/GIF/stickers van en el 😊.
+  // La barra (EmojiBar) sigue existiendo para el Chatter; las pruebas de abajo son de ella.
+  it("el Messenger ya no monta la fila de emojis: usa el botón 😊 (Expresiones) en escritorio y teléfono", () => {
     expect(fuente.length).toBeGreaterThan(1000);
-    expect(fuente).toMatch(/<EmojiBar\s+emojis=\{messengerEmojis\}\s+onPick=\{\(e\) => composerRef\.current\?\.insertText\(e\)\}/);
-    expect(fuente).toMatch(/selector=\{\(\{ enLaBarra, onAgregar \}\) => \(\s*<SelectorDeEmojis/);
-    // Sigue solo en escritorio y fuera de la grabación, como antes.
-    expect(fuente).toMatch(/\{!isRecording && !isMobile && \(\s*<div>\s*<EmojiBar/);
+    expect(fuente).not.toMatch(/<EmojiBar/);
+    expect((fuente.match(/<Expresiones/g) ?? []).length).toBe(2);
   });
 
   it("tocar un emoji de la barra lo inserta, igual que antes", () => {

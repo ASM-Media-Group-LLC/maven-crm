@@ -282,10 +282,12 @@ export default function NotaDeVoz({
           type="button"
           onClick={cambiarVelocidad}
           aria-label={t("messenger.voice.velocidad", { v: velocidad })}
+          title={t("messenger.voice.velocidad", { v: velocidad })}
+          // Siempre a la vista, como el «1×» de WhatsApp (Alvaro, 04/12/2026: antes
+          // era chiquito y medio transparente y no se notaba que existía).
           className={cn(
-            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums transition-opacity",
-            velocidad === 1 && !sonando ? "opacity-40" : "opacity-100",
-            esMio ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/15 text-primary",
+            "h-7 min-w-[2.6rem] shrink-0 rounded-full px-2 text-xs font-bold tabular-nums transition-colors",
+            esMio ? "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25" : "bg-primary/15 text-primary hover:bg-primary/25",
           )}
         >
           {velocidad}×

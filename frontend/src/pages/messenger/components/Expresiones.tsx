@@ -9,9 +9,9 @@ import { StickerPanel } from "@/pages/inbox/StickerPicker";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 
-// Un solo botón para emojis, GIF y stickers, como WhatsApp. Es la versión del
-// TELÉFONO: en escritorio siguen la barra de emojis arriba del cajón y los dos
-// botones separados (GIF, sticker), que ahí caben y se ven de un vistazo. En
+// Un solo botón para emojis, GIF y stickers, como WhatsApp, en el teléfono y (desde
+// el 04/12/2026) también en escritorio, donde antes había una fila de emojis arriba
+// del cajón y dos botones aparte (GIF, sticker). En
 // el celular tres controles más una fila de emojis se comían media pantalla.
 export default function Expresiones({
   favoritos,

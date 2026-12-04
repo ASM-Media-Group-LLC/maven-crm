@@ -286,3 +286,5 @@ Ambos sets ya tienen migrations subidas (`20260504100000`, `20260504110000`) per
 - 04/12/2026 (Claude): pantallas de entrar — el botón «Pedir un enlace nuevo» (restablecer contraseña, portal) y «Entrar» (cobros) no se veían en modo claro; ahora usan `.entrar-boton` en entrar.css (verde fijo, no depende del tema).
 
 - 04/12/2026 (Claude): Messenger más como WhatsApp — burbuja propia verde claro (#D9FDD3 claro / #005C4B oscuro, letra oscura en claro), colita en el primero de cada tanda, esquinas finas, hora en la misma línea del texto, 1–3 emojis grandes sin burbuja, línea «N mensajes sin leer» (lo leído al abrir), deslizar para responder y doble toque = ❤️ (solo con el dedo). Pendiente (necesita base, falta OK del dueño): reenviar con marca «Reenviado», «Últ. vez», encuestas, vista previa de links, compartir contacto.
+
+- 04/12/2026 (Claude): Messenger sin la fila de emojis arriba del cajón (lo pidió el dueño; antes era decisión de Jhon): en escritorio también va el botón 😊 con emojis/GIF/stickers. El botón de velocidad de las notas de voz (1×/1.5×/2×) ahora siempre a la vista.
