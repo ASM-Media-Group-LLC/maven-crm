@@ -2085,3 +2085,18 @@ body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }
     padding-bottom: max(var(--pb-propio, 0px), var(--muelle-hueco, 0px));
   }
 }
+
+
+/* BURBUJA PROPIA COMO IMESSAGE (Alvaro, 04/12/2026): azul un poco menos fuerte que el de
+   Apple, igual en claro y en oscuro, con letra blanca. Cambia el primario SOLO dentro de
+   la burbuja, así todo lo de adentro (hora, ✓✓, cita, editar) sigue usando sus clases. */
+.burbuja-mia {
+  --primary: 211 78% 54%;
+  --primary-foreground: 0 0% 100%;
+  --visto-burbuja: 211 78% 40%;
+}
+.dark .burbuja-mia {
+  --primary: 211 62% 46%;
+  --primary-foreground: 0 0% 100%;
+  --visto-burbuja: 211 62% 34%;
+}
