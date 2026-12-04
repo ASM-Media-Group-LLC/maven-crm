@@ -49,6 +49,7 @@ import { escritorio } from "@/lib/escritorio";
 import { versionDeLaApp } from "@/lib/novedadesApp";
 import { ACTIVE_CLASS, LINK_CLASS } from "@/components/dashboard/estilosDelMenu";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
+import { useEsEmpresaKash } from "@/hooks/useEsEmpresaKash";
 import { getStatusColor } from "@/pages/messenger/components/StatusPicker";
 
 
@@ -104,6 +105,7 @@ const DashboardSidebar = () => {
   // En la app de computador, la versión instalada al pasar el mouse por el logo (01/12/2026).
   const versionApp = escritorio() ? versionDeLaApp(navigator.userAgent) : null;
   const { canAccess: puedeEntrar, isLoading: permisosCargando, hayError: permisosFallaron, reintentar: reintentarPermisos } = usePermissions();
+  const esEmpresaKash = useEsEmpresaKash();
   // App de iPhone (lib/appNativa.ts): el menú trae solo lo de todos los días.
   const nativa = esAppNativa();
   const canAccess = (modulo: string, submodulo?: string) =>
@@ -951,8 +953,9 @@ const DashboardSidebar = () => {
         {/* «KASH» (Alvaro, 02/12/2026): todo lo interno de la agencia (contenido, ventas,
             bandejas, chatters, creadores) junto en un solo lugar, al final y cerrado,
             mientras se muda a Backstage (memoria maven-mudanza-backstage). Solo lo ve
-            quien tiene permiso de esos módulos, que existen solo en Kash. */}
-        {(operationsMenu.length > 0 || canAccess("Creadores")) && (
+            quien tiene permiso de esos módulos, y SOLO en la empresa Kash (04/12/2026):
+            en otra empresa no sale nunca, ni a su Admin. */}
+        {esEmpresaKash && (operationsMenu.length > 0 || canAccess("Creadores")) && (
         <CollapsibleSidebarGroup
           label={t("sidebar.kash")}
           storageKey="kash"

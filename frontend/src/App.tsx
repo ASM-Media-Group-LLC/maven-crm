@@ -8,7 +8,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { avisarSiNadieAviso } from "@/lib/avisoDeRespaldo";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AvisoSoloApp } from "@/components/CoworkSoloApp";
@@ -173,7 +173,18 @@ const Messenger = lazy(() => import("./pages/Messenger"));
 const Notificaciones = lazy(() => import("./pages/Notificaciones"));
 const NotificacionesSettings = lazy(() => import("./pages/ajustes/NotificacionesSettings"));
 const Settings = lazy(() => import("./pages/Settings"));
-const Posiciones = lazy(() => import("./pages/ajustes/Posiciones"));
+const RolesYAccesos = lazy(() => import("./pages/ajustes/RolesYAccesos"));
+
+/** Los links viejos de Ajustes → Posiciones (?persona=, ?organigrama) abren su
+ *  lugar dentro de «Roles y accesos». */
+function AVerRoles() {
+  const { search } = useLocation();
+  const viejo = new URLSearchParams(search);
+  const nuevo = new URLSearchParams();
+  nuevo.set("s", viejo.has("persona") ? "personas" : viejo.has("organigrama") ? "organigrama" : "posiciones");
+  if (viejo.get("persona")) nuevo.set("persona", viejo.get("persona")!);
+  return <Navigate to={`/ajustes/roles?${nuevo.toString()}`} replace />;
+}
 const EmpresaAjustes = lazy(() => import("./pages/ajustes/Empresa"));
 
 // HR — eager. The user navigates between subtabs constantly.
@@ -520,7 +531,9 @@ const App = () => (
                 <Route path="/conexion" element={<GuiaConexionPage />} />
                 <Route path="/app" element={<GuiaAppPage />} />
                 <Route path="/ajustes/notificaciones" element={<NotificacionesSettings />} />
-                <Route path="/ajustes/posiciones" element={<Posiciones />} />
+                {/* 03/12/2026: Posiciones vive dentro de «Roles y accesos»; los links viejos llegan ahí. */}
+                <Route path="/ajustes/posiciones" element={<AVerRoles />} />
+                <Route path="/ajustes/roles" element={<RolesYAccesos />} />
                 {/* Lo de toda la empresa (19/11/2026): entra quien tenga N:empresa.configurar. */}
                 <Route path="/ajustes/empresa" element={<EmpresaAjustes />} />
                 {/* HR routes */}
