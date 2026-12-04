@@ -509,6 +509,16 @@ create function public.es_admin_o_dueno(_uid uuid) returns boolean
   select exists (select 1 from public.user_roles ur where ur.user_id = _uid and lower(ur.role) = 'admin');
 $$;
 
+-- tenant_owners y empresa_de (agregadas el 04/12/2026 para reportes_por_empresa):
+-- copiadas de prod. El reporte guarda la empresa de quien reporta y avisa solo a
+-- los admins y dueños de esa empresa.
+create table if not exists public.tenant_owners (tenant_id uuid not null, user_id uuid not null, created_at timestamptz not null default now());
+create function public.empresa_de(_uid uuid) returns uuid
+  language sql stable security definer set search_path = public as $$
+  select m.tenant_id from public.tenant_members m where m.user_id = _uid order by m.created_at nulls last limit 1;
+$$;
+revoke all on function public.empresa_de(uuid) from public, anon, authenticated;
+
 -- ─── Triggers ────────────────────────────────────────────────────────────────
 CREATE TRIGGER api_keys_actua_como_inmutable BEFORE UPDATE OF acts_as_user_id ON public.api_keys FOR EACH ROW EXECUTE FUNCTION api_keys_actua_como_inmutable();
 CREATE TRIGGER api_keys_agencia_inmutable BEFORE UPDATE OF tenant_id ON public.api_keys FOR EACH ROW EXECUTE FUNCTION api_keys_agencia_inmutable();
