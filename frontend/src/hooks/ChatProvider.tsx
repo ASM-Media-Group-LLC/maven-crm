@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useChat } from "./useChat";
+import { useMarcarUltimaVez } from "@/pages/messenger/ultimaVez";
 import { actualizarInsignia, contarChatsSinLeer } from "@/lib/insigniaDeLaApp";
 
 /**
@@ -24,6 +25,8 @@ const ChatContext = createContext<ChatContextValue | null>(null);
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const chat = useChat();
+  // «Últ. vez» (tanda 2): se marca la mía; quién la ve lo decide su Posición en la base.
+  useMarcarUltimaVez(true);
   // El numerito sobre el icono de la app instalada (Badging API): chats sin
   // leer, igual que la nube. Al desmontar (cerrar sesión) se limpia.
   // ⚠️ No escribir hasta que la PRIMERA carga haya terminado: la lista arranca

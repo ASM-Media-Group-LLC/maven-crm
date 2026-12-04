@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { getInitials, puedeVerLaListaDeMiembros } from "../utils";
 import { avisarEvento, type ClienteParaAvisos } from "../avisoDeSistema";
 import { useLanguage } from "@/hooks/useLanguage";
+import { textoUltimaVez, useUltimaVezDe } from "../ultimaVez";
 import { useContactosRestringidos } from "@/hooks/useContactosRestringidos";
 import BannerReconectando from "@/components/messenger/BannerReconectando";
 import { useDevolverLlamada } from "@/hooks/useDevolverLlamada";
@@ -62,7 +63,7 @@ export default function ChatHeader({
   onToggleInfo, infoAbierta,
 }: ChatHeaderProps) {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { canFunction } = usePermissions();
   // LLAMAR ES UN ACCESO (02/12/2026): cerrado por defecto. 1 a 1 con N:msg.llamar
   // (o devolviendo una perdida de esta persona, 30 min); grupo con
@@ -125,6 +126,8 @@ export default function ChatHeader({
   // Estado personalizado de la otra persona (texto libre): si lo tiene, manda sobre
   // la etiqueta fija ("Disponible"/"Ausente"), como en Google Chat.
   const statusText = otherUserId ? getStatusText(otherUserId) : "";
+  // «últ. vez hoy 10:42»: solo si la Posición de esa persona lo muestra (la base decide).
+  const { data: ultimaVez } = useUltimaVezDe(!isGroup && otherUserId !== user?.id ? otherUserId : null, !online);
 
   const typingNames = typingUsers
     .map(id => profiles[id]?.full_name?.split(" ")[0] || t("messenger.header.alguien"))
@@ -148,7 +151,9 @@ export default function ChatHeader({
         ? statusText
         : online
           ? getStatusLabel(status, online, t)
-          : t("messenger.status.desconectado");
+          : ultimaVez
+            ? textoUltimaVez(ultimaVez, t, language === "en" ? "en-US" : "es")
+            : t("messenger.status.desconectado");
 
   const avatarUrl = isGroup
     ? conversation.avatar_url

@@ -65,6 +65,11 @@ export interface ChatMessage {
    *  traduce. Lo que decide si es de API es `api_key_id`, nunca el nombre. */
   api_key_id: string | null;
   api_display_name: string | null;
+  /** Tanda 2 como WhatsApp (04/12/2026). Opcionales: filas y optimistas viejos no los traen. */
+  reenviado?: boolean;
+  es_encuesta?: boolean;
+  /** Tarjeta de contacto: la persona (de la misma empresa) que se compartió. */
+  contacto_id?: string | null;
   created_at: string;
   updated_at: string;
   // Solo cliente (no viene de la BD): estado de envío de un mensaje propio optimista.
