@@ -1,5 +1,5 @@
 import { usePermissions } from "@/hooks/usePermissions";
-import { useRef, useEffect, useCallback, useMemo, useState } from "react";
+import { Fragment, useRef, useEffect, useCallback, useMemo, useState } from "react";
 import { ChatMessage, UserProfile } from "../types";
 import type { DeletedMessageArchive } from "../useDeletedMessages";
 import { ReactionGroup } from "@/hooks/useReactions";
@@ -42,6 +42,10 @@ interface MessageListProps {
   getReadByUsers: (messageId: string) => string[];
   getDeliveredByUsers: (messageId: string) => string[];
   totalParticipants: number;
+  /** Línea «mensajes sin leer»: los de otros después de `sinLeerDesde` (lo leído
+   *  al abrir) y hasta `sinLeerHasta` (cuando se abrió). Sin `sinLeerDesde` = nunca leyó. */
+  sinLeerDesde?: string | null;
+  sinLeerHasta?: string;
   /** Fondo del hilo. Lo usa la ventanita del muelle para dejarlo OPACO: el
    *  resto de la ventana es de vidrio, pero texto largo sobre un fondo que
    *  cambia según lo que quede debajo se vuelve ilegible al arrastrarla. */
@@ -83,7 +87,7 @@ function groupMessages(messages: ChatMessage[]) {
 export default function MessageList({
   messages, profiles, chatType, currentUserId, searchQuery,
   loading, onReply, onIrAlMensaje, onOpenProfile, deletedArchive, onCopy, onEdit, onDelete, onRetry,
-  getReactionsForMessage, onToggleReaction, getReadByUsers, getDeliveredByUsers, totalParticipants,
+  getReactionsForMessage, onToggleReaction, getReadByUsers, getDeliveredByUsers, totalParticipants, sinLeerDesde, sinLeerHasta,
   highlightedMsgId, onOpenThread, getThreadCount, getUnreadThreadCount,
   hasMore, loadingMore, onLoadMore, className,
 }: MessageListProps) {
@@ -101,6 +105,13 @@ export default function MessageList({
   const prevLastIdRef = useRef<string | null>(null);
   // Botón "↓ N nuevos": visible cuando el usuario está scrolleado hacia arriba; el badge
   // cuenta los mensajes que llegaron mientras no estaba mirando el fondo.
+  // El primer mensaje de otro que no había leído al abrir: ahí va la línea.
+  const { primerSinLeer, cuantosSinLeer } = useMemo(() => {
+    if (!sinLeerHasta) return { primerSinLeer: null as string | null, cuantosSinLeer: 0 };
+    const lista = messages.filter((m) => m.sender_id !== currentUserId && m.type !== "system" && !m.is_thread_reply
+      && m.created_at <= sinLeerHasta && (!sinLeerDesde || m.created_at > sinLeerDesde));
+    return { primerSinLeer: lista[0]?.id ?? null, cuantosSinLeer: lista.length };
+  }, [messages, currentUserId, sinLeerDesde, sinLeerHasta]);
   const [showJump, setShowJump] = useState(false);
   const [newCount, setNewCount] = useState(0);
 
@@ -321,8 +332,15 @@ export default function MessageList({
                 const threadCount = getThreadCount(msg.id);
 
                 return (
+                  <Fragment key={msg.id}>
+                  {msg.id === primerSinLeer && (
+                    <div className="my-3 flex justify-center bg-foreground/[0.04] py-1" role="separator">
+                      <span className="rounded-full bg-card px-3.5 py-1 text-xs font-medium text-muted-foreground shadow-sm">
+                        {cuantosSinLeer === 1 ? t("messenger.list.unoSinLeer") : t("messenger.list.sinLeer", { n: cuantosSinLeer })}
+                      </span>
+                    </div>
+                  )}
                   <div
-                    key={msg.id}
                     ref={el => { msgRefs.current[msg.id] = el; }}
                     className={cn(
                       "transition-colors duration-700",
@@ -348,6 +366,7 @@ export default function MessageList({
                       showAvatar={isLastInGroup && !isMe}
                       showSender={isFirstInGroup && (!isMe || esApi)}
                       isLastInGroup={isLastInGroup}
+                      isFirstInGroup={isFirstInGroup}
                       reactions={getReactionsForMessage(msg.id)}
                       onToggleReaction={(emoji) => onToggleReaction(msg.id, emoji)}
                       readByUsers={getReadByUsers(msg.id)}
@@ -361,6 +380,7 @@ export default function MessageList({
                       isPartOfGrid={msgGridPart.has(msg.id)}
                     />
                   </div>
+                  </Fragment>
                 );
               });
             })()}

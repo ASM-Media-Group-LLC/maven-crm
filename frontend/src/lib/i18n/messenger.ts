@@ -251,6 +251,8 @@ export const messenger = {
   "messenger.list.irAlUltimo": { es: "Ir al último mensaje", en: "Go to latest message" },
   "messenger.list.unNuevo": { es: "1 nuevo", en: "1 new" },
   "messenger.list.nuevos": { es: "{n} nuevos", en: "{n} new" },
+  "messenger.list.unoSinLeer": { es: "1 mensaje sin leer", en: "1 unread message" },
+  "messenger.list.sinLeer": { es: "{n} mensajes sin leer", en: "{n} unread messages" },
 
   // Panel del hilo (ThreadPanel).
   "messenger.thread.subiendo": { es: "Subiendo: {name} ({tamano})", en: "Uploading: {name} ({tamano})" },
