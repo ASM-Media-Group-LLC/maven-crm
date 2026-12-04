@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { PANEL, RENGLONES, TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
 import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
@@ -53,6 +53,11 @@ interface DatosGuia {
 }
 
 const CLAVE_DATOS = ["posiciones-borrador"];
+
+// Plano (01/12/2026: «sin burbujas ni marcos»): filas con línea fina, sin caja.
+const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
+const FILA = "flex w-full items-center gap-3 rounded-lg px-2 py-3.5 text-left transition hover:bg-foreground/[0.03]";
+
 
 /** Los datos del constructor: solo para quien puede cambiar Posiciones. */
 function useDatosGuia(puede: boolean) {
@@ -153,7 +158,7 @@ export default function RolesYAccesos() {
         {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
         <section className={cn("min-w-0 flex-1", !vista && !q.trim() && "max-lg:hidden")}>
-          {(vista || q.trim()) && (
+          {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
               <ChevronLeft className="h-4 w-4" />{t("roles.titulo")}
@@ -243,13 +248,20 @@ function useLoTengo() {
   };
 }
 
-function Estado({ tengo, exigencia }: { tengo: boolean | null; exigencia?: boolean }) {
+function Estado({ tengo, exigencia, corto }: { tengo: boolean | null; exigencia?: boolean; corto?: boolean }) {
   const { t } = useLanguage();
   if (tengo === null) return null;
-  if (exigencia) return <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px]", tengo ? TONO_CHIP.ambar : TONO_CHIP.neutro)}>{t(tengo ? "roles.op.teLoPide" : "roles.op.noTeLoPide")}</span>;
-  return tengo
-    ? <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px]", TONO_CHIP.verde)}><Check className="h-3 w-3" />{t("roles.op.tuSi")}</span>
-    : <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground", TONO_CHIP.neutro)}><Lock className="h-3 w-3" />{t("roles.op.tuNo")}</span>;
+  if (exigencia) {
+    return <span className={cn("shrink-0 text-xs", tengo ? "text-warning" : "text-muted-foreground")}>{t(tengo ? "roles.op.teLoPide" : "roles.op.noTeLoPide")}</span>;
+  }
+  const Icono = tengo ? Check : Lock;
+  return (
+    <span title={t(tengo ? "roles.op.tuSi" : "roles.op.tuNo")}
+      className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs", tengo ? "text-success" : "text-muted-foreground")}>
+      <Icono className={cn(tengo ? "h-4 w-4" : "h-3.5 w-3.5")} strokeWidth={tengo ? 2.5 : 2} />
+      {!corto && t(tengo ? "roles.op.tuSi" : "roles.op.tuNo")}
+    </span>
+  );
 }
 
 function tituloDe(op: Opcion, t: (k: TranslationKey) => string) {
@@ -264,14 +276,14 @@ function FilaOpcion({ op, onAbrir, extra }: { op: Opcion; onAbrir: () => void; e
   return (
     <li>
       <button type="button" onClick={onAbrir}
-        className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]", tengo === false && op.fuente.tipo === "check" && "opacity-60")}>
+        className={cn(FILA, tengo === false && op.fuente.tipo === "check" && "opacity-55")}>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">{tituloDe(op, t)}</p>
-          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{sub}</p>
+          <p className="text-[15px] font-medium leading-snug text-foreground">{tituloDe(op, t)}</p>
+          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{sub}</p>
         </div>
         {extra}
-        <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+        <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} corto />
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
       </button>
     </li>
   );
@@ -279,11 +291,11 @@ function FilaOpcion({ op, onAbrir, extra }: { op: Opcion; onAbrir: () => void; e
 
 function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: string; titulo: string; sub: string }) {
   return (
-    <header className="mb-4 flex items-center gap-3 px-1">
+    <header className="mb-5 flex items-center gap-3.5 px-2">
       <Cuadrito id={id} color={color} grande />
       <div className="min-w-0">
-        <h2 className="font-display text-lg font-bold leading-tight tracking-tight">{titulo}</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>
+        <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>
       </div>
     </header>
   );
@@ -301,20 +313,20 @@ function MiRol({ ir }: { ir: (v: Vista) => void }) {
   return (
     <div>
       <Cabeza id="mio" color={COLOR_MIO} titulo={t("roles.s.mio")} sub={t("roles.s.mio.sub")} />
-      <div className={cn(PANEL, "mb-4 grid grid-cols-2 [&>*:not(:first-child)]:border-l [&>*]:border-border/60")}>
-        <div className="px-4 py-3 text-center">
-          <p className="text-[11px] text-muted-foreground">{t("roles.mio.tienes")}</p>
-          <p className="font-display text-2xl font-bold tabular-nums">{si}</p>
+      <div className="mb-6 flex gap-10 px-2">
+        <div>
+          <p className="text-xs text-muted-foreground">{t("roles.mio.tienes")}</p>
+          <p className="mt-0.5 font-display text-3xl font-bold tabular-nums">{si}</p>
         </div>
-        <div className="px-4 py-3 text-center">
-          <p className="text-[11px] text-muted-foreground">{t("roles.mio.noTienes")}</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-muted-foreground">{total - si}</p>
+        <div>
+          <p className="text-xs text-muted-foreground">{t("roles.mio.noTienes")}</p>
+          <p className="mt-0.5 font-display text-3xl font-bold tabular-nums text-muted-foreground">{total - si}</p>
         </div>
       </div>
-      <ul className={cn(PANEL, RENGLONES)}>
+      <ul className={LISTA}>
         {filas.map(({ sec, si: n, total: de }) => (
           <li key={sec.id}>
-            <button type="button" onClick={() => ir({ s: sec.id })} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]">
+            <button type="button" onClick={() => ir({ s: sec.id })} className={FILA}>
               <Cuadrito id={sec.id} color={sec.color} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{t(sec.etiqueta)}</p>
@@ -323,7 +335,7 @@ function MiRol({ ir }: { ir: (v: Vista) => void }) {
                 </div>
               </div>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("roles.tema.de", { a: n, b: de })}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
             </button>
           </li>
         ))}
@@ -349,12 +361,12 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
   const escritas = ops.filter((o) => o.texto);
   const otras = ops.filter((o) => !o.texto);
   const lista = (l: Opcion[]) => (
-    <ul className={cn(PANEL, RENGLONES)}>
+    <ul className={LISTA}>
       {l.map((o) => {
         const q = quienesLaTienen(o, datos);
         return (
           <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })}
-            extra={q ? <span className="hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:inline">{t("roles.tema.de", { a: q.n, b: q.total })}</span> : undefined} />
+            extra={q ? <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground/70 md:inline" title={t("roles.op.quienTiene", { n: q.n, total: q.total })}>{q.n}/{q.total}</span> : undefined} />
         );
       })}
     </ul>
@@ -393,16 +405,16 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
   return (
     <div>
       <p className="mb-2 px-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length })}</p>
-      <ul className={cn(PANEL, RENGLONES)}>
+      <ul className={LISTA}>
         {hallados.map(({ o, sec }) => (
           <li key={o.id}>
-            <button type="button" onClick={() => ir(o)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-foreground/[0.03]">
+            <button type="button" onClick={() => ir(o)} className={FILA}>
               <Cuadrito id={sec.id} color={sec.color} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{tituloDe(o, t)}</p>
                 <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{t(sec.etiqueta)} · {o.texto ? t(o.texto.q) : (o.donde ?? []).map((k) => t(k)).join(" › ")}</p>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
             </button>
           </li>
         ))}
@@ -415,10 +427,10 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
 
 function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="px-1">
-        <h3 className="text-sm font-semibold">{titulo}</h3>
-        {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+    <div className="flex flex-col gap-1">
+      <div className="px-2">
+        <h3 className="text-[15px] font-semibold">{titulo}</h3>
+        {sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {children}
     </div>
@@ -436,28 +448,28 @@ function FichaOpcion({ op, datos, onVolver }: { op: Opcion; datos: ReturnType<ty
       <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
-      <header className="flex flex-wrap items-start gap-3 px-1">
+      <header className="flex items-center gap-3.5 px-2">
         <Cuadrito id={sec.id} color={sec.color} grande />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-bold leading-tight tracking-tight">{titulo}</h2>
-          {donde && <p className="mt-0.5 text-xs text-muted-foreground">{donde}</p>}
+          <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+            {donde && <span className="text-xs text-muted-foreground">{donde}</span>}
+          </div>
         </div>
-        <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
       </header>
 
-      <div className={cn(PANEL, "flex flex-col gap-3 p-4")}>
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">{t("roles.op.queEs")}</p>
-          <p className="mt-1 text-sm leading-relaxed">{op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}</p>
-        </div>
+      <div className="flex max-w-2xl flex-col gap-5 px-2">
+        <p className="text-[15px] leading-relaxed text-foreground/90">{op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}</p>
         {op.texto && (
-          <div className="rounded-lg bg-marca/10 px-3 py-2.5 dark:bg-marca/10">
-            <p className="text-xs font-medium text-marca-texto">{t("roles.op.ejemplo")}</p>
-            <p className="mt-1 text-sm leading-relaxed">{t(op.texto.e)}</p>
+          <div className="border-l-2 border-marca pl-4">
+            <p className="text-xs font-semibold text-marca-texto">{t("roles.op.ejemplo")}</p>
+            <p className="mt-1 text-[15px] leading-relaxed text-foreground/80">{t(op.texto.e)}</p>
           </div>
         )}
         {tengo === false && op.fuente.tipo === "check" && <p className="text-xs text-muted-foreground">{t("roles.op.pideselo")}</p>}
       </div>
+      <div className="mx-2 h-px bg-border/40" />
 
       {datos && op.fuente.tipo === "check" && <PorPosicion clave={op.fuente.clave} titulo={titulo} q={datos} />}
       {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")
@@ -508,13 +520,13 @@ function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: R
   const mias = new Set(d.asignaciones.filter((a) => a.user_id === user?.id).map((a) => a.posicion_id));
   return (
     <Bloque titulo={t("roles.op.porPosicion")} sub={`${t("roles.op.porPosicion.sub")} ${t("roles.op.quienTiene", { n: con, total: activas.length })}.`}>
-      <ul className={cn(PANEL, RENGLONES)}>
+      <ul className={LISTA}>
         {activas.map((p) => {
           const valor = p.acceso_total || p.checks?.[clave] === true;
           const propia = mias.has(p.id);
           const fija = p.acceso_total || !!p.protegida || !puede || propia;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{p.nombre}</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -555,7 +567,7 @@ function PorPersona({ d }: { op: Opcion; d: DatosGuia | null }) {
   const marcadas = personas.filter((p) => conAjustes.data?.has(p.id));
   return (
     <Bloque titulo={t("roles.op.porPersona")} sub={t("roles.op.porPersona.sub")}>
-      <div className={cn(PANEL, "flex flex-col gap-3 p-3")}>
+      <div className="flex flex-col gap-3 px-2 pt-1">
         <select value={persona} onChange={(e) => setPersona(e.target.value)} aria-label={t("roles.op.porPersona.elegir")}
           className="h-9 w-full rounded-lg border border-input bg-background/60 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
           <option value="">{t("roles.op.porPersona.elegir")}</option>
@@ -614,13 +626,13 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
   const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
   return (
     <Bloque titulo={t("roles.op.porPosicion")} sub={t("roles.op.porPosicion.sub")}>
-      <ul className={cn(PANEL, RENGLONES)}>
+      <ul className={LISTA}>
         {d.posiciones.filter((p) => p.activa).map((p) => {
           const valor = p[campo] ?? null;
           const propia = mias.has(p.id);
           const fija = !!p.protegida || d.acciones?.permisos === false || propia || aplicar.isPending;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{p.nombre}</p>
                 <p className="text-[11px] text-muted-foreground">

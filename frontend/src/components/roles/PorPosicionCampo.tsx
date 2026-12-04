@@ -5,7 +5,6 @@ import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
 import { useExigenciasPorPuesto, useGuardarDebeCowork, useGuardarExigencias, useGuardarSoloNavegador, usePosicionesModoDeTrabajo, type PuestoExigencias } from "@/hooks/useExigencias";
 import { minutosValidos, useGraciaEmpresa, useGuardarGracia } from "@/hooks/useGraciaEmpresa";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -50,24 +49,24 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="px-1">
-        <h3 className="text-sm font-semibold">{t("roles.op.porPosicion")}</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+    <div className="flex flex-col gap-1">
+      <div className="px-2">
+        <h3 className="text-[15px] font-semibold">{t("roles.op.porPosicion")}</h3>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
           {t("roles.op.porPosicion.sub")}{con != null && <> {t("roles.op.quienTiene", { n: con, total: puestos.length })}.</>}
         </p>
       </div>
       {campo === "gracia" && gracia.data && (
-        <div className={cn(PANEL, "flex items-center gap-3 px-4 py-2.5")}>
+        <div className="flex items-center gap-3 border-b border-border/40 px-2 py-3 dark:border-border/20">
           <p className="min-w-0 flex-1 text-sm font-medium">{t("settings.gracia.empresa")}</p>
           <Minutos posicion={null} valor={gracia.data.minutos} puede={gracia.data.puede_cambiar} />
         </div>
       )}
-      <ul className={cn(PANEL, RENGLONES)}>
+      <ul className={"flex flex-col divide-y divide-border/40 dark:divide-border/20"}>
         {puestos.map((p) => {
           const bloqueo = p.motivo && p.motivo !== "sin_funcion" ? MOTIVO[p.motivo] : null;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+            <li key={p.id} className="flex items-center gap-3 px-2 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{p.nombre}</p>
                 <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
