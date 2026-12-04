@@ -267,7 +267,7 @@ export default function MeetPage() {
   };
 
   const BOTON_GRANDE = "group flex flex-col items-center gap-2.5 rounded-2xl p-3 text-center outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] disabled:opacity-60";
-  const ICONO_GRANDE = "flex h-16 w-16 items-center justify-center rounded-2xl transition-transform group-hover:scale-[1.04] [&_svg]:h-7 [&_svg]:w-7";
+  const ICONO_GRANDE = "flex h-16 w-16 items-center justify-center rounded-2xl transition-opacity group-hover:opacity-90 [&_svg]:h-7 [&_svg]:w-7";
 
   return (
     <Page className="fondo-glass">
@@ -331,14 +331,14 @@ export default function MeetPage() {
 
       {!loading && !error && enCurso.length > 0 && (
         <section>
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("meet.abiertasAhora")}</h2>
+          <h2 className="mb-1 text-sm font-medium text-muted-foreground">{t("meet.abiertasAhora")}</h2>
           <div>{enCurso.map((r) => filaAbierta(r, r.created_at))}</div>
         </section>
       )}
 
       {!loading && !error && (
         <section>
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("meet.proximas")}</h2>
+          <h2 className="mb-1 text-sm font-medium text-muted-foreground">{t("meet.proximas")}</h2>
           {proximas.length > 0
             ? <div>{proximas.map((r) => filaAbierta(r, r.scheduled_for))}</div>
             : <p className="py-3 text-sm text-muted-foreground">{t("meet.sinProximas")}</p>}
@@ -347,7 +347,7 @@ export default function MeetPage() {
 
       {!loading && !error && historial.length > 0 && (
         <section>
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("meet.historial")}</h2>
+          <h2 className="mb-1 text-sm font-medium text-muted-foreground">{t("meet.historial")}</h2>
           {grupos.map((g) => (
             <div key={g.dia} className="mt-3 first:mt-1">
               <div className="mb-0.5 text-[11px] font-medium capitalize text-muted-foreground/80">{g.dia}</div>
