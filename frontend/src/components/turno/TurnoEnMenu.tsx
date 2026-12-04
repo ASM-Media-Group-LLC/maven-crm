@@ -1,3 +1,4 @@
+import { esAppNativa } from "@/lib/appNativa";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Coffee, Loader2, Pause, Play, Square, Utensils } from "lucide-react";
@@ -89,6 +90,8 @@ export function TurnoEnMenu({ compacto = false }: { compacto?: boolean }) {
   }, [tr]);
 
   if (!tr || !tr.aplica) return null;
+  // En la app de iPhone no se habla de turno (Apple, 04/12/2026).
+  if (esAppNativa()) return null;
   if (bloqueadoEnCelular) {
     return (
       <div className={`flex items-center gap-2 rounded-xl border border-border/50 px-3 py-2 text-xs text-muted-foreground ${compacto ? "mx-auto w-9 justify-center px-0" : ""}`}

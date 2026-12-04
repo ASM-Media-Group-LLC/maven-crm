@@ -6,6 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+- 04/12/2026 — App de iPhone: en la app la sala de Cowork ya no muestra reloj de horas, minutos de gracia, «Monitor on» ni el aviso de turno (Apple). Pendiente: el aviso de «reporte en chat» llega a admins de TODAS las empresas (es_admin_o_dueno no filtra por empresa) — necesita migración.
 > **04/12/2026 — App de iPhone lista para Apple (revisión 2.1).** Apple pidió más información (video + notas, texto en `docs/app-review-notas.md`). Dentro de la app (esAppNativa) no corre Argos ni recordatorios de turno, no hay Cowork obligatorio, no sale el aviso del turno y el inicio esconde turno y nota de Argos. Fechas del chat en el idioma de cada quien (pt/de/fr/it salían en español). Pendiente: grabar el video, reenviar a revisión y diseño con sensación de iPhone.
 
 > **02/12/2026 — Mini de Cowork achicable (rama `cowork-mini-achicar`).** Se arrastra de verdad (antes solo el borde de 1 px: el video llega por portal y React no le pasaba el evento; ahora el arrastre escucha en el DOM), «–» la recoge en una píldora (puntito verde · En Cowork · min, micrófono, colgar) sin desmontar la llamada ni el monitoreo, y ni la mini ni la píldora tapan lo marcado `data-esquina-reservada` (nubecita del chat, sus ventanas, el Hub). Pendiente: probarlo en la app de Windows.

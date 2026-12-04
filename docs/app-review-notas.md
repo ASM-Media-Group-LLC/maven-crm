@@ -1,7 +1,7 @@
 Maven: Team Workspace is a workplace communication app for companies of any industry and size (similar in purpose to Slack or Microsoft Teams). It is free and publicly available: any organization can request its workspace at https://app.maven-ai.me ("Request a demo" on the sign-in screen) and invite its employees, who then sign in on iPhone with the account their company created for them.
 
 1. SCREEN RECORDING
-The recording (captured on a physical iPhone running the latest iOS, installed from TestFlight) is attached to our reply in App Review. It starts at app launch and shows: sign in, the rules of use, the dashboard, Messenger (sending a message), reporting a message, blocking a user, Cowork (virtual office), the account deletion screen (Settings > Delete account) and sign out.
+The recording is attached to our reply in App Review. It starts at app launch and shows: sign in, the rules of use, the dashboard, Messenger (sending a message), reporting a message, blocking a user, Cowork (virtual office), the account deletion screen (Settings > Delete account) and sign out.
 
 2. PURPOSE AND AUDIENCE
 Audience: employees of companies that use Maven (offices, agencies, remote and hybrid teams).
@@ -12,7 +12,7 @@ Value: employees stay connected from their phone with the same workspace they us
 Email: alvarostephan+appreview@gmail.com
 Password: (the one already in the Sign-In Information field)
 This account belongs to "Northwind Demo", a sample company with sample coworkers (Maya Chen, Sam Patel) and sample chats. No setup is needed.
-- Messenger: open a chat and send a message. Open the menu of any message to "Report"; open the chat header menu to "Block user".
+- Messenger: open the chat with Maya Chen and send a message. Open the chat header menu (⋮) to "Report Maya Chen" or "Block Maya Chen" (blocking can be undone from the same menu).
 - Cowork: tap Cowork to enter the "Northwind HQ" virtual office.
 - Calendar: open Calendar from the menu.
 - Delete account: Settings > Delete account (it deletes the account; please do not confirm on the demo account so other reviewers can still use it, or tell us and we will restore it).

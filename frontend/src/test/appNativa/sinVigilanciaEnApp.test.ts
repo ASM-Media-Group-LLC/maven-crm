@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 // Si alguien vuelve a montar estas piezas sin la condición, la app se ve como vigilancia.
 
 const fuentes = import.meta.glob(
-  ["../../components/dashboard/AppShell.tsx", "../../components/turno/AvisoNovedadTurno.tsx", "../../pages/centro/CentroDeOperaciones.tsx"],
+  ["../../components/dashboard/AppShell.tsx", "../../components/turno/AvisoNovedadTurno.tsx", "../../pages/centro/CentroDeOperaciones.tsx", "../../pages/cowork/CoworkParticipantView.tsx", "../../components/turno/TurnoEnMenu.tsx"],
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
@@ -28,5 +28,13 @@ describe("la app de iPhone no vigila", () => {
     const s = de("CentroDeOperaciones.tsx");
     expect(s).toContain("{!enApp && (<>");
     expect(s).toContain("dashboard.porPersona.subEmpleadoApp");
+  });
+
+  it("la sala de Cowork no muestra reloj de horas, gracia ni monitor en la app", () => {
+    const s = de("CoworkParticipantView.tsx");
+    expect(s).toContain("{celularNoCuenta && !enApp && (");
+    expect(s).toContain("{!enApp && (<>\n          <RelojCowork");
+    expect(s).toContain("{!enApp && <IndicadorMonitorActivo");
+    expect(de("TurnoEnMenu.tsx")).toContain("if (esAppNativa()) return null;");
   });
 });

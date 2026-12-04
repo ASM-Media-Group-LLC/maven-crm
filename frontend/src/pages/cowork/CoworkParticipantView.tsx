@@ -45,6 +45,7 @@ import { traducir, type TranslationKey } from "@/lib/i18n";
 import { MENSAJE_LLAMADA_PRIVADA, MENSAJE_PEDIR_AYUDA, NOMBRE_PAUSA } from "./textosCowork";
 import AvisoChatter from "./AvisoChatter";
 import { IndicadorMonitorActivo } from "./IndicadorMonitorActivo";
+import { esAppNativa } from "@/lib/appNativa";
 import { useRecepcionAvisos } from "./useRecepcionAvisos";
 import {
   DropdownMenu,
@@ -175,6 +176,8 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
 
   const myAssignment = cowork.myAssignment;
   const celularNoCuenta = useTurnoBloqueadoEnCelular();
+  // App de iPhone (04/12/2026): herramienta de comunicación; sin reloj de horas, gracia ni monitor.
+  const enApp = esAppNativa();
   const myRoom = cowork.rooms.find(r => r.id === myAssignment?.room_id);
 
   // Sin asignación activa, buscamos la última sala en la que estuvo para ofrecerle
@@ -1030,7 +1033,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* En el celular el tiempo no cuenta (02/12/2026): se dice claro, una línea. */}
-      {celularNoCuenta && (
+      {celularNoCuenta && !enApp && (
         <div className="shrink-0 bg-warning/15 px-3 py-1.5 text-center text-[11px] font-medium text-warning">{t("cowork.celular.noCuenta")}</div>
       )}
       {/* Top bar */}
@@ -1049,11 +1052,13 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
           )}
           {/* El reloj de tiempo trabajado (reemplazo de Hubstaff): siempre a la
               vista, corriendo o detenido con el motivo. En el teléfono, solo el número. */}
+          {!enApp && (<>
           <RelojCowork className="hidden md:inline-flex" />
           <RelojCowork compacto className="md:hidden" />
           {/* Minutos de gracia (15 sin pantalla y 15 sin cámara por turno): cuánto le queda. */}
           <GraciaCowork className="hidden lg:inline-flex" />
           <GraciaCowork compacto className="lg:hidden" />
+          </>)}
         </div>
 
         {/* Desktop actions */}
@@ -1351,7 +1356,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
         )}
 
         {/* Monitor de RRHH activo: aviso discreto a la persona monitoreada. */}
-        <IndicadorMonitorActivo enSala={!!connectedLkRoom} />
+        {!enApp && <IndicadorMonitorActivo enSala={!!connectedLkRoom} />}
       </div>
     </div>
   );
