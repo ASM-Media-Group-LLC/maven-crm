@@ -632,8 +632,8 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
             "relative px-3.5 py-2",
             bubbleRadius,
             reactions.length > 0 && "mb-3",
-            // COMO IMESSAGE (Alvaro, 04/12/2026: «que se sienta el mensaje que entró
-            // versus el que mandaste… un poco menos azul»): la mía en azul suave con
+            // VERDE TIPO WHATSAPP (Alvaro, 04/12/2026; antes azul iMessage: «que se sienta el mensaje que entró
+            // versus el que mandaste»): la mía en verde sobrio con
             // letra blanca (`burbuja-mia` cambia el primario SOLO adentro, index.css);
             // la de los demás, blanca en claro y gris en oscuro.
             isMe

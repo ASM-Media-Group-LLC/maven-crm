@@ -2087,16 +2087,18 @@ body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }
 }
 
 
-/* BURBUJA PROPIA COMO IMESSAGE (Alvaro, 04/12/2026): azul un poco menos fuerte que el de
-   Apple, igual en claro y en oscuro, con letra blanca. Cambia el primario SOLO dentro de
-   la burbuja, así todo lo de adentro (hora, ✓✓, cita, editar) sigue usando sus clases. */
+/* BURBUJA PROPIA VERDE TIPO WHATSAPP (Alvaro, 04/12/2026): antes era azul iMessage, pero
+   el ✓✓ azul de «leído» no se distinguía sobre la burbuja azul. Ahora es un verde un poco
+   más sobrio que el de WhatsApp, con letra blanca, y el ✓✓ leído va en celeste WhatsApp
+   sobre su pastillita blanca. Cambia el primario SOLO dentro de la burbuja, así todo lo
+   de adentro (hora, ✓✓, cita, editar) sigue usando sus clases. */
 .burbuja-mia {
-  --primary: 211 78% 54%;
+  --primary: 163 84% 27%;
   --primary-foreground: 0 0% 100%;
-  --visto-burbuja: 211 78% 40%;
+  --visto-burbuja: 199 89% 40%;
 }
 .dark .burbuja-mia {
-  --primary: 211 62% 46%;
+  --primary: 168 90% 22%;
   --primary-foreground: 0 0% 100%;
-  --visto-burbuja: 211 62% 34%;
+  --visto-burbuja: 199 89% 40%;
 }
