@@ -178,7 +178,9 @@ serve(async (req) => {
       const columnas = "id, code, name, livekit_room_name, created_at";
       const { data: ya } = await admin.from("meet_rooms").select(columnas)
         .eq("created_by", userId).eq("personal", true).eq("status", "active").maybeSingle();
-      if (ya) { await rememberMembership(admin, ya.id, userId); return json(req, { room: ya }); }
+      if (ya && (await esDeMiAgencia(ya))) { await rememberMembership(admin, ya.id, userId); return json(req, { room: ya }); }
+      // Si cambió de empresa, la sala fija vieja se cierra y se le hace una nueva.
+      if (ya) await admin.from("meet_rooms").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", ya.id);
       const { data: perfil } = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
       const nombre = String(perfil?.full_name || "").trim().split(/\s+/)[0];
       const livekitRoom = `meet_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
@@ -189,7 +191,7 @@ serve(async (req) => {
         // Dos pestañas a la vez: la otra ya la creó (índice único). Se devuelve esa.
         const { data: otra } = await admin.from("meet_rooms").select(columnas)
           .eq("created_by", userId).eq("personal", true).eq("status", "active").maybeSingle();
-        if (otra) { await rememberMembership(admin, otra.id, userId); return json(req, { room: otra }); }
+        if (otra && (await esDeMiAgencia(otra))) { await rememberMembership(admin, otra.id, userId); return json(req, { room: otra }); }
         return err(req, insErr.message, 500);
       }
       await rememberMembership(admin, room.id, userId);
