@@ -60,10 +60,27 @@ sanear() {
 }
 
 # Las versiones que la casa ya tiene: archivos vacíos (no se vuelven a correr).
+# Cada línea es «version» o «version nombre» (02/12/2026). Con el nombre, una
+# migración que la casa ya tiene NO se vuelve a correr aunque aquí le toque otro
+# número: antes, la versión ocupada la empujaba a v+1 y se aplicaba de nuevo (el
+# 02/12 frenó en argos_minutos_de_gracia, que el edificio ya tenía).
+YA_NOMBRES=" "
+# Al APLICAR (la salida es supabase/migrations, no la carpeta del ensayo) y con el
+# token del workflow a mano, se piden también los nombres a la casa. El ensayo parte
+# del molde vacío y necesita correr todo, así que ahí no se salta nada por nombre.
+if [ "$(basename "$SALIDA")" = "migrations" ] && [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+  Q="select coalesce(json_agg(name), '[]'::json) as n from supabase_migrations.schema_migrations where name is not null"
+  for nombre in $(curl -sS -f -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+      -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+      -d "$(jq -n --arg q "$Q" '{query: $q, read_only: true}')" | jq -r '.[0].n[]'); do
+    YA_NOMBRES="$YA_NOMBRES$nombre "
+  done
+fi
 if [ -n "$YA_APLICADAS" ] && [ -f "$YA_APLICADAS" ]; then
-  while read -r v; do
+  while read -r v nombre; do
     [ -n "$v" ] || continue
     USADAS="$USADAS$v "
+    [ -n "${nombre:-}" ] && YA_NOMBRES="$YA_NOMBRES$nombre "
     : > "$SALIDA/${v}_ya_aplicada.sql"
   done < "$YA_APLICADAS"
 fi
@@ -76,6 +93,11 @@ for f in "$REPO"/supabase/migrations/*.sql "$RAIZ"/edificio-migraciones/*.sql; d
   v="${base%%_*}"
   [[ "$v" =~ ^[0-9]{14}$ ]] || continue
   [ "$v" \> "$CORTE" ] || continue
+  nombre="${base#*_}"; nombre="${nombre%.sql}"
+  case "$YA_NOMBRES" in *" $nombre "*)
+    echo "$v  ${base}  [ya estaba en la casa: no se vuelve a correr]" >> "$REPORTE"
+    continue;;
+  esac
   origen="$f"
   if [ -f "$RAIZ/al-dia/reemplazos/$base" ]; then origen="$RAIZ/al-dia/reemplazos/$base"; fi
   nueva="$(version_libre "$v")"; USADAS="$USADAS$nueva "
