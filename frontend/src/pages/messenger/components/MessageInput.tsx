@@ -13,9 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import VoiceNoteRecorder from "./VoiceNoteRecorder";
-import { EmojiBar, usePersistedEmojis } from "@/pages/chatter-evaluator/workspace/EmojiBar";
-import { GifPicker } from "@/pages/inbox/GifPicker";
-import { StickerPicker } from "@/pages/inbox/StickerPicker";
+import { usePersistedEmojis } from "@/pages/chatter-evaluator/workspace/EmojiBar";
 import Expresiones from "./Expresiones";
 import SelectorDeEmojis from "@/components/chat/SelectorDeEmojis";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -175,7 +173,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
   const typingTimeout = useRef<ReturnType<typeof setTimeout>>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<{ abort: () => void } | null>(null);
-  const [messengerEmojis, setMessengerEmojis] = usePersistedEmojis("messenger", user?.id);
+  const [messengerEmojis] = usePersistedEmojis("messenger", user?.id);
 
 
   // GIF (Giphy mp4, URL externa estable) → se manda como archivo (Messenger no renderiza video
@@ -583,30 +581,9 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
         </div>
       )}
 
-      {/* Barra de emojis ARRIBA (personalizable, scope "messenger"). Reemplaza el popover.
-          Solo en escritorio: en el teléfono los emojis, GIF y stickers van en UN botón
-          (Expresiones), como WhatsApp. Decisión de Jhon (06/09/2026). */}
-      {!isRecording && !isMobile && (
-        <div>
-          <EmojiBar
-            emojis={messengerEmojis}
-            onPick={(e) => composerRef.current?.insertText(e)}
-            onAdd={(e) => setMessengerEmojis((curr) => (curr.includes(e) ? curr : [...curr, e]))}
-            onRemove={(e) => setMessengerEmojis((curr) => curr.filter((x) => x !== e))}
-            // Solo el CONTENIDO del popup del «+»: el selector de Google. La barra,
-            // su lugar y lo que hace elegir ahí (sumar a la barra) no cambian.
-            selector={({ enLaBarra, onAgregar }) => (
-              <SelectorDeEmojis
-                className="h-[min(26rem,60vh)]"
-                deshabilitados={enLaBarra}
-                motivoDeshabilitado={t("chatters.emoji.alreadyInBar")}
-                onElegir={onAgregar}
-                enfocarBusqueda
-              />
-            )}
-          />
-        </div>
-      )}
+      {/* Sin fila de emojis arriba del cajón (Alvaro, 04/12/2026: «mejor un botoncito
+          que abra los emojis»): emojis, GIF y stickers van en el botón 😊, como WhatsApp,
+          también en escritorio. */}
 
       {/* Composer: texto AL MEDIO, acciones ABAJO (adjuntar · GIF · sticker · Scripts · mic) +
           Enviar a la derecha. NO se tocó la lógica de envío/voz/menciones/upload. */}
@@ -853,12 +830,14 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
               >
                 {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
               </Button>
-              {/* GIF y stickers vienen de la bandeja (botón con línea de 40 px): aquí se
-                  igualan a los demás de la barra (redondos, sin línea, 36 px). */}
-              <span className="contents [&>button]:h-9 [&>button]:w-9 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-transparent [&>button]:text-muted-foreground [&>button:hover]:bg-foreground/[0.06] [&>button:hover]:text-foreground">
-                <GifPicker onPick={sendGifUrl} disabled={uploading} />
-                <StickerPicker onPick={sendStickerUrl} disabled={uploading} />
-              </span>
+              {/* Emojis, GIF y stickers en un solo botón, como WhatsApp. */}
+              <Expresiones
+                favoritos={messengerEmojis}
+                onEmoji={(e) => composerRef.current?.insertText(e)}
+                onGif={sendGifUrl}
+                onSticker={sendStickerUrl}
+                disabled={uploading}
+              />
               <ScriptsButton
                 surface="messenger"
                 disabled={uploading}
