@@ -93,6 +93,9 @@ function objetivos(sql: string): string[] {
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261204165042_messenger_tanda_2.sql":
+    "Messenger tanda 2 (reenviar, encuestas, contacto, links, últ. vez): la «últ. vez» usa tiene_funcion y el " +
+    "catálogo de Posiciones, que estos fixtures no traen. Sus columnas nuevas en chat_messages son opcionales (default).",
   "20261202205915_celular_no_cuenta_horas.sql":
     "El celular no marca turno: parchea funciones de turno/Cowork que estos fixtures no tienen",
   "20261201210741_pausas_hub_y_casos.sql":

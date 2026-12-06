@@ -67,6 +67,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: base.supabase }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "yo" } }) }));
 // La cabecera pregunta a quién no puede llamar (18/11/2026); aquí, a nadie.
 vi.mock("@/hooks/useContactosRestringidos", () => ({ useContactosRestringidos: () => new Set<string>() }));
+// La «últ. vez» (tanda 2) no es parte de esta prueba.
+vi.mock("@/pages/messenger/ultimaVez", () => ({ useUltimaVezDe: () => ({ data: null }), textoUltimaVez: () => "", useMarcarUltimaVez: () => {} }));
 vi.mock("@/hooks/useLanguage", (original) =>
   import("@/test/messenger/espanolEnTests").then((m) => m.idiomaEnEspanol(original)));
 vi.mock("@/hooks/useOnlinePresence", () => ({

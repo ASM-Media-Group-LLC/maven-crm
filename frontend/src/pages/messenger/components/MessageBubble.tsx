@@ -1,7 +1,7 @@
 import { forwardRef, useState, useMemo, memo, useRef, useEffect, useContext } from "react";
 import {
   MoreVertical, File, Reply, Copy, Edit2, Trash2, MessageSquareText, Mic, Play, Clock, RotateCw, Check, Download,
-  Pin, PinOff, Star, StarOff, Info, Flag, Ban,
+  Pin, PinOff, Star, StarOff, Info, Flag, Ban, Forward,
 } from "lucide-react";
 import { AbrirInfoContexto, ExtrasDelChatContexto } from "../extrasDelChat";
 import { abrirBloqueo, abrirReporte, useBloqueados } from "./Moderacion";
@@ -30,6 +30,10 @@ import { useNavigate } from "react-router-dom";
 import NotaDeVoz from "./NotaDeVoz";
 import { useLanguage } from "@/hooks/useLanguage";
 import AvisoDeLlamada, { datosDeLlamada } from "./AvisoDeLlamada";
+import ReenviarDialog from "./ReenviarDialog";
+import { EncuestaEnBurbuja } from "./Encuesta";
+import { TarjetaDeContacto } from "./Contacto";
+import VistaDeLink, { primerLink } from "./VistaDeLink";
 
 const MAX_GRID_IMAGES = 9;
 
@@ -148,6 +152,9 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   const deBloqueado = !isMe && !esApi && bloqueados.has(message.sender_id);
   const [verBloqueado, setVerBloqueado] = useState(false);
   const [showAllImages, setShowAllImages] = useState(false);
+  // Reenviar (tanda 2, 04/12/2026). Las encuestas no se reenvían: sus votos son de ese chat.
+  const [reenviando, setReenviando] = useState(false);
+  const puedeReenviar = confirmado && !message.es_encuesta && message.type !== "system";
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
   const editRef = useRef<HTMLTextAreaElement>(null);
@@ -286,10 +293,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   const conColita = isFirstInGroup;
   const bubbleRadius = cn("rounded-lg", conColita && (isMe ? "rounded-tr-none" : "rounded-tl-none"));
   // Solo 1 a 3 emojis (sin texto): grandes y sin burbuja, como WhatsApp.
-  const soloEmoji = message.type === "text" && !message.file_url && !replyMessage
+  const especial = !!message.es_encuesta || !!message.contacto_id;
+  const soloEmoji = message.type === "text" && !message.file_url && !replyMessage && !especial
     && esSoloEmoji(message.content || "");
   // La hora y las ✓✓ van al final del texto, en la misma línea si cabe.
-  const horaEnLinea = message.type === "text" && !message.file_url;
+  const horaEnLinea = message.type === "text" && !message.file_url && !especial;
 
   // Qué es este archivo: la regla vive en galeriaDelChat para que la burbuja y
   // el visor (que pasa de una foto a otra) digan lo mismo.
@@ -382,6 +390,8 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
   };
 
   const renderContent = () => {
+    if (message.es_encuesta) return <EncuestaEnBurbuja messageId={message.id} esMio={isMe} profiles={profiles} />;
+    if (message.contacto_id) return <TarjetaDeContacto userId={message.contacto_id} esMio={isMe} profiles={profiles} />;
     if (isImage) {
       return renderImageGrid();
     }
@@ -523,12 +533,16 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
       );
     }
 
+    const link = message.type === "text" ? primerLink(message.content) : null;
     return (
+      <>
+      {link && confirmado && <VistaDeLink url={link} esMio={isMe} />}
       <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
         {message.content_rich
           ? <RichText doc={message.content_rich} renderText={highlightText} />
           : highlightText(message.content || "")}
       </p>
+      </>
     );
   };
 
@@ -626,6 +640,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                     <MessageSquareText className="h-3.5 w-3.5 mr-2" /> {t("messenger.bubble.abrirHilo")}
                   </DropdownMenuItem>
                 )}
+                {puedeReenviar && (
+                  <DropdownMenuItem onClick={() => setReenviando(true)}>
+                    <Forward className="h-3.5 w-3.5 mr-2" /> {t("messenger.reenviar.accion")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={onCopy}>
                   <Copy className="h-3.5 w-3.5 mr-2" /> {t("common.copy")}
                 </DropdownMenuItem>
@@ -710,6 +729,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
                   ? <path d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" transform="translate(0 -1)" />
                   : <path d="M2.812 1H8v11.193L1.533 3.568C.474 2.156 1.042 1 2.812 1z" transform="translate(0 -1)" />}
               </svg>
+            )}
+            {message.reenviado && (
+              <p className={cn("mb-0.5 flex items-center gap-1 text-[11px] italic", isMe ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                <Forward className="h-3 w-3" /> {t("messenger.reenviar.marca")}
+              </p>
             )}
             {/* La cita lleva al mensaje original, como en WhatsApp (Keila, 02/10). */}
             {replyMessage && (
@@ -806,6 +830,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(({
         {isMe && <div className="w-0 shrink-0" />}
       </div>
 
+      {reenviando && <ReenviarDialog mensaje={message} onClose={() => setReenviando(false)} />}
       <ImageLightbox
         src={lightboxSrc}
         alt={message.file_name || "media"}

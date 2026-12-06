@@ -256,6 +256,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "nueva": true
               },
               {
+                "clave": "N:msg.ultima_vez",
+                "etiqueta": "posiciones.c.ultima_vez",
+                "nueva": true
+              },
+              {
                 "clave": "N:msg.llamar",
                 "etiqueta": "posiciones.c.llamar",
                 "nueva": true

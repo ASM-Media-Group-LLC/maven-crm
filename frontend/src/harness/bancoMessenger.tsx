@@ -87,6 +87,11 @@ const MENSAJES: Fila[] = [
   msj("d1", "p1", 12, "Te lo dejé en la Oficina, carpeta de RR. HH."),
   msj("d1", YO_ID, 10, "🎤 Nota de voz (0:18)", { type: "file", file_url: "banco/nota.webm", file_name: "voice-note-1-18s.webm", file_size: 90_000 }),
   msj("d1", "p1", 8, "🎤 Nota de voz (0:42)", { type: "file", file_url: "banco/nota2.webm", file_name: "voice-note-2-42s.webm", file_size: 210_000 }),
+  // Tanda 2 (04/12/2026): reenviado, vista de link, encuesta y contacto.
+  msj("d1", "p1", 7, "Recordatorio: el lunes es feriado, el turno AM entra a las 10.", { reenviado: true }),
+  msj("d1", YO_ID, 6, "Mira la guía nueva https://ejemplo.com/guia-turnos"),
+  msj("d1", "p1", 5, "📊 ¿Qué día hacemos la reunión de diciembre?", { id: "enc1", es_encuesta: true }),
+  msj("d1", YO_ID, 4, "👤 Daniel Ospina", { contacto_id: "p2" }),
   msj("d2", "p2", 50, "Ya cerré la sesión del sábado."),
   msj("d2", YO_ID, 45, "Perfecto, gracias Daniel."),
   msj("g2", "p4", 90, "Recordatorio: el lunes es feriado, el turno AM entra a las 10."),
@@ -135,6 +140,9 @@ const TABLAS: Record<string, Fila[]> = {
   user_roles: [{ user_id: YO_ID, role: "admin" }],
   role_groups: [{ role_name: "admin", is_supervisor_or_above: true }],
   chat_programados: [],
+  chat_encuestas: [{ message_id: "enc1", pregunta: "¿Qué día hacemos la reunión de diciembre?", opciones: ["Lunes 8", "Miércoles 10", "Viernes 12"], varias: false }],
+  chat_votos: [{ message_id: "enc1", user_id: "p1", opcion: 1 }, { message_id: "enc1", user_id: YO_ID, opcion: 1 }, { message_id: "enc1", user_id: "p3", opcion: 0 }],
+  chat_vistas_link: [{ url: "https://ejemplo.com/guia-turnos", ok: true, titulo: "Guía de turnos 2027", descripcion: "Cómo pedir cambios de turno, cubrir a un compañero y avisar ausencias.", imagen: null, sitio: "ejemplo.com" }],
   calls: [],
   call_participants: [],
 };
@@ -216,7 +224,10 @@ function instalar() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = supabase as any;
   s.from = (tabla: string) => constructor(TABLAS[tabla] ?? []);
-  s.rpc = (nombre: string) => constructor(RPCS[nombre] ?? []);
+  // «últ. vez» (tanda 2): la RPC devuelve una hora suelta, no filas.
+  s.rpc = (nombre: string) => nombre === "chat_ultima_vez_de"
+    ? Promise.resolve({ data: hace(42), error: null })
+    : constructor(RPCS[nombre] ?? []);
   s.channel = canal;
   s.removeChannel = () => Promise.resolve("ok");
   s.getChannels = () => [];

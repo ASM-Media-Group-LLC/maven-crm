@@ -1,7 +1,11 @@
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useRef, useCallback, useEffect, useImperativeHandle, forwardRef } from "react";
+import type { ReactNode } from "react";
 import MentionAutocomplete from "./MentionAutocomplete";
-import { Paperclip, Send, X, Loader2, FileText, Mic, Baseline, Plus, Camera, ChevronDown } from "lucide-react";
+import { Paperclip, Send, X, Loader2, FileText, Mic, Baseline, Plus, Camera, ChevronDown, BarChart3, UserRound } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { CrearEncuestaDialog } from "./Encuesta";
+import { CompartirContactoDialog } from "./Contacto";
 import { Button } from "@/components/ui/button";
 import RichComposer, { RichComposerHandle } from "./RichComposer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -96,6 +100,25 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
   const { user } = useAuth();
   const { canFunction } = usePermissions();
   const puedeAdjuntar = canFunction("N:msg.archivos", true);
+  // Adjuntar como WhatsApp (tanda 2, 04/12/2026): Archivo · Encuesta · Contacto.
+  const [abrirEncuesta, setAbrirEncuesta] = useState(false);
+  const [abrirContacto, setAbrirContacto] = useState(false);
+  const menuAdjuntar = (boton: ReactNode) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={uploading}>{boton}</DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="min-w-44">
+        <DropdownMenuItem disabled={!puedeAdjuntar} onSelect={() => fileInputRef.current?.click()}>
+          <Paperclip className="mr-2 h-4 w-4" /> {t("messenger.adjuntar.archivo")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setAbrirEncuesta(true)}>
+          <BarChart3 className="mr-2 h-4 w-4" /> {t("messenger.adjuntar.encuesta")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setAbrirContacto(true)}>
+          <UserRound className="mr-2 h-4 w-4" /> {t("messenger.adjuntar.contacto")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   const { t } = useLanguage();
   const [cursorPosition, setCursorPosition] = useState(0);
   // El texto arranca desde el borrador guardado: si te fuiste a otro chat (o
@@ -607,16 +630,16 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
              cámara · y a la derecha del todo el micrófono, que pasa a Enviar cuando
              hay texto o adjuntos. Formato y Scripts quedan solo en escritorio. */
           <div className="flex items-end gap-1">
+            {menuAdjuntar(
             <Button
               variant="ghost" size="icon"
               className={cn("h-10 shrink-0 rounded-full text-foreground/90 hover:bg-primary/[0.08]", compacto ? "w-9" : "w-10")}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading || !puedeAdjuntar}
+              disabled={uploading}
               title={t("messenger.input.adjuntarArchivo")}
               aria-label={t("messenger.input.adjuntarArchivo")}
             >
               {uploading ? <Loader2 className="h-7 w-7 animate-spin" /> : <Plus className="h-7 w-7" strokeWidth={2.25} />}
-            </Button>
+            </Button>)}
             <div className="relative min-w-0 flex-1">
               {chatType === "group" && participants && (
                 <MentionAutocomplete
@@ -820,16 +843,16 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
               >
                 <Baseline className="h-5 w-5" />
               </Button>
+              {menuAdjuntar(
               <Button
                 variant="ghost" size="icon"
                 className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-primary/[0.08] hover:text-foreground"
-                onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
                 title={t("messenger.input.adjuntarArchivo")}
                 aria-label={t("messenger.input.adjuntarArchivo")}
               >
                 {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
-              </Button>
+              </Button>)}
               {/* Emojis, GIF y stickers en un solo botón, como WhatsApp. */}
               <Expresiones
                 favoritos={messengerEmojis}
@@ -859,6 +882,8 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
           </div>
         )}
       </div>
+      <CrearEncuestaDialog conversationId={conversationId} abierto={abrirEncuesta} onClose={() => setAbrirEncuesta(false)} />
+      <CompartirContactoDialog conversationId={conversationId} abierto={abrirContacto} onClose={() => setAbrirContacto(false)} profiles={profiles} />
     </div>
   );
 });

@@ -110,6 +110,7 @@ const ESCRITAS: Array<{ base: string; seccion: IdSeccion; fuente: Fuente }> = [
   { base: "msgArchivos", seccion: "mensajes", fuente: { tipo: "check", clave: "N:msg.archivos" } },
   { base: "msgGrupo", seccion: "mensajes", fuente: { tipo: "check", clave: "N:msg.grupo" } },
   { base: "msgDifusion", seccion: "mensajes", fuente: { tipo: "check", clave: "N:msg.difusion" } },
+  { base: "msgUltimaVez", seccion: "mensajes", fuente: { tipo: "check", clave: "N:msg.ultima_vez" } },
   { base: "msgBorrar", seccion: "mensajes", fuente: { tipo: "check", clave: "N:msg.borrar" } },
   { base: "correo", seccion: "mensajes", fuente: { tipo: "check", clave: "Correo|*" } },
   { base: "grabaciones", seccion: "oficina", fuente: { tipo: "check", clave: "Grabaciones|*" } },
