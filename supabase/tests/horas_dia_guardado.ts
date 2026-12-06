@@ -1,4 +1,4 @@
-// HORARIOS Y HORAS · FASE 1 (migración 20261204180000_horas_dia_guardado.sql), probado
+// HORARIOS Y HORAS · FASE 1 (migración 20261206163902_horas_dia_guardado.sql), probado
 // contra un Postgres de verdad (PGlite). Las funciones de prod que la migración lee
 // (turno_del_dia, horario_marcas_del_dia, argos_gracia_calculo…) van en chico.
 //
@@ -16,7 +16,7 @@
 //   9. Nadie de la app puede escribir; cada quien ve lo suyo.
 import { PGlite } from "npm:@electric-sql/pglite@0.3";
 
-const MIG = Deno.readTextFileSync(new URL("../migrations/20261204180000_horas_dia_guardado.sql", import.meta.url));
+const MIG = Deno.readTextFileSync(new URL("../migrations/20261206163902_horas_dia_guardado.sql", import.meta.url));
 
 const ok: string[] = [], mal: string[] = [];
 const check = (c: boolean, m: string) => (c ? ok : mal).push(m);
