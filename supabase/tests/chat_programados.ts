@@ -75,6 +75,9 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261204165042_messenger_tanda_2.sql":
+    "Messenger tanda 2 (reenviar, encuestas, contacto, links, últ. vez): la «últ. vez» usa tiene_funcion y el " +
+    "catálogo de Posiciones, que este fixture no trae; no toca los mensajes programados.",
   "20261130220714_link_creadora_prueba_sin_aviso.sql":
     "Los links de prueba del Drive de la creadora no avisan: re-crea drive_tanda_avisar (tablas del Drive que este fixture no trae).",
   "20261130200156_link_creadora_drive.sql":

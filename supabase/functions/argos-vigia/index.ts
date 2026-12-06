@@ -1,7 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { enHoras } from "../_shared/duracion.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { enHoras } from "../_shared/duracion.ts";
 
 // argos-vigia — ATENCIÓN AHORA (Álvaro, 02/11).
 //
@@ -198,22 +197,6 @@ Deno.serve(async (req: Request) => {
   // 2c. Pausas que pasaron su tiempo (el del día, según empresa → Posición → persona).
   //     Dentro de su tiempo, Argos no dice nada; si la empresa no quiere caso, tampoco.
   for (const p of pausas) {
-    const sesion = p.session_id ? sesiones.get(p.session_id) : undefined;
-    const clave = p.kind === "break" ? "breakMin" : p.kind === "almuerzo" ? "almuerzoMin" : "banoMin";
-    const deSala = Number(sesion?.alert_rules?.pausas?.[clave] ?? NaN);
-    const deEmpresa = limites.find((l) => l.kind === p.kind && (!sesion?.tenant_id || l.tenant_id === sesion.tenant_id))?.minutos;
-    const limite = Number.isFinite(deSala) && deSala > 0 ? deSala : deEmpresa;
-    if (!limite) continue;
-    const minutos = Math.round((ahora - Date.parse(p.started_at)) / 60_000);
-    if (minutos > limite) {
-      poner({
-        user_id: p.user_id,
-        tipo: "pausa_de_mas",
-        gravedad: minutos > limite * 2 ? 3 : GRAVEDAD.pausa_de_mas,
-        detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"} ${enHoras(minutos)} (límite ${enHoras(limite)})`,
-        captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
-      });
-    }
     const vence = Date.parse(p.vence_at);
     if (!p.abrir_caso || !(ahora > vence)) continue;
     const demas = Math.round((ahora - vence) / 60_000);
@@ -221,7 +204,7 @@ Deno.serve(async (req: Request) => {
       user_id: p.user_id,
       tipo: "pausa_de_mas",
       gravedad: demas > Math.max(10, p.limite_min) ? GRAVE : GRAVEDAD.pausa_de_mas,
-      detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"}: ${demas} min de más (le tocaban ${p.limite_min} en el día)`,
+      detalle: `${PAUSA_LABEL[p.kind] ?? "Pausa"}: ${enHoras(demas)} de más (le tocaban ${enHoras(p.limite_min)} en el día)`,
       captura_path: ultimaPantallaPor.get(p.user_id)?.path ?? null,
     });
   }

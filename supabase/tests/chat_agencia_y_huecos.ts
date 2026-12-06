@@ -106,6 +106,9 @@ const FIXTURE_HASTA = "20260929180000";
 // el motivo. Si SÍ cambia el Messenger, lo que hay que hacer es sumar al fixture
 // lo que le falta.
 const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
+  "20261204165042_messenger_tanda_2.sql":
+    "Messenger tanda 2 (reenviar, encuestas, contacto, links, últ. vez): la «últ. vez» usa tiene_funcion y el " +
+    "catálogo de Posiciones, que estos fixtures no traen. Sus columnas nuevas en chat_messages son opcionales (default).",
   "20261202205915_celular_no_cuenta_horas.sql":
     "El celular no marca turno: parchea funciones de turno/Cowork que estos fixtures no tienen",
   "20261201210741_pausas_hub_y_casos.sql":
