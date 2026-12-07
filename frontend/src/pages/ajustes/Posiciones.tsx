@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
+import { NivelesDePosicion } from "@/components/roles/SelectorNivel";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -633,6 +634,9 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
           </label>
         ))}
       </div>
+      {/* Niveles por tema (07/12/2026): lo de casi siempre. Abajo, «Avanzado»: cada casilla. */}
+      <NivelesDePosicion checks={pos.checks} accesoTotal={pos.acceso_total} onCambiar={(checks) => guardar.mutate({ checks })} />
+      <h3 className="mt-2 px-1 font-display text-lg font-semibold tracking-tight">{t("roles.nivel.avanzado.titulo")}</h3>
 
       {/* BUSCAR UN PERMISO (30/11/2026): filtra las filas y abre sus grupos. */}
       <div className="relative">

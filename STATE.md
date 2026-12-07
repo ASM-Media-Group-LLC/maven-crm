@@ -296,3 +296,5 @@ Ambos sets ya tienen migrations subidas (`20260504100000`, `20260504110000`) per
 - 04/12/2026 (Claude): Messenger sin la fila de emojis arriba del cajón (lo pidió el dueño; antes era decisión de Jhon): en escritorio también va el botón 😊 con emojis/GIF/stickers. El botón de velocidad de las notas de voz (1×/1.5×/2×) ahora siempre a la vista.
 
 - 07/12 · rama `claude/accesos-por-persona`: «Roles y accesos» entra por la persona (ficha con todo por tema, prender/apagar ahí, «solo para esta persona»), historial de cambios con Deshacer, y arreglado que guardar por Posición fallaba siempre (posicion_aplicar_revision rechazaba registra_*; ahora posicion_guardar). Pendiente: niveles por tema, excepción de cualquier acceso, Mis accesos, Pedir acceso, correos por Posición (ver docs/accesos.md).
+
+- 07/12 · rama `claude/accesos-niveles`: niveles por tema (Nada · Ver · Hacer · Administrar) en la ficha de la persona y en la de la Posición (lib/roles/niveles.ts clasifica cada casilla; las marcas como «Es de RR. HH.» van aparte). Lo fino queda en «Avanzado». Pendiente: excepción de cualquier acceso, Mis accesos, Pedir acceso, correos por Posición.
