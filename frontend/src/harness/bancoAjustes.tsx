@@ -1,5 +1,6 @@
 // Banco de pruebas: AJUSTES con la estética de Cowork (29/11/2026), sin login ni base.
-// /harness.html?ver=ajustes&p=empresa|posiciones|personas|permisos|cuenta|notif[&tab=canales…][&tema=claro]
+// /harness.html?ver=ajustes&p=empresa|posiciones|personas|permisos|cuenta|notif|roles[&tab=canales…][&tema=claro]
+// p=roles&tab=persona-u1 abre la ficha de esa persona; tab=historial el historial.
 // Se dibujan las páginas de verdad con un Supabase de mentira: cada tabla y cada RPC
 // devuelve filas inventadas con la forma real; nada sale a la red y nada se escribe
 // (las escrituras responden «ok» y no hacen nada). El parche se pone al montar (no al
@@ -12,6 +13,7 @@ import { AuthContext } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import Empresa from "@/pages/ajustes/Empresa";
 import Posiciones, { PermisosDe, type Posicion } from "@/pages/ajustes/Posiciones";
+import RolesYAccesos from "@/pages/ajustes/RolesYAccesos";
 import Settings from "@/pages/Settings";
 import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
 import PausasEquipo from "@/pages/hr/PausasEquipo";
@@ -95,6 +97,11 @@ const RPC: Record<string, unknown> = {
       { id: "m2", nombre: "Medio turno", comida_min: 30, bano_min: 10, activa: true, puestos: 2, personas: 5, comida_hora: null, comida_obligatoria: false, comida_margen_min: 15 },
     ],
   },
+  interruptores_de_persona: {
+    puedo: true, soy_dueno: true, celular_prohibido: false,
+    posicion: { "N:msg.llamar": true, "N:meet.invitar_externos": false },
+    filas: [{ clave: "N:meet.invitar_externos", valor: true, cambiado_at: hace(60 * 5), cambiado_por: "yo", por_nombre: "Alvaro René" }],
+  },
   drive_espacio_por_puesto: { puede: true, por_defecto_gb: 50, puestos: PUESTOS.map((p, i) => ({ id: p.id, nombre: p.nombre, gb: i === 1 ? 200 : null, sin_tope: i === 0, personas: p.personas })) },
   constructor_posiciones_datos: {
     posiciones: POSICIONES,
@@ -119,6 +126,16 @@ const TABLAS: Record<string, unknown[]> = {
   profiles: [{ id: "yo", full_name: "Alvaro René", avatar_url: null, avatar_seed: "fcdfdfcb-c0ab-4c82-b6d9-d50d37ab086e:kj6afl", phone_e164: "+573001234567", whatsapp_verified_at: null, whatsapp_push_name: null }],
   notification_settings: [],
   notification_preferences: [],
+  // Historial de accesos (07/12/2026).
+  personas_accesos_auditoria: [
+    { id: "a1", user_id: "u1", actor: "yo", antes: { revision: 0, denegadas: [], posiciones: ["p4"] }, despues: { revision: 1, denegadas: [], posiciones: ["p1"] }, created_at: hace(60 * 3) },
+    { id: "a2", user_id: "u3", actor: "u4", antes: { revision: 0, denegadas: [], posiciones: [] }, despues: { revision: 1, denegadas: [], posiciones: ["p2"] }, created_at: hace(60 * 30) },
+  ],
+  posiciones_revisiones: [
+    { id: "r1", posicion_id: "p1", actor: "u4", antes: { checks: {} }, despues: { checks: { "N:msg.llamar": true } }, created_at: hace(90) },
+    { id: "r2", posicion_id: "p2", actor: "yo", antes: { checks: { "N:msg.llamar": true, "N:meet.crear": true } }, despues: { checks: { "N:msg.llamar": true } }, created_at: hace(60 * 50) },
+  ],
+  personas_interruptores: [{ user_id: "u1", clave: "N:meet.invitar_externos", valor: true, cambiado_por: "yo", cambiado_at: hace(60 * 5) }],
 };
 
 /** Un «query builder» de mentira: encadena lo que le pidan y al final da las filas. */
@@ -175,7 +192,7 @@ const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, ref
 export default function BancoAjustes({ pagina, tab }: { pagina: string | null; tab: string | null }) {
   prepararAjustes();
   const p = pagina ?? "empresa";
-  const ruta = p === "posiciones" ? "/ajustes/posiciones" : p === "personas" ? "/ajustes/posiciones?persona=" : p === "notif" ? `/ajustes/notificaciones${tab ? `?tab=${tab}` : ""}`
+  const ruta = p === "roles" ? (tab === "historial" ? "/ajustes/roles?s=historial" : tab?.startsWith("persona-") ? `/ajustes/roles?s=persona&p=${tab.slice(8)}` : "/ajustes/roles") : p === "posiciones" ? "/ajustes/posiciones" : p === "personas" ? "/ajustes/posiciones?persona=" : p === "notif" ? `/ajustes/notificaciones${tab ? `?tab=${tab}` : ""}`
     : p === "cuenta" || p === "admin" ? "/settings" : "/ajustes/empresa";
   const datos = RPC.constructor_posiciones_datos as { personas: never[]; asignaciones: never[] };
   return (
@@ -185,6 +202,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
           <MemoryRouter initialEntries={[ruta]}>
             <div className="flex h-screen flex-col bg-background text-foreground">
               {p === "empresa" && <Empresa />}
+              {p === "roles" && <div className="flex-1 overflow-y-auto"><RolesYAccesos /></div>}
               {(p === "posiciones" || p === "personas") && <Posiciones />}
               {p === "permisos" && (
                 <div className="flex-1 overflow-y-auto p-4 md:p-6">

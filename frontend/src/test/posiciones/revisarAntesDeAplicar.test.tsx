@@ -18,7 +18,7 @@ describe('Aplicar permisos explícitamente',()=>{
   expect(rpc).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'posiciones.revision.aplicar'}));
   await waitFor(()=>expect(rpc).toHaveBeenCalledTimes(1));
-  expect(rpc).toHaveBeenCalledWith('posicion_aplicar_revision',expect.objectContaining({_revision:base.updated_at,_cambios:expect.objectContaining({checks:{'N:msg.llamar':true}})}));
+  expect(rpc).toHaveBeenCalledWith('posicion_guardar',expect.objectContaining({_revision:base.updated_at,_plantilla:null,_cambios:expect.objectContaining({checks:{'N:msg.llamar':true}})}));
  });
  it('descartar no cambia los permisos guardados',()=>{pintar();marcar();fireEvent.click(screen.getByRole('button',{name:'posiciones.revision.descartar'}));expect(rpc).not.toHaveBeenCalled();expect(screen.getByRole('checkbox',{name:/posiciones.c.llamar/})).toHaveAttribute('data-state','unchecked');});
  it('una falla conserva los cambios para revisarlos',async()=>{
