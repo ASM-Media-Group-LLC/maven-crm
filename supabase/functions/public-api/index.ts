@@ -323,10 +323,20 @@ Deno.serve(async (req) => {
   // Cuántas agencias hay en Maven. Los recursos que no saben de qué agencia es cada
   // fila solo se sirven cuando la respuesta es exactamente 1. Si la consulta falla,
   // null: `decidir` cierra con 503, no con 403.
-  const { count: agencias, error: agErr } = await admin
-    .from("tenants").select("id", { count: "exact", head: true });
+  //
+  // EMPRESAS DE PRUEBA (tenants.es_demo, 07/12/2026): «Northwind Demo» existe para que
+  // Apple revise la app de iPhone. No cuenta como agencia real: si contara, con ella
+  // Maven ve 2 agencias y apaga los recursos `sin_agencia` para Kash (eso tumbó Argos,
+  // horas y descuentos de Backstage desde el 02/12). Al revés, una llave DE una empresa
+  // de prueba ve el conteo completo, así que nunca recibe datos `sin_agencia` de otra.
+  const { data: agenciasTabla, error: agErr } = await admin
+    .from("tenants").select("id, es_demo");
   if (agErr) console.error("[public-api] conteo de agencias:", agErr.message);
-  const cantidadDeAgencias = agErr ? null : (agencias ?? null);
+  const filasAgencias = (agenciasTabla ?? []) as { id: string; es_demo: boolean | null }[];
+  const llaveDeEmpresaDePrueba = filasAgencias.some((t) => t.id === tenantId && t.es_demo === true);
+  const cantidadDeAgencias = agErr || !agenciasTabla ? null
+    : llaveDeEmpresaDePrueba ? filasAgencias.length
+    : filasAgencias.filter((t) => t.es_demo !== true).length;
   // Cuánto tardó la base en buscar la key, el cupo y el conteo (sin lo que tarde el
   // cliente en mandar el cuerpo, que se lee después).
   const demoraDeLaBase = Date.now() - t0;
