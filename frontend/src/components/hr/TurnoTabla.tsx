@@ -251,6 +251,8 @@ function celdaBano(t: Tr, f: FilaTurno, ahora: number): Celda {
 /** POR QUÉ FUE EL AVISO (Alvaro, 27/11/2026: «la parte roja, ¿por qué fue?»). */
 const MOTIVO_AVISO: Record<string, TranslationKey> = {
   camara_apagada: "hr.estado.llamado.camara_apagada", sin_pantalla: "hr.estado.llamado.sin_pantalla", fuera_cuadro: "hr.estado.llamado.fuera_cuadro",
+  // Las otras veces que Argos le habla (07/12/2026): fuera de Cowork y las graves.
+  fuera_cowork: "hr.estado.llamado.fuera_cowork", sin_actividad: "hr.estado.llamado.sin_actividad", fuera_del_trabajo: "hr.estado.llamado.fuera_del_trabajo",
 };
 
 function celdaAvisos(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boolean } {
@@ -280,7 +282,8 @@ function celdaAvisos(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nive
 }
 
 function tipoAviso(tipo: string): TranslationKey {
-  return tipo === "camara_apagada" ? "hr.turno.aviso.camara" : tipo === "sin_pantalla" ? "hr.turno.aviso.pantalla" : tipo === "fuera_cuadro" ? "hr.turno.aviso.cuadro" : "hr.turno.aviso.otro";
+  return tipo === "camara_apagada" ? "hr.turno.aviso.camara" : tipo === "sin_pantalla" ? "hr.turno.aviso.pantalla" : tipo === "fuera_cuadro" ? "hr.turno.aviso.cuadro"
+    : tipo === "fuera_cowork" ? "hr.turno.aviso.cowork" : tipo === "sin_actividad" ? "hr.turno.aviso.inactivo" : tipo === "fuera_del_trabajo" ? "hr.turno.aviso.fueraTrabajo" : "hr.turno.aviso.otro";
 }
 
 function resumenTipos(t: Tr, tipos: Record<string, number>): string {
@@ -474,10 +477,43 @@ export function useHubDelDia(dia: string) {
 
 /** `detalle`: en la ficha cada línea se abre y muestra más (lo que dijo Argos, la
  *  prueba). En Shift va sin detalle: la línea ya dice qué fue y cuánto duró. */
+// PESTAÑAS POR SITUACIÓN (Alvaro, 07/12/2026: «pestañas para entender las
+// situaciones diferentes»): Todo · Cámara · Pantalla · Fuera de Cowork · Sin
+// actividad · Pausas · Internet. Con número; las que no pasaron no salen; la
+// elegida se resalta en la raya. Abre en «Todo».
+export type TemaLlamado = "camara" | "pantalla" | "cowork" | "actividad" | "pausas" | "internet" | "hub" | "otro";
+const ORDEN_SITUACION: TemaLlamado[] = ["camara", "pantalla", "cowork", "actividad", "pausas", "internet", "hub", "otro"];
+const ETIQUETA_SITUACION: Record<TemaLlamado, TranslationKey> = {
+  camara: "hr.turno.sit.camara", pantalla: "hr.turno.sit.pantalla", cowork: "hr.turno.sit.cowork", actividad: "hr.turno.sit.actividad",
+  pausas: "hr.turno.sit.pausas", internet: "hr.turno.sit.internet", hub: "hr.turno.sit.hub", otro: "hr.turno.sit.otro",
+};
+export function situacionDe(ev: Evento): TemaLlamado {
+  if (ev.tipo === "aviso") {
+    const k = ev.aviso?.tipo ?? "";
+    if (k === "camara_apagada" || k === "fuera_cuadro") return "camara";
+    if (k === "sin_pantalla") return "pantalla";
+    if (k === "fuera_cowork") return "cowork";
+    if (k === "sin_actividad" || k === "fuera_del_trabajo") return "actividad";
+    return "otro";
+  }
+  if (ev.tipo === "sin_camara") return "camara";
+  if (ev.tipo === "comida" || ev.tipo === "bano" || ev.tipo === "pausa") return "pausas";
+  if (ev.tipo === "corte") return "internet";
+  if (ev.tipo === "hub") return "hub";
+  return "otro";
+}
+
 export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean }) {
   const [foco, setFoco] = useState<number | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
+  const [sit, setSit] = useState<TemaLlamado | null>(null);
   const eventos = useMemo(() => eventosDelDia(f, hub), [f, hub]);
+  const cuentas = useMemo(() => {
+    const m = new Map<TemaLlamado, number>();
+    for (const e of eventos) { const k = situacionDe(e); m.set(k, (m.get(k) ?? 0) + 1); }
+    return ORDEN_SITUACION.filter((k) => m.has(k)).map((k) => ({ k, n: m.get(k)! }));
+  }, [eventos]);
+  const fuera = (x: Evento) => sit != null && situacionDe(x) !== sit;
   const tramos = f.franja;
   const desde = Math.min(f.turnoInicio ?? Infinity, ...tramos.map((x) => x.inicio));
   const hasta = Math.max(f.turnoFin ?? -Infinity, ...tramos.map((x) => x.fin));
@@ -492,13 +528,13 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
       {/* La raya, más alta, con cada pedazo numerado por su línea de abajo. */}
       <div className="relative h-3 overflow-hidden rounded-full bg-foreground/[0.06]" onMouseLeave={() => setFoco(null)}>
         {trabajo.map((x, i) => (
-          <div key={`t${i}`} className={`absolute inset-y-0 ${COLOR_FRANJA.trabajo} transition-opacity ${foco != null ? "opacity-25" : ""}`}
+          <div key={`t${i}`} className={`absolute inset-y-0 ${COLOR_FRANJA.trabajo} transition-opacity ${foco != null || sit != null ? "opacity-25" : ""}`}
             style={{ left: pos(x.inicio), width: ancho(x.inicio, x.fin) }} />
         ))}
         {eventos.map((x, i) => (
           <div key={i} onMouseEnter={() => setFoco(i)}
             title={`${x.tipo === "aviso" ? motivoAviso(t, x.aviso) : x.hub ? t(claveDeEvento(x.hub)) : t(ETIQUETA_EVENTO[x.tipo])} · ${x.inicio === x.fin ? hora(x.inicio) : `${horaCorta(x.inicio)} – ${hora(x.fin)}`}`}
-            className={`absolute inset-y-0 cursor-help transition-opacity ${COLOR_EVENTO[x.tipo]} ${x.inicio === x.fin ? "w-1 rounded-full" : ""} ${apagado(i)} ${foco === i ? "ring-2 ring-foreground/70" : ""}`}
+            className={`absolute inset-y-0 cursor-help transition-opacity ${COLOR_EVENTO[x.tipo]} ${x.inicio === x.fin ? "w-1 rounded-full" : ""} ${fuera(x) ? "opacity-15" : apagado(i)} ${foco === i ? "ring-2 ring-foreground/70" : ""}`}
             style={{ left: pos(x.inicio), ...(x.inicio === x.fin ? {} : { width: ancho(x.inicio, x.fin) }) }} />
         ))}
         {f.enCurso && ahora < hasta && (
@@ -512,6 +548,22 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
         <span>{hora(desde)}</span><span>{hora(hasta)}</span>
       </div>
 
+      {cuentas.length > 1 && (
+        <div role="tablist" aria-label={t("hr.turno.sit.titulo")} className="mt-3 flex flex-wrap gap-1.5">
+          {[{ k: null as TemaLlamado | null, n: eventos.length }, ...cuentas].map(({ k, n }) => {
+            const activa = sit === k;
+            return (
+              <button key={k ?? "todo"} type="button" role="tab" aria-selected={activa}
+                onClick={() => { setSit(k); setAbierto(null); setFoco(null); }}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground ${activa ? "bg-foreground/[0.12] font-medium text-foreground" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"}`}>
+                {k ? t(ETIQUETA_SITUACION[k]) : t("hr.turno.sit.todo")}
+                <span className="tabular-nums text-xs text-muted-foreground">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {eventos.length === 0 ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           <span className={`h-2.5 w-2.5 rounded-sm ${COLOR_FRANJA.trabajo}`} aria-hidden />{t("hr.turno.paso.nada")}
@@ -519,6 +571,7 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
       ) : (
         <ul className="mt-3 flex flex-col" onMouseLeave={() => setFoco(null)}>
           {eventos.map((x, i) => {
+            if (fuera(x)) return null;
             const min = Math.max(1, Math.round((x.fin - x.inicio) / 60_000));
             const puntual = x.tipo === "aviso" || x.tipo === "hub";
             const sigue = f.enCurso && !puntual && ahora - x.fin < 90_000;

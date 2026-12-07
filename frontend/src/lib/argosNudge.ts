@@ -39,8 +39,11 @@ export async function registrarNudge(uid: string, tipo: TipoNudge, mensaje: stri
     } catch { /* sigue abajo */ }
   }
   try {
+    // Con la frase también aquí (07/12/2026): si la función falló, el llamado
+    // quedaba sin lo que dijo («cámara apagada» sin frase en el expediente).
     await sinTipar.from("argos_nudges").insert({
       user_id: uid, tipo, mensaje, room_nombre: room, avisado_at: new Date().toISOString(),
+      ...(frase ? { frases: [frase] } : {}),
     });
   } catch { /* ya había uno abierto, o falló: el aviso igual sonó */ }
 }
