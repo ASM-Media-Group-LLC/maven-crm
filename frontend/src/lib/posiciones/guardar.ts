@@ -26,8 +26,8 @@ type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: { upda
 /** Guarda la configuración entera (con el cambio ya puesto). Devuelve la fila guardada. */
 export async function guardarPermisosPosicion(pos: PermisosDePosicion, cambio: Partial<Omit<PermisosDePosicion, "id" | "updated_at">> = {}) {
   const x = { ...pos, ...cambio };
-  const rpc = (supabase as unknown as { rpc: Rpc }).rpc;
-  const { data, error } = await rpc("posicion_guardar", {
+  // Se llama sobre `supabase` (no suelta): rpc necesita su `this`.
+  const { data, error } = await (supabase as unknown as { rpc: Rpc }).rpc("posicion_guardar", {
     _id: pos.id, _revision: pos.updated_at, _plantilla: null,
     _cambios: {
       checks: x.checks, alcances: x.alcances ?? {}, acceso_total: x.acceso_total, todas_creadoras: x.todas_creadoras,
