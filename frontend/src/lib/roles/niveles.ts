@@ -69,7 +69,11 @@ export function nivelActual(seccion: IdSeccion, tiene: (clave: string) => boolea
   const cs = casillasDelTema(seccion);
   if (cs.length === 0) return 0;
   for (const n of [...NIVELES].reverse()) {
-    if (cs.every((c) => tiene(c.clave) === (c.escalon <= n))) return n;
+    const calza = (c: { clave: string; escalon: Escalon }) => {
+      const debe = c.escalon <= n;
+      return tiene(c.clave) === debe;
+    };
+    if (cs.every(calza)) return n;
   }
   return "medida";
 }
