@@ -52,6 +52,45 @@ Recuento con el dueño (07/12/2026, preguntas y respuestas). Junta lo decidido e
    en **Ajustes de la empresa** («Avisar a la persona cuando cambian sus accesos»).
    **Kash: apagado.**
 
+## Revisión a fondo (07/12) — lo que se encontró
+
+Meta del dueño: **que cualquier empresa pueda dar o quitar accesos a su gente de
+forma muy fácil.** Es el concepto de la plataforma.
+
+- La pantalla entra **por tema** (Llamadas, Horario…). Para saber qué puede hacer
+  *una persona* hay que recorrer los 11 temas.
+- Hay **141 opciones**; cada Posición de Kash tiene unas **66** prendidas. Solo
+  unas pocas tienen explicación escrita; el resto sale con nombre técnico.
+- Excepciones por persona: solo **7 interruptores** (llamar, llamar en grupo,
+  crear Meet, invitar externos, mensajes masivos, Cowork obligatorio, celular
+  cuenta horas). Por eso Kash tiene **7 Posiciones de una sola persona**: se
+  crearon para hacer excepciones.
+- Kash hoy: 16 Posiciones, 54 personas, **3 sin Posición**, **3 con varias**,
+  1 con excepción personal, 8 grupos.
+- No hay deshacer, ni comparar, ni puestos listos para una empresa nueva.
+
+## Mejoras decididas (07/12, preguntas y respuestas)
+
+1. **Entrar por persona primero.** Se busca a la persona y se abre su ficha: todo
+   lo que puede y no puede, por temas, y se prende o apaga ahí mismo. Temas y
+   Posiciones siguen al lado.
+2. **Niveles por tema.** Cada tema (Mensajes, Gente, Horario…) tiene un nivel:
+   **Nada · Ver · Hacer · Administrar**. Con eso basta casi siempre; las 141
+   opciones finas quedan en «Avanzado».
+3. **Excepciones de cualquier acceso.** A una persona se le puede dar o quitar
+   cualquier cosa sin crear un puesto nuevo; queda marcado «solo para él» y hay una
+   lista de todas las excepciones de la empresa. Luego se limpian las 7 Posiciones
+   de una sola persona de Kash.
+4. **Puestos listos**: una empresa nueva arranca con Empleado, Supervisor, RR. HH.
+   y Administrador ya armados, que puede ajustar.
+5. **Deshacer** un cambio desde el historial.
+6. **Comparar** dos personas o dos Posiciones lado a lado.
+7. **Avisos de orden**: gente sin Posición, gente con varias, Posiciones de una sola
+   persona; con botón para arreglarlo.
+
+Las reglas de siempre no cambian (nadie lo suyo, nunca más de lo que uno tiene,
+solo el Dueño da Admin).
+
 ## Lo que falta del estado actual (visto hoy en producción)
 
 - Áreas de la empresa: **0 creadas**. El interruptor «Cowork obedece los accesos»
@@ -62,9 +101,13 @@ Recuento con el dueño (07/12/2026, preguntas y respuestas). Junta lo decidido e
 
 ## Orden propuesto para construirlo
 
-1. Historial visible (los datos ya existen → solo pantalla).
-2. «Mis accesos» del empleado.
-3. «Pedir acceso» + subir a las 24 h (tabla nueva de peticiones: requiere OK del
-   dueño antes de tocar la base de datos).
-4. Interruptor de aviso en Ajustes de la empresa (Kash apagado).
-5. Áreas + encender «Cowork obedece los accesos»; «Es RRHH» como permiso.
+1. Ficha de la persona (entrar por persona) + historial visible + deshacer.
+2. Niveles por tema (Nada · Ver · Hacer · Administrar) con «Avanzado».
+3. Excepciones de cualquier acceso + lista de excepciones + avisos de orden.
+4. «Mis accesos» del empleado + «Pedir acceso» (sube a las 24 h).
+5. Comparar; puestos listos para empresas nuevas.
+6. Interruptor de aviso en Ajustes de la empresa (Kash apagado).
+7. Áreas + encender «Cowork obedece los accesos»; «Es RRHH» como permiso.
+
+Lo que toque la base de datos (peticiones, excepciones de cualquier acceso,
+niveles) se le muestra al dueño antes de aplicarlo.
