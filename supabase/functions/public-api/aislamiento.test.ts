@@ -208,7 +208,8 @@ Deno.test("public-api: la llave trae su agencia, y un fallo de la base no se dis
 
 Deno.test("public-api: la puerta recibe el conteo REAL de agencias, no un número fijo", () => {
   assert(
-    /from\("tenants"\)\.select\([^)]*count:\s*"exact"/.test(PUBLIC_API),
+    // 07/12/2026: se leen las filas (id, es_demo) para no contar las empresas de prueba.
+    /from\("tenants"\)\.select\("id, es_demo"\)/.test(PUBLIC_API),
     "public-api no cuenta las agencias",
   );
   // Con el mapa REAL (nada de uno inyectado) y el idioma del pedido.
@@ -957,4 +958,12 @@ Deno.test("mensajes.ts es PURO: no importa nada ni toca la base", () => {
     assert(!prohibido.test(MENSAJES_TS), `mensajes.ts usa ${prohibido}`);
   }
   assert(/export function msg</.test(MENSAJES_TS) && /export function idiomaDelPedido\(/.test(MENSAJES_TS), "mensajes.ts cambió de forma");
+});
+
+Deno.test("las empresas de prueba no cuentan como agencia, y su llave ve el conteo completo", () => {
+  // 07/12/2026: «Northwind Demo» (la cuenta para que Apple revise la app) apagó todo lo
+  // `sin_agencia` para Kash. Se excluye del conteo; su propia llave sigue cerrada.
+  assert(/\.from\("tenants"\)\.select\("id, es_demo"\)/.test(PUBLIC_API), "el conteo ya no lee tenants.es_demo");
+  assert(/filter\(\(t\) => t\.es_demo !== true\)/.test(PUBLIC_API), "las empresas de prueba volvieron a contar como agencias");
+  assert(/llaveDeEmpresaDePrueba \? filasAgencias\.length/.test(PUBLIC_API), "la llave de una empresa de prueba ya no ve el conteo completo");
 });
