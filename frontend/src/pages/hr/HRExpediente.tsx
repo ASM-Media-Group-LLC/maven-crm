@@ -32,6 +32,8 @@ import { correoTardanzaHTML } from "@/lib/correoTardanzaHtml";
 import { a12, rango12 } from "@/lib/horaBogota";
 import { ClipsDelDia } from "@/components/hr/ClipsDelDia";
 import { AvisosDeArgos } from "@/components/hr/AvisosDeArgos";
+import { EscucharVoz } from "@/components/hr/EscucharVoz";
+import { agruparFrases } from "@/lib/vozArgos";
 import { TarjetaArgos } from "@/components/hr/TarjetaArgos";
 import { GraciaDelDia } from "@/components/hr/GraciaDelDia";
 import { PorAprobarDelDia } from "@/components/hr/PorAprobarDelDia";
@@ -1463,11 +1465,17 @@ function DetalleEvento({ ev, capturas, t }: { ev: Evento; capturas: CapturaDia[]
       {ev.tipo === "aviso" && a?.tipo && (
         <div className="flex flex-col gap-1.5">
           <p className="text-xs text-muted-foreground">
-            {t("hr.paso.dijo")}{frases.length > 1 ? ` · ${t("hr.paso.vecesDijo", { n: frases.length })}` : ""}
+            {frases.length > 1 ? t("hr.paso.llamados", { n: frases.length }) : t("hr.paso.dijo")}
           </p>
           {frases.length ? (
-            <ul className="flex flex-col gap-1">
-              {frases.map((x, i) => <li key={i} className="text-foreground">«{x}»</li>)}
+            // Sin repetir y con su voz (07/12/2026): «Ya le avisé…» ×12 en vez de doce líneas.
+            <ul className="flex flex-col gap-1.5">
+              {agruparFrases(frases).map((x) => (
+                <li key={x.frase} className="flex items-start justify-between gap-3">
+                  <span className="text-foreground">«{x.frase}»{x.veces > 1 && <span className="ml-1.5 text-xs text-muted-foreground">×{x.veces}</span>}</span>
+                  <EscucharVoz texto={x.frase} />
+                </li>
+              ))}
             </ul>
           ) : PIDE[a.tipo] ? (
             <p className="text-muted-foreground">{t("hr.paso.dijoAntes", { p: t(PIDE[a.tipo]) })}</p>

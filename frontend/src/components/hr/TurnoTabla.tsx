@@ -251,6 +251,8 @@ function celdaBano(t: Tr, f: FilaTurno, ahora: number): Celda {
 /** POR QUÉ FUE EL AVISO (Alvaro, 27/11/2026: «la parte roja, ¿por qué fue?»). */
 const MOTIVO_AVISO: Record<string, TranslationKey> = {
   camara_apagada: "hr.estado.llamado.camara_apagada", sin_pantalla: "hr.estado.llamado.sin_pantalla", fuera_cuadro: "hr.estado.llamado.fuera_cuadro",
+  // Las otras veces que Argos le habla (07/12/2026): fuera de Cowork y las graves.
+  fuera_cowork: "hr.estado.llamado.fuera_cowork", sin_actividad: "hr.estado.llamado.sin_actividad", fuera_del_trabajo: "hr.estado.llamado.fuera_del_trabajo",
 };
 
 function celdaAvisos(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boolean } {
@@ -280,7 +282,8 @@ function celdaAvisos(t: Tr, f: FilaTurno): { arriba: string; abajo: string; nive
 }
 
 function tipoAviso(tipo: string): TranslationKey {
-  return tipo === "camara_apagada" ? "hr.turno.aviso.camara" : tipo === "sin_pantalla" ? "hr.turno.aviso.pantalla" : tipo === "fuera_cuadro" ? "hr.turno.aviso.cuadro" : "hr.turno.aviso.otro";
+  return tipo === "camara_apagada" ? "hr.turno.aviso.camara" : tipo === "sin_pantalla" ? "hr.turno.aviso.pantalla" : tipo === "fuera_cuadro" ? "hr.turno.aviso.cuadro"
+    : tipo === "fuera_cowork" ? "hr.turno.aviso.cowork" : tipo === "sin_actividad" ? "hr.turno.aviso.inactivo" : tipo === "fuera_del_trabajo" ? "hr.turno.aviso.fueraTrabajo" : "hr.turno.aviso.otro";
 }
 
 function resumenTipos(t: Tr, tipos: Record<string, number>): string {
