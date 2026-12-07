@@ -203,10 +203,10 @@ export function crearPlataformaSupabase(c: ClienteDelEdificio): PlataformaDatos 
       }));
     },
 
-    async agregarPersona(org, nueva) { return edge<Persona>(c, "agregar_persona", { organizacion_id: org, ...nueva }); },
+    async agregarPersona(org, nueva) { return edge<Persona & { invitacion?: Invitacion }>(c, "agregar_persona", { organizacion_id: org, ...nueva }); },
     async cambiarRol(org, user, rol) { await edge(c, "cambiar_rol", { organizacion_id: org, user_id: user, rol }); },
     async quitarPersona(org, user) { await edge(c, "quitar_persona", { organizacion_id: org, user_id: user }); },
-    async reenviarInvitacion(org, user) { await edge(c, "reenviar_invitacion", { organizacion_id: org, user_id: user }); },
+    async reenviarInvitacion(org, user) { return edge<Invitacion>(c, "reenviar_invitacion", { organizacion_id: org, user_id: user }); },
 
     async historial(org) {
       const { data, error } = await c.from("organizacion_bitacora")

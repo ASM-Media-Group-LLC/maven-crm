@@ -171,7 +171,7 @@ export function PendientesDelCliente({ org }: { org: string; marca?: unknown }) 
 }
 
 /** El enlace de la invitación, para copiarlo (por si el correo no llega). */
-function CajaDeInvitacion({ inv }: { inv: Invitacion }) {
+export function CajaDeInvitacion({ inv }: { inv: Invitacion }) {
   const { t } = useLanguage();
   if (!inv.enlace) {
     return <p className="mt-3 rounded-xl border border-warning/40 px-3 py-2 text-xs" data-invitacion-fallo>{t("plataforma.ficha.invitacionFallo")}</p>;

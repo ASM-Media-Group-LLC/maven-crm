@@ -345,10 +345,11 @@ export interface PlataformaDatos {
   // Panel del admin del cliente
   resumenDeMiEmpresa(org: string): Promise<ResumenDeMiEmpresa>;
   personas(org: string): Promise<Persona[]>;
-  agregarPersona(org: string, nueva: NuevaPersona): Promise<Persona>;
+  /** Con la invitación (enlace + si salió el correo) cuando es de verdad. */
+  agregarPersona(org: string, nueva: NuevaPersona): Promise<Persona & { invitacion?: Invitacion }>;
   cambiarRol(org: string, user: string, rol: RolDePersona): Promise<void>;
   quitarPersona(org: string, user: string): Promise<void>;
-  reenviarInvitacion(org: string, user: string): Promise<void>;
+  reenviarInvitacion(org: string, user: string): Promise<Invitacion | void>;
   historial(org: string): Promise<EventoDelHistorial[]>;
   planYPagos(org: string): Promise<PlanYPagos>;
   /** Stripe Checkout de una recarga (USD 25 → USD 50 de crédito). Devuelve a dónde ir, o el saldo si ya se acreditó. */
