@@ -481,13 +481,13 @@ export function useHubDelDia(dia: string) {
 // situaciones diferentes»): Todo · Cámara · Pantalla · Fuera de Cowork · Sin
 // actividad · Pausas · Internet. Con número; las que no pasaron no salen; la
 // elegida se resalta en la raya. Abre en «Todo».
-export type Situacion = "camara" | "pantalla" | "cowork" | "actividad" | "pausas" | "internet" | "hub" | "otro";
-const ORDEN_SITUACION: Situacion[] = ["camara", "pantalla", "cowork", "actividad", "pausas", "internet", "hub", "otro"];
-const ETIQUETA_SITUACION: Record<Situacion, TranslationKey> = {
+export type TemaLlamado = "camara" | "pantalla" | "cowork" | "actividad" | "pausas" | "internet" | "hub" | "otro";
+const ORDEN_SITUACION: TemaLlamado[] = ["camara", "pantalla", "cowork", "actividad", "pausas", "internet", "hub", "otro"];
+const ETIQUETA_SITUACION: Record<TemaLlamado, TranslationKey> = {
   camara: "hr.turno.sit.camara", pantalla: "hr.turno.sit.pantalla", cowork: "hr.turno.sit.cowork", actividad: "hr.turno.sit.actividad",
   pausas: "hr.turno.sit.pausas", internet: "hr.turno.sit.internet", hub: "hr.turno.sit.hub", otro: "hr.turno.sit.otro",
 };
-export function situacionDe(ev: Evento): Situacion {
+export function situacionDe(ev: Evento): TemaLlamado {
   if (ev.tipo === "aviso") {
     const k = ev.aviso?.tipo ?? "";
     if (k === "camara_apagada" || k === "fuera_cuadro") return "camara";
@@ -506,10 +506,10 @@ export function situacionDe(ev: Evento): Situacion {
 export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean }) {
   const [foco, setFoco] = useState<number | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
-  const [sit, setSit] = useState<Situacion | null>(null);
+  const [sit, setSit] = useState<TemaLlamado | null>(null);
   const eventos = useMemo(() => eventosDelDia(f, hub), [f, hub]);
   const cuentas = useMemo(() => {
-    const m = new Map<Situacion, number>();
+    const m = new Map<TemaLlamado, number>();
     for (const e of eventos) { const k = situacionDe(e); m.set(k, (m.get(k) ?? 0) + 1); }
     return ORDEN_SITUACION.filter((k) => m.has(k)).map((k) => ({ k, n: m.get(k)! }));
   }, [eventos]);
@@ -550,7 +550,7 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
 
       {cuentas.length > 1 && (
         <div role="tablist" aria-label={t("hr.turno.sit.titulo")} className="mt-3 flex flex-wrap gap-1.5">
-          {[{ k: null as Situacion | null, n: eventos.length }, ...cuentas].map(({ k, n }) => {
+          {[{ k: null as TemaLlamado | null, n: eventos.length }, ...cuentas].map(({ k, n }) => {
             const activa = sit === k;
             return (
               <button key={k ?? "todo"} type="button" role="tab" aria-selected={activa}
