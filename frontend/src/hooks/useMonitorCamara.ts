@@ -9,7 +9,7 @@ import { useMonitorEstado } from "@/hooks/useMonitorEstado";
 import type { FaceWatch, FaceState } from "@/hooks/useFaceWatch";
 import { TIPO_POR_CARA } from "@/lib/monitorFaltas";
 import { anotarPantallazo, tomarLosDeAfuera } from "@/lib/monitorLocal";
-import { debePreguntarIA } from "@/lib/ojoDeIA";
+import { debePreguntarIA, OJO_FINO_PRENDIDO } from "@/lib/ojoDeIA";
 
 // Monitor de cámara de RRHH (Álvaro, 30/10). Corre en el navegador de la propia
 // persona, DENTRO de la llamada de Cowork (al lado de useFaceNudge), para que
@@ -250,7 +250,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
   const escaleraCorriendo = !!trackPantalla;
   const ultimaIARef = useRef(0);
   useEffect(() => {
-    if (!activoIA || escaleraCorriendo) return;
+    if (!activoIA || escaleraCorriendo || !OJO_FINO_PRENDIDO) return;
     const disparar = async () => {
       if (enVueloRef.current) return;
       if (!camRef.current) return; // cámara apagada: ya lo marca lo gratis
