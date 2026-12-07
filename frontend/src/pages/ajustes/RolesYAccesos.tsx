@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from "re
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Building2, Check, Lightbulb, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
+  Building2, Check, History, Lightbulb, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
   Phone, Search, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
+import { FichaPersona, HistorialAccesos, PersonasAccesos } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
 import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
@@ -24,6 +25,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
@@ -45,12 +47,16 @@ interface PosicionGuia {
   acceso_total: boolean; todas_creadoras: boolean;
   checks: Record<string, boolean>; alcances: Record<string, AlcanceDatos>;
   modalidad_id?: string | null; registra_horas?: boolean | null; registra_comida?: boolean | null; registra_bano?: boolean | null;
+  asignable?: boolean;
 }
 interface DatosGuia {
   posiciones: PosicionGuia[];
   asignaciones: { user_id: string; posicion_id: string }[];
   personas: { id: string; full_name: string | null; editable?: boolean }[];
   acciones: Record<string, boolean>;
+  revisiones?: { user_id: string; revision: number; denegadas: string[] }[];
+  duenos?: { user_id: string }[];
+  dueno?: boolean;
 }
 
 const CLAVE_DATOS = ["posiciones-borrador"];
@@ -74,8 +80,8 @@ function useDatosGuia(puede: boolean) {
   });
 }
 
-const ICONO: Record<IdSeccion | "mio" | PestanaConstructor, typeof Phone> = {
-  mio: UserRound, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
+const ICONO: Record<IdSeccion | "mio" | "persona" | "historial" | PestanaConstructor, typeof Phone> = {
+  mio: UserRound, persona: Users, historial: History, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
   oficina: FolderOpen, gente: Users, empresa: ShieldCheck, ventas: Sparkles, operaciones: Workflow, finanzas: Wallet,
   posiciones: ShieldCheck, personas: Users, organigrama: Network,
 };
@@ -97,7 +103,8 @@ function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color
   );
 }
 
-type Vista = { s: "mio" } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
+// «persona» = entrar por la persona (07/12/2026); p = la persona abierta.
+type Vista = { s: "mio" } | { s: "historial" } | { s: "persona"; p?: string } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
 
 const VeCtx = createContext<{ ve: (op: Opcion) => boolean; todo: boolean }>({ ve: () => true, todo: true });
 const useVe = () => useContext(VeCtx);
@@ -112,7 +119,7 @@ export default function RolesYAccesos() {
 
   const q = params.get("q") ?? "";
   const s = params.get("s");
-  const vista: Vista | null = s === "mio" ? { s } : esEstructura(s) ? { s, p: params.get("p") ?? undefined } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
+  const vista: Vista | null = s === "mio" || s === "historial" ? { s } : s === "persona" ? { s, p: params.get("p") ?? undefined } : esEstructura(s) ? { s, p: params.get("p") ?? undefined } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
 
   const ir = (v: Vista | null) => {
     const n = new URLSearchParams();
@@ -130,8 +137,9 @@ export default function RolesYAccesos() {
   const loTengo = useLoTengo();
   const ve = (op: Opcion) => puedeCambiar || loTengo(op) === true;
 
-  // En la computadora siempre hay algo a la derecha (Mi rol de entrada).
-  const actual: Vista = vista ?? { s: "mio" };
+  // En la computadora siempre hay algo a la derecha. Quien da accesos entra por
+  // la gente (07/12/2026: «por persona primero»); los demás, por «Mi rol».
+  const actual: Vista = vista ?? (puedeCambiar ? { s: "persona" } : { s: "mio" });
 
   const columna = (
     <Columna q={q} onBuscar={buscar} actual={vista ? actual : null} ir={ir} puedeCambiar={puedeCambiar} />
@@ -140,6 +148,21 @@ export default function RolesYAccesos() {
   let derecha: ReactNode;
   if (q.trim()) derecha = <Resultados q={q} ir={(o) => { buscar(""); ir({ s: o.seccion, o: o.id }); }} />;
   else if (actual.s === "mio") derecha = <MiRol ir={ir} />;
+  else if (actual.s === "persona" || actual.s === "historial") {
+    const d = datos.data;
+    const abierta = actual.s === "persona" && "p" in actual ? actual.p : undefined;
+    derecha = !puedeCambiar ? <MiRol ir={ir} />
+      : datos.isError ? <p className="px-1 text-xs text-destructive">{t("roles.fallo")}</p>
+      : !d ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+      : actual.s === "historial" ? (
+        <div>
+          <Cabeza id="historial" color={COLOR_ESTRUCTURA} titulo={t("roles.h.titulo")} sub={t("roles.h.sub")} />
+          <HistorialAccesos datos={d} />
+        </div>
+      )
+      : abierta ? <FichaPersona key={abierta} id={abierta} datos={d} onVolver={() => ir({ s: "persona" })} />
+      : <PersonasAccesos datos={d} onAbrir={(id) => ir({ s: "persona", p: id })} />;
+  }
   else if (esEstructura(actual.s)) {
     const e = ESTRUCTURA.find((x) => x.id === actual.s)!;
     const abierta = "p" in actual ? actual.p ?? null : null;
@@ -231,12 +254,18 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
         </span>
         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 lg:hidden" />
       </button>
+      {puedeCambiar && (
+        <Grupo titulo={t("roles.fp.gente.titulo")}>
+          {fila("persona", "bg-marca text-black", "roles.fp.gente.fila", { s: "persona" })}
+        </Grupo>
+      )}
       <Grupo titulo={t("roles.grupo.temas")}>
         {SECCIONES.filter((x) => opcionesDe(x.id).some(ve)).map((x) => fila(x.id, x.color, x.etiqueta, { s: x.id }, opcionesDe(x.id).filter(ve).length))}
       </Grupo>
       {puedeCambiar && (
         <Grupo titulo={t("roles.grupo.estructura")}>
           {ESTRUCTURA.map((e) => fila(e.id, COLOR_ESTRUCTURA, e.etq, { s: e.id }))}
+          {fila("historial", COLOR_ESTRUCTURA, "roles.h.fila", { s: "historial" })}
         </Grupo>
       )}
     </div>
@@ -515,15 +544,7 @@ function PorPosicion({ clave, titulo, q }: { clave: string; titulo: string; q: R
   const [pide, setPide] = useState<{ pos: PosicionGuia; valor: boolean } | null>(null);
   const aplicar = useMutation({
     mutationFn: async ({ pos, valor }: { pos: PosicionGuia; valor: boolean }) => {
-      const { data, error } = await sinTipar.rpc("posicion_aplicar_revision", {
-        _id: pos.id, _revision: pos.updated_at,
-        _cambios: {
-          checks: { ...pos.checks, [clave]: valor }, alcances: pos.alcances, acceso_total: pos.acceso_total, todas_creadoras: pos.todas_creadoras,
-          modalidad_id: pos.modalidad_id ?? null, registra_horas: pos.registra_horas ?? null, registra_comida: pos.registra_comida ?? null, registra_bano: pos.registra_bano ?? null,
-        },
-      });
-      if (error) throw new Error(error.message);
-      if (!data?.updated_at) throw new Error("sin confirmar");
+      await guardarPermisosPosicion(pos, { checks: { ...pos.checks, [clave]: valor } });
     },
     onSuccess: () => {
       setPide(null);
@@ -640,16 +661,7 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
   const qc = useQueryClient();
   const aplicar = useMutation({
     mutationFn: async ({ pos, valor }: { pos: PosicionGuia; valor: boolean | null }) => {
-      const { data, error } = await sinTipar.rpc("posicion_aplicar_revision", {
-        _id: pos.id, _revision: pos.updated_at,
-        _cambios: {
-          checks: pos.checks, alcances: pos.alcances, acceso_total: pos.acceso_total, todas_creadoras: pos.todas_creadoras,
-          modalidad_id: pos.modalidad_id ?? null, registra_horas: pos.registra_horas ?? null, registra_comida: pos.registra_comida ?? null, registra_bano: pos.registra_bano ?? null,
-          [campo]: valor,
-        },
-      });
-      if (error) throw new Error(error.message);
-      if (!data?.updated_at) throw new Error("sin confirmar");
+      await guardarPermisosPosicion(pos, { [campo]: valor });
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: CLAVE_DATOS });
