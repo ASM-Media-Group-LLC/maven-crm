@@ -136,7 +136,10 @@ const AppShell = () => {
         a Maven que me reciba abierto el lado izquierdo, pero con buena
         estética… está muy grande»): 13.5rem en vez de 16rem. Se pliega con
         el botón del propio menú o con ⌘B. */}
-    <SidebarProvider defaultOpen style={{ "--sidebar-width": "13.5rem" } as CSSProperties}>
+    {/* 15rem (07/12/2026, Alvaro: «tiene que tener su espacio, aire»): con la lupa,
+        los mensajes, los avisos y plegar arriba, en 13.5rem no cabían y el de plegar
+        quedaba debajo de la franja de la llamada. */}
+    <SidebarProvider defaultOpen style={{ "--sidebar-width": "15rem" } as CSSProperties}>
       {/* alto-de-la-app = h-dvh (no h-screen: en mobile el alto dinámico descuenta el
           teclado virtual y la barra del navegador, así el composer del Messenger no
           queda tapado) MÁS la compensación de la PWA instalada de iPhone, donde 100dvh

@@ -42,7 +42,7 @@ describe("la barra de arriba", () => {
 
 describe("el menú izquierdo", () => {
   it("arranca abierto y más angosto", () => {
-    expect(fuente("AppShell.tsx")).toContain('<SidebarProvider defaultOpen style={{ "--sidebar-width": "13.5rem" } as CSSProperties}>');
+    expect(fuente("AppShell.tsx")).toContain('<SidebarProvider defaultOpen style={{ "--sidebar-width": "15rem" } as CSSProperties}>');
   });
   // 02/12/2026 (Alvaro: la barrita de iconos de abajo «muy apretado», el «Log out»
   // de Ajustes «se ve raro»): mensajes y campana suben junto a la lupa; abajo queda

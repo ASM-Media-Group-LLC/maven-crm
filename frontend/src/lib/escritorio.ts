@@ -18,12 +18,12 @@ export type TramoDeApp = {
 
 /** `modo` llega desde las apps del 01/12/2026 (lib/modoDeLlamada.ts);
  *  una app vieja solo manda `miniatura` y `anclada`. */
-export type EstadoMiniaturaLlamada = { miniatura: boolean; anclada: boolean; modo?: "mini" | "normal" | "completa" };
+export type EstadoMiniaturaLlamada = { miniatura: boolean; anclada: boolean; modo?: "mini" | "pildora" | "normal" | "completa" };
 /** «anclaje» ya no hace nada en las apps nuevas. Las del 01/12/2026 entienden
  *  además mini, adelante (↗), atras (Esc), normal, completa, cerrar y sin-llamada;
  *  una app vieja contesta null a esas. Desde el 02/12/2026 (como Zoom) «atras»
  *  solo deja la pantalla completa y la mini sale al compartir o con «Mini». */
-export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje" | "adelante" | "atras" | "mini" | "normal" | "completa" | "cerrar" | "sin-llamada";
+export type AccionMiniaturaLlamada = "estado" | "expandir" | "anclaje" | "adelante" | "atras" | "mini" | "pildora" | "ocultar" | "normal" | "completa" | "cerrar" | "sin-llamada";
 
 export type MavenEscritorio = {
   esApp: true;

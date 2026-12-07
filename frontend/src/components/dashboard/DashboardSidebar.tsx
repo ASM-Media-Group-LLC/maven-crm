@@ -545,14 +545,14 @@ const DashboardSidebar = () => {
           computador). Plegado: la baldosa y los dos botones uno debajo del otro. */}
       <SidebarHeader className={cn(
         "shrink-0",
-        collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex h-14 flex-row items-center gap-1 pl-4 pr-1.5",
+        collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex h-14 flex-row items-center gap-2 overflow-hidden pl-3.5 pr-2",
       )}>
         <Link
           to="/dashboard"
           aria-label={t("nav.goToDashboard")}
           className="rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <Logo size="sm" collapsed={collapsed} />
+          <Logo size="sm" collapsed={collapsed} className={collapsed ? undefined : "text-[1.35rem]"} />
         </Link>
         {!isMobile && (
           <div className={cn("flex items-center text-muted-foreground", collapsed ? "flex-col gap-0.5" : "ml-auto gap-0")}>

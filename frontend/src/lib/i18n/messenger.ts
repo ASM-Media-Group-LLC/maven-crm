@@ -572,6 +572,9 @@ export const messenger = {
   "messenger.nuevo.quitar": { es: "Quitar a {n}", en: "Remove {n}" },
   "messenger.nuevo.fotoNoSubio": { es: "La foto no se pudo subir: el grupo se creó sin foto. Puedes ponerla después.", en: "The photo couldn't upload: the group was created without one. You can add it later." },
   "messenger.miniatura.tocarParaAbrir": { es: "Toca para agrandar · arrastra para moverla", en: "Click to enlarge · drag to move" },
+  "messenger.miniatura.pildora": { es: "Encoger (la llamada sigue)", en: "Shrink (call continues)" },
+  "messenger.miniatura.ocultar": { es: "Esconder sin colgar · vuelve con «Volver a la llamada»", en: "Hide without hanging up · bring it back with «Back to the call»" },
+  "messenger.miniatura.volverGrande": { es: "Volver a la llamada grande", en: "Back to the full call" },
   "messenger.call.masOpciones": { es: "Más opciones", en: "More options" },
   // La barra de la llamada como Zoom (02/12/2026): texto chico bajo cada botón.
   "messenger.zoom.silenciar": { es: "Silenciar", en: "Mute" },
