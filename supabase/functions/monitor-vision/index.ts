@@ -150,9 +150,19 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+// OJO FINO APAGADO (Alvaro, 06/12/2026): de la cámara solo cuentan cuatro cosas —
+// nadie en el puesto, cámara tapada o negra, muy oscuro y se ve solo una parte—,
+// y esas las ve gratis el navegador (useFaceWatch) con la confirmación de
+// argos-cara. Lo fino que juzgaba esta función (celular, distraído, no mira,
+// comiendo, de espaldas) deja de contar y era lo que más IA gastaba (~6.800
+// fotos al día). Las apps viejas que todavía llaman reciben «sin falta» sin
+// gastar. Para volver a prenderlo: MONITOR_OJO_FINO=1 en los secretos.
+const OJO_FINO = Deno.env.get("MONITOR_OJO_FINO") === "1";
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
+  if (!OJO_FINO) return json({ ok: true, falta: null, skip: "ojo_fino_apagado" });
 
   // 1) Usuario autenticado (verify_jwt=true ya lo validó en el gateway; acá lo
   //    revivimos para saber QUIÉN es y resolver su rol).

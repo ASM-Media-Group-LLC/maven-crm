@@ -10,6 +10,12 @@
 //  • si no, una revisión de rutina cada 10 minutos, para que el celular con la
 //    cara a la vista no pase de largo.
 
+/** OJO FINO APAGADO (Alvaro, 06/12/2026): de la cámara solo cuentan nadie en el
+ *  puesto, cámara tapada o negra, muy oscuro y se ve solo una parte —todo eso lo
+ *  ve gratis useFaceWatch—. Celular, distraído, no mira, comiendo y de espaldas
+ *  dejan de contar, así que ya no se manda la foto a monitor-vision. */
+export const OJO_FINO_PRENDIDO = false;
+
 /** Revisión de rutina cuando no se ve nada raro. */
 export const IA_DE_RUTINA_MS = 10 * 60_000;
 /** Un cambio de la cara más reciente que esto cuenta como «algo raro». */

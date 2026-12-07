@@ -88,7 +88,19 @@ const GRAVEDAD: Record<Tipo, number> = {
   se_fue: GRAVE, fuera_de_lugar: GRAVE, camara_apagada: GRAVE, camara_tapada: GRAVE,
 };
 const NOMBRE_NIVEL: Record<number, string> = { 1: "Leve", 2: "Medio", 3: "Alto", 4: "Grave" };
-const FALTAS: Tipo[] = ["camara_apagada", "camara_tapada", "se_fue", "cara_incompleta", "celular", "distraido", "no_mira", "comiendo", "de_espaldas", "fuera_de_cuadro"];
+// CÁMARA: SOLO 4 COSAS CUENTAN (Alvaro, 06/12/2026): no hay nadie en el puesto,
+// cámara tapada o negra, muy oscuro, se ve solo una parte (+ cámara apagada).
+// Celular, distraído, no mira, comiendo/tomando agua y de espaldas YA NO CUENTAN:
+// la IA marcaba cosas sin sentido (ojos cerrados, un vaso de agua). Quedan en el
+// tipo por las filas viejas, pero no abren ni mantienen alertas.
+const FALTAS: Tipo[] = ["camara_apagada", "camara_tapada", "se_fue", "cara_incompleta", "fuera_de_cuadro"];
+// AVISO «ARGOS SE DETUVO» (Alvaro, 06/12/2026): del 03 al 06/12 Argos dejó de
+// revisar (sin saldo) y nadie se enteró. Si hay gente mandando pantallazos y en
+// DETENIDO_MIN ninguno quedó revisado, avisa al teléfono con la causa a quien
+// tenga Argos en su Posición (N:argos.presencia) y a los dueños. Uno cada
+// DETENIDO_REPITE_MIN mientras siga parado.
+const DETENIDO_MIN = 15;
+const DETENIDO_REPITE_MIN = 180;
 const PAUSA_LABEL: Record<string, string> = { bano: "Baño", break: "Break", almuerzo: "Almuerzo" };
 
 interface Deseada {
@@ -369,6 +381,71 @@ Deno.serve(async (req: Request) => {
 
   }
 
+  // 5) ¿Argos dejó de revisar? (ver DETENIDO_MIN arriba)
+  try {
+    const recientes = capturas.filter((c) => c.tipo === "pantalla" && Date.parse(c.created_at) >= ahora - DETENIDO_MIN * 60_000);
+    const mandando = new Set(recientes.map((c) => c.user_id));
+    const revisadas = recientes.filter((c) => c.veredicto != null).length;
+    // Hace falta que llegue algo desde hace rato: lo de los últimos 5 min puede estar en fila.
+    const viejas = recientes.filter((c) => Date.parse(c.created_at) <= ahora - 5 * 60_000).length;
+    if (mandando.size > 0 && viejas > 0 && revisadas === 0) {
+      const { data: yaAvisado } = await admin.from("argos_diag").select("at").eq("paso", "vigia_detenido_aviso")
+        .gte("at", iso(DETENIDO_REPITE_MIN)).limit(1);
+      if (!yaAvisado || yaAvisado.length === 0) {
+        const causa = await causaDeLaParada(admin, iso(DETENIDO_MIN + 15));
+        const con = await admin.rpc("con_funcion", { _clave: "N:argos.presencia", _sin_dueno: false });
+        if (con.error) await diag("detenido_destinatarios_error", { error: con.error.message });
+        const quienes = [...new Set([
+          ...((con.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id),
+          ...duenos.map((d) => d.user_id),
+        ])].filter(Boolean);
+        const filas = quienes.map((uid) => ({
+          user_id: uid,
+          type: "argos_detenido",
+          title: "Argos dejó de revisar",
+          message: `Hace ${DETENIDO_MIN} min que no revisa nada y hay ${mandando.size} ${mandando.size === 1 ? "persona" : "personas"} en turno. Causa: ${causa}`,
+          module_origin: "HR",
+          priority: "high",
+          status: "new",
+          visibility_scope: "personal",
+          deep_link_url: "/hr/monitor-ia",
+        }));
+        if (filas.length) {
+          const { error: dErr } = await admin.from("notifications").insert(filas);
+          if (dErr) errores.push(`avisar-detenido: ${dErr.message}`); else avisosN += filas.length;
+        }
+        await diag("detenido_aviso", { personas: mandando.size, causa, avisados: filas.length });
+      }
+    }
+  } catch (e) {
+    errores.push(`detenido: ${(e as Error)?.message}`);
+  }
+
   await diag("fin", { personas_vistas: ultimaPor.size, deseadas: deseadas.size, abiertas: abiertasN, actualizadas: actualizadasN, cerradas: cerradasN, avisos: avisosN, errores: errores.slice(0, 5) });
   return json({ ok: true, abiertas: abiertasN, actualizadas: actualizadasN, cerradas: cerradasN, avisos: avisosN, errores: errores.slice(0, 5) });
 });
+
+/** En palabras simples, por qué Argos no está revisando (mira lo que dejó anotado argos-mirar). */
+// deno-lint-ignore no-explicit-any
+async function causaDeLaParada(admin: any, desde: string): Promise<string> {
+  const { data } = await admin.from("argos_diag").select("paso, detalle, at")
+    .in("paso", ["fin", "vision_error", "embudo"]).gte("at", desde).order("at", { ascending: false }).limit(30);
+  const filas = (data ?? []) as Array<{ paso: string; detalle: Record<string, unknown> | null }>;
+  if (filas.length === 0) return "el revisor no está corriendo (no hay rondas en la última media hora).";
+  const fin = filas.find((f) => f.paso === "fin");
+  if (fin && Number(fin.detalle?.sin_juzgar_tope ?? 0) > 0) return "llegó al tope de gasto del día.";
+  const embudo = filas.find((f) => f.paso === "embudo");
+  if (embudo && embudo.detalle?.activo === false) return "Argos está apagado en la configuración.";
+  const err = filas.find((f) => f.paso === "vision_error");
+  if (err) {
+    // Gemini es el proveedor de verdad; los de respaldo siempre fallan (sin clave) y confunden.
+    const fallas = (err.detalle?.fallas ?? {}) as Record<string, unknown>;
+    const t = String(fallas.gemini ?? JSON.stringify(err.detalle ?? {})).toLowerCase();
+    if (/402|credit|billing|prepay|balance|saldo/.test(t)) return "se acabó el saldo de Google AI Studio. Hay que recargar.";
+    if (/429|quota|rate/.test(t)) return "Google está limitando las consultas (cuota).";
+    if (/401|403|api key|permission/.test(t)) return "la clave de la IA no funciona.";
+    if (/503|unavailable|overloaded|high demand/.test(t)) return "la IA de Google está saturada; suele pasar solo.";
+    return "la IA está dando error.";
+  }
+  return "no se sabe todavía; revisar Argos.";
+}

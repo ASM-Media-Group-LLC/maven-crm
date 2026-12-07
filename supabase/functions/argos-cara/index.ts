@@ -18,8 +18,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_AI_API_KEY") ?? "";
-// El mismo modelo con el que Argos ya juzga pantallazos (la llave lo tiene).
-const MODELO = Deno.env.get("ARGOS_CARA_MODEL") ?? Deno.env.get("ARGOS_GEMINI_MODEL") ?? "gemini-3.8-flash";
+// MODELO CHICO (Alvaro, 06/12/2026): «¿hay una persona?» es un sí/no simple y con
+// el modelo grande (el de los pantallazos detallados) se llevaba ~60 % de todo el
+// gasto de Argos. Flash-Lite contesta lo mismo por una fracción.
+const MODELO = Deno.env.get("ARGOS_CARA_MODEL") ?? "gemini-3.1-flash-lite";
 const MAX_B64 = 400_000; // ~300 KB de JPEG; una foto de 640 px pesa ~40 KB
 
 const CORS = {
