@@ -112,7 +112,9 @@ solo el Dueño da Admin).
 3. Con correo de entrada: **llega tarde / sin cámara al empezar** y un **resumen del
    día** (uno solo al final del día). Lo demás, solo en la app salvo que la Posición
    lo prenda.
-4. **La persona no puede apagar sus correos**: lo decide solo la Posición.
+4. **Si la persona puede apagar sus correos lo decide cada empresa** (ajuste de la
+   empresa). **Kash: no puede.** Es el «truco» de la plataforma: Maven no impone la
+   regla, cada empresa elige.
 
 ## Lo que falta del estado actual (visto hoy en producción)
 
