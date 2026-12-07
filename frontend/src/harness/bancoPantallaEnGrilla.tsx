@@ -17,7 +17,7 @@ const FORMAS: Array<[number, number]> = [[1920, 1080], [1440, 900], [2560, 1080]
 export function BancoPantallaEnGrilla() {
   useEffect(() => {
     const t = setTimeout(() => {
-      document.querySelectorAll("video:not([data-fondo-difuminado])").forEach((v, i) => {
+      document.querySelectorAll<HTMLVideoElement>("video:not([data-fondo-difuminado])").forEach((v, i) => {
         const [w, h] = FORMAS[i % FORMAS.length];
         const c = document.createElement("canvas");
         c.width = w; c.height = h;
