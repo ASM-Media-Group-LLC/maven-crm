@@ -7,6 +7,7 @@ import CallTopBar from "./CallTopBar";
 import CallControls from "./CallControls";
 import { useEscBajaUnPaso } from "./BarraMiniaturaLlamada";
 import VideosEnMiniatura from "./VideosEnMiniatura";
+import { EsquinaDeLaMini, PildoraDeLlamada } from "./BotonesDeLaMini";
 import { useBarrasQueSeEsconden, ATRIBUTO_BARRA } from "./useBarrasQueSeEsconden";
 import CallChatSidebar from "./CallChatSidebar";
 import CallParticipantsSidebar from "./CallParticipantsSidebar";
@@ -50,7 +51,8 @@ import { modoLivianoActivo } from "@/lib/appLiviana";
 import { porRedBloqueada } from "@/lib/redBloqueada";
 import { proximoIntentoDePantalla } from "@/lib/pantallaSolaEnLaApp";
 import { useHubDelSupervisor } from "@/hooks/useHubDelSupervisor";
-import { columnasDelMosaico, textoDePantallaDelHub, pantallasParaMosaico } from "@/lib/hubComoMeet";
+import { textoDePantallaDelHub, pantallasParaMosaico } from "@/lib/hubComoMeet";
+import MosaicoIgual from "./MosaicoIgual";
 import { useLanguage } from "@/hooks/useLanguage";
 import { esTelefono } from "@/lib/telefonoEnLlamada";
 import { mantenerPantallaEncendida } from "@/lib/pantallaEncendida";
@@ -256,6 +258,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   useEscBajaUnPaso(enVentanaDeLaApp && miniaturaApp?.modo === "completa", typeof document === "undefined" ? null : document);
   // «Mini» arriba a la derecha (solo en la ventana de la app nueva).
   const pedirMini = useCallback(() => { void escritorio()?.miniaturaLlamada?.("mini")?.catch(() => {}); }, []);
+  // La mini se esconde (07/12/2026): «–» a píldora, «x» sin colgar, y «volver» a la grande.
+  const pedirModo = useCallback((m: "pildora" | "ocultar" | "normal") => { void escritorio()?.miniaturaLlamada?.(m)?.catch(() => {}); }, []);
+  const enPildora = enVentanaDeLaApp && miniaturaApp?.modo === "pildora";
+  const [inicioLlamada] = useState(() => Date.now());
 
   // Silencio local del audio entrante (p.ej. el Hub de Cowork mientras el
   // coordinador está metido en una sala). setVolume(0) por participante remoto:
@@ -1434,6 +1440,17 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
 
   return (
     <div ref={rootRef} className="relative flex flex-col h-full bg-background text-foreground">
+      {enPildora && (
+        <PildoraDeLlamada
+          nombre={callDisplayName || lk.participants.find((p) => !p.isLocal)?.name || roomName}
+          desde={inicioLlamada}
+          micOn={lk.isMicOn}
+          onMic={salaCaida ? primeroReconectar : lk.toggleMic}
+          onColgar={handleLeave}
+          onAbrir={expandirMini}
+          arrastrar={arrastrarMini}
+        />
+      )}
       {!enMiniatura && (
         <div {...{ [ATRIBUTO_BARRA]: "arriba" }} className={desvanecer}>
           <CallTopBar
@@ -1588,10 +1605,15 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
             </button>
           )}
           {enMiniatura ? (
-            <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} onExpandir={expandirMini} arrastrar={arrastrarMini} />
+            <>
+              <VideosEnMiniatura participantes={lk.participants} vozActiva={lk.activeSpeaker} room={room} onExpandir={expandirMini} arrastrar={arrastrarMini} />
+              {enVentanaDeLaApp && miniaturaApp?.modo === "mini" && (
+                <EsquinaDeLaMini onPildora={() => pedirModo("pildora")} onOcultar={() => pedirModo("ocultar")} />
+              )}
+            </>
           ) : pantallasEnMosaico ? (
             <div className="flex h-full flex-col gap-2">
-              <div className={cn("grid min-h-0 flex-1 gap-2 mx-auto w-full max-w-[1800px] auto-rows-fr", columnasDelMosaico(pantallasEnMosaico.length))}>
+              <MosaicoIgual>
                 {pantallasEnMosaico.map((p) => (
                   <div
                     key={`${p.identity}-${p.sid}`}
@@ -1602,12 +1624,12 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
                     // Un clic agranda; los botones del recuadro (fijar, menú) siguen siendo suyos.
                     onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) handlePinParticipant(p.sid); }}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handlePinParticipant(p.sid); } }}
-                    className="min-h-0 cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="h-full w-full cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <ParticipantTile participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
+                    <ParticipantTile llenar participant={p} room={room} className="h-full" audioDeSala onMuteParticipant={silenciarDesdeRecuadro} onRemoveParticipant={sacarDesdeRecuadro} onPinParticipant={handlePinParticipant} pinnedSid={pinnedSid} isAdmin={isAdmin} />
                   </div>
                 ))}
-              </div>
+              </MosaicoIgual>
               {carasDelMosaico.length > 0 && (
                 <div className="flex h-24 shrink-0 justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {carasDelMosaico.map((p) => (
@@ -1859,6 +1881,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         hideScreenShare={hideScreenShare}
         hideLeaveButton={hideLeaveButton}
         miniaturaDeEscritorio={enMiniatura}
+        onVolverGrande={enMiniatura ? (enVentanaDeLaApp ? () => pedirModo("normal") : expandirMini) : undefined}
         leaveLabel={leaveLabel}
         leaveIcon={leaveIcon}
         compact={effectiveCompact}

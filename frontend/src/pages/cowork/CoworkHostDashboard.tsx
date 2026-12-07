@@ -3220,7 +3220,10 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
             (salaEnHoja || hubMinimized) && "invisible",
             // Teléfono: hoja inferior a lo ancho, siempre abajo (Jhon, 10/09: la
             // ventanita de 230 px no encuadraba y se movía sin querer al tocarla).
-            isMobile ? "inset-x-0 bottom-0" : (hubPos && !hubMaximized ? "" : "bottom-4 right-4"),
+            // Agrandado = toda la ventana, sin margen (Alvaro, 07/12/2026: «toca todo
+            // alrededor, se ve por atrás»): antes era una tarjeta medio transparente a
+            // 1rem de los bordes y por el hueco asomaba Maven.
+            isMobile ? "inset-x-0 bottom-0" : hubMaximized ? "inset-0" : (hubPos ? "" : "bottom-4 right-4"),
           )}
           style={!isMobile && hubPos && !hubMaximized ? { left: hubPos.x, top: hubPos.y } : undefined}
         >
@@ -3231,7 +3234,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
               isMobile
                 ? (hubMaximized ? "w-screen h-[100dvh] rounded-none border-0 pt-safe pb-safe" : "w-screen rounded-t-2xl border-x-0 border-b-0 pb-safe")
                 : hubMaximized
-                  ? "w-[calc(100vw-2rem)] h-[calc(100dvh-2rem)] rounded-2xl"
+                  ? "hub-agrandado h-[100dvh] w-screen rounded-none border-0 bg-background backdrop-blur-none"
                   : cn("rounded-2xl", hubSize ? "" : "w-96 md:w-[620px]"),
               hubMinimized && "hidden",
             )}
@@ -3258,7 +3261,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                 <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="currentColor"><path d="M9 3 3 9H9V3zM9 7l-2 2H9V7z" /></svg>
               </div>
             )}
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-border/50 shrink-0">
+            <div className={cn("flex items-center justify-between px-3 py-1.5 border-b border-border/50 shrink-0", hubMaximized && !isMobile && "barra-hub-agrandado px-4 py-2.5")}>
               <div
                 className={cn("flex flex-1 items-center gap-1.5 text-xs text-foreground font-medium select-none", !hubMaximized && !isMobile && "cursor-move touch-none")}
                 onPointerDown={(e) => { if (!hubMaximized && !isMobile) startWindowDrag(e, hubPanelRef, setHubPos, "cowork.hub.pos"); }}
