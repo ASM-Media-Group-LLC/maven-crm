@@ -15,6 +15,11 @@
 //   activar_e_invitar    Maven  → activar_organizacion (con la sesión de quien llama) y
 //                                 la invitación al Dueño.
 //   reenviar_invitacion  Maven  → un enlace nuevo (el anterior deja de servir).
+//   agregar_persona      Maven o admin del cliente → la cuenta de una persona en la agencia
+//                                 del cliente, con su rol, y su invitación (enlace + correo).
+//   cambiar_rol          Maven o admin del cliente → empleado / supervisor / admin.
+//   quitar_persona       Maven o admin del cliente → sale de la agencia y su cuenta se cierra.
+//   reenviar_invitacion  (con user_id) igual, para una persona de la agencia.
 //   canjear_enlace       nadie  → «Crear mi contraseña»: usa el enlace (una vez, 7 días)
 //                                 y pone la contraseña. Con tope por IP.
 //
@@ -29,7 +34,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { corsFor } from "../_shared/cors.ts";
 import {
   claveDeError, contrasenaValida, correoDeInvitacion, correoValido, enlaceDeInvitacion, idiomaDe, type Idioma, nombreValido,
-  TOPE_CANJE_POR_IP, tokenValido, uuidValido, VENTANA_CANJE_MIN,
+  ROL_EN_BASE, rolValido, TOPE_CANJE_POR_IP, tokenValido, uuidValido, VENTANA_CANJE_MIN,
 } from "./logica.ts";
 
 const cors = (req: Request) =>
@@ -56,6 +61,8 @@ function comoQuienLlama(jwt: string): SupabaseClient {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
 }
+
+const jwtDe = (req: Request) => (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
 
 class Fallo extends Error {
   constructor(public clave: string, detalle?: string) {
@@ -170,6 +177,46 @@ async function invitarDueno(db: SupabaseClient, org: string, quien: string) {
   return { invitado: u.user.email, enlace, correo_enviado: enviado };
 }
 
+/** La agencia del cliente, si quien llama la administra (Maven o admin del cliente: la base decide). */
+async function agenciaQueAdministra(db: SupabaseClient, jwt: string, org: string): Promise<{ tenant: string; nombre: string; idioma: Idioma; quien: string }> {
+  if (!jwt) throw new Fallo("sin_permiso");
+  const { data: yo } = await db.auth.getUser(jwt);
+  if (!yo?.user) throw new Fallo("sin_permiso");
+  const { data: o, error: eo } = await db.from("organizaciones").select("id, nombre, idioma, estado, archivada_at").eq("id", org).maybeSingle();
+  if (eo) throw new Fallo("no_disponible", eo.message);
+  if (!o) throw new Fallo("cliente_no_existe");
+  const og = o as { nombre: string; idioma: string | null; estado: string; archivada_at: string | null };
+  if (og.estado === "preparacion") throw new Fallo("org_en_preparacion");
+  if (og.archivada_at) throw new Fallo("cliente_bloqueado");
+  const { data: t } = await db.from("tenants").select("id").eq("organizacion_id", org).is("archivada_at", null).limit(1).maybeSingle();
+  const tenant = (t as { id?: string } | null)?.id;
+  if (!tenant) throw new Fallo("no_disponible", "cliente_sin_agencia");
+  // ¿Es suya? personas_de_agencia revienta si no (es_dueno_de_agencia).
+  const { error } = await comoQuienLlama(jwt).rpc("personas_de_agencia", { _tenant: tenant });
+  if (error) throw new Fallo("sin_permiso", error.message);
+  return { tenant, nombre: og.nombre, idioma: idiomaDe(og.idioma), quien: yo.user.id };
+}
+
+/** Que esa persona sea de esa agencia (para cambiarla, quitarla o reinvitarla). */
+async function deLaAgencia(db: SupabaseClient, tenant: string, user: string): Promise<void> {
+  const { data } = await db.from("tenant_members").select("user_id").eq("tenant_id", tenant).eq("user_id", user).maybeSingle();
+  if (!data) throw new Fallo("sin_permiso", "esa persona no es de esta agencia");
+}
+
+/** Enlace nuevo («Crear mi contraseña», 7 días, una vez) + correo a una persona de la agencia. */
+async function invitarPersona(db: SupabaseClient, user: string, a: { tenant: string; nombre: string; quien: string }, idioma: Idioma) {
+  const { data: u, error: eu } = await db.auth.admin.getUserById(user);
+  if (eu || !u?.user?.email) throw new Fallo("no_disponible", "la cuenta");
+  const { data: token, error: et } = await db.rpc("crear_enlace_de_acceso", {
+    _user: user, _proposito: "invitacion", _tenant: a.tenant, _org: null, _creado_por: a.quien,
+  });
+  if (et || typeof token !== "string") throw new Fallo(claveDeError(et?.message), et?.message);
+  const enlace = enlaceDeInvitacion(appUrl(), token);
+  const nombre = String((u.user.user_metadata as { full_name?: string } | null)?.full_name || u.user.email);
+  const enviado = await mandarCorreo(u.user.email, correoDeInvitacion({ idioma, nombre, empresa: a.nombre, enlace, persona: true }));
+  return { invitado: u.user.email, enlace, correo_enviado: enviado };
+}
+
 if (import.meta.main) {
   Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
@@ -198,8 +245,79 @@ if (import.meta.main) {
         return bien(req, { correo: u.user.email });
       }
 
+      // ── La gente del cliente: Maven o el admin del cliente (la base decide) ──
+      if (accion === "agregar_persona") {
+        const org = uuidValido(b.organizacion_id);
+        const nombre = nombreValido(b.nombre);
+        const correo = correoValido(b.correo);
+        const rol = rolValido(b.rol);
+        const idioma = idiomaDe(b.idioma);
+        if (!org) return mal(req, "cliente_no_existe");
+        if (!nombre) return mal(req, "nombre_invalido");
+        if (!correo) return mal(req, "correo_invalido");
+        if (!rol) return mal(req, "rol_invalido");
+        const a = await agenciaQueAdministra(db, jwtDe(req), org);
+        // Una cuenta es de una sola agencia: un correo que ya existe no se reusa.
+        if (await cuentaPorCorreo(db, correo)) return mal(req, "ya_existe");
+        const { data: nu, error: ec } = await db.auth.admin.createUser({
+          email: correo, email_confirm: true, user_metadata: { full_name: nombre, idioma },
+        });
+        if (ec || !nu?.user) return mal(req, "no_disponible", `crear la cuenta: ${ec?.message ?? "sin cuenta"}`);
+        const id = nu.user.id;
+        // La agencia primero: si no entra (plan lleno…), el alta se deshace.
+        const { error: et } = await db.from("tenant_members").insert({ user_id: id, tenant_id: a.tenant });
+        if (et) {
+          await db.auth.admin.deleteUser(id);
+          return mal(req, claveDeError(et.message), et.message);
+        }
+        const r = ROL_EN_BASE[rol];
+        await db.from("user_roles").update({ role: r.role }).eq("user_id", id);
+        await db.from("profiles").update({ full_name: nombre, nivel: r.nivel }).eq("id", id);
+        let invitacion: { invitado: string | null; enlace: string | null; correo_enviado: boolean };
+        try {
+          invitacion = await invitarPersona(db, id, a, idioma);
+        } catch (e) {
+          console.error("[plataforma] invitar persona:", String(e));
+          invitacion = { invitado: correo, enlace: null, correo_enviado: false };
+        }
+        return bien(req, {
+          user_id: id, nombre, correo, rol, estado: "invitada", en_vivo: false, ultima_actividad: null, nota_argos: null,
+          desde: new Date().toISOString(), invitacion,
+        });
+      }
+
+      if (accion === "cambiar_rol" || accion === "quitar_persona" || (accion === "reenviar_invitacion" && b.user_id)) {
+        const org = uuidValido(b.organizacion_id);
+        const user = uuidValido(b.user_id);
+        if (!org) return mal(req, "cliente_no_existe");
+        if (!user) return mal(req, "sin_permiso");
+        const a = await agenciaQueAdministra(db, jwtDe(req), org);
+        await deLaAgencia(db, a.tenant, user);
+        if (accion === "reenviar_invitacion") {
+          const { data: u } = await db.auth.admin.getUserById(user);
+          const idioma = idiomaDe((u?.user?.user_metadata as { idioma?: string } | null)?.idioma);
+          return bien(req, await invitarPersona(db, user, a, idioma));
+        }
+        if (accion === "cambiar_rol") {
+          const rol = rolValido(b.rol);
+          if (!rol) return mal(req, "rol_invalido");
+          const r = ROL_EN_BASE[rol];
+          const { error: e1 } = await db.from("user_roles").update({ role: r.role }).eq("user_id", user);
+          const { error: e2 } = await db.from("profiles").update({ nivel: r.nivel }).eq("id", user);
+          if (e1 || e2) return mal(req, "no_disponible", (e1 ?? e2)?.message);
+          return bien(req, { user_id: user, rol });
+        }
+        // quitar_persona: nadie se quita a sí mismo; sale de la agencia y su cuenta se cierra.
+        if (user === a.quien) return mal(req, "sin_permiso", "no puedes quitarte a ti");
+        const { error: eq } = await db.from("tenant_members").delete().eq("tenant_id", a.tenant).eq("user_id", user);
+        if (eq) return mal(req, "no_disponible", eq.message);
+        await db.from("profiles").update({ deleted_at: new Date().toISOString() }).eq("id", user);
+        await db.auth.admin.updateUserById(user, { ban_duration: "876000h" });
+        return bien(req, { user_id: user });
+      }
+
       // ── Lo demás: solo Maven (Alvaro o Grace) ─────────────────────────────
-      const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+      const jwt = jwtDe(req);
       const yo = await deMaven(db, jwt);
       if (!yo) return mal(req, "sin_permiso");
 

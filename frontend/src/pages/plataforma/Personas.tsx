@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
-import { claveDeError, type Persona, type RolDePersona } from "@/lib/plataforma";
+import { claveDeError, type Invitacion, type Persona, type RolDePersona } from "@/lib/plataforma";
 import { correoValido } from "@/lib/plataforma/planes";
 import { cn } from "@/lib/utils";
 import { usePlataforma } from "./contexto";
+import { CajaDeInvitacion } from "./Pendientes";
 import { Cargando, Chip, ErrorConReintento, Inicial, fechaCorta, haceCuanto, useTextoDeError } from "./piezas";
 
 // LA GENTE DEL CLIENTE (Equipo.tsx + AddEmployeeDialog + ManagePersonDialog de
@@ -169,10 +170,17 @@ export function AgregarPersonaDialogo({ org, ocupadas, paquete, onClose }: { org
   const [rol, setRol] = useState<RolDePersona>("empleado");
   const [idioma, setIdioma] = useState<"es" | "en">(language === "es" ? "es" : "en");
   const [error, setError] = useState<string | null>(null);
+  // Si el correo no salió, el enlace queda a la vista para copiarlo (y mandarlo por WhatsApp).
+  const [invitacion, setInvitacion] = useState<Invitacion | null>(null);
 
   const crear = useMutation({
     mutationFn: () => p.datos.agregarPersona(org, { nombre: nombre.trim(), correo: correo.trim(), rol, idioma }),
-    onSuccess: (x) => { toast.success(t("plataforma.persona.creada", { correo: x.correo })); qc.invalidateQueries({ queryKey: ["plataforma"] }); onClose(); },
+    onSuccess: (x) => {
+      toast.success(t("plataforma.persona.creada", { correo: x.correo }));
+      qc.invalidateQueries({ queryKey: ["plataforma"] });
+      if (x.invitacion && !x.invitacion.correo_enviado) setInvitacion(x.invitacion);
+      else onClose();
+    },
     onError: (e) => {
       const clave = claveDeError(e);
       setError(clave === "plan_lleno" ? t("plataforma.error.plan_lleno_detalle", { n: ocupadas, total: paquete })
@@ -200,6 +208,12 @@ export function AgregarPersonaDialogo({ org, ocupadas, paquete, onClose }: { org
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span>
           </div>
         )}
+        {invitacion ? (
+          <div className="flex flex-col gap-3">
+            <CajaDeInvitacion inv={invitacion} />
+            <div className="flex justify-end"><Button onClick={onClose}>{t("plataforma.listo")}</Button></div>
+          </div>
+        ) : (
         <div className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -239,6 +253,7 @@ export function AgregarPersonaDialogo({ org, ocupadas, paquete, onClose }: { org
             </Button>
           </div>
         </div>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -253,7 +268,15 @@ function GestionarPersonaDialogo({ org, persona, onClose }: { org: string; perso
   const [rol, setRol] = useState<RolDePersona>(persona.rol);
   const listo = (msg: string) => { toast.success(msg); qc.invalidateQueries({ queryKey: ["plataforma"] }); onClose(); };
 
-  const reenviar = useMutation({ mutationFn: () => p.datos.reenviarInvitacion(org, persona.user_id), onSuccess: () => listo(t("plataforma.persona.reenviada")), onError: (e) => toast.error(textoError(e)) });
+  const [invitacion, setInvitacion] = useState<Invitacion | null>(null);
+  const reenviar = useMutation({
+    mutationFn: () => p.datos.reenviarInvitacion(org, persona.user_id),
+    onSuccess: (inv) => {
+      if (inv && !inv.correo_enviado) { setInvitacion(inv); toast.success(t("plataforma.persona.enlaceListo")); return; }
+      listo(t("plataforma.persona.reenviada"));
+    },
+    onError: (e) => toast.error(textoError(e)),
+  });
   const cambiar = useMutation({ mutationFn: () => p.datos.cambiarRol(org, persona.user_id, rol), onSuccess: () => listo(t("plataforma.persona.rolCambiado")), onError: (e) => toast.error(textoError(e)) });
   const quitar = useMutation({ mutationFn: () => p.datos.quitarPersona(org, persona.user_id), onSuccess: () => listo(t("plataforma.persona.quitada")), onError: (e) => toast.error(textoError(e)) });
   const ocupado = reenviar.isPending || cambiar.isPending || quitar.isPending;
@@ -266,7 +289,8 @@ function GestionarPersonaDialogo({ org, persona, onClose }: { org: string; perso
           <DialogTitle className="flex items-center gap-3"><Inicial nombre={persona.nombre} />{persona.nombre}</DialogTitle>
           <DialogDescription>{persona.correo} · {t(`plataforma.rol.${persona.rol}`)} · {t("plataforma.persona.desde", { fecha: fechaCorta(persona.desde, language) })}</DialogDescription>
         </DialogHeader>
-        {vista === "menu" && (
+        {invitacion && <CajaDeInvitacion inv={invitacion} />}
+        {vista === "menu" && !invitacion && (
           <div className="flex flex-col gap-2">
             <button type="button" className={opcion} onClick={() => reenviar.mutate()} disabled={ocupado}>
               {reenviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 text-primary" />}{t("plataforma.persona.reenviar")}
