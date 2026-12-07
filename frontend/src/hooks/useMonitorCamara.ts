@@ -10,6 +10,10 @@ import type { FaceWatch, FaceState } from "@/hooks/useFaceWatch";
 import { TIPO_POR_CARA } from "@/lib/monitorFaltas";
 import { anotarPantallazo, tomarLosDeAfuera } from "@/lib/monitorLocal";
 import { debePreguntarIA, OJO_FINO_PRENDIDO } from "@/lib/ojoDeIA";
+import { estaEnPausa } from "@/lib/coworkPausa";
+import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
+import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
+import { estaEnTurno } from "@/lib/turnoActivo";
 
 // Monitor de cámara de RRHH (Álvaro, 30/10). Corre en el navegador de la propia
 // persona, DENTRO de la llamada de Cowork (al lado de useFaceNudge), para que
@@ -37,7 +41,12 @@ interface Params {
   trackPantalla?: MediaStreamTrack | null;
 }
 
-const UMBRAL_FALTA_MS = 20_000; // una mala postura sostenida >20 s cuenta como falta
+// LAS 4 DE LA CÁMARA (Alvaro, 06/12/2026): nadie en el puesto, tapada/oscura,
+// se ve solo una parte, apagada. Cuentan si siguen así 3 min — lo mismo que la
+// voz de Cowork espera para pasarlo al supervisor (REGLAS_ESTANDAR). Antes eran
+// 20 s, pero la escritura nunca se mandaba (faltaba el .then), así que en la
+// práctica estas faltas jamás llegaron a Argos.
+const UMBRAL_FALTA_MS = 180_000;
 const CHEQUEO_MS = 5_000; // cada cuánto se revisa la duración del estado
 const LATIDO_MS = 60_000; // cada cuánto se deja el latido del rondín (monitor_rondas)
 // Un pantallazo cada ~1 min a HORA ALEATORIA (modelo Hubstaff): no se sabe el
@@ -216,11 +225,14 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
           presente: fw.state === "ok" || fw.state === "too_small" || fw.state === "too_dark",
           trabajando: fw.state === "ok",
           last_at: new Date().toISOString(),
-        });
+        }).then(() => {}, () => {});
       }
 
       const tipo = TIPO_POR_CARA[fw.state];
       if (!tipo) return; // "ok" / "unavailable": nada que marcar
+      // Mismas excepciones que la voz (useFaceNudge): pausa, momento privado,
+      // llamada de Maven o fuera del turno no son faltas.
+      if (estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) return;
       if (Date.now() - fw.since < UMBRAL_FALTA_MS) return; // todavía en gracia
       if (ultimoEpisodioRef.current === fw.since) return; // este episodio ya se marcó
       ultimoEpisodioRef.current = fw.since;
@@ -229,7 +241,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
         room_nombre: roomRef.current,
         tipo,
         fuente: "local",
-      });
+      }).then(() => {}, () => {}); // sin .then la escritura NO sale (supabase-js es perezoso)
     }, CHEQUEO_MS);
     return () => window.clearInterval(iv);
   }, [activoFree, user]);
