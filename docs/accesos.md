@@ -91,6 +91,29 @@ forma muy fácil.** Es el concepto de la plataforma.
 Las reglas de siempre no cambian (nadie lo suyo, nunca más de lo que uno tiene,
 solo el Dueño da Admin).
 
+## Correos de avisos (revisión y decisiones 07/12)
+
+**Cómo está hoy**
+- Unos 40 tipos de aviso en la app (Argos grave, pausa vencida, fuera de Cowork,
+  menciones…) pueden ir por correo, pero viene **apagado por defecto** y **nadie lo
+  prendió**: hoy ninguno manda correo.
+- Mandan correo por su cuenta, fuera de Roles: llega tarde (176 en 30 días), sin
+  cámara al empezar, cierre de cámara de Argos (228), primer contacto entre chatters
+  (83), cambios de cámara/pantalla de un puesto (3).
+- «Llega tarde» va a la persona + **todos** los jefes de la empresa (por el nivel del
+  rol viejo, no por Posición ni organigrama).
+
+**Decidido**
+1. Se maneja **en Roles y accesos, por Posición**: tema nuevo «Avisos y correos»;
+   cada situación dice qué Posiciones la reciben y si es solo en la app o también por
+   correo.
+2. **Llega tarde → la persona + su jefe directo del organigrama** + las Posiciones
+   marcadas para recibirlo (por ejemplo RR. HH.).
+3. Con correo de entrada: **llega tarde / sin cámara al empezar** y un **resumen del
+   día** (uno solo al final del día). Lo demás, solo en la app salvo que la Posición
+   lo prenda.
+4. **La persona no puede apagar sus correos**: lo decide solo la Posición.
+
 ## Lo que falta del estado actual (visto hoy en producción)
 
 - Áreas de la empresa: **0 creadas**. El interruptor «Cowork obedece los accesos»
@@ -107,6 +130,7 @@ solo el Dueño da Admin).
 4. «Mis accesos» del empleado + «Pedir acceso» (sube a las 24 h).
 5. Comparar; puestos listos para empresas nuevas.
 6. Interruptor de aviso en Ajustes de la empresa (Kash apagado).
+6b. «Avisos y correos» por Posición en Roles; llega tarde a persona + jefe; resumen del día.
 7. Áreas + encender «Cowork obedece los accesos»; «Es RRHH» como permiso.
 
 Lo que toque la base de datos (peticiones, excepciones de cualquier acceso,
