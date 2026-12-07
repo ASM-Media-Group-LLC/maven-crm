@@ -6,6 +6,18 @@
 export const PREFIJOS_ROLES = ["roles."] as const;
 
 export const roles = {
+  // Niveles por tema (07/12/2026)
+  "roles.nivel.0": { es: "Nada", en: "None" },
+  "roles.nivel.1": { es: "Ver", en: "View" },
+  "roles.nivel.2": { es: "Hacer", en: "Do" },
+  "roles.nivel.3": { es: "Administrar", en: "Manage" },
+  "roles.nivel.medida": { es: "A medida", en: "Custom" },
+  "roles.nivel.avanzado": { es: "Avanzado", en: "Advanced" },
+  "roles.nivel.avanzado.titulo": { es: "Avanzado: cada cosa por separado", en: "Advanced: each item separately" },
+  "roles.nivel.titulo": { es: "Por tema", en: "By topic" },
+  "roles.nivel.sub": { es: "Elige cuánto puede en cada tema: Nada, Ver, Hacer o Administrar. «A medida» quiere decir que se marcaron cosas sueltas abajo.", en: "Choose how much they can do in each topic: None, View, Do or Manage. \"Custom\" means single items were set below." },
+  "roles.nivel.total": { es: "Esta Posición tiene acceso total: tiene todo en todos los temas.", en: "This position has full access: everything in every topic." },
+  "roles.nivel.confirmar": { es: "¿Poner «{tema}» en «{nivel}» para {pos}?", en: "Set \"{tema}\" to \"{nivel}\" for {pos}?" },
   // Entrar por la persona + historial (07/12/2026)
   "roles.fp.gente.titulo": { es: "Personas", en: "People" },
   "roles.fp.gente.sub": { es: "Busca a alguien y ve todo lo que puede y no puede hacer. Lo prendes o apagas ahí mismo.", en: "Find someone and see everything they can and can't do. Turn it on or off right there." },
@@ -18,7 +30,7 @@ export const roles = {
   "roles.fp.puede": { es: "cosas que puede hacer", en: "things they can do" },
   "roles.fp.soloSuyas": { es: "solo para esta persona", en: "just for this person" },
   "roles.fp.temas": { es: "Lo que puede hacer, por tema", en: "What they can do, by topic" },
-  "roles.fp.temas.sub": { es: "Toca un tema para ver cada cosa. El interruptor la prende o la apaga.", en: "Tap a topic to see each item. The switch turns it on or off." },
+  "roles.fp.temas.sub": { es: "Elige un nivel por tema: Nada, Ver, Hacer o Administrar. En «Avanzado» prendes o apagas cada cosa.", en: "Pick a level per topic: None, View, Do or Manage. In \"Advanced\" you turn each item on or off." },
   "roles.fp.de.posicion": { es: "Por su Posición: {pos}", en: "From their position: {pos}" },
   "roles.fp.de.persona": { es: "Solo para esta persona", en: "Just for this person" },
   "roles.fp.de.no": { es: "No la tiene", en: "Doesn't have it" },

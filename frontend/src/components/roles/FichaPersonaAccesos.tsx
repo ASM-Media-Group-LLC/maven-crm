@@ -19,6 +19,8 @@ import type { TranslationKey } from "@/lib/i18n";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
 import { conCasilla, guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { INTERRUPTORES, aGuardar, type FilaInterruptor } from "@/lib/posiciones/interruptores";
+import { SelectorNivel, ETIQUETA_NIVEL } from "@/components/roles/SelectorNivel";
+import { checksConNivel, nivelActual, type Nivel } from "@/lib/roles/niveles";
 import { SECCIONES, OPCIONES, normalizar, opcionesDe, type IdSeccion, type Opcion } from "@/lib/roles/guia";
 
 // ENTRAR POR LA PERSONA (Alvaro, 07/12/2026: «que las empresas puedan dar o no
@@ -140,7 +142,8 @@ export function PersonasAccesos({ datos, onAbrir }: { datos: DatosFicha; onAbrir
 
 type Pedido =
   | { modo: "posicion"; op: Opcion; clave: string; pos: PosicionFicha; valor: boolean }
-  | { modo: "persona"; op: Opcion; clave: string; valor: boolean; comoPosicion: boolean };
+  | { modo: "persona"; op: Opcion; clave: string; valor: boolean; comoPosicion: boolean }
+  | { modo: "nivel"; seccion: IdSeccion; pos: PosicionFicha; nivel: Nivel };
 
 export function FichaPersona({ id, datos, onVolver }: { id: string; datos: DatosFicha; onVolver: () => void }) {
   const { t } = useLanguage();
@@ -172,6 +175,10 @@ export function FichaPersona({ id, datos, onVolver }: { id: string; datos: Datos
     mutationFn: async (p: Pedido) => {
       if (p.modo === "posicion") {
         await guardarPermisosPosicion(p.pos, { checks: conCasilla(p.pos.checks ?? {}, p.clave, p.valor) });
+        return;
+      }
+      if (p.modo === "nivel") {
+        await guardarPermisosPosicion(p.pos, { checks: checksConNivel(p.pos.checks ?? {}, p.seccion, p.nivel) });
         return;
       }
       const it = interruptorDe(p.clave)!;
@@ -210,6 +217,18 @@ export function FichaPersona({ id, datos, onVolver }: { id: string; datos: Datos
     if (soyYo) return t("settings.exig.motivo.propio");
     if (!persona?.editable && !datos.dueno) return t("roles.op.bloqueada");
     if (interruptorDe(clave)) return null;
+    if (misPos.length === 0) return t("roles.fp.bloq.sinPuesto");
+    if (misPos.length > 1) return t("roles.fp.bloq.varios");
+    const p = misPos[0]!;
+    if (p.acceso_total) return t("roles.op.total");
+    if (p.protegida || datos.acciones?.permisos === false) return t("roles.op.bloqueada");
+    return null;
+  };
+  /** Por qué no se le puede cambiar el nivel de un tema (es de su Posición). */
+  const bloqueoNivel = (): string | null => {
+    if (esDueno) return t("roles.fp.bloq.dueno");
+    if (soyYo) return t("settings.exig.motivo.propio");
+    if (!persona?.editable && !datos.dueno) return t("roles.op.bloqueada");
     if (misPos.length === 0) return t("roles.fp.bloq.sinPuesto");
     if (misPos.length > 1) return t("roles.fp.bloq.varios");
     const p = misPos[0]!;
@@ -268,15 +287,23 @@ export function FichaPersona({ id, datos, onVolver }: { id: string; datos: Datos
         <ul className={LISTA}>
           {temas.map(({ sec, ops, si }) => {
             const abiertoAqui = abierto === sec.id;
+            const noNivel = bloqueoNivel();
             return (
               <li key={sec.id}>
-                <button type="button" onClick={() => setAbierto(abiertoAqui ? null : sec.id)} aria-expanded={abiertoAqui}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition hover:bg-foreground/[0.03]">
+                {/* El nivel del tema (Nada · Ver · Hacer · Administrar) y, al abrir, «Avanzado»: cada cosa. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 py-3">
                   <span className={cn("h-6 w-6 shrink-0 rounded-[7px]", sec.color)} aria-hidden />
                   <span className="min-w-0 flex-1 text-[15px] font-medium">{t(sec.etiqueta)}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("roles.tema.de", { a: si, b: ops.length })}</span>
-                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground/60 transition", abiertoAqui && "rotate-180")} />
-                </button>
+                  <SelectorNivel seccion={sec.id} etiqueta={t(sec.etiqueta)} desactivado={!!noNivel || guardar.isPending}
+                    valor={nivelActual(sec.id, (c) => estado(c).tiene)}
+                    onElegir={(n) => setPedido({ modo: "nivel", seccion: sec.id, pos: misPos[0]!, nivel: n })} />
+                  <button type="button" onClick={() => setAbierto(abiertoAqui ? null : sec.id)} aria-expanded={abiertoAqui}
+                    className="inline-flex shrink-0 items-center justify-end gap-1 rounded-full px-2 py-1 text-xs text-muted-foreground transition hover:bg-foreground/[0.04] hover:text-foreground sm:w-36">
+                    <span className="tabular-nums">{t("roles.tema.de", { a: si, b: ops.length })}</span>
+                    <span className="hidden sm:inline">· {t("roles.nivel.avanzado")}</span>
+                    <ChevronDown className={cn("h-3.5 w-3.5 transition", abiertoAqui && "rotate-180")} />
+                  </button>
+                </div>
                 {abiertoAqui && (
                   <ul className={cn(LISTA, "mb-3 ml-9")}>
                     {ops.map((op) => {
@@ -328,9 +355,11 @@ export function FichaPersona({ id, datos, onVolver }: { id: string; datos: Datos
       <AlertDialog open={!!pedido} onOpenChange={(o) => { if (!o && !guardar.isPending) setPedido(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{pedido && t(pedido.valor ? "roles.op.confirmar.prender" : "roles.op.confirmar.apagar", { op: nombreDeClave(pedido.clave, t), pos: pedido.modo === "posicion" ? pedido.pos.nombre : nombre })}</AlertDialogTitle>
+            <AlertDialogTitle>{pedido && (pedido.modo === "nivel"
+              ? t("roles.nivel.confirmar", { tema: t(SECCIONES.find((x) => x.id === pedido.seccion)!.etiqueta), nivel: t(ETIQUETA_NIVEL[pedido.nivel]), pos: pedido.pos.nombre })
+              : t(pedido.valor ? "roles.op.confirmar.prender" : "roles.op.confirmar.apagar", { op: nombreDeClave(pedido.clave, t), pos: pedido.modo === "posicion" ? pedido.pos.nombre : nombre }))}</AlertDialogTitle>
             <AlertDialogDescription>
-              {pedido?.modo === "posicion"
+              {pedido?.modo === "posicion" || pedido?.modo === "nivel"
                 ? t("roles.fp.conf.posicion", { pos: pedido.pos.nombre, n: genteEn(pedido.pos.id) })
                 : pedido?.comoPosicion ? t("roles.fp.conf.vuelve", { nombre }) : t("roles.fp.conf.persona", { nombre })}
             </AlertDialogDescription>
