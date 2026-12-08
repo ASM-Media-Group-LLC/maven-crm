@@ -45,6 +45,14 @@ describe("tablero de la persona: más información", () => {
     expect(tabla).toContain("bien: PASTILLA.trabajo, ojo: PASTILLA.sinCamara, mal: PASTILLA.aviso");
     expect(tabla).toContain('data-testid="tablero-turno" className="overflow-hidden rounded-card border border-border/80 dark:border-border/40"');
   });
+  it("«Lo que pasó» con la estética de Shift: casillas con marco, filas en su marco y pastillas", () => {
+    // Los números de arriba, en la franja de casillas (la elegida, con la rayita de Shift).
+    expect(tabla).toContain('${activa ? CASILLA_ELEGIDA : "hover:bg-foreground/[0.03]"}');
+    // Cada sección, en un marco fino; lo que duró, en pastilla; sin la barrita debajo de cada renglón.
+    expect(tabla).toContain('<ul className="flex flex-col overflow-hidden rounded-card border border-border/80 dark:border-border/40">');
+    expect(tabla).toContain("${d.sinCorregir ? PASTILLA.aviso : PASTILLA.neutro}");
+    expect(tabla).not.toContain("const barrita =");
+  });
   it("los textos nuevos están en los dos idiomas", () => {
     const claves = Object.keys(hr).filter((k) => k.startsWith("hr.turno.mas."));
     expect(claves.length).toBeGreaterThan(15);
