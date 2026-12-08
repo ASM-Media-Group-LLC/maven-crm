@@ -25,6 +25,8 @@ import { useMiTurno } from "@/hooks/useMiTurno";
 import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
 import { useMyProfile } from "@/hooks/useUserProfile";
 import { useMisPendientes, type Cifra } from "@/hooks/useMisPendientes";
+import { useUltimaVezEnCowork } from "@/hooks/useUltimaVezEnCowork";
+import { diasSinVenir, horaDeEntrada, partirGente, ultimaVezEnPalabras } from "@/lib/porQueNoVino";
 import { supabase } from "@/integrations/supabase/client";
 import { rutaDeCifra } from "@/lib/cifrasDeHoy";
 import { enHoras } from "@/lib/duracion";
@@ -143,30 +145,60 @@ function SalasEnFilas({ sesiones, fotos }: { sesiones: AdminSessionRow[]; fotos:
 // Números humanos: «30 min», «2 h», nunca «2 h 30 min».
 const tiempoRedondo = (min: number) => (min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
 
-function GenteAhora({ filas, fotos, href }: { filas: FilaTurno[]; fotos: Record<string, { foto: string | null; seed: string | null }>; href: (f: FilaTurno) => string }) {
-  const { t } = useLanguage();
+type UltimaDe = Record<string, number | null> | undefined;
+
+// CADA PERSONA CON SU PORQUÉ (Alvaro, 07/12/2026: «dice didn't come today. ¿Por qué?»):
+// a qué hora le tocaba, que no se conectó y cuándo fue su última vez. Con `dias`, la
+// lista de quienes llevan días sin venir (lib/porQueNoVino.ts).
+function GenteAhora({ filas, fotos, href, ultimaDe, hoy, dias = false, sobran = 0, verMas }: {
+  filas: FilaTurno[]; fotos: Record<string, { foto: string | null; seed: string | null }>; href: (f: FilaTurno) => string;
+  ultimaDe: UltimaDe; hoy: string; dias?: boolean; sobran?: number; verMas?: string;
+}) {
+  const { t, language } = useLanguage();
+  const idioma = language === "en" ? "en" : "es";
+  const motivo = (f: FilaTurno): string => {
+    const sabe = !!ultimaDe && f.userId in ultimaDe;
+    const ultima = sabe ? ultimaDe![f.userId] : undefined;
+    const hora = f.turnoInicio != null ? horaDeEntrada(f.turnoInicio) : null;
+    if (dias) {
+      const base = ultima == null ? t("dashboard.porque.nunca") : t("dashboard.porque.noVieneDesde", { cuando: ultimaVezEnPalabras(ultima, hoy, idioma) });
+      return hora ? `${base} · ${t("dashboard.porque.leToca", { hora })}` : base;
+    }
+    const partes = [
+      hora ? t("dashboard.porque.leTocaba", { hora }) : t("dashboard.ejecutivo.noVino"),
+      f.noLlegaMin != null ? t("dashboard.porque.vaTarde", { tiempo: tiempoRedondo(f.noLlegaMin) }) : hora ? t("dashboard.porque.noSeConecto") : null,
+      ultima != null ? t("dashboard.porque.ultimaVez", { cuando: ultimaVezEnPalabras(ultima, hoy, idioma) }) : null,
+    ];
+    return partes.filter(Boolean).join(" · ");
+  };
   return (
     <ul className={PANEL_FILAS}>
       {filas.map((f) => {
         const falta = noHaVenido(f);
-        const sub = falta
-          ? (f.noLlegaMin != null ? t("dashboard.ejecutivo.noLlegaDesde", { tiempo: tiempoRedondo(f.noLlegaMin) }) : t("dashboard.ejecutivo.noVino"))
-          : t(f.situacion === "sinInternet" ? "hr.filtro.sit.sinInternet" : "hr.filtro.sit.sinCamPant");
+        const sub = falta ? motivo(f) : t(f.situacion === "sinInternet" ? "hr.filtro.sit.sinInternet" : "hr.filtro.sit.sinCamPant");
+        const d = dias ? diasSinVenir(ultimaDe?.[f.userId], hoy) : null;
         return (
           <li key={f.userId}>
             <Link to={href(f)} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.04]">
               <UserAvatar name={f.nombre} src={fotos[f.userId]?.foto ?? null} seed={fotos[f.userId]?.seed ?? null} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{f.nombre}</span>
-                <span className="block truncate text-xs text-muted-foreground">{sub}</span>
+                <span className="block text-xs text-muted-foreground" data-testid="porque">{sub}</span>
               </span>
-              <Pastilla tono={falta ? "rojo" : f.situacion === "sinInternet" ? "gris" : "ambar"}>
-                {falta ? t("dashboard.ejecutivo.pastillaNoLlego") : t("dashboard.ejecutivo.pastillaRevisar")}
-              </Pastilla>
+              {dias
+                ? <Pastilla tono="gris">{d == null ? t("dashboard.porque.sinUso") : t("dashboard.porque.dias", { n: d })}</Pastilla>
+                : <Pastilla tono={falta ? "rojo" : f.situacion === "sinInternet" ? "gris" : "ambar"}>
+                    {falta ? t("dashboard.ejecutivo.pastillaNoLlego") : t("dashboard.ejecutivo.pastillaRevisar")}
+                  </Pastilla>}
             </Link>
           </li>
         );
       })}
+      {sobran > 0 && verMas && (
+        <li>
+          <Link to={verMas} className="block px-4 py-2.5 text-xs font-medium text-primary hover:underline">{t("dashboard.porque.yMas", { n: sobran })}</Link>
+        </li>
+      )}
     </ul>
   );
 }
@@ -266,11 +298,11 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
   }
 
   const argosCasillas: Casilla[] = [
-    { k: "activos", etq: t("hr.turno.v.activos"), valor: argos ? String(argos.activos) : "…", punto: argos?.activos ? PUNTO.verde : null,
+    { k: "activos", etq: t("hr.turno.v.activos"), valor: argos ? String(argos.activos) : "…", punto: argos?.activos ? PUNTO.verde : null, sub: t("dashboard.porque.todaLaEmpresa"),
       href: enlaceArgos("activos", !dueno) },
     { k: "problemas", etq: t("hr.turno.v.problemas"), valor: argos ? String(argos.problemas) : "…", punto: argos?.problemas ? PUNTO.ambar : null,
       href: enlaceArgos("problemas", !dueno) },
-    { k: "noVinieron", etq: t("hr.turno.num2.noVino"), valor: argos ? String(argos.noVinieron) : "…", punto: argos?.noVinieron ? PUNTO.rojo : null,
+    { k: "noVinieron", etq: t("hr.turno.num2.noVino"), valor: argos ? String(argos.noVinieron) : "…", punto: argos?.noVinieron ? PUNTO.rojo : null, sub: t("dashboard.porque.todaLaEmpresa"),
       href: enlaceArgos("noVinieron", !dueno) },
   ];
 
@@ -288,14 +320,21 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
   if (pend.reuniones?.length) atencion.push({ k: "reuniones", icono: <Video />, titulo: t("dashboard.porPersona.reunionesHoy"), sub: pend.reuniones.slice(0, 2).map((r) => `${r.todoElDia ? t("dashboard.porPersona.todoElDia") : horaBogota(r.inicio)} ${r.titulo}`).join(" · "), n: pend.reuniones.length, tono: "gris", href: "/oficina/calendario" });
 
   // La gente que necesita atención AHORA (como la lista de Argos): primero quien no llegó.
-  const genteAhora = useMemo(() => {
+  // Todos los que necesitan atención; se parte en «hoy» y «llevan días sin venir»
+  // según su última vez en Cowork, y cada lista dice cuántos no caben.
+  const genteTodos = useMemo(() => {
     const filas = turnoQ.data?.filas ?? [];
     return filas
       .filter((f) => (!miGente || miGente.has(f.userId)) && (noHaVenido(f) || conProblemaAhora(f)))
-      .sort((a, b) => Number(noHaVenido(b)) - Number(noHaVenido(a)) || a.nombre.localeCompare(b.nombre))
-      .slice(0, 6);
+      .sort((a, b) => Number(noHaVenido(b)) - Number(noHaVenido(a)) || a.nombre.localeCompare(b.nombre));
   }, [turnoQ.data, miGente]);
-  const fotosGente = useFotosDe(genteAhora.map((f) => f.userId)).data ?? {};
+  // Como mucho 40 consultas chicas; el resto se queda con los de hoy.
+  const idsFaltan = useMemo(() => genteTodos.filter(noHaVenido).slice(0, 40).map((f) => f.userId), [genteTodos]);
+  const ultimaDe = useUltimaVezEnCowork(idsFaltan).data;
+  const partida = useMemo(() => partirGente<FilaTurno>(genteTodos, noHaVenido, ultimaDe, hoy), [genteTodos, ultimaDe, hoy]);
+  const genteAhora = partida.deHoy.slice(0, 6);
+  const genteDias = partida.dias.slice(0, 4);
+  const fotosGente = useFotosDe([...genteAhora, ...genteDias].map((f) => f.userId)).data ?? {};
 
   const abrirVentas = () => {
     const siguiente = new URLSearchParams(params);
@@ -357,7 +396,15 @@ function TableroDeMando({ modo, miGente }: { modo: Exclude<ModoTablero, "emplead
           >
             {turnoQ.isLoading ? <BarraCargando /> : genteAhora.length === 0
               ? <p className="px-0.5 text-sm text-muted-foreground">{t("dashboard.ejecutivo.nadieConProblemas")}</p>
-              : <GenteAhora filas={genteAhora} fotos={fotosGente} href={(f) => `/hr/en-vivo/${f.userId}`} />}
+              : <GenteAhora filas={genteAhora} fotos={fotosGente} href={(f) => `/hr/en-vivo/${f.userId}`} ultimaDe={ultimaDe} hoy={hoy}
+                  sobran={partida.deHoy.length - genteAhora.length} verMas={enlaceArgos("noVinieron", !dueno)} />}
+            {!turnoQ.isLoading && genteDias.length > 0 && (
+              <div className="mt-5 flex flex-col gap-2">
+                <h3 className="px-0.5 text-xs font-medium text-muted-foreground">{t("dashboard.porque.llevanDias")}</h3>
+                <GenteAhora dias filas={genteDias} fotos={fotosGente} href={(f) => `/hr/en-vivo/${f.userId}`} ultimaDe={ultimaDe} hoy={hoy}
+                  sobran={partida.dias.length - genteDias.length} verMas={enlaceArgos("noVinieron", !dueno)} />
+              </div>
+            )}
           </Seccion>
         )}
       </div>
