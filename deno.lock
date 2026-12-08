@@ -2,6 +2,7 @@
   "version": "5",
   "specifiers": {
     "jsr:@std/assert@*": "1.0.19",
+    "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14"
   },
   "jsr": {
@@ -23,6 +24,7 @@
     "https://esm.sh/@supabase/supabase-js@2": "https://esm.sh/@supabase/supabase-js@2.111.0",
     "https://esm.sh/camelcase-keys@^9.0.0?target=denonext": "https://esm.sh/camelcase-keys@9.1.3?target=denonext",
     "https://esm.sh/camelcase@^8.0.0?target=denonext": "https://esm.sh/camelcase@8.0.0?target=denonext",
+    "https://esm.sh/iceberg-js@^0.8.1?target=denonext": "https://esm.sh/iceberg-js@0.8.1?target=denonext",
     "https://esm.sh/jose@^5.1.2?target=denonext": "https://esm.sh/jose@5.10.0?target=denonext",
     "https://esm.sh/quick-lru@^6.1.1?target=denonext": "https://esm.sh/quick-lru@6.1.2?target=denonext"
   },
@@ -85,13 +87,22 @@
     "https://esm.sh/@livekit/protocol@1.50.4/denonext/protocol.mjs": "d14ff4dce794de6f7237d24209102d8582756f0d3d56f0f81c4d6b2530eb3f1a",
     "https://esm.sh/@livekit/protocol@1.50.4?deps=@bufbuild/protobuf@1.10.0&target=denonext": "77ffc74bfd906cc2f03519e1577a3cd13a9202a36da49bad3cc62450be5bfbcb",
     "https://esm.sh/@livekit/protocol@1.50.4?target=denonext": "c54e8e1c00864de7e2b5c7e07288302bfa06e62bc550018eb217be581551fc7a",
+    "https://esm.sh/@supabase/auth-js@2.111.0/denonext/auth-js.mjs": "eff301554fb5cf7107e03c1f53b1d40b42840ab118173fe154afbbb562870cde",
+    "https://esm.sh/@supabase/functions-js@2.111.0/denonext/functions-js.mjs": "636be48dc33a39f8317c4956080074a4eaccb95a15b3f140c92a23a07569ef8b",
+    "https://esm.sh/@supabase/phoenix@0.4.5/denonext/phoenix.mjs": "40bd2a70829cd847848baac58e635bacd83fd62188f6624b44e2c295341004eb",
+    "https://esm.sh/@supabase/postgrest-js@2.111.0/denonext/postgrest-js.mjs": "10e335cec674ef0d194e607a2a9b7fe8d2e731c90d00f7d6c53ce8139a610167",
+    "https://esm.sh/@supabase/realtime-js@2.111.0/denonext/realtime-js.mjs": "fb164dd9edf979c070f0993d78caafc7160dd5080504abe8cf052ec81be4757c",
+    "https://esm.sh/@supabase/storage-js@2.111.0/denonext/storage-js.mjs": "18f2d4824592989c9a64de812b5bb5484f1f6ac0b3790b649b8f5bd44639b542",
     "https://esm.sh/@supabase/supabase-js@2.111.0": "276104e20b7318fac2be1c67eb9be93f4280f5ec9f2fc5ac7b32e1f0ed6f31ba",
+    "https://esm.sh/@supabase/supabase-js@2.111.0/denonext/supabase-js.mjs": "ec7afac28b628498cab4b2ff745a186efea44d5844bddbfde2dd0c81a3ef0e22",
     "https://esm.sh/@supabase/supabase-js@2.49.4": "d52c4d06946766d328fdd0ac2e007f52bb6d2ef7ce6103ad9f0f57d92b73e978",
     "https://esm.sh/aws4fetch@1.0.20": "72c2789ab2e7a037ed00c4230574ccc31a0c0cebc7ebd19a2c9da574e3133bc7",
     "https://esm.sh/camelcase-keys@9.1.3/denonext/camelcase-keys.mjs": "a5ec40043166fd80664bfccdd90415e01641bf2fd7dd7ec0b26be17728cf2c69",
     "https://esm.sh/camelcase-keys@9.1.3?target=denonext": "9b73460014a8c94c8cb9c57ebfb212a4546c0efe043bfc57fe0a89aab76cdb58",
     "https://esm.sh/camelcase@8.0.0/denonext/camelcase.mjs": "16b428a988dd016fc89d573b59c2b6d4b8054f1611a2b64375972d9d6747abce",
     "https://esm.sh/camelcase@8.0.0?target=denonext": "ce7018426d8492866cffc23644dc16ad8bbb75cae8231ea8dab96f78c1d8de70",
+    "https://esm.sh/iceberg-js@0.8.1/denonext/iceberg-js.mjs": "d839d81a2e3966500ca2cdd0c1cb458e9608bacfc91f7bb67a69b2e878dcdb4f",
+    "https://esm.sh/iceberg-js@0.8.1?target=denonext": "58c849d7fe2bf4eca4a84eb501e83c161a7d8c34ca1bec15a962b3bec3062633",
     "https://esm.sh/jose@5.10.0/denonext/base64url.mjs": "539aace7c49b2261745da4ec543d941618d11a294c4e7799d6face203aebfc45",
     "https://esm.sh/jose@5.10.0/denonext/decode/protected_header.mjs": "73ce892cbc903722e5628006b329d836d29af384eeb99e18f4e8ad3888d5c241",
     "https://esm.sh/jose@5.10.0/denonext/dist/browser/jwt/produce.mjs": "72409fb814f902126eeca273e6c6855685ab0715f2ef95a5f61b29015862472b",
@@ -168,7 +179,8 @@
     "https://esm.sh/livekit-server-sdk@2.9.2?deps=@bufbuild/protobuf@1.10.0": "6885e179af7f203907eb9e4ff19b99543f654199792023a040d77cb35739e0ab",
     "https://esm.sh/map-obj@5.0.0/denonext/map-obj.mjs": "4521844682157de5b11afde9190e4be6fa4638d119f9aca84e007ffbe63f8bfa",
     "https://esm.sh/quick-lru@6.1.2/denonext/quick-lru.mjs": "8bba84d61a52fc421e12ffe74e15bb080ef68a347d224d413a4939b3ff2bf0cd",
-    "https://esm.sh/quick-lru@6.1.2?target=denonext": "f3e04fe3628559bbb4e4323175e4f0077f7dca4ad59ff621c2034098ccbc85c5"
+    "https://esm.sh/quick-lru@6.1.2?target=denonext": "f3e04fe3628559bbb4e4323175e4f0077f7dca4ad59ff621c2034098ccbc85c5",
+    "https://esm.sh/tslib@2.8.1/denonext/tslib.mjs": "c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9"
   },
   "workspace": {
     "packageJson": {
