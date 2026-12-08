@@ -56,6 +56,20 @@ const RPC: Record<string, unknown> = {
   puedo_configurar_empresa: true,
   puedo_cambiar_pausas_equipo: true,
   // Planilla (08/12/2026): ?ver=ajustes&p=planilla y &p=mi-pago — empresa inventada, nada sale a la red.
+  // Cascada Dueño → Admin → RR. HH. (08/12/2026): ?ver=ajustes&p=roles&tab=tema-funciones[&nivel=admin|rrhh]
+  funciones_opcionales: (() => {
+    const nivel = new URLSearchParams(location.search).get("nivel") ?? "dueno";
+    const todas = [
+      { funcion: "planilla", claves: ["N:planilla.gestionar", "N:planilla.aprobar"], dueno: true, admin: true, dueno_por: "Alvaro René", dueno_at: "2026-12-08T15:00:00Z", admin_por: "Fabiana Durán", admin_at: "2026-12-08T16:00:00Z", posiciones: ["Recursos Humanos"] },
+      { funcion: "mi_pago", claves: ["N:planilla.mia"], dueno: true, admin: false, dueno_por: "Alvaro René", dueno_at: "2026-12-08T15:00:00Z", admin_por: null, admin_at: null, posiciones: [] },
+    ];
+    return { nivel, apagadas: ["N:planilla.mia"], funciones: todas.filter((f) => nivel === "dueno" || (nivel === "admin" ? f.dueno : f.dueno && f.admin)) };
+  })(),
+  funciones_opcionales_historial: [
+    { id: "h2", funcion: "planilla", nivel: "admin", si: true, created_at: "2026-12-08T16:00:00Z", por: "Fabiana Durán" },
+    { id: "h1", funcion: "planilla", nivel: "dueno", si: true, created_at: "2026-12-08T15:00:00Z", por: "Alvaro René" },
+    { id: "h0", funcion: "mi_pago", nivel: "dueno", si: true, created_at: "2026-12-08T15:00:00Z", por: "Alvaro René" },
+  ],
   planilla_puedo: true,
   planilla_mia_puedo: true,
   planilla_ajustes: [{ frecuencia: "quincenal", dias_revision: 2, moneda: "USD", puedo_gestionar: true, puedo_aprobar: true, extra_modo: "dia", extra_desde_h: 8, extra_factor: 1.5, fijo_descuenta_falta: false }],
