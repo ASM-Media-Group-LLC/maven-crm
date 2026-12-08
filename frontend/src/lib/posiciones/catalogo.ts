@@ -117,6 +117,21 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "N:pausas.equipo",
                 "etiqueta": "posiciones.c.cambiar_pausas_equipo",
                 "nueva": true
+              },
+              {
+                "clave": "N:planilla.gestionar",
+                "etiqueta": "posiciones.c.planilla_gestionar",
+                "nueva": true
+              },
+              {
+                "clave": "N:planilla.aprobar",
+                "etiqueta": "posiciones.c.planilla_aprobar",
+                "nueva": true
+              },
+              {
+                "clave": "N:planilla.mia",
+                "etiqueta": "posiciones.c.planilla_mia",
+                "nueva": true
               }
             ]
           },

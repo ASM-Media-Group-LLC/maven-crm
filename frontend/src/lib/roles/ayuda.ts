@@ -77,6 +77,10 @@ const ESCRITA: Record<string, Ayuda> = {
   "N:horarios.gestionar": a("suGente", "calendario", "cuidado", "supervisores"),
   "N:horarios.flexibles": a("suGente", "mazo", "cuidado", "rrhh"),
   "N:pausas.equipo": a("suGente", "comida", "cuidado", "rrhh"),
+  // Planilla (08/12/2026): ver sueldos es delicado; aprobar y marcar pagada, de más arriba.
+  "N:planilla.gestionar": a("suGente", "dinero", "delicada", "rrhh"),
+  "N:planilla.aprobar": a("suGente", "dinero", "delicada", "admin", ["N:planilla.gestionar"]),
+  "N:planilla.mia": a("marcar", "dinero", "tranquila", "todos"),
   "HR|Horarios": a("suGente", "calendario", "cuidado", "rrhh"),
   "HR|Horarios Chatters": a("suGente", "calendario", "cuidado", "supervisores"),
   "HR|Asistencia": a("asistencia", "lista", "tranquila", "supervisores"),

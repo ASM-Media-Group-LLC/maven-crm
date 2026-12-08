@@ -41,6 +41,7 @@ import { useEsDueno } from "@/hooks/useEsDueno";
 import { ClientesEnElMenu } from "@/components/dashboard/ClientesEnElMenu";
 import { useVeArgos } from "@/hooks/useVeArgos";
 import { usePuedoCambiarPausasEquipo } from "@/hooks/usePausas";
+import { usePuedoMiPago, usePuedoPlanilla } from "@/hooks/usePlanilla";
 import { CollapsibleSidebarGroup } from "@/components/dashboard/CollapsibleSidebarGroup";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import TelegramIcon from "@/components/icons/TelegramIcon";
@@ -121,6 +122,9 @@ const DashboardSidebar = () => {
   const veArgos = !nativa && veArgosDb === true;
   // Pausas del equipo: solo el Dueño y quien tenga N:pausas.equipo (02/12/2026).
   const puedePausasEquipo = usePuedoCambiarPausasEquipo().data === true;
+  // Planilla: solo el Dueño y quien tenga N:planilla.gestionar (08/12/2026).
+  const puedePlanilla = usePuedoPlanilla().data === true;
+  const puedeMiPago = usePuedoMiPago().data === true;
 
   const unreadChatCount = useUnreadChatCount();
   const { promologCount, leadgenCount, closersCount, waInboxCount, tgInboxCount, coworkRequestsCount, correoUnreadCount } = useSidebarBadges();
@@ -235,6 +239,8 @@ const DashboardSidebar = () => {
             // (work_schedules) redirigen ahí (28/11/2026). Misma puerta que Argos.
             { title: t("nav.hr.schedules"), url: "/hr/horarios-equipo", submodule: "Monitor IA" },
             { title: t("nav.hr.teamBreaks"), url: "/hr/pausas-del-equipo", visible: puedePausasEquipo },
+            { title: t("nav.hr.planilla"), url: "/hr/planilla", visible: puedePlanilla },
+            { title: t("nav.hr.miPago"), url: "/hr/mi-pago", visible: puedeMiPago },
             { title: t("nav.hr.overtime"), url: "/hr/horarios/horas-extras", submodule: "Horas Extra" },
             { title: t("nav.hr.hoursBank"), url: "/hr/horarios/banco-horas", submodule: "Banco de Horas" },
           ],
