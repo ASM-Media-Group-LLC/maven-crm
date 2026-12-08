@@ -108,6 +108,25 @@ describe("lo que pasó: un renglón por cosa y su foto", () => {
     expect(tabla).toContain('role="tablist"');
     expect(tabla).toContain("setSit(activa ? null : r.k)");
     expect(tabla).not.toContain('{ k: null as TemaLlamado | null, n: eventos.length }');
-    expect(tabla).toContain('fotos && situacionDe(x) === "camara"');
+    expect(tabla).toContain('{fotos && d.deCamara && (');
   });
 });
+
+// EL TABLERO (08/12/2026, «más como un dashboard… con animaciones… las rueditas») y la
+// ventanita al tocar la raya («miro la línea roja y digo, ¿qué pasó en ese pedacito?»).
+describe("la ficha como tablero", () => {
+  it("el resumen usa ruedas y el número que sube, con los colores del tema", () => {
+    const piezas = Object.values(import.meta.glob("../../components/hr/PiezasTablero.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+    expect(tabla).toContain("<Rueda parte={pct}");
+    expect(tabla).toContain('data-testid="avisos-por-tipo"');
+    expect(piezas).toContain('bien: "text-success", ojo: "text-warning", mal: "text-destructive"');
+    expect(piezas).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);          // ningún color inventado
+    expect(piezas).toContain("prefers-reduced-motion");
+  });
+  it("tocar un pedazo de la raya abre su ventanita y ya no sale el signo de interrogación", () => {
+    expect(tabla).toContain("onClick={() => setVentana(i)}");
+    expect(tabla).not.toContain("cursor-help transition-opacity");
+    expect(tabla).toContain('data-testid="leyenda-raya"');
+  });
+});
+
