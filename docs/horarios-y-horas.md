@@ -284,3 +284,31 @@ Estudiamos solo lo que Hubstaff publica (ayuda, producto, documentación de su A
 **Lo que no hacemos (por ahora):**
 - **Pagar**: Hubstaff paga por Wise, PayPal y otros. Maven no mueve dinero: entrega montos, recibos y la API.
 - **Cerca GPS** para trabajo en campo: no aplica mientras el celular no cuente horas.
+
+---
+
+## 12. Cómo usa Kash a Hubstaff de verdad (visto dentro de su cuenta, 08/12/2026)
+
+Recorrido de solo lectura por la cuenta de Hubstaff (organización «Kash», 17 personas; la otra, «ASM», tiene 2 y está sin usar). No se cambió nada.
+
+**Lo que se encontró:**
+- **Hubstaff nunca pagó a nadie.** El módulo de pagos («Pay your team») no está activo: pide subir de plan. El reporte de pagos está vacío. Hubstaff se usa como **contador de horas**; el pago se calcula por fuera.
+- **Tarifa de $1 por hora para casi todos** (varios sin tarifa). No es su sueldo: es un truco para que «Lo que se debe» muestre las horas como número. Los sueldos reales **no están en Hubstaff**.
+- **Período de pago**: mensual, empieza el día 1.
+- **Nadie aprueba las hojas**: «Timesheet approvals» está apagado.
+- **Tiempo a mano**: apagado para casi todos; quien puede agregarlo debe dar un motivo (olvidé el reloj, tarea equivocada, estaba en una llamada, otro).
+- **Solo cuenta la computadora** (la app del celular está bloqueada). Igual que la regla de Maven.
+- **Inactividad**: a los 5 minutos sin mouse ni teclado pregunta a la persona si conserva ese tiempo.
+- **Límites por defecto**: lunes a viernes, 8 h por día, 40 h por semana.
+- **Pausas** (todas no pagadas): Break 30 min, Almuerzo 1 h, Almuerzo 1,5 h, Estiramiento 10 min, asignadas por persona.
+- **Horas extra por semana**, una regla por grupo: después de 44 h paga 2× (6 personas); después de 45 h paga 1× (1 persona); hay reglas de 42, 46 y 48 h sin nadie.
+- **Vacaciones y permisos**: apagado. **Calendario de turnos**: vacío.
+- **Reportes que se usan**: horas por día de la semana y «Lo que se debe» (horas normales, extra, total y monto por persona y día).
+- **Sigue en uso**: el 7 y 8 de diciembre hay unas 8 h por persona. Hoy corren dos relojes a la vez (Hubstaff y Maven).
+
+**Qué cambia en la propuesta:**
+- Hay que **cargar los sueldos reales en Maven**: no se pueden traer de Hubstaff porque no están ahí.
+- Las reglas de extra por grupo (44 h → 2×, 45 h → 1×) se copian como reglas de empresa asignables por Posición o persona (sección 5).
+- Las cuatro pausas ya existen en Maven como «Pausas del equipo»: se revisa que cada persona tenga la misma que en Hubstaff.
+- **Apagar Hubstaff** pasa a ser un paso del plan: primero comparar las horas de Maven contra las de Hubstaff persona por persona, y después cortar.
+- La ventaja de Maven sobre Hubstaff: Hubstaff adivina con mouse, teclado y capturas sueltas; Maven tiene cámara y pantalla todo el turno, así que la hora trabajada sale de lo que Argos ve, no de una estimación.
