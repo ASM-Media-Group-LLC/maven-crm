@@ -197,7 +197,7 @@ export default function RolesYAccesos() {
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
         {/* La hoja (07/12/2026, «se parece al menú»): el contenido va sobre su propia
             superficie, más clara que el menú, como los Ajustes de la Mac. */}
-        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-3xl lg:border lg:border-border/40 lg:bg-foreground/[0.025] lg:px-8 lg:py-7", !vista && !q.trim() && "max-lg:hidden")}>
+        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-card lg:border lg:border-border/40 lg:bg-foreground/[0.025] lg:px-8 lg:py-7", !vista && !q.trim() && "max-lg:hidden")}>
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -625,12 +625,12 @@ function FichaOpcion({ op, datos, onVolver, irA, verHistorial }: {
         </div>
       )}
 
-      {(ayuda?.suelen || dondeSeVe || junto.length > 0) && <div className="-mt-3"><LineasDeAyuda ayuda={ayuda ?? {}} donde={dondeSeVe} junto={junto} /></div>}
+      {(ayuda?.suelen || dondeSeVe || junto.length > 0) && <div className="-mt-3"><LineasDeAyuda ayuda={ayuda ?? {}} donde={dondeSeVe} junto={junto} color={sec.color} /></div>}
 
-      {datos && clave && <PorPosicion clave={clave} titulo={titulo} q={datos} junto={junto} verHistorial={verHistorial} />}
+      {datos && clave && <PorPosicion clave={clave} titulo={titulo} q={datos} junto={junto} verHistorial={verHistorial} color={sec.color} />}
       {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")
         ? <PorPosicionJornada campo={op.fuente.campo as CampoJornada} titulo={titulo} q={datos} />
-        : <PorPosicionCampo campo={op.fuente.campo} titulo={titulo} />)}
+        : <PorPosicionCampo campo={op.fuente.campo} titulo={titulo} color={sec.color} />)}
       {datos && clave && <SoloEstasPersonas clave={clave} d={datos.data ?? null} />}
       {datos && op.fuente.tipo === "check" && (op.porPersona ? <PorPersona op={op} d={datos.data ?? null} /> : (
         <p className="px-1 text-xs text-muted-foreground">{t("roles.op.soloPosicion")}</p>
@@ -689,8 +689,8 @@ function SoloEstasPersonas({ clave, d }: { clave: string; d: DatosGuia | null })
   );
 }
 
-function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
-  clave: string; titulo: string; q: ReturnType<typeof useDatosGuia>;
+function PorPosicion({ clave, titulo, q, junto, verHistorial, color }: {
+  color?: string; clave: string; titulo: string; q: ReturnType<typeof useDatosGuia>;
   junto: Array<{ clave: string; titulo: string }>; verHistorial: () => void;
 }) {
   const { t, language } = useLanguage();
@@ -739,7 +739,7 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
   const cuantos = (n: number) => n === 0 ? t("roles.ay.nadie") : n === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n });
   return (
     <Bloque titulo={t("roles.op.porPosicion")} sub={t("roles.op.porPosicion.sub")}>
-      <TienenNoTienen ocupado={aplicar.isPending}
+      <TienenNoTienen ocupado={aplicar.isPending} color={color}
         puestos={activas.map((p) => ({
           id: p.id, nombre: p.nombre, personas: gente(p.id), valor: p.acceso_total || p.checks?.[clave] === true,
           recomendado: seSueleDar(ayuda, p),

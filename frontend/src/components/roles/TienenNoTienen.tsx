@@ -1,4 +1,4 @@
-import { Lock, Sparkles } from "lucide-react";
+import { Lock, Sparkles, Users } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -20,11 +20,13 @@ export interface PuestoSiNo {
   recomendado?: boolean;
 }
 
-export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tienen" }: {
+export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tienen", color }: {
   puestos: PuestoSiNo[];
   onTocar: (p: PuestoSiNo) => void;
   ocupado?: boolean;
   si?: TranslationKey;
+  /** El color del tema (paleta de Argos): pinta el cuadrito del puesto que la tiene. */
+  color?: string;
   /** Ya no se usa (antes era el título del segundo montón). */
   no?: TranslationKey;
 }) {
@@ -40,9 +42,13 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
         {puestos.map((p) => {
           const fijo = !!p.bloqueo;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={p.id} className="flex items-center gap-3.5 px-3.5 py-3">
+              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]",
+                p.valor ? color ?? "bg-success text-white dark:bg-success/55" : "bg-foreground/[0.06] text-muted-foreground")}>
+                <Users className="h-[18px] w-[18px]" strokeWidth={2} />
+              </span>
               <div className="min-w-0 flex-1">
-                <p className={cn("truncate text-[15px]", p.valor ? "font-medium text-foreground" : "text-foreground/80")}>{p.nombre}</p>
+                <p className={cn("truncate text-[15px]", p.valor ? "font-semibold text-foreground" : "font-medium text-foreground/80")}>{p.nombre}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   <span>{p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}</span>
                   {fijo && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />{p.bloqueo}</span>}
@@ -51,7 +57,7 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
                   )}
                 </p>
               </div>
-              <Switch checked={p.valor} disabled={fijo || ocupado} onCheckedChange={() => onTocar(p)}
+              <Switch checked={p.valor} disabled={fijo || ocupado} className="data-[state=checked]:bg-success dark:data-[state=checked]:bg-success/70" onCheckedChange={() => onTocar(p)}
                 aria-label={`${p.nombre} · ${t(p.valor ? "roles.tn.quitar" : "roles.tn.dar")}`}
                 title={p.bloqueo ?? t(p.valor ? "roles.tn.quitar" : "roles.tn.dar")} />
             </li>
