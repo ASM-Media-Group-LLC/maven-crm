@@ -476,3 +476,93 @@ Los puntos 4 a 7 no estaban en el plan: se deciden con el dueño uno por uno.
 - **Orden:** 1) Planilla · 2) Horarios, Ausencias y Reportes · después Proyectos y tareas, Apps y páginas, y Gastos, clientes y facturas (orden por decidir).
 
 Cada pieza nueva nace con su opción en «Roles y accesos», apagada para Kash.
+
+---
+
+## 17. Hubstaff por dentro, formulario por formulario (lo que no es planilla) — 08/12/2026
+
+Visto abriendo cada pantalla y cada formulario, sin guardar nada.
+
+### La regla que se repite en todo Hubstaff
+
+Casi todos los ajustes tienen la misma forma: **un valor para toda la empresa** («Global») y debajo una tabla **«Ajustes individuales»** para cambiarlo persona por persona. Maven lo hará mejor, en cascada (decisión del dueño, 08/12):
+
+1. **El Dueño** decide si la empresa usa esa función (ejemplo que dio: marcar horas con el teléfono).
+2. Solo si el Dueño la acepta, **le aparece al Admin**.
+3. Solo si el Admin la acepta, **le aparece a RR. HH.**, que la da a Posiciones o a personas.
+
+Lo que un nivel de arriba no encendió, abajo ni se ve. Todo vive en «Roles y accesos».
+
+### Permisos de Hubstaff (son pocos)
+
+Tabla con 4 roles (gerente de la empresa, gerente de proyecto, solo ver, rol propio) y solo 4 permisos: cambiar permisos, invitar gente, ver capturas y actividad de otros, manejar finanzas. Aparte, permisos por equipo. **Maven ya tiene mucho más detalle**; no hay nada que copiar aquí.
+
+### Marcado y actividad
+
+- **Desde dónde se marca:** todas las apps · solo computadora · solo celular.
+- **Inactividad:** minutos sin moverse (5 por defecto; 10 o más por persona).
+- **Tiempo inactivo:** preguntar · conservar siempre · nunca.
+- **Marcado automático:** políticas activas y archivadas, con personas, tipo y equipo. Dos clases: «computadora de la persona» (ella ve la app y sus datos) y «computadora de la empresa» (programa escondido, de pago aparte). Maven solo hará la primera.
+- **Registrar actividad** de teclado y mouse: sí o no.
+- **Apps y páginas:** apagado · solo apps · apps y páginas.
+- **Privacidad:** una opción difumina las apps y páginas de cada persona y solo deja ver el total del equipo.
+- **Remoto u oficina:** lo deduce de la red; al encenderlo el reloj se detiene y la persona debe aceptar.
+- **Capturas:** cuántas cada 10 minutos (3 por defecto; hasta 10 pagando aparte), difuminar sí o no, y quién puede borrarlas.
+
+### Turnos y sus avisos
+
+- **Crear turno:** personas · fecha y hora de inicio y fin · zona horaria (la de la persona) · **horas mínimas** (propone un poco menos que el turno: 7:31 para uno de 8) · se repite (nunca, o con regla).
+- **Menú del calendario:** crear turnos, borrar turnos, agregar permiso, agregar feriado, sumar a mi calendario, ajustes.
+- **Vista:** por semana, agrupada por persona; casillas para ver feriados, turnos y ausencias; «mostrar gente sin turno».
+- **Tipo de calendario:** privado, colaborativo o por equipo.
+- **Avisos de «tarde o faltó» y de «abandonó»:** quién los recibe — los dos, solo jefes, solo la persona, nadie.
+- **Margen para «tarde»:** 5 minutos por defecto.
+
+### Límites de trabajo
+
+Días en que se espera trabajo (lun–vie) · días en que **no se puede marcar** · horas esperadas por semana · tope por semana · tope por día. Todo con cambio por persona.
+
+### Ausencias
+
+- **Política nueva, en 2 pasos** (armar y asignar gente): nombre · cómo se acumula (nada, por año, por mes, por hora trabajada, desde que entró a la política) · máximo de horas · permitir saldo negativo · el saldo pasa al año siguiente · requiere aprobación · pagada o no.
+- Pestañas: políticas, feriados y saldos.
+
+### Proyectos
+
+- **General:** nombres (varios a la vez, uno por línea) · se cobra o no · sin medir actividad · permitir marcar tiempo en el proyecto · sin tiempo inactivo · cliente.
+- **Personas:** quién entra y con qué rol (gerente, usuario, solo ver).
+- **Presupuesto:** tipo (dinero u horas) · sobre qué tarifa · monto · avisar al llegar a X % y a quién · **detener relojes al llegar a X %** · se reinicia (nunca, cada semana o mes) · contar o no el tiempo que no se cobra.
+- **Límite por persona** dentro del proyecto.
+- **Equipos:** al asignar un equipo entran todos sus miembros.
+- Lista: activos y archivados, acciones en lote, importar.
+
+### Tareas
+
+Tres vistas: lista, tablero (por hacer · en curso · hecho, con columnas propias) y línea de tiempo con fechas. El reloj corre sobre una tarea. Las tareas «globales» sirven en todos los proyectos.
+
+### Clientes
+
+Pestañas: general (nombre, dirección) · contacto · proyectos · presupuesto · facturación (factura automática cada cierto tiempo).
+
+### Personas
+
+- **Agregar gente:** invitar por correo (con su tarifa, rol y proyectos o equipos desde el inicio) o crear las cuentas directamente. También por link de invitación y por archivo.
+- **Lista:** estado, rol, proyectos, tarifa de pago y de cobro, límites, si puede marcar tiempo y desde cuándo está. «Estado de arranque» muestra quién ya instaló y marcó.
+- **Campos propios** en la ficha.
+- **Insignias:** tres (eficiencia, productividad, horas), se ganan cada día que se cumple la meta y hacen racha.
+
+### Avisos inteligentes (13 plantillas)
+
+Apps sospechosas que fingen actividad · actividad demasiado alta (más de 90 %) · trabajando de más (más de 9,5 h al día) · trabajando de menos (menos de 5 h) · poca actividad (menos de 35 %) · poco trabajo central (menos de 25 %) · tiempo no productivo (más de 10 %) · redes sociales (más de 30 min al día) · no usa las apps obligatorias (menos de 30 min a la semana) · páginas de IA (más de 30 min al día) · entretenimiento (más de 30 min al día) · mucho tiempo inactivo (más de 15 %) · mucho tiempo a mano (más de 15 %).
+
+Cada regla: a quién vigila, cada cuánto (hora, día o semana) y por dónde avisa (correo o dentro de la plataforma). El número de cada plantilla se puede cambiar.
+
+### Seguridad y empresa
+
+Código de dos pasos obligatorio o no · entrada única de empresa · llaves de conexión. Datos de la empresa: nombre, rubro, dirección, logo, identificación fiscal, moneda, día en que empieza la semana y zona horaria.
+
+### Lo que todavía no se pudo ver
+
+- Las pantallas con datos reales de rendimiento, apps y páginas (esa cuenta no tiene tiempo marcado).
+- Facturas y gastos por dentro (solo la pantalla de bienvenida).
+- El formulario de cada plantilla de aviso (apretar «Agregar» podía crear la regla).
