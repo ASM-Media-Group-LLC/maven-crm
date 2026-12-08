@@ -32,7 +32,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { ChipCuidado, DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
-import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
+import { COLOR_ESTRUCTURA, COLOR_MIO, colorSuaveDe, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
 
 // ROLES Y ACCESOS COMO LOS AJUSTES DE LA MAC (Alvaro, 03/12/2026). La estructura
 // sigue siendo la de BLU/Infloww (Posición + interruptores por persona); esto
@@ -353,9 +353,9 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
             {/* La misma pastilla de la ficha (08/12/2026: «esto puede mejorar»): con
                 palabras y con fondo, no un texto suelto pegado al nombre. */}
             {cuidado && (
-              // Suave (08/12/2026: «mucho color»): borde fino y fondo apenas teñido.
-              <ChipCuidado cuidado={cuidado} className={cn("border bg-transparent font-medium dark:bg-transparent",
-                cuidado === "delicada" ? "border-destructive/35 text-destructive dark:text-destructive" : "border-warning/35 text-warning dark:text-warning")} />
+              // Del color del tema («ese amarillo no lo tenemos»); solo «Delicada» va en rojo.
+              <ChipCuidado cuidado={cuidado} className={cn("border font-medium",
+                cuidado === "delicada" ? "border-destructive/35 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/15 dark:text-foreground/90" : colorSuaveDe(color))} />
             )}
           </p>
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{sub}</p>

@@ -54,6 +54,18 @@ export const SECCIONES: Seccion[] = [
 
 /** El color del cuadrito de «Posiciones y gente» y el de «Mi rol». */
 export const COLOR_ESTRUCTURA = COLOR_TEMA.gris;
+
+// La pastilla «Con cuidado» de la lista (08/12/2026, dueño: «ese amarillo no lo
+// tenemos… debería estar en azul o un color parecido a lo que estás poniendo»):
+// toma el color del tema, suave (borde y letra), en vez de un amarillo aparte.
+const SUAVE: Record<string, string> = {
+  [COLOR_TEMA.verde]: "border-success/40 bg-success/10 text-success dark:border-success/40 dark:bg-success/15 dark:text-foreground/90",
+  [COLOR_TEMA.ambar]: "border-warning/40 bg-warning/10 text-warning dark:border-warning/35 dark:bg-warning/15 dark:text-foreground/90",
+  [COLOR_TEMA.azul]: "border-[hsl(var(--chart-1)/0.45)] bg-[hsl(var(--chart-1)/0.1)] text-[hsl(var(--chart-1))] dark:border-[hsl(var(--chart-1)/0.5)] dark:bg-[hsl(var(--chart-1)/0.18)] dark:text-foreground/90",
+  [COLOR_TEMA.morado]: "border-[hsl(var(--chart-5)/0.45)] bg-[hsl(var(--chart-5)/0.1)] text-[hsl(var(--chart-5))] dark:border-[hsl(var(--chart-5)/0.5)] dark:bg-[hsl(var(--chart-5)/0.18)] dark:text-foreground/90",
+};
+export const colorSuaveDe = (color: string): string =>
+  SUAVE[color] ?? "border-border/60 bg-foreground/[0.04] text-foreground/80 dark:border-border/50 dark:bg-foreground/[0.06] dark:text-foreground/85";
 export const COLOR_MIO = "bg-marca text-black";
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */
