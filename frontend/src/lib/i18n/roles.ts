@@ -365,6 +365,8 @@ export const roles = {
   "roles.ay.tienen.solo": { es: "Solo {pos}", en: "Only {pos}" },
   "roles.ay.tienen.varios": { es: "{a} de {b} puestos", en: "{a} of {b} positions" },
   "roles.ay.tienen.nadie": { es: "Nadie", en: "No one" },
+  "roles.ay.lista.pista": { es: "Toca una función para ver un ejemplo y decidir quién la tiene.", en: "Tap a function to see an example and decide who has it." },
+  "roles.ay.lista.columna": { es: "Quién la tiene", en: "Who has it" },
   "roles.tn.resumen": { es: "{a} de {b} puestos", en: "{a} of {b} positions" },
   "roles.ay.darRecomendados": { es: "Dársela a los {n} puestos recomendados", en: "Give it to the {n} recommended positions" },
   "roles.ay.confirmar.varios": { es: "¿Dar «{op}» a {n} puestos?", en: "Give “{op}” to {n} positions?" },

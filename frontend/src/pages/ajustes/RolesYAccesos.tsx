@@ -67,7 +67,7 @@ const CLAVE_DATOS = ["posiciones-borrador"];
 // Plano (01/12/2026: «sin burbujas ni marcos»): filas con línea fina, sin caja.
 const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
 // Un grupo de renglones dentro de la hoja, como en los Ajustes de la Mac.
-const BLOQUE = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-xl border border-border/40 bg-background/60 dark:divide-border/25";
+const BLOQUE = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/40 bg-foreground/[0.035] shadow-sm dark:divide-border/25";
 const FILA = "flex w-full items-center gap-3 rounded-lg px-2 py-3.5 text-left transition hover:bg-foreground/[0.03]";
 
 
@@ -197,7 +197,7 @@ export default function RolesYAccesos() {
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
         {/* La hoja (07/12/2026, «se parece al menú»): el contenido va sobre su propia
             superficie, más clara que el menú, como los Ajustes de la Mac. */}
-        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-2xl lg:border lg:border-border/40 lg:bg-foreground/[0.03] lg:px-7 lg:py-6", !vista && !q.trim() && "max-lg:hidden")}>
+        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-3xl lg:border lg:border-border/40 lg:bg-foreground/[0.025] lg:px-8 lg:py-7", !vista && !q.trim() && "max-lg:hidden")}>
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -331,7 +331,7 @@ function tituloDe(op: Opcion, t: (k: TranslationKey) => string) {
 const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k) !== k ? t(k) : null);
 
 /** Quién la tiene, en una etiqueta que se lee de un vistazo. */
-type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado" };
+type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado"; parte: number };
 
 /** Un renglón de la lista de un tema (07/12/2026, rehecho como los Ajustes de la
  *  Mac): solo el nombre, una frase corta y, a la derecha, quién la tiene. Sin
@@ -343,25 +343,33 @@ function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void;
   const cuidado = ayuda?.cuidado && ayuda.cuidado !== "tranquila" ? ayuda.cuidado : null;
   return (
     <li>
-      <button type="button" onClick={onAbrir} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-foreground/[0.04]">
+      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-foreground/[0.04]">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[14px] font-medium leading-snug text-foreground">
+          <p className="flex items-center gap-1.5 text-[15px] font-medium leading-snug text-foreground">
             <span className="truncate">{tituloDe(op, t)}</span>
             {cuidado && (
-              <span title={t(`roles.ay.cuidado.${cuidado}` as TranslationKey)} className="shrink-0">
-                <ShieldAlert className={cn("h-3.5 w-3.5", cuidado === "delicada" ? "text-destructive" : "text-warning")} aria-label={t(`roles.ay.cuidado.${cuidado}` as TranslationKey)} />
+              // Con palabras (no solo el escudito): que se entienda sin adivinar.
+              <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)}
+                className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-normal", cuidado === "delicada" ? "text-destructive" : "text-warning")}>
+                <ShieldAlert className="h-3.5 w-3.5" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
               </span>
             )}
           </p>
-          <p className="mt-0.5 line-clamp-1 text-[12.5px] text-muted-foreground">{sub}</p>
+          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{sub}</p>
         </div>
         {quienes && (
-          <span title={quienes.texto} className={cn("max-w-[10rem] shrink-0 truncate text-[13px]",
-            quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/80" : "text-muted-foreground")}>
-            {quienes.texto}
+          // Quién la tiene: en palabras y, debajo, una rayita que se llena con los puestos.
+          <span title={quienes.texto} className="flex w-28 shrink-0 flex-col items-end gap-1.5">
+            <span className={cn("max-w-full truncate text-[13px] leading-none",
+              quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/85" : "text-muted-foreground")}>
+              {quienes.texto}
+            </span>
+            <span className="h-1 w-16 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
+              <span className={cn("block h-full rounded-full", quienes.tono === "verde" ? "bg-success" : "bg-marca")} style={{ width: `${Math.round(quienes.parte * 100)}%` }} />
+            </span>
           </span>
         )}
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
       </button>
     </li>
   );
@@ -369,7 +377,7 @@ function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void;
 
 function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: string; titulo: string; sub: string }) {
   return (
-    <header className="mb-5 flex items-center gap-3.5 px-2">
+    <header className="mb-5 flex items-center gap-3.5 px-1">
       <Cuadrito id={id} color={color} grande />
       <div className="min-w-0">
         <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
@@ -430,10 +438,11 @@ type T = (k: TranslationKey, p?: Record<string, string | number>) => string;
 
 /** La etiqueta: «Todos», «3 de 5 puestos», «Solo Dueño», «Nadie». */
 function etiquetaDeQuienes(con: string[], total: number, t: T): Quienes {
-  if (con.length === 0) return { texto: t("roles.ay.tienen.nadie"), tono: "apagado" };
-  if (con.length === total && total > 1) return { texto: t("roles.ay.tienen.todos"), tono: "verde" };
-  if (con.length === 1) return { texto: t("roles.ay.tienen.solo", { pos: con[0] }), tono: "apagado" };
-  return { texto: t("roles.ay.tienen.varios", { a: con.length, b: total }), tono: "neutro" };
+  const parte = total ? con.length / total : 0;
+  if (con.length === 0) return { texto: t("roles.ay.tienen.nadie"), tono: "apagado", parte };
+  if (con.length === total && total > 1) return { texto: t("roles.ay.tienen.todos"), tono: "verde", parte };
+  if (con.length === 1) return { texto: t("roles.ay.tienen.solo", { pos: con[0] }), tono: "apagado", parte };
+  return { texto: t("roles.ay.tienen.varios", { a: con.length, b: total }), tono: "neutro", parte };
 }
 
 function quienesLaTienen(op: Opcion, d: DatosGuia | null, t: T): Quienes | null {
@@ -475,13 +484,21 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
   return (
     <div>
       <Cabeza id={id} color={sec.color} titulo={t(sec.etiqueta)} sub={t(sec.sub)} />
+      {/* Qué hacer aquí y qué es la columna de la derecha, dicho una vez arriba. */}
+      <div className="mb-4 flex items-end justify-between gap-4 px-1 text-xs text-muted-foreground">
+        <p>{t("roles.ay.lista.pista")}</p>
+        {datos && <p className="shrink-0 pr-12 font-medium text-foreground/70">{t("roles.ay.lista.columna")}</p>}
+      </div>
       {grupos ? (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           {grupos.map((g) => {
             const suyas = ops.filter((o) => grupoDe(o) === g);
             return suyas.length === 0 ? null : (
               <section key={g} className="flex flex-col gap-1.5">
-                <h3 className="px-1 text-[12.5px] font-semibold text-muted-foreground">{t(`roles.ay.g.${g}` as TranslationKey)}</h3>
+                <h3 className="flex items-baseline gap-2 px-1 text-[13px] font-semibold text-foreground/80">
+                  {t(`roles.ay.g.${g}` as TranslationKey)}
+                  <span className="text-xs font-normal tabular-nums text-muted-foreground">{suyas.length}</span>
+                </h3>
                 {lista(suyas)}
               </section>
             );
