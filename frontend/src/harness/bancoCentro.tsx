@@ -53,7 +53,8 @@ const TABLAS: Record<string, unknown[]> = {
     ...GENTE.map((g) => ({ id: g.id, full_name: g.nombre, avatar_url: null, avatar_seed: g.seed || null, nivel: "miembro", hora_entrada: "09:00:00", hora_salida: "18:00:00", deleted_at: null })),
   ],
   horario_confirmado: GENTE.map((g) => ({ user_id: g.id })),
-  turno_marcas: Object.entries(LLEGADA).map(([id, h]) => ({ user_id: id, inicio: a(hoy, h[6]) })),
+  // u6, u7 y u8 no vinieron hoy (07/12/2026: el Dashboard dice el porqué de cada uno).
+  turno_marcas: Object.entries(LLEGADA).filter(([id]) => id !== "u7" && id !== "u8").map(([id, h]) => ({ user_id: id, inicio: a(hoy, h[6]) })),
   monitor_rondas: GENTE.filter((g) => g.horas > 0).map((g, i) => ({ user_id: g.id, last_at: hace(1 + i), trabajando: g.estado === "activo", presente: true })),
   argos_alertas: [{ tipo: "sin_pantalla", user_id: "u2", abierta_at: hace(40) }, { tipo: "camara_apagada", user_id: "u8", abierta_at: hace(18) }],
   costos_servicios: [
@@ -63,7 +64,13 @@ const TABLAS: Record<string, unknown[]> = {
   salud_incidentes: [],
 };
 
+// La última vez en Cowork de quien no vino: ayer (falta de hoy), hace 4 días y hace 15
+// (llevan días sin venir). u6 a u8 sin rato hoy.
+const ULTIMA_VEZ: Record<string, string> = { u6: a(diaMenos(4), "12:41"), u7: a(diaMenos(1), "17:30"), u8: a(diaMenos(15), "16:08") };
+
 const RPC: Record<string, unknown> = {
+  ve_argos: true,
+  argos_vigilables: GENTE.map((g) => ({ user_id: g.id })),
   equipo_tiempo_cowork: GENTE.filter((g) => g.horas > 0).map((g) => ({ user_id: g.id, seg_activo: g.horas * 3600, seg_en_sala: g.horas * 3600, dias_con_reloj: 1 })),
   messenger_metricas_del_dia: [{ conversaciones_activas: 14, mensajes_hoy: 386, respuesta_promedio_s: 95 }],
   cowork_tiempo_diario: DIARIO,
@@ -126,7 +133,17 @@ const canal = () => {
 function instalar() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = supabase as any;
-  s.from = (tabla: string) => constructor(TABLAS[tabla] ?? []);
+  s.from = (tabla: string) => {
+    if (tabla !== "cowork_tiempo_segmentos") return constructor(TABLAS[tabla] ?? []);
+    // «Su último rato» (eq user_id + limit 1) contesta por persona; lo demás, vacío.
+    let de: string | null = null, uno = false;
+    const b = constructor([]);
+    b.eq = (col: string, v: string) => { if (col === "user_id") de = v; return b; };
+    b.limit = (n: number) => { uno = n === 1; return b; };
+    b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) =>
+      Promise.resolve({ data: uno && de && ULTIMA_VEZ[de] ? [{ started_at: ULTIMA_VEZ[de] }] : [], error: null }).then(ok, mal);
+    return b;
+  };
   s.rpc = (fn: string) => {
     const d = RPC[fn];
     const b = constructor(Array.isArray(d) ? d : d === undefined ? [] : [d]);
