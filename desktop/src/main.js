@@ -624,5 +624,11 @@ app.whenReady().then(() => {
 
 app.on("activate", () => mostrar()); // clic en el Dock
 app.on("before-quit", () => { estado.saliendo = true; });
+// Al salir de verdad, un «¿seguro que quieres salir?» de una página no deja
+// Maven a medio cerrar: si no, la actualización pendiente no se instala
+// («App Still Running»). Mientras no se sale, la página sí puede preguntar.
+app.on("web-contents-created", (_e, wc) => {
+  wc.on("will-prevent-unload", (ev) => { if (estado.saliendo) ev.preventDefault(); });
+});
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => { /* sigue viva en la barra */ });
