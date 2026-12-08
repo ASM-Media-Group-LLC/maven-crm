@@ -29,7 +29,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
-import { ChipCuidado, DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
+import { LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
 import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
@@ -66,6 +66,8 @@ const CLAVE_DATOS = ["posiciones-borrador"];
 
 // Plano (01/12/2026: «sin burbujas ni marcos»): filas con línea fina, sin caja.
 const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
+// Un grupo de renglones dentro de la hoja, como en los Ajustes de la Mac.
+const BLOQUE = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-xl border border-border/40 bg-background/60 dark:divide-border/25";
 const FILA = "flex w-full items-center gap-3 rounded-lg px-2 py-3.5 text-left transition hover:bg-foreground/[0.03]";
 
 
@@ -193,7 +195,9 @@ export default function RolesYAccesos() {
       <div className="mt-4 flex w-full gap-6 pb-16 lg:items-start">
         {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
-        <section className={cn("min-w-0 max-w-3xl flex-1", !vista && !q.trim() && "max-lg:hidden")}>
+        {/* La hoja (07/12/2026, «se parece al menú»): el contenido va sobre su propia
+            superficie, más clara que el menú, como los Ajustes de la Mac. */}
+        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-2xl lg:border lg:border-border/40 lg:bg-foreground/[0.03] lg:px-7 lg:py-6", !vista && !q.trim() && "max-lg:hidden")}>
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -329,27 +333,31 @@ const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k)
 /** Quién la tiene, en una etiqueta que se lee de un vistazo. */
 type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado" };
 
-/** Una opción en la lista (07/12/2026: «bonito, fácil, que cualquiera lo entienda»):
- *  su dibujito, el título, una frase corta que cabe entera y, a la derecha, una
- *  etiqueta con quién la tiene. La lista solo muestra: se entra para cambiar. */
+/** Un renglón de la lista de un tema (07/12/2026, rehecho como los Ajustes de la
+ *  Mac): solo el nombre, una frase corta y, a la derecha, quién la tiene. Sin
+ *  dibujito (los iconos son del menú) ni etiquetas: lo delicado lleva un escudito. */
 function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null }) {
   const { t } = useLanguage();
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
+  const cuidado = ayuda?.cuidado && ayuda.cuidado !== "tranquila" ? ayuda.cuidado : null;
   return (
     <li>
-      <button type="button" onClick={onAbrir} className={cn(FILA, "py-3")}>
-        <DibujoFuncion icono={ayuda?.icono} />
+      <button type="button" onClick={onAbrir} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-foreground/[0.04]">
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium leading-snug text-foreground">
-            {tituloDe(op, t)}
-            {ayuda?.cuidado && ayuda.cuidado !== "tranquila" && <ChipCuidado cuidado={ayuda.cuidado} />}
+          <p className="flex items-center gap-1.5 text-[14px] font-medium leading-snug text-foreground">
+            <span className="truncate">{tituloDe(op, t)}</span>
+            {cuidado && (
+              <span title={t(`roles.ay.cuidado.${cuidado}` as TranslationKey)} className="shrink-0">
+                <ShieldAlert className={cn("h-3.5 w-3.5", cuidado === "delicada" ? "text-destructive" : "text-warning")} aria-label={t(`roles.ay.cuidado.${cuidado}` as TranslationKey)} />
+              </span>
+            )}
           </p>
-          <p className={cn("mt-0.5 text-[13px] text-muted-foreground", !hay(t, op.texto?.c) && "line-clamp-1")}>{sub}</p>
+          <p className="mt-0.5 line-clamp-1 text-[12.5px] text-muted-foreground">{sub}</p>
         </div>
         {quienes && (
-          <span title={quienes.texto} className={cn("max-w-[11rem] shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-medium",
-            quienes.tono === "verde" ? TONO_CHIP.verde : TONO_CHIP.neutro, quienes.tono === "apagado" && "text-muted-foreground")}>
+          <span title={quienes.texto} className={cn("max-w-[10rem] shrink-0 truncate text-[13px]",
+            quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/80" : "text-muted-foreground")}>
             {quienes.texto}
           </span>
         )}
@@ -454,7 +462,7 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
   };
   const lista = (l: Opcion[]) => (
-    <ul className={LISTA}>
+    <ul className={BLOQUE}>
       {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
     </ul>
   );
@@ -468,12 +476,12 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     <div>
       <Cabeza id={id} color={sec.color} titulo={t(sec.etiqueta)} sub={t(sec.sub)} />
       {grupos ? (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-5">
           {grupos.map((g) => {
             const suyas = ops.filter((o) => grupoDe(o) === g);
             return suyas.length === 0 ? null : (
-              <section key={g} className="flex flex-col gap-1">
-                <h3 className="px-2 text-[13px] font-semibold text-foreground/70">{t(`roles.ay.g.${g}` as TranslationKey)}</h3>
+              <section key={g} className="flex flex-col gap-1.5">
+                <h3 className="px-1 text-[12.5px] font-semibold text-muted-foreground">{t(`roles.ay.g.${g}` as TranslationKey)}</h3>
                 {lista(suyas)}
               </section>
             );
