@@ -95,8 +95,12 @@ export function useExpedienteEmpleado(userId: string | null, anio: number, mes: 
       // filas por pedido y quien trabaja todo el mes pasa de 5000; con .limit(3000) solo
       // llegaban las 1000 más nuevas y los días de antes salían sin fotos y sin revisión.
       // Aparte del Promise.all (con su tipo suelto, como cowork_fuera): TypeScript se ahoga.
-      const sinTipo = supabase as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-      const capturasP = fetchAllRows((a, b) => sinTipo.from("monitor_capturas").select("id, tipo, path, nas_path, en_nas, fuera_de_lugar, veredicto, cara_visible, perdonado, created_at").eq("user_id", userId!).gte("created_at", inicioISO).lte("created_at", finISO).order("created_at", { ascending: false }).order("id").range(a, b))
+      // POR LA CONSULTA RÁPIDA (08/12/2026): pedirlas directo a la tabla revisaba el permiso
+      // foto por foto (~5 s por cada 1000) y con el mes avanzado se cortaba con error 500:
+      // la ficha salía sin nota y sin fotos. capturas_de_la_persona revisa el MISMO permiso
+      // una sola vez y devuelve lo mismo, ya ordenado.
+      const conRpc = supabase as unknown as { rpc: (f: string, a: unknown) => { range: (a: number, b: number) => PromiseLike<{ data: unknown[] | null; error: unknown }> } };
+      const capturasP = fetchAllRows((a, b) => conRpc.rpc("capturas_de_la_persona", { _user_id: userId, _desde: inicioISO, _hasta: finISO }).range(a, b))
         .then((data) => ({ data, error: null }));
       const [perfRes, tiempoRes, eventosRes, pausasRes, exo, rolesRes, horarioRes] = await Promise.all([
         supabase.from("profiles").select("full_name, avatar_url, avatar_seed").eq("id", userId!).maybeSingle(),

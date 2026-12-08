@@ -19,7 +19,7 @@ import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
 
 const MOTIVO = { dueno: "settings.exig.motivo.dueno", admin: "settings.exig.motivo.admin", propio: "settings.exig.motivo.propio" } as const;
 
-export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: string }) {
+export function PorPosicionCampo({ campo, titulo, color }: { campo: IdCampo; titulo: string; color?: string }) {
   const { t } = useLanguage();
   const q = useExigenciasPorPuesto();
   const modo = usePosicionesModoDeTrabajo();
@@ -55,10 +55,10 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   return (
     <div className="flex flex-col gap-2">
       <div className="px-2">
-        <h3 className="font-display text-lg font-semibold tracking-tight">{t("roles.op.porPosicion")}</h3>
+        <h3 className="font-display text-lg font-semibold tracking-tight">{t(pide_ ? "roles.op.porPosicion.pide" : "roles.op.porPosicion")}</h3>
         <p className="mt-1 text-[13px] text-muted-foreground">{t("roles.op.porPosicion.sub")}</p>
       </div>
-      <TienenNoTienen ocupado={guardando} si={pide_ ? "roles.tn.pide" : "roles.tn.tienen"} no={pide_ ? "roles.tn.noPide" : "roles.tn.noTienen"}
+      <TienenNoTienen ocupado={guardando} color={color} si={pide_ ? "roles.tn.pide" : "roles.tn.tienen"} no={pide_ ? "roles.tn.noPide" : "roles.tn.noTienen"}
         puestos={puestos.map((p) => ({ id: p.id, nombre: p.nombre, personas: p.personas, valor: valorDe(p), bloqueo: motivoDe(p) }))}
         onTocar={(x) => { const p = puestos.find((y) => y.id === x.id); if (p) setPide({ p, valor: !x.valor }); }} />
       <AlertDialog open={!!pide} onOpenChange={(o) => { if (!o && !guardando) setPide(null); }}>

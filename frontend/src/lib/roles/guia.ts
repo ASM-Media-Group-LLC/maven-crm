@@ -9,6 +9,7 @@
 // su nombre del catálogo y su lugar, así nada queda fuera del buscador.
 import type { TranslationKey } from "@/lib/i18n";
 import { CATALOGO_POSICIONES } from "@/lib/posiciones/catalogo";
+import { COLOR_FRANJA } from "@/components/hr/PiezasShift";
 import { CLAVES_CON_INTERRUPTOR } from "@/lib/posiciones/interruptores";
 
 export type IdSeccion =
@@ -23,23 +24,60 @@ export interface Seccion {
   color: string;
 }
 
+/** LOS COLORES DE LOS DIBUJITOS = LOS DE ARGOS (07/12/2026, el dueño: «los colores de
+ *  esta página no son como los que manejamos en Argos… dije los colores que tenías
+ *  que utilizar, no que se los quitaras»). Son las MISMAS clases de la barra de Shift
+ *  (verde trabajando, ámbar sin cámara, azul comida, morado baño) y el gris de su
+ *  leyenda. Nada de emerald/rose/sky propios. Como hay más temas que colores, se repiten. */
+const BLANCO = " text-white";
+const CON_COLOR = {
+  verde: COLOR_FRANJA.trabajo + BLANCO,
+  ambar: COLOR_FRANJA.sin_camara + BLANCO,
+  azul: COLOR_FRANJA.comida + BLANCO,
+  morado: COLOR_FRANJA.bano + BLANCO,
+  gris: "bg-muted-foreground/40" + BLANCO,
+} as const;
+/** SIN COLORES (08/12/2026, el dueño lo vio en la muestra y lo pidió para el menú y
+ *  para el lado derecho: «acá también aplica como sin color»): todos los dibujitos
+ *  van en un gris suave. La paleta de Argos queda arriba (CON_COLOR): para volver a
+ *  ella basta poner SIN_COLOR en false. */
+export const SIN_COLOR = true;
+const NEUTRO = "bg-foreground/[0.07] text-foreground/80";
+export const COLOR_TEMA: Record<keyof typeof CON_COLOR, string> = SIN_COLOR
+  ? { verde: NEUTRO, ambar: NEUTRO, azul: NEUTRO, morado: NEUTRO, gris: NEUTRO }
+  : CON_COLOR;
+
 export const SECCIONES: Seccion[] = [
-  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: "bg-emerald-500" },
-  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: "bg-rose-500" },
-  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: "bg-amber-500" },
-  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: "bg-sky-500" },
-  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: "bg-blue-600" },
-  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: "bg-indigo-500" },
-  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: "bg-violet-500" },
-  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: "bg-slate-500" },
-  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: "bg-pink-500" },
-  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: "bg-orange-500" },
-  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: "bg-teal-600" },
+  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: COLOR_TEMA.verde },
+  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: COLOR_TEMA.ambar },
+  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: COLOR_TEMA.azul },
+  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: COLOR_TEMA.morado },
+  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: COLOR_TEMA.azul },
+  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: COLOR_TEMA.morado },
+  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: COLOR_TEMA.verde },
+  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: COLOR_TEMA.gris },
+  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: COLOR_TEMA.ambar },
+  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: COLOR_TEMA.azul },
+  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: COLOR_TEMA.verde },
 ];
 
 /** El color del cuadrito de «Posiciones y gente» y el de «Mi rol». */
-export const COLOR_ESTRUCTURA = "bg-zinc-600";
+export const COLOR_ESTRUCTURA = COLOR_TEMA.gris;
+
+// La pastilla «Con cuidado» de la lista (08/12/2026, dueño: «ese amarillo no lo
+// tenemos… debería estar en azul o un color parecido a lo que estás poniendo»):
+// toma el color del tema, suave (borde y letra), en vez de un amarillo aparte.
+const SUAVE: Record<string, string> = SIN_COLOR ? {} : {
+  [COLOR_TEMA.verde]: "border-success/40 bg-success/10 text-success dark:border-success/40 dark:bg-success/15 dark:text-foreground/90",
+  [COLOR_TEMA.ambar]: "border-warning/40 bg-warning/10 text-warning dark:border-warning/35 dark:bg-warning/15 dark:text-foreground/90",
+  [COLOR_TEMA.azul]: "border-[hsl(var(--chart-1)/0.45)] bg-[hsl(var(--chart-1)/0.1)] text-[hsl(var(--chart-1))] dark:border-[hsl(var(--chart-1)/0.5)] dark:bg-[hsl(var(--chart-1)/0.18)] dark:text-foreground/90",
+  [COLOR_TEMA.morado]: "border-[hsl(var(--chart-5)/0.45)] bg-[hsl(var(--chart-5)/0.1)] text-[hsl(var(--chart-5))] dark:border-[hsl(var(--chart-5)/0.5)] dark:bg-[hsl(var(--chart-5)/0.18)] dark:text-foreground/90",
+};
+export const colorSuaveDe = (color: string): string =>
+  SUAVE[color] ?? "border-border/60 bg-foreground/[0.04] text-foreground/80 dark:border-border/50 dark:bg-foreground/[0.06] dark:text-foreground/85";
 export const COLOR_MIO = "bg-marca text-black";
+/** El cuadrito de «Dar o quitar accesos a alguien» y de «Personas» en el buscador. */
+export const COLOR_GENTE = SIN_COLOR ? NEUTRO : COLOR_MIO;
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */
 export type IdCampo = "pide_camara" | "pide_pantalla" | "gracia" | "solo_navegador" | "registra_horas" | "registra_comida" | "registra_bano" | "debe_cowork";
@@ -51,7 +89,7 @@ export interface Opcion {
   seccion: IdSeccion;
   fuente: Fuente;
   /** Las explicaciones escritas a mano (t, q = qué es, e = ejemplo, p = palabras). */
-  texto?: { t: TranslationKey; q: TranslationKey; e: TranslationKey; p: TranslationKey };
+  texto?: { t: TranslationKey; q: TranslationKey; e: TranslationKey; p: TranslationKey; d: TranslationKey; c: TranslationKey };
   /** Si no tiene texto propio: la etiqueta del catálogo y dónde está. */
   etiqueta?: TranslationKey;
   donde?: TranslationKey[];
@@ -62,6 +100,10 @@ export interface Opcion {
 const escrito = (base: string) => ({
   t: `roles.o.${base}.t` as TranslationKey, q: `roles.o.${base}.q` as TranslationKey,
   e: `roles.o.${base}.e` as TranslationKey, p: `roles.o.${base}.p` as TranslationKey,
+  // «Dónde se ve» (07/12/2026): todavía no todas lo tienen; quien lo muestra pregunta antes.
+  d: `roles.o.${base}.d` as TranslationKey,
+  // «c» = la frase corta de la lista.
+  c: `roles.o.${base}.c` as TranslationKey,
 });
 
 /** Las opciones con su explicación escrita, en el orden en que se leen. */
@@ -308,6 +350,17 @@ function armar(): Opcion[] {
 
 export const OPCIONES: Opcion[] = armar();
 
+/** Dónde está en el menú una casilla «Módulo|Sub» (07/12/2026): el «dónde se ve»
+ *  de las que no tienen el suyo escrito. Las «N:…» no son un lugar del menú. */
+const LUGAR: Map<string, TranslationKey[]> = (() => {
+  const m = new Map<string, TranslationKey[]>();
+  for (const s of CATALOGO_POSICIONES) for (const g of s.grupos) for (const f of g.filas) for (const fn of f.funciones) {
+    if (fn.clave.includes("|") && !m.has(fn.clave)) m.set(fn.clave, fn.clave.endsWith("|*") ? [g.etiqueta] : [g.etiqueta, fn.etiqueta]);
+  }
+  return m;
+})();
+export const lugarEnElMenu = (clave: string): TranslationKey[] | null => LUGAR.get(clave) ?? null;
+
 export const opcionesDe = (seccion: IdSeccion) => OPCIONES.filter((o) => o.seccion === seccion);
 
 // ── EL BUSCADOR: palabras y sinónimos, sin IA ──
@@ -327,9 +380,12 @@ export function palabrasDe(q: string): string[] {
   return normalizar(q).split(/\s+/).filter((w) => w && !VACIAS.has(w));
 }
 
-/** Parecidas: la palabra empieza igual (plural, «apagada» ~ «apagar»). */
+/** Parecidas: la palabra empieza igual (plural, «apagada» ~ «apagar»), o lo escrito
+ *  (a) es el inicio de la palabra (b): así va saliendo lo probable desde las primeras
+ *  letras («cam» → cámara, «hor» → horario), sin esperar la palabra entera (08/12/2026). */
 const parecida = (a: string, b: string) => {
   if (a === b) return true;
+  if (a.length >= 2 && b.startsWith(a)) return true;
   const n = Math.min(a.length, b.length);
   if (n < 4) return false;
   const raiz = Math.max(4, n - 2);
