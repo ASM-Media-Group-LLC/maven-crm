@@ -427,7 +427,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario, corta = false }: {
         </button>
       )}
       {(!corta || abierta) && (
-      <div className={corta ? "v-cont tablero-revela border-t border-border/70 px-5 pb-5 pt-4 dark:border-border/40" : "v-cont"}>
+      <div className={corta ? "v-cont tablero-sube border-t border-border/70 px-5 pb-5 pt-4 dark:border-border/40" : "v-cont"}>
         {!corta && (
           <>
         <div className="mb-4 flex items-center gap-2.5">
