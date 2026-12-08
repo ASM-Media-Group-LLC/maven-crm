@@ -886,6 +886,20 @@ const OPCIONES: Array<{ grupo: string; donde: string; filas: Opcion[] }> = [
   ] },
 ];
 function Ajustes() {
+  const [vista, setVista] = useState<"Opciones" | "Quién decide">(new URLSearchParams(location.search).get("v") === "quien" ? "Quién decide" : "Opciones");
+  return (
+    <>
+      <div className="mb-4 flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.06] p-0.5">
+        {(["Opciones", "Quién decide"] as const).map((v) => (
+          <button key={v} type="button" onClick={() => setVista(v)} className={cn("h-8 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors",
+            v === vista ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{v}</button>
+        ))}
+      </div>
+      {vista === "Opciones" ? <AjustesOpciones /> : <QuienDecide />}
+    </>
+  );
+}
+function AjustesOpciones() {
   const [q, setQ] = useState("");
   const n = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return (
@@ -912,6 +926,120 @@ function Ajustes() {
     </>
   );
 }
+
+// ── Quién decide: la cascada Dueño → Admin → RR. HH. ────────────────────────
+// Cada función nueva baja por niveles: lo que arriba no se encendió, abajo ni se ve.
+const NIVELES = ["Dueño", "Admin", "RR. HH."] as const;
+const POSICIONES_M = ["Ventas en calle", "Soporte", "Diseño", "Bodega"];
+type Funcion = { id: string; nombre: string; que: string; dueno: boolean; admin: boolean; pos: string[] };
+const FUNCIONES: Funcion[] = [
+  { id: "cel", nombre: "Marcar horas con el teléfono", que: "La persona marca entrada y salida desde el celular.", dueno: true, admin: true, pos: ["Ventas en calle"] },
+  { id: "gps", nombre: "Celular con ubicación y sitios de trabajo", que: "Marca sola al llegar a un lugar definido.", dueno: true, admin: false, pos: [] },
+  { id: "proy", nombre: "Proyectos y tareas", que: "La persona dice en qué proyecto o tarea trabaja; las horas se reparten ahí.", dueno: true, admin: true, pos: ["Diseño", "Soporte"] },
+  { id: "apps", nombre: "Lista de programas y páginas", que: "Guarda qué se usó y si era de trabajo.", dueno: true, admin: true, pos: [] },
+  { id: "capt", nombre: "Vigilancia con capturas sueltas", que: "Capturas cada 10 minutos y porcentaje de actividad, sin cámara.", dueno: false, admin: false, pos: [] },
+  { id: "auto", nombre: "Marcado automático", que: "Marca sola al encender la computadora. La persona siempre lo ve.", dueno: false, admin: false, pos: [] },
+  { id: "gastos", nombre: "Gastos con recibo", que: "La gente sube gastos y se suman a su planilla.", dueno: true, admin: false, pos: [] },
+  { id: "fact", nombre: "Clientes y facturas", que: "Cobrar a clientes según las horas trabajadas.", dueno: false, admin: false, pos: [] },
+];
+
+function Interruptor({ si, onCambiar, etq }: { si: boolean; onCambiar: () => void; etq: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={si} aria-label={etq} onClick={onCambiar}
+      className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", si ? VERDE : "bg-foreground/[0.14]")}>
+      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-background shadow-sm transition-all", si ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
+}
+
+function QuienDecide() {
+  const [como, setComo] = useState<(typeof NIVELES)[number]>("Dueño");
+  const [fs, setFs] = useState(FUNCIONES);
+  const cambia = (id: string, f: (x: Funcion) => Funcion) => setFs(fs.map((x) => (x.id === id ? f(x) : x)));
+  const visibles = fs.filter((f) => como === "Dueño" || (como === "Admin" ? f.dueno : f.dueno && f.admin));
+  const ocultas = fs.length - visibles.length;
+  const paso = (hecho: boolean, texto: string, yo: boolean) => (
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
+      hecho ? PASTILLA.trabajo : PASTILLA.neutro, yo && "ring-1 ring-foreground/30")}>
+      {hecho ? <Check className="h-3 w-3" /> : <Lock className="h-3 w-3" />}{texto}
+    </span>
+  );
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-xs text-muted-foreground">Ver como</span>
+        <div className="flex w-fit items-center gap-0.5 rounded-full bg-foreground/[0.06] p-0.5">
+          {NIVELES.map((n) => (
+            <button key={n} type="button" onClick={() => setComo(n)} className={cn("h-8 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors",
+              n === como ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{n}</button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 max-w-2xl text-xs text-muted-foreground">
+        {como === "Dueño" && "El Dueño decide qué funciones usa la empresa. Lo que apague aquí no le aparece a nadie más."}
+        {como === "Admin" && "El Admin solo ve lo que el Dueño encendió, y decide qué se pone en marcha."}
+        {como === "RR. HH." && "RR. HH. solo ve lo que el Admin puso en marcha, y elige a qué Posiciones se lo da."}
+      </p>
+
+      <div className="mt-4">
+        <Franja casillas={[
+          { etq: "Funciones", valor: String(fs.length), extra: "opcionales" },
+          { etq: "El Dueño encendió", valor: String(fs.filter((f) => f.dueno).length), extra: `de ${fs.length}` },
+          { etq: "El Admin puso en marcha", valor: String(fs.filter((f) => f.dueno && f.admin).length), extra: "listas para dar" },
+          { etq: "Dadas a Posiciones", valor: String(fs.filter((f) => f.dueno && f.admin && f.pos.length).length), extra: "en uso" },
+        ]} />
+      </div>
+
+      <Seccion titulo={como === "Dueño" ? "Todas las funciones" : como === "Admin" ? "Lo que el Dueño encendió" : "Lo que el Admin puso en marcha"}>
+        {visibles.map((f) => {
+          const lista = f.dueno && f.admin;
+          return (
+            <div key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div className="min-w-[14rem] flex-1">
+                <div className="text-sm font-medium">{f.nombre}</div>
+                <div className="text-xs text-muted-foreground">{f.que}</div>
+              </div>
+              <div className="flex w-[17.5rem] max-w-full flex-wrap items-center gap-1">
+                {paso(f.dueno, "Dueño", como === "Dueño")}
+                <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                {paso(lista, "Admin", como === "Admin")}
+                <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                {paso(lista && f.pos.length > 0, lista && f.pos.length ? `${f.pos.length} ${f.pos.length === 1 ? "Posición" : "Posiciones"}` : "RR. HH.", como === "RR. HH.")}
+              </div>
+              <div className={cn("flex items-center", como === "RR. HH." ? "w-full" : "min-w-[3rem] justify-end")}>
+                {como === "Dueño" && <Interruptor si={f.dueno} etq={`La empresa usa: ${f.nombre}`} onCambiar={() => cambia(f.id, (x) => ({ ...x, dueno: !x.dueno }))} />}
+                {como === "Admin" && <Interruptor si={f.admin} etq={`Poner en marcha: ${f.nombre}`} onCambiar={() => cambia(f.id, (x) => ({ ...x, admin: !x.admin }))} />}
+                {como === "RR. HH." && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="mr-1 text-xs text-muted-foreground">Se lo doy a</span>
+                    {POSICIONES_M.map((p) => {
+                      const si = f.pos.includes(p);
+                      return (
+                        <button key={p} type="button" onClick={() => cambia(f.id, (x) => ({ ...x, pos: si ? x.pos.filter((y) => y !== p) : [...x.pos, p] }))}
+                          className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors", si ? PASTILLA.trabajo : PASTILLA.neutro)}>
+                          {si && <Check className="mr-0.5 inline h-3 w-3" />}{p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {!visibles.length && <Vacio>Todavía no hay nada encendido en el nivel de arriba.</Vacio>}
+      </Seccion>
+      {ocultas > 0 && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Lock className="h-3 w-3" />
+          {ocultas} {ocultas === 1 ? "función no aparece" : "funciones no aparecen"} aquí porque {como === "Admin" ? "el Dueño" : "el Dueño o el Admin"} no {ocultas === 1 ? "la" : "las"} encendió.
+        </p>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">Además de por Posición, RR. HH. puede dar o quitar cada función a una persona suelta desde su ficha. Queda en el historial quién encendió qué y cuándo.</p>
+    </>
+  );
+}
+
 
 // ── Página ──────────────────────────────────────────────────────────────────
 export default function BancoHoras() {
