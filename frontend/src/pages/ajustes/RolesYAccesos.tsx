@@ -29,7 +29,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
-import { DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
+import { ChipCuidado, DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
 import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
@@ -348,15 +348,11 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
             entrada, no como mucho texto»): se ve de un vistazo qué es cada renglón. */}
         <DibujoFuncion icono={ayuda?.icono} className={cn("h-9 w-9 rounded-[10px]", color)} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-foreground">
+          <p className="flex items-center gap-2 text-[15px] font-semibold leading-snug text-foreground">
             <span className="truncate">{tituloDe(op, t)}</span>
-            {cuidado && (
-              // Con palabras (no solo el escudito): que se entienda sin adivinar.
-              <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)}
-                className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-normal", cuidado === "delicada" ? "text-destructive" : "text-warning")}>
-                <ShieldAlert className="h-3.5 w-3.5" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
-              </span>
-            )}
+            {/* La misma pastilla de la ficha (08/12/2026: «esto puede mejorar»): con
+                palabras y con fondo, no un texto suelto pegado al nombre. */}
+            {cuidado && <ChipCuidado cuidado={cuidado} className="font-medium" />}
           </p>
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{sub}</p>
         </div>
