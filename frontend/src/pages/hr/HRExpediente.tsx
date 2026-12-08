@@ -45,7 +45,7 @@ type PropsEnVivo = { userId: string; capturas: CapturaDia[]; junto?: boolean };
 const AhoraEnVivo = (p: PropsEnVivo) => <Suspense fallback={null}><AhoraEnVivoPerezoso {...p} /></Suspense>;
 import { LoQuePaso, ResumenDelTurno, useHubDelDia, type Evento } from "@/components/hr/TurnoTabla";
 import { claveDeCausaDeEvento } from "@/lib/historialHub";
-import { PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
+import { FotosDeCamara, PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
 import { numerosDeLaFila } from "@/lib/turnoTabla";
@@ -1325,7 +1325,8 @@ function ExpedientePermitido() {
         <div className={`mt-4 ${PANEL}`}>
           {filaTurno ? (
             <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl} sinTitulo
-              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />} />
+              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />}
+              fotos={(desde, hasta) => <FotosDeCamara capturas={dia.capturas} desde={desde} hasta={hasta} />} />
           ) : (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">{turno.isLoading ? t("hr.persona.cargandoTurno") : t("hr.persona.sinTurno")}</p>
           )}

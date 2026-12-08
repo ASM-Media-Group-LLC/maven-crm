@@ -404,7 +404,8 @@ function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
 // pedazo de color, con su hora y cuánto duró. Pasar el mouse por una línea
 // ilumina su pedazo en la raya, y al revés.
 type TipoEvento = Exclude<TipoFranja, "trabajo" | "sin_pantalla"> | "aviso" | "hub";
-export interface Evento { tipo: TipoEvento; inicio: number; fin: number; aviso?: Aviso; hub?: EventoHub }
+/** `pantalla`: el rato fue por no compartir pantalla (no por la cámara). */
+export interface Evento { tipo: TipoEvento; inicio: number; fin: number; aviso?: Aviso; hub?: EventoHub; pantalla?: boolean }
 
 const COLOR_EVENTO: Record<TipoEvento, string> = {
   comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, pausa: COLOR_FRANJA.pausa,
@@ -421,11 +422,12 @@ const ETIQUETA_EVENTO: Record<TipoEvento, TranslationKey> = {
 export function eventosDelDia(f: FilaTurno, hub: EventoHub[] = []): Evento[] {
   const piezas = f.franja
     .filter((x) => x.tipo !== "trabajo")
-    .map((x) => ({ tipo: (x.tipo === "sin_pantalla" ? "sin_camara" : x.tipo) as TipoEvento, inicio: x.inicio, fin: x.fin }))
+    .map((x): Evento => ({ tipo: (x.tipo === "sin_pantalla" ? "sin_camara" : x.tipo) as TipoEvento, inicio: x.inicio, fin: x.fin, ...(x.tipo === "sin_pantalla" ? { pantalla: true } : {}) }))
     .sort((a, b) => a.inicio - b.inicio);
   const juntos: Evento[] = [];
   for (const x of piezas) {
-    const prev = [...juntos].reverse().find((y) => y.tipo === x.tipo);
+    // Cámara y pantalla no se juntan entre sí: son dos cosas distintas (07/12/2026).
+    const prev = [...juntos].reverse().find((y) => y.tipo === x.tipo && !!y.pantalla === !!x.pantalla);
     if (prev && x.inicio - prev.fin < 60_000) { prev.fin = Math.max(prev.fin, x.fin); continue; }
     juntos.push({ ...x });
   }
@@ -508,14 +510,14 @@ export function situacionDe(ev: Evento): TemaLlamado {
     if (k === "sin_actividad" || k === "fuera_del_trabajo") return "actividad";
     return "otro";
   }
-  if (ev.tipo === "sin_camara") return "camara";
+  if (ev.tipo === "sin_camara") return ev.pantalla ? "pantalla" : "camara";
   if (ev.tipo === "comida" || ev.tipo === "bano" || ev.tipo === "pausa") return "pausas";
   if (ev.tipo === "corte") return "internet";
   if (ev.tipo === "hub") return "hub";
   return "otro";
 }
 
-const FILA_PASO = "grid w-full grid-cols-[0.75rem_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors sm:grid-cols-[0.75rem_7.5rem_1fr_auto]";
+const FILA_PASO = "grid w-full grid-cols-[0.75rem_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-2 text-left text-sm transition-colors sm:grid-cols-[0.75rem_7.5rem_1fr_auto]";
 /** Lo de todos los días (va abajo, más apagado); lo demás es lo que importa. */
 const SITUACION_NORMAL = new Set<TemaLlamado>(["pausas", "internet"]);
 /** Cuánto duró: el rato, o lo que tardó en corregir el aviso (0 si no se sabe). */
@@ -524,33 +526,63 @@ export function segundosDe(x: Evento): number {
   if (x.tipo === "hub") return 0;
   return Math.max(0, (x.fin - x.inicio) / 1000);
 }
-/** El resumen de lo grave: por situación, cuántas veces y cuánto sumó. La cámara usa
- *  la MISMA cuenta que la fila de Shift (fueraDeCamara): un aviso y su rato son una vez. */
-export function resumenDeLoGrave(f: FilaTurno, eventos: Evento[]): Array<{ k: TemaLlamado; veces: number; seg: number }> {
+
+// UN RENGLÓN POR COSA (Alvaro, 07/12/2026: «mejorar diseño»): antes el aviso de Argos
+// («cámara apagada») y el rato que estuvo así salían en dos renglones distintos, y la
+// pestaña decía «Cámara 5» cuando arriba decía «3 veces». Ahora el aviso que cae en su
+// rato (1 min de margen, la misma regla que fueraDeCamara) ES ese renglón.
+export interface Incidente { x: Evento; i: number; avisos: Aviso[] }
+const MARGEN_DEL_RATO_MS = 60_000;
+export function incidentesDe(eventos: Evento[]): Incidente[] {
+  const ratos: Incidente[] = [];
+  eventos.forEach((x, i) => { if (x.tipo === "sin_camara") ratos.push({ x, i, avisos: [] }); });
+  const sueltos: Incidente[] = [];
+  eventos.forEach((x, i) => {
+    if (x.tipo === "sin_camara") return;
+    if (x.tipo === "aviso" && x.aviso) {
+      const tema = situacionDe(x);
+      const r = tema === "camara" || tema === "pantalla"
+        ? ratos.find((r) => situacionDe(r.x) === tema && x.inicio >= r.x.inicio - MARGEN_DEL_RATO_MS && x.inicio <= r.x.fin + MARGEN_DEL_RATO_MS)
+        : undefined;
+      if (r) { r.avisos.push(x.aviso); return; }
+    }
+    sueltos.push({ x, i, avisos: x.aviso ? [x.aviso] : [] });
+  });
+  return [...sueltos, ...ratos].sort((a, b) => a.x.inicio - b.x.inicio || a.i - b.i);
+}
+
+/** Los números de arriba: por situación, cuántas veces y cuánto sumó. La cámara usa la
+ *  MISMA cuenta que la fila de Shift (fueraDeCamara): un aviso y su rato son una vez. */
+export function resumenDelDia(f: FilaTurno, eventos: Evento[]): Array<{ k: TemaLlamado; veces: number; seg: number; grave: boolean }> {
   const m = new Map<TemaLlamado, { veces: number; seg: number }>();
-  for (const x of eventos) {
+  for (const { x } of incidentesDe(eventos)) {
     const k = situacionDe(x);
-    if (SITUACION_NORMAL.has(k) || k === "camara") continue;
     const r = m.get(k) ?? { veces: 0, seg: 0 };
     r.veces++; r.seg += segundosDe(x);
     m.set(k, r);
   }
   const cam = fueraDeCamara(f);
   if (cam) m.set("camara", { veces: cam.veces, seg: cam.min * 60 });
-  return ORDEN_SITUACION.filter((k) => m.has(k)).map((k) => ({ k, ...m.get(k)! }));
+  return ORDEN_SITUACION.filter((k) => m.has(k)).map((k) => ({ k, ...m.get(k)!, grave: !SITUACION_NORMAL.has(k) }));
+}
+/** Solo lo grave (cámara, pantalla, fuera de Cowork, sin actividad…). */
+export function resumenDeLoGrave(f: FilaTurno, eventos: Evento[]): Array<{ k: TemaLlamado; veces: number; seg: number }> {
+  return resumenDelDia(f, eventos).filter((r) => r.grave).map(({ k, veces, seg }) => ({ k, veces, seg }));
 }
 
-export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean }) {
+const mayuscula = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
+/** `fotos`: en la ficha, cada renglón de cámara trae su foto de prueba (al momento y al
+ *  volver). En Shift va sin fotos. */
+export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = false }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; fotos?: (desde: number, hasta: number | null) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean }) {
   const [foco, setFoco] = useState<number | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [sit, setSit] = useState<TemaLlamado | null>(null);
-  const [gruposAbiertos, setGruposAbiertos] = useState<Set<string>>(new Set());
+  // Los grupos que la persona abrió o cerró a mano (lo contrario de como abren solos).
+  const [gruposTocados, setGruposTocados] = useState<Set<string>>(new Set());
   const eventos = useMemo(() => eventosDelDia(f, hub), [f, hub]);
-  const cuentas = useMemo(() => {
-    const m = new Map<TemaLlamado, number>();
-    for (const e of eventos) { const k = situacionDe(e); m.set(k, (m.get(k) ?? 0) + 1); }
-    return ORDEN_SITUACION.filter((k) => m.has(k)).map((k) => ({ k, n: m.get(k)! }));
-  }, [eventos]);
+  const incidentes = useMemo(() => incidentesDe(eventos), [eventos]);
+  const resumen = useMemo(() => resumenDelDia(f, eventos), [f, eventos]);
   const fuera = (x: Evento) => sit != null && situacionDe(x) !== sit;
   const tramos = f.franja;
   const desde = Math.min(f.turnoInicio ?? Infinity, ...tramos.map((x) => x.inicio));
@@ -561,70 +593,95 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
   const apagado = (i: number) => (foco != null && foco !== i ? "opacity-25" : "");
   const trabajo = tramos.filter((x) => x.tipo === "trabajo");
   const tiempoCorto = (seg: number) => (seg < 60 ? t("hr.turno.paso.seg", { n: Math.max(1, Math.round(seg)) }) : duracion(t, Math.round(seg / 60)));
-  const queDe = (x: Evento) => (x.tipo === "aviso" ? motivoAviso(t, x.aviso) : x.hub ? `${t("hr.turno.franja.hub")}: ${t(claveDeEvento(x.hub)).toLocaleLowerCase()}` : t(ETIQUETA_EVENTO[x.tipo]));
-  // LO REPETIDO, JUNTO, Y LO GRAVE ARRIBA (Alvaro, 07/12/2026: «este diseño también se
-  // puede mejorar»): ocho renglones iguales son uno («5 veces · 2 min en total») que se
-  // abre para ver cada hora; cámara, pantalla, Cowork y actividad van arriba, y baño,
-  // almuerzo e internet abajo, más apagados. Dentro de lo grave, primero lo que más sumó.
+  // Fuera de cámara con su color y sin pantalla con el ámbar: igual que la barra de Shift.
+  const colorDe = (x: Evento) => (x.tipo === "sin_camara" ? (x.pantalla ? COLOR_BARRA.sinCamara : COLOR_BARRA.fueraCamara) : COLOR_EVENTO[x.tipo]);
+  const nombreDe = (x: Evento, avisos: Aviso[] = x.aviso ? [x.aviso] : []) => {
+    const k = avisos[0] ? MOTIVO_AVISO[avisos[0].tipo] : undefined;
+    if (k) return mayuscula(t(k));
+    if (x.hub) return `${t("hr.turno.franja.hub")}: ${t(claveDeEvento(x.hub)).toLocaleLowerCase()}`;
+    if (x.tipo === "sin_camara") return t(x.pantalla ? "hr.turno.franja.sinPantalla" : "hr.turno.franja.fueraCamara");
+    return t(ETIQUETA_EVENTO[x.tipo]);
+  };
+  // LO REPETIDO, JUNTO, Y LO GRAVE ARRIBA (Alvaro, 07/12/2026): varios renglones iguales
+  // son uno («3 veces · 2 min en total») que se abre para ver cada hora; cámara, pantalla,
+  // Cowork y actividad van arriba, y baño, almuerzo e internet abajo, más apagados.
+  // Dentro de lo grave, primero lo que más sumó.
   const secciones = (() => {
-    const grupos = new Map<string, { clave: string; que: string; grave: boolean; seg: number; items: Array<{ x: Evento; i: number }> }>();
-    eventos.forEach((x, i) => {
-      if (fuera(x)) return;
-      const tema = situacionDe(x);
-      const que = queDe(x);
+    const grupos = new Map<string, { clave: string; que: string; tema: TemaLlamado; grave: boolean; seg: number; items: Incidente[] }>();
+    for (const inc of incidentes) {
+      if (fuera(inc.x)) continue;
+      const tema = situacionDe(inc.x);
+      const que = nombreDe(inc.x, inc.avisos);
       const clave = `${tema}|${que}`;
-      const g = grupos.get(clave) ?? { clave, que, grave: !SITUACION_NORMAL.has(tema), seg: 0, items: [] };
-      g.seg += segundosDe(x);
-      g.items.push({ x, i });
+      const g = grupos.get(clave) ?? { clave, que, tema, grave: !SITUACION_NORMAL.has(tema), seg: 0, items: [] };
+      g.seg += segundosDe(inc.x);
+      g.items.push(inc);
       grupos.set(clave, g);
-    });
+    }
     const todos = [...grupos.values()];
     return [
       { k: "grave" as const, grupos: todos.filter((g) => g.grave).sort((a, b) => b.seg - a.seg || b.items.length - a.items.length) },
       { k: "normal" as const, grupos: todos.filter((g) => !g.grave) },
     ].filter((sec) => sec.grupos.length > 0);
   })();
-  const resumen = resumenDeLoGrave(f, eventos);
-  const renglon = (x: Evento, i: number, hijo: boolean) => {
-    const min = Math.max(1, Math.round((x.fin - x.inicio) / 60_000));
+  const RAYA = "border-t border-border/30 first:border-t-0";
+  const renglon = ({ x, i, avisos }: Incidente, hijo: boolean) => {
+    const a = avisos[0];
     const puntual = x.tipo === "aviso" || x.tipo === "hub";
     const sigue = f.enCurso && !puntual && ahora - x.fin < 90_000;
-    const derecha = x.tipo === "aviso"
-      ? [corrigioAviso(t, x.aviso, f.enCurso), x.aviso?.escalado ? t("hr.turno.paso.escalado") : ""].filter(Boolean).join(" · ")
-      : x.hub ? t(QUIEN_HUB[quienFue(x.hub)] ?? "hr.hubHist.quien.dudoso")
-      : sigue ? t("hr.turno.paso.enCurso", { d: duracion(t, min) }) : duracion(t, min);
-    const cuando = puntual ? hora(x.inicio) : `${horaCorta(x.inicio)} – ${hora(x.fin)}`;
-    const que = hijo ? "" : queDe(x);
+    const seg = segundosDe(x);
+    const sinCorregir = x.tipo === "aviso" && !!a?.tipo && a.cerradoAt == null;
+    // A la derecha, solo cuánto duró (o que sigue / no se corrigió).
+    const derecha = x.hub ? ""
+      : x.tipo === "aviso" ? (!a?.tipo ? "" : sinCorregir ? t(f.enCurso ? "hr.turno.paso.sigue" : "hr.turno.paso.noCorrigio") : tiempoCorto(seg))
+      : sigue ? t("hr.turno.paso.enCurso", { d: tiempoCorto(seg) }) : tiempoCorto(seg);
+    const finDelAviso = x.tipo === "aviso" && a?.cerradoAt != null && a.cerradoAt - x.inicio >= 60_000 ? a.cerradoAt : null;
+    const cuando = finDelAviso != null ? `${horaCorta(x.inicio)} – ${hora(finDelAviso)}` : puntual ? hora(x.inicio) : `${horaCorta(x.inicio)} – ${hora(x.fin)}`;
+    // Debajo, chiquito: si Argos le habló (y cuántas veces) y si se avisó al jefe.
+    const llamados = avisos.reduce((n, v) => n + (v.frases?.length ?? 0), 0);
+    const notas = [
+      x.hub ? t(QUIEN_HUB[quienFue(x.hub)] ?? "hr.hubHist.quien.dudoso") : "",
+      a?.tipo ? (llamados > 1 ? t("hr.paso.llamados", { n: llamados }) : t("hr.turno.paso.argosAviso")) : "",
+    ].filter(Boolean);
+    const jefe = avisos.some((v) => v.escalado);
     const flecha = detalle ? <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${abierto === i ? "rotate-180" : ""}`} aria-hidden /> : null;
-    // EN EL CELULAR (Alvaro, 27/11/2026: «estética en el teléfono»): qué fue
-    // arriba, entero; la hora y el resultado debajo, chiquito. Desde sm, 4 columnas.
+    // EN EL CELULAR (Alvaro, 27/11/2026: «estética en el teléfono»): qué fue arriba,
+    // entero, y la hora debajo, chiquita. Desde sm, la hora tiene su columna.
     const contenido = (
       <>
-        <span className={`mt-1.5 h-2.5 w-2.5 self-start rounded-sm sm:mt-0 sm:self-center ${COLOR_EVENTO[x.tipo]}`} aria-hidden />
-        <span className="hidden tabular-nums text-muted-foreground sm:block">{cuando}</span>
-        <span className="min-w-0">
-          <span className="block font-medium leading-snug sm:truncate">{que}</span>
-          <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">{[cuando, derecha].filter(Boolean).join(" · ")}</span>
+        <span className={`mt-1.5 h-2.5 w-2.5 self-start rounded-sm ${colorDe(x)}`} aria-hidden />
+        <span className="hidden self-start tabular-nums text-muted-foreground sm:block">{cuando}</span>
+        <span className="min-w-0 self-start">
+          {!hijo && <span className="block font-medium leading-snug">{nombreDe(x, avisos)}</span>}
+          <span className="block text-xs leading-snug text-muted-foreground">
+            <span className="tabular-nums sm:hidden">{cuando}{notas.length > 0 || jefe ? " · " : ""}</span>
+            {notas.join(" · ")}
+            {jefe && <span className="text-warning">{notas.length > 0 ? " · " : ""}{t("hr.turno.paso.escalado")}</span>}
+          </span>
         </span>
-        <span className="flex items-center justify-end gap-1.5 text-right tabular-nums text-muted-foreground">
-          <span className="hidden sm:inline">{derecha}</span>
+        <span className="flex items-center justify-end gap-2 self-start text-right tabular-nums">
+          <span className={sinCorregir ? "text-destructive" : "font-medium text-foreground"}>{derecha}</span>
           {flecha}
         </span>
       </>
     );
-    const fila = FILA_PASO;
+    const evDetalle: Evento = x.tipo === "sin_camara" && a ? { tipo: "aviso", inicio: x.inicio, fin: x.fin, aviso: a } : x;
+    const hastaFoto = x.tipo === "aviso" ? (a?.cerradoAt ?? null) : sigue ? null : x.fin;
     return (
-      <li key={i} onMouseEnter={() => setFoco(i)}>
+      <li key={i} className={RAYA} onMouseEnter={() => setFoco(i)}>
         {detalle ? (
           <button type="button" aria-expanded={abierto === i} onClick={() => setAbierto(abierto === i ? null : i)}
-            className={`${fila} ${foco === i || abierto === i ? "bg-foreground/[0.06]" : ""} hover:bg-foreground/[0.06]`}>
+            className={`${FILA_PASO} ${foco === i || abierto === i ? "bg-foreground/[0.06]" : ""} hover:bg-foreground/[0.06]`}>
             {contenido}
           </button>
         ) : (
-          <div className={`${fila} ${foco === i ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
+          <div className={`${FILA_PASO} ${foco === i ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
+        )}
+        {fotos && situacionDe(x) === "camara" && (
+          <div data-testid="fotos-de-camara" className="pb-2 pl-[2rem] pr-2 sm:pl-[10.25rem]">{fotos(x.inicio, hastaFoto)}</div>
         )}
         {detalle && abierto === i && (
-          <div className="mb-2 ml-6 mt-1 rounded-xl border border-border/40 bg-background/40 p-3">{detalle(x)}</div>
+          <div className="mb-2 ml-[2rem] mt-1 rounded-xl border border-border/40 bg-background/40 p-3 sm:ml-[10.25rem]">{detalle(evDetalle)}</div>
         )}
       </li>
     );
@@ -640,8 +697,8 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
         ))}
         {eventos.map((x, i) => (
           <div key={i} onMouseEnter={() => setFoco(i)}
-            title={`${x.tipo === "aviso" ? motivoAviso(t, x.aviso) : x.hub ? t(claveDeEvento(x.hub)) : t(ETIQUETA_EVENTO[x.tipo])} · ${x.inicio === x.fin ? hora(x.inicio) : `${horaCorta(x.inicio)} – ${hora(x.fin)}`}`}
-            className={`absolute inset-y-0 cursor-help transition-opacity ${COLOR_EVENTO[x.tipo]} ${x.inicio === x.fin ? "w-1 rounded-full" : ""} ${fuera(x) ? "opacity-15" : apagado(i)} ${foco === i ? "ring-2 ring-foreground/70" : ""}`}
+            title={`${nombreDe(x)} · ${x.inicio === x.fin ? hora(x.inicio) : `${horaCorta(x.inicio)} – ${hora(x.fin)}`}`}
+            className={`absolute inset-y-0 cursor-help transition-opacity ${colorDe(x)} ${x.inicio === x.fin ? "w-1 rounded-full" : ""} ${fuera(x) ? "opacity-15" : apagado(i)} ${foco === i ? "ring-2 ring-foreground/70" : ""}`}
             style={{ left: pos(x.inicio), ...(x.inicio === x.fin ? {} : { width: ancho(x.inicio, x.fin) }) }} />
         ))}
         {f.enCurso && ahora < hasta && (
@@ -655,34 +712,31 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
         <span>{hora(desde)}</span><span>{hora(hasta)}</span>
       </div>
 
-      {/* EL RESUMEN ARRIBA (07/12/2026): lo que importa, en grande, antes de la lista. */}
+      {/* LOS NÚMEROS DE ARRIBA SON EL FILTRO (07/12/2026): antes había un resumen y, debajo,
+          otra fila de pestañas con números distintos. Ahora es una sola fila: cada número
+          se toca para ver solo eso, y se toca otra vez para volver a todo. */}
       {resumen.length > 0 && (
-        <dl data-testid="resumen-grave" className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-          {resumen.map((r) => (
-            <div key={r.k} className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{t(ETIQUETA_SITUACION[r.k])}</dt>
-              <dd className="text-lg font-semibold tabular-nums leading-tight">
-                {t(r.veces === 1 ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: r.veces })}
-                {r.seg >= 60 && <span className="ml-1.5 text-sm font-normal text-muted-foreground">· {t("hr.turno.paso.enTotal", { d: tiempoCorto(r.seg) })}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {cuentas.length > 1 && (
-        <div role="tablist" aria-label={t("hr.turno.sit.titulo")} className="mt-3 flex flex-wrap gap-1.5">
-          {[{ k: null as TemaLlamado | null, n: eventos.length }, ...cuentas].map(({ k, n }) => {
-            const activa = sit === k;
+        <div role="tablist" aria-label={t("hr.turno.sit.titulo")} data-testid="resumen-grave" className="-mx-2 mt-3 flex flex-wrap items-stretch gap-x-1 gap-y-1">
+          {resumen.map((r) => {
+            const activa = sit === r.k;
             return (
-              <button key={k ?? "todo"} type="button" role="tab" aria-selected={activa}
-                onClick={() => { setSit(k); setAbierto(null); setFoco(null); }}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground ${activa ? "bg-foreground/[0.12] font-medium text-foreground" : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"}`}>
-                {k ? t(ETIQUETA_SITUACION[k]) : t("hr.turno.sit.todo")}
-                <span className="tabular-nums text-xs text-muted-foreground">{n}</span>
+              <button key={r.k} type="button" role="tab" aria-selected={activa} data-situacion={r.k}
+                onClick={() => { setSit(activa ? null : r.k); setAbierto(null); setFoco(null); }}
+                className={`min-w-[6.5rem] rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground ${activa ? "bg-foreground/[0.10]" : "hover:bg-foreground/[0.05]"} ${sit != null && !activa ? "opacity-50" : ""}`}>
+                <span className="block text-xs text-muted-foreground">{t(ETIQUETA_SITUACION[r.k])}</span>
+                <span className={`block tabular-nums leading-tight ${r.grave ? "text-lg font-semibold" : "text-lg font-medium text-muted-foreground"}`}>
+                  {t(r.veces === 1 ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: r.veces })}
+                </span>
+                <span className="block text-xs tabular-nums text-muted-foreground">{r.seg >= 1 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(r.seg) }) : " "}</span>
               </button>
             );
           })}
+          {sit != null && (
+            <button type="button" onClick={() => { setSit(null); setAbierto(null); setFoco(null); }}
+              className="self-center rounded-full px-3 py-1.5 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+              {t("hr.turno.paso.verTodo")}
+            </button>
+          )}
         </div>
       )}
 
@@ -691,31 +745,33 @@ export function LoQuePaso({ f, t, ahora, detalle, hub = [], sinTitulo = false }:
           <span className={`h-2.5 w-2.5 rounded-sm ${COLOR_FRANJA.trabajo}`} aria-hidden />{t("hr.turno.paso.nada")}
         </p>
       ) : (
-        <div className="mt-3 flex flex-col gap-4" onMouseLeave={() => setFoco(null)}>
+        <div className="mt-4 flex flex-col gap-5" onMouseLeave={() => setFoco(null)}>
           {secciones.map((sec) => (
-            <section key={sec.k} data-seccion={sec.k} className={sec.k === "normal" ? "opacity-80" : ""}>
+            <section key={sec.k} data-seccion={sec.k}>
               {secciones.length > 1 && <h4 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(sec.k === "grave" ? "hr.turno.paso.sec.grave" : "hr.turno.paso.sec.normal")}</h4>}
               <ul className="flex flex-col">
                 {sec.grupos.map((g) => {
-                  if (g.items.length === 1) return renglon(g.items[0].x, g.items[0].i, false);
-                  const abiertoG = gruposAbiertos.has(g.clave);
+                  if (g.items.length === 1) return renglon(g.items[0], false);
+                  // Lo grave que se repite poco abre solo (para ver sus fotos sin tocar nada).
+                  const abreSolo = g.grave && g.items.length <= 3;
+                  const abiertoG = gruposTocados.has(g.clave) !== abreSolo;
                   return (
-                    <li key={g.clave} data-grupo>
+                    <li key={g.clave} data-grupo className={RAYA}>
                       <button type="button" aria-expanded={abiertoG}
-                        onClick={() => setGruposAbiertos((v) => { const n = new Set(v); if (n.has(g.clave)) n.delete(g.clave); else n.add(g.clave); return n; })}
-                        className={`${FILA_PASO} hover:bg-foreground/[0.06] ${abiertoG ? "bg-foreground/[0.04]" : ""}`}>
-                        <span className={`mt-1.5 h-2.5 w-2.5 self-start rounded-sm sm:mt-0 sm:self-center ${COLOR_EVENTO[g.items[0].x.tipo]}`} aria-hidden />
+                        onClick={() => setGruposTocados((v) => { const n = new Set(v); if (n.has(g.clave)) n.delete(g.clave); else n.add(g.clave); return n; })}
+                        className={`${FILA_PASO} hover:bg-foreground/[0.06]`}>
+                        <span className={`h-2.5 w-2.5 rounded-sm ${colorDe(g.items[0].x)}`} aria-hidden />
                         <span className="hidden tabular-nums text-muted-foreground sm:block">{t("hr.turno.paso.veces", { n: g.items.length })}</span>
                         <span className="min-w-0">
-                          <span className="block font-medium leading-snug sm:truncate">{g.que}</span>
-                          <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">{[t("hr.turno.paso.veces", { n: g.items.length }), g.seg > 0 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(g.seg) }) : ""].filter(Boolean).join(" · ")}</span>
+                          <span className="block font-medium leading-snug">{g.que}</span>
+                          <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">{t("hr.turno.paso.veces", { n: g.items.length })}</span>
                         </span>
-                        <span className="flex items-center justify-end gap-1.5 text-right tabular-nums text-muted-foreground">
-                          <span className="hidden sm:inline">{g.seg > 0 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(g.seg) }) : ""}</span>
+                        <span className="flex items-center justify-end gap-2 text-right tabular-nums">
+                          <span className="font-medium text-foreground">{g.seg > 0 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(g.seg) }) : ""}</span>
                           <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${abiertoG ? "rotate-180" : ""}`} aria-hidden />
                         </span>
                       </button>
-                      {abiertoG && <ul className="ml-3 flex flex-col border-l border-border/40 pl-2">{g.items.map(({ x, i }) => renglon(x, i, true))}</ul>}
+                      {abiertoG && <ul className="flex flex-col">{g.items.map((inc) => renglon(inc, true))}</ul>}
                     </li>
                   );
                 })}
