@@ -39,7 +39,7 @@ export function BarraDeLlamada() {
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center gap-3 rounded-2xl border border-success/40 bg-success/15 px-3 py-1.5 text-sm text-foreground"
+      className="barra-llamada-app mx-3 mb-1 mt-2 flex shrink-0 items-center gap-3 rounded-2xl border border-success/40 bg-success/15 py-1.5 pl-2 pr-1.5 text-sm text-foreground"
     >
       <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
         <Phone className="h-3.5 w-3.5" />

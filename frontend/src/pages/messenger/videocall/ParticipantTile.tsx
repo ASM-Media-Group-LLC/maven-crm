@@ -14,7 +14,13 @@ import { useVideoZoom } from "./useVideoZoom";
 import { useLanguage } from "@/hooks/useLanguage";
 import { esIdentidadDeInvitado } from "@/lib/invitadoDeAfuera";
 
+/** La forma del marco de una pantalla compartida grande (07/12/2026). */
+const PROPORCION_PANTALLA = 16 / 9;
+
 interface ParticipantTileProps {
+  /** Mosaico del Hub (07/12/2026): la pantalla LLENA su cuadro (se cortan un
+   *  poco los bordes); al tocarla se agranda y se ve entera. */
+  llenar?: boolean;
   participant: LKParticipant;
   room: Room | null;
   large?: boolean;
@@ -47,6 +53,7 @@ function areParticipantPropsEqual(prev: ParticipantTileProps, next: ParticipantT
   const nextP = next.participant;
   return (
     prev.room === next.room &&
+    prev.llenar === next.llenar &&
     prev.large === next.large &&
     prev.className === next.className &&
     prev.preferredAudioOutputDeviceId === next.preferredAudioOutputDeviceId &&
@@ -100,12 +107,15 @@ function ConnectionIndicator({ quality }: { quality: string }) {
 }
 
 const ParticipantTile = memo(function ParticipantTile({
-  participant, room, large, className, preferredAudioOutputDeviceId, audioDeSala,
+  participant, room, large, llenar, className, preferredAudioOutputDeviceId, audioDeSala,
   onMuteParticipant, onRemoveParticipant, onPinParticipant, pinnedSid, isAdmin, compact,
 }: ParticipantTileProps) {
   const { t } = useLanguage();
   const isPinned = pinnedSid === participant.sid;
   const videoRef = useRef<HTMLVideoElement>(null);
+  // El sobrante de una pantalla compartida se llena con ella misma, borrosa
+  // (Alvaro, 07/12/2026, preguntas y respuestas: «fondo difuminado»).
+  const fondoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const attachedVideoTrackRef = useRef<any>(null);
   const attachedVideoElRef = useRef<HTMLVideoElement | null>(null);
@@ -339,17 +349,46 @@ const ParticipantTile = memo(function ParticipantTile({
     };
   }, []);
 
-  return (
+  // EL MARCO ABRAZA LA PANTALLA, Y TODOS IGUALES (Alvaro, 07/12/2026: «el marco
+  // no encaja con la pantalla de los chicos» y luego «no puede ser uno más grande
+  // que el otro»). Antes el cuadro tomaba la forma de su celda en la grilla y la
+  // pantalla quedaba con franjas negras grandes DENTRO del marco. Ahora toda
+  // pantalla grande va en un marco 16:9 (la forma de casi todas las pantallas),
+  // lo más grande que quepa en su lugar y centrado: mismo tamaño para todas, y
+  // la pantalla se acomoda adentro sin cortarse. En la tira chica no cambia.
+  const envuelve = participant.isScreenSharing && showVideo && !compact;
+  const ajustaAPantalla = envuelve;
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!envuelve || !v) return;
+    const copiar = () => {
+      const f = fondoRef.current;
+      if (!f || f.srcObject === v.srcObject) return;
+      f.srcObject = v.srcObject;
+      f.play?.()?.catch?.(() => {});
+    };
+    copiar();
+    v.addEventListener("loadedmetadata", copiar);
+    v.addEventListener("emptied", copiar);
+    return () => { v.removeEventListener("loadedmetadata", copiar); v.removeEventListener("emptied", copiar); };
+  }, [envuelve, participant.hasVideoTrack]);
+  const proporcion = PROPORCION_PANTALLA;
+  const tile = (
     <div
+      style={ajustaAPantalla ? {
+        width: `min(100cqw, calc(100cqh * ${proporcion}))`,
+        height: `min(100cqh, calc(100cqw / ${proporcion}))`,
+      } : undefined}
       className={cn(
         // tile-estudio: borde + filo de luz + sombra honda (tile elevado de set).
         // El fondo del tile lo pone esa clase (antes era un gris plano inline).
-        "tile-estudio group relative overflow-hidden flex items-center justify-center h-full transition-all duration-200",
+        "tile-estudio group relative overflow-hidden flex items-center justify-center transition-all duration-200",
+        !ajustaAPantalla && "h-full",
         compact ? "rounded-lg" : "rounded-2xl",
         // Quien habla: borde verde y nada se mueve de lugar (vista fija, 19/11/2026).
         participant.isSpeaking && "ring-2 ring-emerald-400 ring-offset-2 ring-offset-background",
         isPinned && "ring-2 ring-primary",
-        className
+        !envuelve && className
       )}
     >
       {participant.isScreenSharing && showVideo && (
@@ -395,6 +434,17 @@ const ParticipantTile = memo(function ParticipantTile({
           className="absolute inset-0 z-[1] overflow-hidden"
           {...(participant.isScreenSharing ? zoom.handlers : {})}
         >
+          {envuelve && !llenar && (
+            <video
+              ref={fondoRef}
+              data-fondo-difuminado
+              autoPlay
+              playsInline
+              muted
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl brightness-75"
+            />
+          )}
           <video
             ref={videoRef}
             autoPlay
@@ -410,7 +460,9 @@ const ParticipantTile = memo(function ParticipantTile({
             // (CoworkRoomMonitor), que sigue en `contain`.
             className={cn(
               "absolute inset-0 w-full h-full",
-              participant.isScreenSharing ? "object-contain bg-black" : "object-cover [object-position:50%_30%] bg-black/40",
+              participant.isScreenSharing
+                ? (envuelve && llenar ? "object-cover bg-black" : cn("object-contain", envuelve ? "bg-transparent" : "bg-black"))
+                : "object-cover [object-position:50%_30%] bg-black/40",
             )}
             style={
               participant.isScreenSharing
@@ -641,6 +693,13 @@ const ParticipantTile = memo(function ParticipantTile({
           {!participant.esTileDePantalla && <ConnectionIndicator quality={participant.connectionQuality} />}
         </div>
       </div>
+    </div>
+  );
+
+  if (!envuelve) return tile;
+  return (
+    <div data-pantalla-ajustada className={cn("flex h-full w-full items-center justify-center [container-type:size]", className)}>
+      {tile}
     </div>
   );
 }, areParticipantPropsEqual);

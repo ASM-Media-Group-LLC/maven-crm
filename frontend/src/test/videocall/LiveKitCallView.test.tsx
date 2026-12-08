@@ -323,8 +323,10 @@ describe("LiveKitCallView", () => {
       // Solo quien habla: sin fila de caras, sin tu cámara, sin barra ni anclar.
       expect(within(videos).queryByText("Tú")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /anclar/i })).not.toBeInTheDocument();
-      // A lo sumo micrófono y «Salir».
-      expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(2);
+      // Micrófono, cámara, compartir, volver a la grande y «Salir» (07/12/2026),
+      // y arriba «–» (píldora) y «x» (esconder sin colgar).
+      expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(5);
+      expect(within(screen.getByTestId("esquina-mini")).getAllByRole("button")).toHaveLength(2);
 
       // Arrastrarla la mueve (la app) y NO la agranda.
       fireEvent.pointerDown(videos, { button: 0, pointerId: 1, screenX: 10, screenY: 10 });

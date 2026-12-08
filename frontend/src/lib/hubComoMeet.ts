@@ -30,6 +30,26 @@ export function columnasDelMosaico(n: number): string {
   return "grid-cols-3 md:grid-cols-4";
 }
 
+/**
+ * EL MOSAICO COMO ZOOM (Alvaro, 07/12/2026: «no puede ser uno más grande que el
+ * otro… en Zoom o en Google uno no mira eso»). Todas las pantallas del mismo
+ * tamaño, con la forma de una pantalla (16:9), lo más grandes que quepan, juntas
+ * al centro y la última fila centrada. Prueba cada número de columnas y se queda
+ * con el que da el cuadro más grande.
+ */
+export function medidaDelMosaico(n: number, ancho: number, alto: number, hueco = 8, proporcion = 16 / 9): { columnas: number; ancho: number; alto: number } {
+  if (n <= 0 || ancho <= 0 || alto <= 0) return { columnas: 1, ancho: 0, alto: 0 };
+  let mejor = { columnas: 1, ancho: 0, alto: 0 };
+  for (let columnas = 1; columnas <= n; columnas++) {
+    const filas = Math.ceil(n / columnas);
+    const porAncho = (ancho - hueco * (columnas - 1)) / columnas;
+    const porAlto = ((alto - hueco * (filas - 1)) / filas) * proporcion;
+    const w = Math.floor(Math.min(porAncho, porAlto));
+    if (w > mejor.ancho) mejor = { columnas, ancho: w, alto: Math.floor(w / proporcion) };
+  }
+  return mejor;
+}
+
 /** Las claves del aviso al supervisor sin pantalla en el Hub. */
 export function textoDePantallaDelHub(s: {
   negra: boolean;
