@@ -735,6 +735,9 @@ export function fueraDeCamara(f: Pick<FilaTurno, "franja" | "avisosDet">): Fuera
   const largos = ratos.filter((r) => r.fin - r.inicio >= RATO_DE_CAMARA_MS);
   const sueltos = (f.avisosDet ?? []).filter((a) => AVISOS_DE_CAMARA.has(a.tipo)
     && !largos.some((r) => a.at >= r.inicio - RATO_DE_CAMARA_MS && a.at <= r.fin + RATO_DE_CAMARA_MS));
+  // El aviso suelto también suma su tiempo (08/12/2026): «no estaba frente a la cámara»
+  // 6 min con la cámara prendida no es un rato «sin cámara», pero la cámara no lo vio.
+  for (const a of sueltos) if (a.cerradoAt != null) ms += Math.max(0, a.cerradoAt - a.at);
   const veces = largos.length + sueltos.length;
   return veces ? { veces, min: Math.round(ms / 60_000) } : null;
 }

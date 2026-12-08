@@ -71,21 +71,22 @@ export function PruebaDelMomento({ capturas, desde, hasta }: { capturas: Captura
 // dejó de verlo y la de cuando volvió. Son las mismas fotos que Argos ya toma (no se
 // toma ninguna nueva); se agrandan al tocarlas.
 const ms = (c: CapturaDia) => Date.parse(c.createdAt);
+const entre = (x: number, a: number, b: number) => !(a > x) && !(x > b);
 
 /** La foto de cámara «al momento» (la primera del rato; mejor una donde no se le ve la
  *  cara) y la de «al volver» (la primera después; mejor una donde sí se le ve). */
 export function fotosDeCamara(capturas: CapturaDia[], desde: number, hasta: number | null): { momento: CapturaDia | null; volver: CapturaDia | null } {
   const cam = capturas.filter((c) => c.tipo === "camara").sort((a, b) => ms(a) - ms(b));
   const tope = hasta ?? desde + 5 * 60_000;
-  const delRato = cam.filter((c) => ms(c) >= desde - 90_000 && ms(c) < Math.max(tope - 5_000, desde + 1));
+  const delRato = cam.filter((c) => entre(ms(c), desde - 90_000, Math.max(tope - 5_000, desde + 1) - 1));
   const momento = delRato.find((c) => c.caraVisible === false) ?? delRato.find((c) => ms(c) >= desde - 30_000) ?? null;
   if (hasta == null) return { momento, volver: null };
-  const despues = cam.filter((c) => ms(c) >= hasta - 5_000 && ms(c) <= hasta + 3 * 60_000 && c.id !== momento?.id);
+  const despues = cam.filter((c) => entre(ms(c), hasta - 5_000, hasta + 3 * 60_000) && c.id !== momento?.id);
   const volver = despues.find((c) => c.caraVisible === true) ?? despues[0] ?? null;
   return { momento, volver };
 }
 
-export function FotosDeCamara({ capturas, desde, hasta }: { capturas: CapturaDia[]; desde: number; hasta: number | null }) {
+export function FotosDeCamara({ capturas, desde, hasta, cargando = false }: { capturas: CapturaDia[]; desde: number; hasta: number | null; cargando?: boolean }) {
   const { t } = useLanguage();
   const { momento, volver } = useMemo(() => fotosDeCamara(capturas, desde, hasta), [capturas, desde, hasta]);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -100,8 +101,9 @@ export function FotosDeCamara({ capturas, desde, hasta }: { capturas: CapturaDia
     return () => { vivo = false; };
   }, [momento, volver]);
 
-  if (!momento && !volver) return <p className="text-xs text-muted-foreground">{t("hr.paso.foto.ninguna")}</p>;
   const CAJA = "h-16 w-28 shrink-0 overflow-hidden rounded-md bg-foreground/[0.06]";
+  if (cargando) return <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>;
+  if (!momento && !volver) return <p className="text-xs text-muted-foreground">{t("hr.paso.foto.ninguna")}</p>;
   const una = (c: CapturaDia | null, etq: string) => {
     if (!c) return null;
     const u = clave(c) ? urls[clave(c)!] : undefined;

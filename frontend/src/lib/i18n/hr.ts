@@ -2470,7 +2470,7 @@ export const hr = {
   "hr.turno.paso.verTodo": { es: "Ver todo", en: "Show all" },
   "hr.paso.foto.momento": { es: "Al momento", en: "At the moment" },
   "hr.paso.foto.volver": { es: "Al volver", en: "When back" },
-  "hr.paso.foto.sinMomento": { es: "Sin foto: la cámara estaba apagada", en: "No photo: the camera was off" },
+  "hr.paso.foto.sinMomento": { es: "Sin foto de ese momento", en: "No photo of that moment" },
   "hr.paso.foto.ninguna": { es: "No hay fotos de la cámara de ese rato.", en: "No camera photos from that moment." },
   "hr.paso.foto.agrandar": { es: "Ver la foto en grande", en: "See the photo larger" },
   "hr.turno.paso.sec.grave": { es: "Lo que importa", en: "What matters" },
