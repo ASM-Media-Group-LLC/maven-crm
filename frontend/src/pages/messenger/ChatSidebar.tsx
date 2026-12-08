@@ -251,7 +251,7 @@ export default function ChatSidebar({
     <div className="flex flex-col h-full overflow-hidden">
       {/* Arriba: tu estado, el sonido del Messenger y el buscador, separados de la
           lista con la línea fina. Todos los controles miden lo mismo (36 px). */}
-      <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3", LINEA)}>
+      <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3 max-md:border-b-0 max-md:pb-1", LINEA)}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {esTelefono
@@ -274,7 +274,7 @@ export default function ChatSidebar({
           <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t("messenger.sidebar.buscarChatsOPersonas")}
-            className="h-10 rounded-full border-border/60 bg-background/40 pl-10 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-primary/30 md:h-9"
+            className="h-10 rounded-full border-border/60 bg-background/40 pl-10 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-primary/30 md:h-9 max-md:border-transparent max-md:bg-foreground/[0.06] max-md:text-base"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -309,6 +309,7 @@ export default function ChatSidebar({
               {[
                 { key: "all", icon: Home, label: t("common.all"), badge: 0, canBadge: false },
                 { key: "unread", icon: Mail, label: t("messenger.sidebar.noLeidos"), badge: unreadTotal, canBadge: true },
+                ...(esTelefono ? [{ key: "groups", icon: Home, label: t("messenger.sidebar.grupos"), badge: 0, canBadge: false }] : []),
                 { key: "mentions", icon: AtSign, label: t("messenger.sidebar.menciones"), badge: mentionedIds.size, canBadge: true },
                 { key: "pinned", icon: Pin, label: t("messenger.sidebar.fijados"), badge: 0, canBadge: false },
                 { key: "starred", icon: Star, label: t("messenger.extras.destacados"), badge: 0, canBadge: false },
@@ -326,11 +327,12 @@ export default function ChatSidebar({
                       // Fichas en píldora de 32 px, como las de Cowork: la elegida, rellena.
                       "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors max-md:h-9 max-md:px-3.5 max-md:text-[13px]",
                       isActive
-                        ? "border-transparent bg-primary/[0.12] text-foreground"
-                        : "border-border/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1]"
+                        ? "border-transparent bg-primary/[0.12] text-foreground max-md:bg-primary/20 max-md:text-primary"
+                        : "border-border/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1] max-md:border-transparent max-md:bg-foreground/[0.06] max-md:dark:border-transparent"
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    {/* En el teléfono las fichas van solo con la palabra, como en WhatsApp. */}
+                    <Icon className="h-3.5 w-3.5 shrink-0 max-md:hidden" />
                     <span className="truncate">{item.label}</span>
                     {/* El hueco del badge se reserva SIEMPRE en los chips que pueden tenerlo
                         (invisible cuando es 0). El conteo de Menciones llega async unos
@@ -340,7 +342,8 @@ export default function ChatSidebar({
                     {item.canBadge && (
                       <Badge className={cn(
                         "h-4 min-w-4 px-1 text-[9px] bg-primary text-primary-foreground rounded-full font-bold",
-                        item.badge === 0 && "invisible",
+                        // En el teléfono el hueco no se reserva: la fila se desliza, no se reacomoda.
+                        item.badge === 0 && "invisible max-md:hidden",
                       )}>
                         {item.badge > 99 ? "99+" : item.badge > 0 ? item.badge : 0}
                       </Badge>
@@ -753,8 +756,8 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
             )}
           </div>
 
-          {/* Content */}
-          <div className="flex-1 min-w-0">
+          {/* Content. En el teléfono, una línea fina entre chats que arranca en el nombre. */}
+          <div className="flex-1 min-w-0 max-md:-my-2.5 max-md:border-b max-md:border-border/30 max-md:py-3.5">
             <div className="flex items-center justify-between gap-2 mb-0.5">
               <span
                 className={cn(
