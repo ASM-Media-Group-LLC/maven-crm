@@ -9,6 +9,7 @@
 // su nombre del catálogo y su lugar, así nada queda fuera del buscador.
 import type { TranslationKey } from "@/lib/i18n";
 import { CATALOGO_POSICIONES } from "@/lib/posiciones/catalogo";
+import { COLOR_FRANJA } from "@/components/hr/PiezasShift";
 import { CLAVES_CON_INTERRUPTOR } from "@/lib/posiciones/interruptores";
 
 export type IdSeccion =
@@ -23,27 +24,36 @@ export interface Seccion {
   color: string;
 }
 
-/** El tono de los dibujitos de esta página (07/12/2026, el dueño: «los colores de
- *  esta página no son como los de Argos, se va a ver distorsionado»): un solo tono
- *  neutro del tema, como los íconos de Argos. Nada de verde, rosado o naranja propios. */
-export const COLOR_TEMA = "border border-border/60 bg-foreground/[0.06] text-foreground/80 dark:border-border/40";
+/** LOS COLORES DE LOS DIBUJITOS = LOS DE ARGOS (07/12/2026, el dueño: «los colores de
+ *  esta página no son como los que manejamos en Argos… dije los colores que tenías
+ *  que utilizar, no que se los quitaras»). Son las MISMAS clases de la barra de Shift
+ *  (verde trabajando, ámbar sin cámara, azul comida, morado baño) y el gris de su
+ *  leyenda. Nada de emerald/rose/sky propios. Como hay más temas que colores, se repiten. */
+const BLANCO = " text-white";
+export const COLOR_TEMA = {
+  verde: COLOR_FRANJA.trabajo + BLANCO,
+  ambar: COLOR_FRANJA.sin_camara + BLANCO,
+  azul: COLOR_FRANJA.comida + BLANCO,
+  morado: COLOR_FRANJA.bano + BLANCO,
+  gris: "bg-muted-foreground/40" + BLANCO,
+} as const;
 
 export const SECCIONES: Seccion[] = [
-  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: COLOR_TEMA },
-  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: COLOR_TEMA },
-  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: COLOR_TEMA },
-  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: COLOR_TEMA },
-  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: COLOR_TEMA },
-  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: COLOR_TEMA },
-  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: COLOR_TEMA },
-  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: COLOR_TEMA },
-  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: COLOR_TEMA },
-  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: COLOR_TEMA },
-  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: COLOR_TEMA },
+  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: COLOR_TEMA.verde },
+  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: COLOR_TEMA.ambar },
+  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: COLOR_TEMA.azul },
+  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: COLOR_TEMA.morado },
+  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: COLOR_TEMA.azul },
+  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: COLOR_TEMA.morado },
+  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: COLOR_TEMA.verde },
+  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: COLOR_TEMA.gris },
+  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: COLOR_TEMA.ambar },
+  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: COLOR_TEMA.azul },
+  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: COLOR_TEMA.verde },
 ];
 
 /** El color del cuadrito de «Posiciones y gente» y el de «Mi rol». */
-export const COLOR_ESTRUCTURA = COLOR_TEMA;
+export const COLOR_ESTRUCTURA = COLOR_TEMA.gris;
 export const COLOR_MIO = "bg-marca text-black";
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */

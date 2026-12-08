@@ -97,7 +97,7 @@ const ESTRUCTURA: Array<{ id: PestanaConstructor; etq: TranslationKey; sub: Tran
 ];
 const esEstructura = (x: string | null): x is PestanaConstructor => ESTRUCTURA.some((e) => e.id === x);
 
-/** El cuadrito del ícono, en el tono neutro de Argos (COLOR_TEMA). */
+/** El cuadrito del ícono, con los colores de Argos (COLOR_TEMA en lib/roles/guia). */
 function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color: string; grande?: boolean; enorme?: boolean }) {
   const Icono = ICONO[id];
   return (
