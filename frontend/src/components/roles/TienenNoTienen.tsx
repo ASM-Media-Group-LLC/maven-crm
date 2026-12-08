@@ -33,8 +33,8 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
   const con = puestos.filter((p) => p.valor).length;
   if (puestos.length === 0) return <p className="px-2 text-sm text-muted-foreground/70">{t("roles.tn.ninguno")}</p>;
   return (
-    <div className="flex flex-col gap-2.5 px-2 pt-1">
-      <p className="text-[13px] text-muted-foreground">
+    <div className="flex flex-col gap-2">
+      <p className="px-1 text-xs text-muted-foreground">
         {t(si)}: <span className="font-medium text-foreground">{t("roles.tn.resumen", { a: con, b: puestos.length })}</span>
       </p>
       <ul className={`${PANEL} ${RENGLONES}`}>
@@ -43,7 +43,7 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
           return (
             <li key={p.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className={cn("truncate text-[15px]", p.valor ? "font-medium text-foreground" : "text-foreground/80")}>{p.nombre}</p>
+                <p className={cn("truncate text-sm", p.valor ? "font-semibold text-foreground" : "text-foreground/80")}>{p.nombre}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   <span>{p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}</span>
                   {fijo && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />{p.bloqueo}</span>}

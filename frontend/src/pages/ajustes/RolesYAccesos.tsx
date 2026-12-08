@@ -356,9 +356,9 @@ function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void;
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tituloDe(op, t)}</span>
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition group-hover:text-muted-foreground" />
         </span>
-        <span className="mt-1.5 line-clamp-2 min-h-[2rem] w-full flex-1 text-xs leading-4 text-muted-foreground">{sub}</span>
+        <span className="mt-1.5 line-clamp-2 w-full flex-1 text-xs leading-4 text-muted-foreground">{sub}</span>
         {(quienes || cuidado) && (
-          <span className="mt-3 flex w-full flex-wrap items-center gap-1.5">
+          <span className="mt-2.5 flex w-full flex-wrap items-center gap-1.5">
             {quienes && (
               <span title={quienes.texto} className={cn(CHIP, "max-w-full truncate", quienes.tono === "verde" ? PASTILLA.trabajo : PASTILLA.neutro)}>{quienes.texto}</span>
             )}
@@ -549,9 +549,9 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
 function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="px-2">
-        <h3 className="font-display text-lg font-semibold tracking-tight">{titulo}</h3>
-        {sub && <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>}
+      <div className="px-1">
+        <h3 className="font-display text-sm font-bold tracking-tight">{titulo}</h3>
+        {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
       </div>
       {children}
     </div>
@@ -577,34 +577,24 @@ function FichaOpcion({ op, datos, onVolver, irA, verHistorial }: {
     return otra ? [{ clave: k, titulo: tituloDe(otra, t), ir: () => irA(otra) }] : [];
   });
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
-      <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs lg:hidden text-muted-foreground transition hover:text-foreground">
+    <div className="flex w-full flex-col gap-6">
+      {/* El camino de vuelta, siempre a la vista (también en la computadora). */}
+      <button type="button" onClick={onVolver} className="-mb-3 inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
 
-      {/* Compacta (07/12/2026): el ícono al lado del nombre, para que lo que importa
-          —a quién dársela y quién la tiene— se vea sin bajar. */}
-      <header className="flex flex-col gap-3 px-2">
-        <div className="flex items-center gap-3.5">
-          <Cuadrito id={sec.id} color={sec.color} grande />
-          <div className="min-w-0">
-            <h2 className="font-display text-2xl font-bold leading-tight tracking-tight">{titulo}</h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
-              {donde && <span className="text-xs text-muted-foreground">{donde}</span>}
-            </div>
-          </div>
-        </div>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">
-          {op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}
-        </p>
-        {tengo === false && op.fuente.tipo === "check" && <p className="text-xs text-muted-foreground/80">{t("roles.op.pideselo")}</p>}
-      </header>
+      {/* La misma cabecera de Argos que la lista (07/12/2026: «que haga match»). */}
+      <div className="flex flex-col gap-3">
+        <CabezaBloque icono={<DibujoFuncion icono={ayuda?.icono} className="h-4 w-4 rounded-none bg-transparent text-muted-foreground" />}
+          titulo={titulo} sub={op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}
+          derecha={<Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />} />
+        {tengo === false && op.fuente.tipo === "check" && <p className="px-1 text-xs text-muted-foreground/80">{t("roles.op.pideselo")}</p>}
+      </div>
 
       {op.texto && (
-        <div className="mx-2 -mt-2 rounded-2xl bg-foreground/[0.04] px-5 py-4">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-marca-texto"><Lightbulb className="h-4 w-4" />{t("roles.op.ejemplo")}</p>
-          <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">{t(op.texto.e)}</p>
+        <div className={cn(PANEL, "px-4 py-3")}>
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Lightbulb className="h-3.5 w-3.5" />{t("roles.op.ejemplo")}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{t(op.texto.e)}</p>
         </div>
       )}
 
@@ -660,7 +650,7 @@ function SoloEstasPersonas({ clave, d }: { clave: string; d: DatosGuia | null })
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold">
                 {nombre(e.user_id).split(" ").slice(0, 2).map((x) => x[0]).join("")}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[15px]">{nombre(e.user_id)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">{nombre(e.user_id)}</span>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", e.valor ? TONO_CHIP.verde : TONO_CHIP.ambar)}>
                 {t(e.valor ? "roles.ay.solo.si" : "roles.ay.solo.no")}
               </span>
@@ -731,7 +721,7 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
         onTocar={(x) => { const pos = activas.find((p) => p.id === x.id); if (pos) setPide({ lista: [pos], valor: !x.valor }); }} />
       {pendientes.length >= 2 && (
         <button type="button" disabled={aplicar.isPending} onClick={() => setPide({ lista: pendientes, valor: true })}
-          className="mx-2 mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-marca/15 px-3.5 py-2 text-sm font-medium text-marca-texto transition hover:bg-marca/25 disabled:opacity-60">
+          className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-marca/15 px-3 py-1.5 text-xs font-medium text-marca-texto transition hover:bg-marca/25 disabled:opacity-60">
           <Sparkles className="h-4 w-4" />{t("roles.ay.darRecomendados", { n: pendientes.length })}
         </button>
       )}
@@ -835,7 +825,7 @@ function PorPersona({ op, d }: { op: Opcion; d: DatosGuia | null }) {
                   {f.nombre.split(" ").slice(0, 2).map((x) => x[0]).join("")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px]">{f.nombre}</span>
+                  <span className="block truncate text-sm">{f.nombre}</span>
                   <span className="block truncate text-xs text-muted-foreground">{f.puesto || t("roles.pp.sinPuesto")}</span>
                 </span>
                 {propio(f.id) && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", TONO_CHIP.ambar)}>{t("roles.op.porPersona.conAjuste")}</span>}
@@ -884,7 +874,7 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
   const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
   return (
     <Bloque titulo={t("roles.jor.titulo")} sub={t("roles.jor.sub")}>
-      <ul className={cn(BLOQUE, "mx-2")}>
+      <ul className={BLOQUE}>
         {d.posiciones.filter((p) => p.activa).map((p) => {
           const valor = p[campo] ?? null;
           const propia = mias.has(p.id);
@@ -896,7 +886,7 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium">{p.nombre}</p>
+                <p className="truncate text-sm font-semibold">{p.nombre}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                   {gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) })}
                   {propia && <><Lock className="h-3 w-3" />{t("settings.exig.motivo.propio")}</>}

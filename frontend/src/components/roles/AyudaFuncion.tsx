@@ -3,7 +3,7 @@ import {
   Mail, MapPin, Megaphone, MessageSquare, Monitor, Pencil, Phone, PhoneOff, Plus, Puzzle, Share2, ShieldAlert, ShieldCheck, SlidersHorizontal,
   Timer, Trash2, Upload, UserRound, UserRoundPlus, Users, Utensils, Wallet, type LucideIcon,
 } from "lucide-react";
-import { TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { PANEL, RENGLONES, TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import type { Ayuda, Cuidado, IconoAyuda } from "@/lib/roles/ayuda";
@@ -53,16 +53,16 @@ export function LineasDeAyuda({ ayuda, donde, junto }: {
 }) {
   const { t } = useLanguage();
   const fila = (Icono: LucideIcon, titulo: string, cuerpo: React.ReactNode) => (
-    <div className="flex items-start gap-3 py-3">
+    <div className="flex items-start gap-3 px-4 py-2.5">
       <Icono className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0 text-[14px] leading-relaxed">
-        <span className="text-muted-foreground">{titulo}</span>
-        <div className="text-foreground/90">{cuerpo}</div>
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{titulo}</p>
+        <div className="mt-0.5 text-sm text-foreground/90">{cuerpo}</div>
       </div>
     </div>
   );
   return (
-    <div className="mx-2 flex flex-col divide-y divide-border/40 dark:divide-border/20">
+    <div className={`${PANEL} ${RENGLONES}`}>
       {ayuda.suelen && fila(Users, t("roles.ay.aQuien"), (
         <span className="flex flex-wrap items-center gap-2">
           {t(`roles.ay.suelen.${ayuda.suelen}` as TranslationKey)}
