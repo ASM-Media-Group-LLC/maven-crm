@@ -1,10 +1,13 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
 import ficha from "@/pages/hr/HRExpediente.tsx?raw";
 import argos from "@/pages/hr/HRMonitorIA.tsx?raw";
 
-const css = readFileSync(resolve(process.cwd(), "frontend/src/index.css"), "utf8");
+// La hoja se lee del disco (vitest vacía los .css importados). Los módulos de Node se
+// piden por nombre en una variable: el proyecto del navegador no trae sus tipos.
+const nodo = (m: string) => import(/* @vite-ignore */ m);
+const { readFileSync } = await nodo("node:fs");
+const { resolve } = await nodo("node:path");
+const css: string = readFileSync(resolve("frontend/src/index.css"), "utf8");
 
 // Alvaro (08/12/2026): «el rojo puede ser un poquito más friendly». Solo en Argos, Shift
 // y la ficha de la persona; el rojo del resto de Maven no se toca.
