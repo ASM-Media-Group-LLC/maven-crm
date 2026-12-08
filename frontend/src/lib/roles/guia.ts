@@ -312,6 +312,17 @@ function armar(): Opcion[] {
 
 export const OPCIONES: Opcion[] = armar();
 
+/** Dónde está en el menú una casilla «Módulo|Sub» (07/12/2026): el «dónde se ve»
+ *  de las que no tienen el suyo escrito. Las «N:…» no son un lugar del menú. */
+const LUGAR: Map<string, TranslationKey[]> = (() => {
+  const m = new Map<string, TranslationKey[]>();
+  for (const s of CATALOGO_POSICIONES) for (const g of s.grupos) for (const f of g.filas) for (const fn of f.funciones) {
+    if (fn.clave.includes("|") && !m.has(fn.clave)) m.set(fn.clave, fn.clave.endsWith("|*") ? [g.etiqueta] : [g.etiqueta, fn.etiqueta]);
+  }
+  return m;
+})();
+export const lugarEnElMenu = (clave: string): TranslationKey[] | null => LUGAR.get(clave) ?? null;
+
 export const opcionesDe = (seccion: IdSeccion) => OPCIONES.filter((o) => o.seccion === seccion);
 
 // ── EL BUSCADOR: palabras y sinónimos, sin IA ──

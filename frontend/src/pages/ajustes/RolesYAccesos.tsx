@@ -29,9 +29,9 @@ import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import { ChipCuidado, DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
-import { GRUPOS_DE, ayudaDe, seSueleDar, type GrupoAyuda } from "@/lib/roles/ayuda";
+import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
-import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
+import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
 
 // ROLES Y ACCESOS COMO LOS AJUSTES DE LA MAC (Alvaro, 03/12/2026). La estructura
 // sigue siendo la de BLU/Infloww (Posición + interruptores por persona); esto
@@ -331,7 +331,7 @@ const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k)
 function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: string | null }) {
   const { t } = useLanguage();
   const tengo = useLoTengo()(op);
-  const ayuda = op.fuente.tipo === "check" ? ayudaDe(op.fuente.clave) : null;
+  const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
   const exigencia = op.fuente.tipo === "campo";
   return (
@@ -341,7 +341,7 @@ function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void;
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium leading-snug text-foreground">
             {tituloDe(op, t)}
-            {ayuda && ayuda.cuidado !== "tranquila" && <ChipCuidado cuidado={ayuda.cuidado} />}
+            {ayuda?.cuidado && ayuda.cuidado !== "tranquila" && <ChipCuidado cuidado={ayuda.cuidado} />}
           </p>
           <p className={cn("mt-0.5 text-[13px] text-muted-foreground", !hay(t, op.texto?.c) && "line-clamp-1")}>{sub}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -446,7 +446,7 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
   // Por grupitos con su subtítulo (07/12/2026) cuando el tema los tiene; lo que
   // no cae en ninguno sale al final, y los temas sin grupitos, como siempre.
   const grupos = GRUPOS_DE[id];
-  const grupoDe = (o: Opcion): GrupoAyuda | null => (o.fuente.tipo === "check" ? ayudaDe(o.fuente.clave)?.grupo ?? null : null);
+  const grupoDe = (o: Opcion): string | null => ayudaDe(o.fuente)?.grupo ?? null;
   const escritas = ops.filter((o) => o.texto);
   const otras = ops.filter((o) => !o.texto);
   return (
@@ -541,7 +541,10 @@ function FichaOpcion({ op, datos, onVolver, irA, verHistorial }: {
   const titulo = tituloDe(op, t);
   const donde = (op.donde ?? []).map((k) => t(k)).join(" › ");
   const clave = op.fuente.tipo === "check" ? op.fuente.clave : null;
-  const ayuda = clave ? ayudaDe(clave) : null;
+  const ayuda = ayudaDe(op.fuente);
+  // «Dónde se ve»: el suyo escrito o, si es un lugar del menú, el camino hasta ahí.
+  const lugar = clave ? lugarEnElMenu(clave) : null;
+  const dondeSeVe = hay(t, op.texto?.d) ?? (lugar ? t("roles.ay.donde.menu", { lugar: lugar.map((k) => t(k)).join(" → ") }) : null);
   const junto = (ayuda?.junto ?? []).flatMap((k) => {
     const otra = OPCIONES.find((o) => o.fuente.tipo === "check" && o.fuente.clave === k);
     return otra ? [{ clave: k, titulo: tituloDe(otra, t), ir: () => irA(otra) }] : [];
@@ -578,7 +581,7 @@ function FichaOpcion({ op, datos, onVolver, irA, verHistorial }: {
         </div>
       )}
 
-      {ayuda && <div className="-mt-3"><LineasDeAyuda ayuda={ayuda} donde={hay(t, op.texto?.d)} junto={junto} /></div>}
+      {(ayuda?.suelen || dondeSeVe || junto.length > 0) && <div className="-mt-3"><LineasDeAyuda ayuda={ayuda ?? {}} donde={dondeSeVe} junto={junto} /></div>}
 
       {datos && clave && <PorPosicion clave={clave} titulo={titulo} q={datos} junto={junto} verHistorial={verHistorial} />}
       {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")

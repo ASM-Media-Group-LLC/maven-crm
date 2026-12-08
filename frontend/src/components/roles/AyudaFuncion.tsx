@@ -1,4 +1,8 @@
-import { CalendarPlus, DoorOpen, Link2, LogIn, MapPin, Phone, PhoneOff, Puzzle, ShieldAlert, ShieldCheck, Trash2, UserRoundPlus, Users, type LucideIcon } from "lucide-react";
+import {
+  Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, DoorOpen, Eye, FileText, Folder, Gavel, Globe, KeyRound, Link2, ListChecks, LogIn,
+  Mail, MapPin, Megaphone, MessageSquare, Monitor, Pencil, Phone, PhoneOff, Plus, Puzzle, Share2, ShieldAlert, ShieldCheck, SlidersHorizontal,
+  Timer, Trash2, Upload, UserRound, UserRoundPlus, Users, Utensils, Wallet, type LucideIcon,
+} from "lucide-react";
 import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
@@ -10,8 +14,11 @@ import { cn } from "@/lib/utils";
 // «Va junto con». Colores: solo los del tema (verde, ámbar, rojo de Shift).
 
 const ICONOS: Record<IconoAyuda, LucideIcon> = {
-  telefono: Phone, grupo: Users, video: DoorOpen, enlace: Link2, entrar: LogIn, colgar: PhoneOff,
-  visita: UserRoundPlus, agenda: CalendarPlus, borrar: Trash2,
+  telefono: Phone, grupo: Users, enlace: Link2, entrar: LogIn, colgar: PhoneOff, visita: UserRoundPlus, agenda: CalendarPlus, borrar: Trash2,
+  camara: Camera, pantalla: Monitor, reloj: Timer, ojo: Eye, campana: Bell, archivo: FileText, carpeta: Folder, persona: UserRound, llave: KeyRound,
+  escudo: ShieldCheck, grafico: ChartColumn, dinero: Wallet, lapiz: Pencil, mas: Plus, chat: MessageSquare, correo: Mail, mazo: Gavel,
+  ajustes: SlidersHorizontal, subir: Upload, compartir: Share2, lista: ListChecks, sala: DoorOpen, megafono: Megaphone, calendario: CalendarDays,
+  navegador: Globe, comida: Utensils,
 };
 
 /** El dibujito de la función en la lista (redondo, suave). */
@@ -56,13 +63,13 @@ export function LineasDeAyuda({ ayuda, donde, junto }: {
   );
   return (
     <div className="mx-2 flex flex-col divide-y divide-border/40 dark:divide-border/20">
-      {fila(Users, t("roles.ay.aQuien"), (
+      {ayuda.suelen && fila(Users, t("roles.ay.aQuien"), (
         <span className="flex flex-wrap items-center gap-2">
           {t(`roles.ay.suelen.${ayuda.suelen}` as TranslationKey)}
-          <ChipCuidado cuidado={ayuda.cuidado} />
+          {ayuda.cuidado && <ChipCuidado cuidado={ayuda.cuidado} />}
         </span>
       ))}
-      {ayuda.cuidado !== "tranquila" && fila(ShieldAlert, t(`roles.ay.cuidado.${ayuda.cuidado}` as TranslationKey), t(`roles.ay.cuidado.${ayuda.cuidado}.sub` as TranslationKey))}
+      {ayuda.cuidado && ayuda.cuidado !== "tranquila" && fila(ShieldAlert, t(`roles.ay.cuidado.${ayuda.cuidado}` as TranslationKey), t(`roles.ay.cuidado.${ayuda.cuidado}.sub` as TranslationKey))}
       {donde && fila(MapPin, t("roles.ay.donde"), donde)}
       {junto.length > 0 && fila(Puzzle, t("roles.ay.junto"), (
         <span className="flex flex-wrap gap-x-3 gap-y-1">

@@ -1,24 +1,52 @@
 import { describe, it, expect } from "vitest";
-import { AYUDA, GRUPOS_DE, ayudaDe, seSueleDar, tipoDePuesto } from "@/lib/roles/ayuda";
+import { AYUDA_ESCRITA, GRUPOS_DE, ayudaDe, seSueleDar, tipoDePuesto } from "@/lib/roles/ayuda";
 import { OPCIONES } from "@/lib/roles/guia";
+import { traducir } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n";
 
 // LA AYUDA PARA DECIDIR (Alvaro, 07/12/2026). Solo informa y marca: nunca prende nada.
+const llaveDe = (o: (typeof OPCIONES)[number]) => (o.fuente.tipo === "check" ? o.fuente.clave : `campo:${o.fuente.campo}`);
+
 describe("ayuda de cada función", () => {
-  it("cada clave con ayuda existe en el catálogo, y lo que «va junto» también", () => {
-    const claves = new Set(OPCIONES.flatMap((o) => (o.fuente.tipo === "check" ? [o.fuente.clave] : [])));
-    for (const [clave, a] of Object.entries(AYUDA)) {
-      expect(claves.has(clave), clave).toBe(true);
-      for (const j of a.junto ?? []) expect(claves.has(j), `${clave} → ${j}`).toBe(true);
+  it("cada clave escrita existe en la guía, y lo que «va junto» también", () => {
+    const llaves = new Set(OPCIONES.map(llaveDe));
+    for (const [llave, a] of Object.entries(AYUDA_ESCRITA)) {
+      expect(llaves.has(llave), llave).toBe(true);
+      for (const j of a.junto ?? []) expect(llaves.has(j), `${llave} → ${j}`).toBe(true);
     }
   });
 
-  it("todo el tema Llamadas tiene ayuda y cae en un grupito", () => {
-    const grupos = GRUPOS_DE.llamadas ?? [];
-    for (const o of OPCIONES.filter((x) => x.seccion === "llamadas" && x.fuente.tipo === "check")) {
-      const a = ayudaDe((o.fuente as { clave: string }).clave);
-      expect(a, o.id).not.toBeNull();
-      expect(grupos).toContain(a!.grupo);
+  it("toda opción con explicación tiene su grupito (si el tema los usa) y su frase corta", () => {
+    for (const o of OPCIONES.filter((x) => x.texto)) {
+      const a = ayudaDe(o.fuente);
+      const grupos = GRUPOS_DE[o.seccion];
+      if (grupos) {
+        expect(a?.grupo, o.id).toBeTruthy();
+        expect(grupos, o.id).toContain(a!.grupo);
+      }
+      if (!["ventas", "operaciones", "finanzas"].includes(o.seccion)) {
+        expect(traducir(o.texto!.c), o.id).not.toBe(o.texto!.c);
+      }
     }
+  });
+
+  it("cada grupito tiene su título", () => {
+    for (const g of Object.values(GRUPOS_DE).flat()) {
+      const k = `roles.ay.g.${g}` as TranslationKey;
+      expect(traducir(k), g!).not.toBe(k);
+    }
+  });
+
+  it("todo lo que se puede dar dice qué tan delicado es, salvo las marcas", () => {
+    const sinCuidado = OPCIONES.filter((o) => o.fuente.tipo === "check" && !ayudaDe(o.fuente)?.cuidado).map((o) => o.id);
+    expect(sinCuidado.sort()).toEqual(["apps", "msgUltimaVez", "obligado"]);
+  });
+
+  it("lo interno de la agencia sale por regla: borrar es delicada, ver es tranquila", () => {
+    expect(ayudaDe("Creadores|Eliminar Creator")?.cuidado).toBe("delicada");
+    expect(ayudaDe("Creadores|Lista")?.cuidado).toBe("tranquila");
+    expect(ayudaDe("Finanzas|Nómina")).toMatchObject({ cuidado: "delicada", suelen: "admin" });
+    expect(seSueleDar(ayudaDe("Creadores|Lista"), { acceso_total: true })).toBe(false);
   });
 
   it("reconoce el tipo de puesto por lo que puede hacer, no por el nombre", () => {
