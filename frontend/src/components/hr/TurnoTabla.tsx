@@ -752,7 +752,7 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
 
       {/* LA VENTANITA DEL PEDAZO: qué fue, a qué hora, cuánto duró, lo que dijo Argos y las fotos. */}
       <Dialog open={!!deLaVentana} onOpenChange={(o) => { if (!o) setVentana(null); }}>
-        <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+        <DialogContent className="rojo-amable max-h-[85vh] max-w-lg overflow-y-auto">
           {deLaVentana && dv && (
             <div className="flex flex-col gap-4">
               <div className="flex items-start gap-3 pr-6">

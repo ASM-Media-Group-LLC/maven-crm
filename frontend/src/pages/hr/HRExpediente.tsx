@@ -1031,7 +1031,7 @@ function ExpedientePermitido() {
   const mesTexto = useMemo(() => new Date(anio, mes - 1, 1).toLocaleDateString("es-CO", { month: "long", year: "numeric" }), [anio, mes]);
 
   return (
-    <Page>
+    <Page className="rojo-amable">
       <Button
         variant="ghost"
         size="sm"
