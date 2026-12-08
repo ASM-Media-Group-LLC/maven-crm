@@ -11,7 +11,9 @@
 // tarde», se instala sola la próxima vez que se cierre la app.
 // En Mac solo funciona con la app firmada por Apple: sin firma, el chequeo
 // falla y no pasa nada (la página igual se actualiza sola porque vive en la web).
-const { app, dialog, ipcMain, powerMonitor } = require("electron");
+const { app, dialog, ipcMain, powerMonitor, shell } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
 
 // EL AVISO SIEMPRE A LA VISTA (Alvaro, 18/11/2026: «que cada vez que hagamos un
 // update la plataforma te lo ponga enfrente con un botón»). Antes era una
@@ -24,6 +26,60 @@ const { app, dialog, ipcMain, powerMonitor } = require("electron");
 const CADA = 15 * 60 * 1000;
 const MINIMO_ENTRE_BUSQUEDAS = 60 * 1000;
 
+// QUE NUNCA SE QUEDE ATRÁS CALLADA (Alvaro, 07/12/2026: «cada cosa que hagamos
+// se debería instalar en automático»). Su Mac se quedó del 1 al 7 de diciembre
+// en la misma versión sin avisar nada: el error se tragaba en silencio y no
+// quedaba rastro. Ahora:
+//   1. Cada intento queda anotado en Registros/Maven/actualizaciones.log
+//      (en Mac: ~/Library/Logs/Maven), para ver la causa si vuelve a pasar.
+//   2. Si hay versión nueva y en 2 horas no se pudo bajar, o lleva 1 día sin
+//      poder ni buscar, sale un aviso con «Bajar la versión nueva», que abre
+//      el instalador en el navegador. Máximo un aviso al día.
+const TRABADA_CON_VERSION_MS = 2 * 60 * 60 * 1000;
+const TRABADA_SIN_BUSCAR_MS = 24 * 60 * 60 * 1000;
+const AVISO_TRABADA_CADA_MS = 24 * 60 * 60 * 1000;
+const BALDE = "https://lsagslbkliprespbyhts.supabase.co/storage/v1/object/public/descargas";
+const TOPE_REGISTRO = 512 * 1024;
+
+/** Un registro chico en disco (se corta a la mitad al pasar de 512 KB). */
+function registro() {
+  let archivo = null;
+  try {
+    const dir = app.getPath("logs");
+    fs.mkdirSync(dir, { recursive: true });
+    archivo = path.join(dir, "actualizaciones.log");
+  } catch { /* sin disco: sin registro */ }
+  const escribir = (nivel, partes) => {
+    if (!archivo) return;
+    try {
+      const linea = `${new Date().toISOString()} ${nivel} v${app.getVersion()} ${partes.map((x) => (x instanceof Error ? x.stack || x.message : typeof x === "string" ? x : JSON.stringify(x))).join(" ")}\n`;
+      if (fs.existsSync(archivo) && fs.statSync(archivo).size > TOPE_REGISTRO) {
+        const viejo = fs.readFileSync(archivo, "utf8");
+        fs.writeFileSync(archivo, viejo.slice(viejo.length / 2));
+      }
+      fs.appendFileSync(archivo, linea);
+    } catch { /* noop */ }
+  };
+  return {
+    info: (...a) => escribir("info", a),
+    warn: (...a) => escribir("warn", a),
+    error: (...a) => escribir("error", a),
+    debug: () => {},
+  };
+}
+
+/** ¿Está trabada? (sin efectos, para poder probarla) */
+function estaTrabada({ ahora, lista, disponibleDesde, ultimaBien, arranque }) {
+  if (lista) return false; // ya bajó: la franja «Actualizar» se encarga
+  if (disponibleDesde != null && ahora - disponibleDesde > TRABADA_CON_VERSION_MS) return true;
+  return ahora - (ultimaBien ?? arranque) > TRABADA_SIN_BUSCAR_MS;
+}
+
+/** El instalador completo de esta compu. */
+function instaladorCompleto(plataforma = process.platform) {
+  return `${BALDE}/${plataforma === "win32" ? "Maven-Windows.exe" : "Maven-Mac.dmg"}`;
+}
+
 function iniciarActualizaciones(ventana) {
   if (!app.isPackaged) return () => {};
   let autoUpdater;
@@ -34,7 +90,12 @@ function iniciarActualizaciones(ventana) {
   }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.logger = null;
+  const log = registro();
+  autoUpdater.logger = log;
+  const arranque = Date.now();
+  let ultimaBien = null;      // la última vez que buscar salió bien (haya o no versión nueva)
+  let disponibleDesde = null; // desde cuándo se sabe de una versión nueva que no termina de bajar
+  let avisadaTrabada = 0;
 
   const cartel = (opciones) => {
     const v = ventana();
@@ -75,24 +136,51 @@ function iniciarActualizaciones(ventana) {
     return true;
   });
   autoUpdater.on("update-downloaded", (info) => {
+    log.info("bajada", info.version);
     lista = info;
+    disponibleDesde = null;
+    ultimaBien = Date.now();
     const v = ventana();
     if (v && !v.isDestroyed()) v.webContents.send("maven:actualizacion-lista", info.version);
   });
-  autoUpdater.on("error", () => { /* sin firma, sin red: se reintenta en 15 minutos */ });
+  // Sin firma, sin red: se reintenta en 15 minutos, pero queda anotado.
+  autoUpdater.on("error", (e) => log.error("falló", e));
 
   let ultima = 0;
   let aMano = false; // la búsqueda la pidió la persona desde el menú
   autoUpdater.on("update-not-available", () => {
+    ultimaBien = Date.now();
+    disponibleDesde = null;
     if (!aMano) return;
     aMano = false;
     cartel({ type: "info", buttons: ["Listo"], title: "Maven", message: `Ya tienes la última versión de Maven (${app.getVersion()}).` });
   });
   autoUpdater.on("update-available", (info) => {
+    ultimaBien = Date.now();
+    disponibleDesde = disponibleDesde ?? Date.now();
+    log.info("hay versión nueva", info.version);
     if (!aMano) return;
     aMano = false;
     cartel({ type: "info", buttons: ["Listo"], title: "Maven", message: `Bajando la versión nueva (${info.version}).`, detail: "Cuando termine te ofrece reiniciar." });
   });
+
+  async function avisarSiTrabada() {
+    const ahora = Date.now();
+    if (!estaTrabada({ ahora, lista, disponibleDesde, ultimaBien, arranque })) return;
+    if (ahora - avisadaTrabada < AVISO_TRABADA_CADA_MS) return;
+    avisadaTrabada = ahora;
+    log.warn("trabada: se avisa a la persona");
+    const { response } = await cartel({
+      type: "warning",
+      buttons: ["Bajar la versión nueva", "Más tarde"],
+      defaultId: 0,
+      cancelId: 1,
+      title: "Maven",
+      message: "Maven no se pudo actualizar sola.",
+      detail: "Toca «Bajar la versión nueva»: se abre el instalador. Ábrelo y arrastra Maven a Aplicaciones (en Windows, ábrelo y listo).",
+    });
+    if (response === 0) shell.openExternal(instaladorCompleto()).catch(() => {});
+  }
 
   async function buscar(desdeElMenu = false) {
     if (desdeElMenu && lista) return ofrecerReinicio();
@@ -102,7 +190,8 @@ function iniciarActualizaciones(ventana) {
     aMano = desdeElMenu;
     try {
       await autoUpdater.checkForUpdates();
-    } catch {
+    } catch (e) {
+      log.error("no se pudo buscar", e);
       if (desdeElMenu) {
         aMano = false;
         cartel({ type: "warning", buttons: ["Listo"], title: "Maven", message: "No se pudo buscar la actualización.", detail: "Revisa tu internet e inténtalo de nuevo." });
@@ -111,6 +200,7 @@ function iniciarActualizaciones(ventana) {
   }
 
   setTimeout(() => buscar(), 30 * 1000);
+  setInterval(() => { avisarSiTrabada().catch(() => {}); }, CADA);
   setInterval(() => buscar(), CADA);
   powerMonitor.on("resume", () => buscar());
   powerMonitor.on("unlock-screen", () => buscar());
@@ -121,4 +211,4 @@ function iniciarActualizaciones(ventana) {
   return buscar;
 }
 
-module.exports = { iniciarActualizaciones };
+module.exports = { iniciarActualizaciones, estaTrabada, instaladorCompleto };
