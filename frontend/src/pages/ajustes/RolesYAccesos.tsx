@@ -352,7 +352,11 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
             <span className="truncate">{tituloDe(op, t)}</span>
             {/* La misma pastilla de la ficha (08/12/2026: «esto puede mejorar»): con
                 palabras y con fondo, no un texto suelto pegado al nombre. */}
-            {cuidado && <ChipCuidado cuidado={cuidado} className="font-medium" />}
+            {cuidado && (
+              // Suave (08/12/2026: «mucho color»): borde fino y fondo apenas teñido.
+              <ChipCuidado cuidado={cuidado} className={cn("border bg-transparent font-medium dark:bg-transparent",
+                cuidado === "delicada" ? "border-destructive/35 text-destructive dark:text-destructive" : "border-warning/35 text-warning dark:text-warning")} />
+            )}
           </p>
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{sub}</p>
         </div>
