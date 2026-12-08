@@ -115,11 +115,10 @@ describe("lo que pasó: un renglón por cosa y su foto", () => {
 // EL TABLERO (08/12/2026, «más como un dashboard… con animaciones… las rueditas») y la
 // ventanita al tocar la raya («miro la línea roja y digo, ¿qué pasó en ese pedacito?»).
 describe("la ficha como tablero", () => {
-  it("el resumen usa ruedas y el número que sube, con los colores del tema", () => {
+  it("el resumen: el número que sube y los colores del tema (las ruedas se quitaron el 08/12/2026)", () => {
     const piezas = Object.values(import.meta.glob("../../components/hr/PiezasTablero.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
-    expect(tabla).toContain("<Rueda parte={pct}");
-    expect(tabla).toContain('data-testid="avisos-por-tipo"');
-    expect(piezas).toContain('bien: "text-success", ojo: "text-warning", mal: "text-destructive"');
+    expect(tabla).toContain("const pctVisto = useSube(");
+    expect(piezas).toContain('bien: "text-success dark:text-success/55", ojo: "text-warning dark:text-warning/55", mal: "text-destructive"');
     expect(piezas).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);          // ningún color inventado
     expect(piezas).toContain("prefers-reduced-motion");
   });

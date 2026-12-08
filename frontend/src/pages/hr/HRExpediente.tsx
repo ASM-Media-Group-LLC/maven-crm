@@ -1328,16 +1328,16 @@ function ExpedientePermitido() {
       {/* MIENTRAS CARGA EL TURNO (Alvaro, 08/12/2026: «viendo el gráfico para que cargue»): el
           hueco del tablero ya está, latiendo; antes la página saltaba cuando por fin llegaba. */}
       {!filaTurno && turno.isLoading && (
-        <div data-testid="tablero-cargando" aria-busy="true" className="mt-4 grid gap-x-6 gap-y-5 rounded-xl border border-border bg-muted/40 px-5 py-5 dark:border-border/30 dark:bg-black/20 lg:grid-cols-[13rem_1fr]">
-          <div className="mx-auto h-[132px] w-[132px] animate-pulse rounded-full border-[10px] border-foreground/[0.06]" />
-          <div className="grid content-center gap-x-3 gap-y-4 sm:grid-cols-2">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex animate-pulse items-center gap-3">
-                <div className="h-11 w-11 shrink-0 rounded-full bg-foreground/[0.06]" />
-                <div className="flex flex-1 flex-col gap-2"><div className="h-3 w-24 rounded bg-foreground/[0.06]" /><div className="h-3 w-36 rounded bg-foreground/[0.06]" /></div>
-              </div>
-            ))}
+        <div data-testid="tablero-cargando" aria-busy="true" className="mt-4 overflow-hidden rounded-card border border-border/80 dark:border-border/40">
+          <div className="flex animate-pulse flex-col gap-3 px-5 py-4">
+            <div className="h-3 w-28 rounded bg-foreground/[0.06]" />
+            <div className="h-2.5 w-full rounded-full bg-foreground/[0.06]" />
           </div>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex animate-pulse items-center gap-3 border-t border-border/70 px-5 py-3.5 dark:border-border/40">
+              <div className="h-2.5 w-2.5 rounded-full bg-foreground/[0.06]" /><div className="h-3 w-28 rounded bg-foreground/[0.06]" /><div className="ml-auto h-4 w-20 rounded-full bg-foreground/[0.06]" />
+            </div>
+          ))}
         </div>
       )}
       {/* Argos como MANAGER del día (Alvaro, 09/11): juzga el día con criterio. */}

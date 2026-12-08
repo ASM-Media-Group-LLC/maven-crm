@@ -19,7 +19,7 @@ import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { horaEnTurno, useTurnosDeLaGente, useTurnosEmpresa } from "@/hooks/useTurnosEmpresa";
 import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
-import { Rueda, Sube, useSube, type TonoRueda } from "@/components/hr/PiezasTablero";
+import { Sube, useSube, type TonoRueda } from "@/components/hr/PiezasTablero";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { AvanceFila, BARRA_AVANCE, COLOR_BARRA, COLOR_FRANJA, colorDeParte, GrupoShift, LEYENDA_FRANJA, LeyendaColores, nivelDeFalta, nivelDeParte, PASTILLA, PASTILLA_AVANCE } from "@/components/hr/PiezasShift";
@@ -935,7 +935,10 @@ function masDeLaTarjeta(t: Tr, k: string, f: FilaTurno, hub: ResumenHub | undefi
   }
 }
 const TONO_LINEA = { mal: "text-destructive", ojo: "text-warning" } as const;
-const PUNTO_TONO: Record<TonoRueda, string> = { bien: "bg-success", ojo: "bg-warning", mal: "bg-destructive", ahora: "bg-primary", apagado: "bg-foreground/20" };
+/** El color de cada fila = el de su pedazo en la barra de Shift (los de la leyenda). */
+const COLOR_FILA: Record<string, string> = { llegada: COLOR_FRANJA.trabajo, comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, avisos: COLOR_BARRA.aviso, conexion: COLOR_FRANJA.trabajo, hub: COLOR_BARRA.sinCamara };
+/** La pastilla del dato, las de Shift: verde si va bien, ámbar o rojo si hay algo que mirar. */
+const PASTILLA_FILA: Record<TonoRueda, string> = { bien: PASTILLA.trabajo, ojo: PASTILLA.sinCamara, mal: PASTILLA.aviso, ahora: PASTILLA.neutro, apagado: PASTILLA.neutro };
 
 /** EL RESUMEN DEL TURNO, COMO TABLERO (Alvaro, 08/12/2026: «más como un dashboard, más
  *  bonito, con animaciones, que se mueva, las rueditas»). Arriba la rueda grande del
@@ -954,91 +957,71 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
   const nivel = m ? nivelDeFalta(m.falta) : nivelDeParte(pct);
   const estado = m ? (m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")) : t("hr.turno.num2.horasDe", { a: horasRedondas(lleva), b: horasRedondas(de) });
 
-  const det = f.avisosDet ?? [];
-  const corregidos = det.filter((a) => a.cerradoAt != null).length;
-  const tipos = Object.entries(f.avisosPorTipo ?? {}).sort((a, b) => b[1] - a[1]);
-  const conBarras = tipos.length >= 2 && !f.avisoAbierto;
-  const avisos = celdaAvisos(t, f);
-  // Con las barras abajo, la tarjeta no repite el desglose: solo cuántos corrigió y cuántos no.
-  const avisosCorto = conBarras
-    ? [corregidos ? t("hr.turno.avisos.corregidos", { n: corregidos }) : "",
-      det.length - corregidos ? t(f.enCurso ? "hr.turno.avisos.abiertos" : "hr.turno.avisos.sinCorregir", { n: det.length - corregidos }) : "",
-      f.ignorados > 0 ? t("hr.turno.ignorados", { n: f.ignorados }) : ""].filter(Boolean).join(" · ")
-    : null;
-  const activo = f.conectadoMin > 0 ? Math.round((f.activoMin / f.conectadoMin) * 100) : null;
-
-  type Tarjeta = { k: string; Icono: typeof Clock; etq: string; x: Celda; parte: number | null; centro: string | null; detalle?: string | null };
+  type Tarjeta = { k: string; etq: string; x: Celda };
   const tarjetas: Tarjeta[] = [
-    { k: "llegada", Icono: Clock, etq: t("hr.turno.col.llegada"), x: ll, parte: null, centro: null },
-    { k: "comida", Icono: UtensilsCrossed, etq: t("hr.turno.col.comida"), x: celdaComida(t, f, calculadoAt),
-      parte: f.comida.length && f.comidaTope > 0 ? f.comidaMin / f.comidaTope : null, centro: f.comida.length ? String(f.comidaMin) : null },
-    { k: "bano", Icono: DoorOpen, etq: t("hr.turno.col.bano"), x: celdaBano(t, f, calculadoAt),
-      parte: f.banoMin > 0 && f.banoTope > 0 ? f.banoMin / f.banoTope : null, centro: f.banoMin > 0 ? String(f.banoMin) : null },
-    { k: "avisos", Icono: Bell, etq: t("hr.turno.col.avisos"), x: avisos,
-      parte: f.avisos && det.length ? corregidos / det.length : null, centro: f.avisos ? String(f.avisos) : null, detalle: avisosCorto },
-    { k: "conexion", Icono: Wifi, etq: t("hr.turno.col.conexion"), x: celdaConexion(t, f),
-      parte: activo != null && !f.empiezaLuego ? activo / 100 : null, centro: activo != null && !f.empiezaLuego ? `${activo}%` : null },
-    ...(hub ? [{ k: "hub", Icono: MonitorUp, etq: t("hr.turno.col.hub"), x: celdaHub(t, hub) as Celda, parte: null, centro: null }] : []),
+    { k: "llegada", etq: t("hr.turno.col.llegada"), x: ll },
+    { k: "comida", etq: t("hr.turno.col.comida"), x: celdaComida(t, f, calculadoAt) },
+    { k: "bano", etq: t("hr.turno.col.bano"), x: celdaBano(t, f, calculadoAt) },
+    // Los avisos, con el desglose entero en palabras («2 cámara apagada, 1 fuera de Cowork · 4 corrigió»).
+    { k: "avisos", etq: t("hr.turno.col.avisos"), x: celdaAvisos(t, f) },
+    { k: "conexion", etq: t("hr.turno.col.conexion"), x: celdaConexion(t, f) },
+    ...(hub ? [{ k: "hub", etq: t("hr.turno.col.hub"), x: celdaHub(t, hub) as Celda }] : []),
   ];
-  const maxTipo = Math.max(1, ...tipos.map(([, n]) => n));
   const pctVisto = useSube(Math.round(pct * 100));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20">
-      <div className="grid gap-x-6 gap-y-5 px-4 py-5 lg:grid-cols-[13rem_1fr] lg:px-5">
-        {/* La rueda grande: cómo va el turno. */}
-        <div className="tablero-sube flex items-center gap-4 lg:flex-col lg:justify-center lg:gap-3 lg:text-center">
-          <Rueda parte={pct} tono={TONO_DE_AVANCE[nivel]} lado={132} grosor={3}>
-            <span className="text-3xl font-semibold tabular-nums tracking-tight">{pctVisto}<span className="text-lg font-medium text-muted-foreground">%</span></span>
-          </Rueda>
+    // SIN CIRCULITOS (Alvaro, 08/12/2026: «¿de qué me sirve puro circulito? Ni se entiende»):
+    // la misma lectura que una fila de Argos. Arriba, cómo va el turno en palabras y la
+    // barra del día con sus colores; debajo, una fila por cosa —el color de su pedazo en la
+    // barra, qué es, qué pasó en palabras y, a la derecha, la pastilla con el dato (verde si
+    // va bien, ámbar u rojo si hay algo que mirar). Al pasar por encima, el desglose entero.
+    <div data-testid="tablero-turno" className="overflow-hidden rounded-card border border-border/80 dark:border-border/40">
+      <div className="tablero-sube px-5 pb-4 pt-4">
+        <div className="mb-3 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold">{t(m ? "hr.turno.lista.avanceHoy" : "hr.turno.lista.turno")}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t("hr.turno.v2.lleva")} {duracion(t, lleva)} · {t(m ? "hr.turno.v2.deberia" : "hr.turno.v2.turno")} {duracion(t, de)}
             </p>
-            <span className={`mt-2 inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PASTILLA_AVANCE[nivel]}`}>{estado}</span>
           </div>
+          <AvanceFila arriba={`${pctVisto}%`} abajo={estado} tono={PASTILLA_AVANCE[nivel]} />
         </div>
+        <Franja f={f} t={t} ahora={calculadoAt} />
+      </div>
 
-        {/* Una rueda por cosa. Al pasar por encima, el desglose entero; al tocar, «Lo que pasó». */}
-        <div className="grid content-center gap-x-3 gap-y-1 sm:grid-cols-2 2xl:grid-cols-3">
-          {tarjetas.map(({ k, Icono, etq, x, parte, centro, detalle: corto }, i) => {
-            const conLista = !!x.lista?.length;
-            const soloNumero = /^\d+$/.test(x.arriba) && x.arriba !== "0";
-            const dato = conLista ? x.abajo : soloNumero ? t(x.arriba === "1" ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: Number(x.arriba) }) : (x.arriba || "—");
-            // En la tarjeta, lo corto (dos salidas y «y N más»); todo lo demás, en la ventanita.
-            const renglones = corto != null ? (corto ? [corto] : [])
-              : conLista ? (x.lista!.length > 2 ? [x.lista![0], x.lista![1], t("hr.turno.yMas", { n: x.lista!.length - 2 })] : x.lista!)
-              : x.abajo ? [x.abajo] : [];
-            const tono: TonoRueda = x.tenue ? "apagado" : TONO_DE_NIVEL[x.nivel];
-            const mas = masDeLaTarjeta(t, k, f, hub, calculadoAt, lleva, de);
-            const cuerpo = (
-              <>
-                <Rueda parte={x.tenue ? 0 : parte} tono={tono} retraso={150 + i * 70}>
-                  {centro && !x.tenue
-                    ? <span className="text-sm font-semibold tabular-nums">{centro}</span>
-                    : <Icono className={`h-4 w-4 ${x.tenue ? "text-muted-foreground/60" : "text-foreground/80"}`} aria-hidden />}
-                </Rueda>
-                <span className="block min-w-0 flex-1 pt-0.5">
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icono className="h-3 w-3 shrink-0" aria-hidden />{etq}</span>
-                  <span className={`mt-0.5 block text-sm font-semibold leading-5 tabular-nums ${x.tenue ? "text-muted-foreground" : "text-foreground"}`}>{dato}</span>
-                  {renglones.map((r, j) => <span key={j} className="mt-0.5 block text-xs leading-snug tabular-nums text-muted-foreground">{r}</span>)}
-                </span>
-                {alTocar && <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
-              </>
-            );
-            const CAJA = "tablero-sube group flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground";
-            const estilo = { ["--retraso" as string]: `${80 + i * 70}ms` };
-            const caja = alTocar
-              ? <button type="button" data-tarjeta={k} onClick={() => alTocar(k)} className={CAJA} style={estilo}>{cuerpo}</button>
-              : <div data-tarjeta={k} tabIndex={mas.length ? 0 : undefined} className={CAJA} style={estilo}>{cuerpo}</div>;
-            if (!mas.length) return <div key={k}>{caja}</div>;
-            return (
-              <HoverCard key={k} openDelay={90} closeDelay={60}>
+      <ul className="flex flex-col">
+        {tarjetas.map(({ k, etq, x }, i) => {
+          const conLista = !!x.lista?.length;
+          const soloNumero = /^\d+$/.test(x.arriba) && x.arriba !== "0";
+          const dato = conLista ? x.abajo : soloNumero ? t(x.arriba === "1" ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: Number(x.arriba) }) : (x.arriba || "—");
+          // En la fila, lo corto (dos salidas y «y N más»); todo lo demás, en la ventanita.
+          const palabras = (conLista ? (x.lista!.length > 2 ? [x.lista![0], x.lista![1], t("hr.turno.yMas", { n: x.lista!.length - 2 })] : x.lista!) : x.abajo ? [x.abajo] : []).join(" · ");
+          const tono: TonoRueda = x.tenue ? "apagado" : TONO_DE_NIVEL[x.nivel];
+          const mas = masDeLaTarjeta(t, k, f, hub, calculadoAt, lleva, de);
+          const cuerpo = (
+            <>
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${x.tenue ? "bg-foreground/15" : COLOR_FILA[k]}`} aria-hidden />
+              <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+                <span className="block shrink-0 text-sm font-medium sm:w-36">{etq}</span>
+                {palabras && <span className="block min-w-0 text-xs leading-snug tabular-nums text-muted-foreground sm:text-[13px]">{palabras}</span>}
+              </span>
+              <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PASTILLA_FILA[tono]}`}>{dato}</span>
+              {alTocar && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" aria-hidden />}
+            </>
+          );
+          const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors hover:bg-foreground/[0.03] data-[state=open]:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-none dark:border-border/40";
+          const estilo = { ["--retraso" as string]: `${80 + i * 60}ms` };
+          const caja = alTocar
+            ? <button type="button" data-tarjeta={k} onClick={() => alTocar(k)} className={CAJA} style={estilo}>{cuerpo}</button>
+            : <div data-tarjeta={k} tabIndex={mas.length ? 0 : undefined} className={CAJA} style={estilo}>{cuerpo}</div>;
+          if (!mas.length) return <li key={k}>{caja}</li>;
+          return (
+            <li key={k}>
+              <HoverCard openDelay={90} closeDelay={60}>
                 <HoverCardTrigger asChild>{caja}</HoverCardTrigger>
-                <HoverCardContent data-testid={`mas-${k}`} align="start" sideOffset={6} className="w-80 bg-popover p-0 backdrop-blur-none">
+                <HoverCardContent data-testid={`mas-${k}`} align="end" sideOffset={4} className="w-80 bg-popover p-0 backdrop-blur-none">
                   <div className="flex items-center gap-2 border-b border-border/40 px-4 py-3">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${PUNTO_TONO[tono]}`} aria-hidden />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${COLOR_FILA[k]}`} aria-hidden />
                     <p className="min-w-0 flex-1 truncate text-sm font-semibold">{etq}</p>
                     <p className="shrink-0 text-sm font-semibold tabular-nums">{dato}</p>
                   </div>
@@ -1058,28 +1041,10 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
                   {alTocar && <p className="border-t border-border/40 px-4 py-2 text-xs text-muted-foreground">{t("hr.turno.mas.verTodo")}</p>}
                 </HoverCardContent>
               </HoverCard>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Los avisos de Argos, por tipo: una barra por cosa (la más larga, la que más pasó). */}
-      {conBarras && (
-        <div data-testid="avisos-por-tipo" className="border-t border-border px-4 py-4 dark:border-border/30 lg:px-5">
-          <p className="mb-2.5 text-xs font-medium text-muted-foreground">{t("hr.turno.col.avisos")}</p>
-          <ul className="flex flex-col gap-2">
-            {tipos.map(([k, n], i) => (
-              <li key={k} className="tablero-sube grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,16rem)_1fr_2rem]" style={{ ["--retraso" as string]: `${300 + i * 60}ms` }}>
-                <span className="truncate text-sm">{mayuscula(MOTIVO_AVISO[k] ? t(MOTIVO_AVISO[k]) : t(tipoAviso(k)))}</span>
-                <span className="order-3 col-span-2 h-2 overflow-hidden rounded-full bg-foreground/[0.06] sm:order-none sm:col-span-1">
-                  <span className={`shift-barra block h-full rounded-full ${COLOR_BARRA.aviso}`} style={{ width: `${(n / maxTipo) * 100}%`, ["--retraso" as string]: `${350 + i * 60}ms` }} />
-                </span>
-                <span className="text-right text-sm font-semibold tabular-nums">{n}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
