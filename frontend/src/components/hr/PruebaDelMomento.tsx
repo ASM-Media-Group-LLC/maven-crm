@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { urlsDeNas, urlsDelBuzon } from "@/hooks/useMonitorEventos";
 import type { CapturaDia } from "@/hooks/useExpedienteEmpleado";
@@ -101,7 +101,10 @@ export function FotosDeCamara({ capturas, desde, hasta, cargando = false }: { ca
     return () => { vivo = false; };
   }, [momento, volver]);
 
-  const CAJA = "h-16 w-28 shrink-0 overflow-hidden rounded-md bg-foreground/[0.06]";
+  // MÁS LIMPIO (Alvaro, 08/12/2026: «no me gustó cómo se mira lo de la cámara»): la hora va
+  // sobre la foto, entre las dos una flecha (se fue → volvió), y si no hay foto del momento
+  // no se pone un cuadro vacío: solo la que hay.
+  const CAJA = "relative block h-[5.5rem] w-40 shrink-0 overflow-hidden rounded-lg bg-foreground/[0.06]";
   if (cargando) return <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>;
   // Sin ninguna foto (un corte de 4 segundos, por ejemplo) no se dice nada: una línea
   // «no hay fotos» en cada renglón solo ensucia la lista.
@@ -110,25 +113,21 @@ export function FotosDeCamara({ capturas, desde, hasta, cargando = false }: { ca
     if (!c) return null;
     const u = clave(c) ? urls[clave(c)!] : undefined;
     const pie = `${etq} · ${horaBogota(c.createdAt)}`;
-    return (
-      <figure key={c.id} className="flex flex-col gap-1">
-        {u ? (
-          <button type="button" aria-label={`${t("hr.paso.foto.agrandar")}: ${pie}`} onClick={() => setGrande({ url: u, pie })}
-            className={`${CAJA} transition hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground`}>
-            <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
-          </button>
-        ) : (
-          <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>
-        )}
-        <figcaption className="text-[11px] tabular-nums text-muted-foreground">{pie}</figcaption>
-      </figure>
+    const rotulo = <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-3 text-left text-[10px] font-medium tabular-nums text-white">{pie}</span>;
+    return u ? (
+      <button key={c.id} type="button" aria-label={`${t("hr.paso.foto.agrandar")}: ${pie}`} onClick={() => setGrande({ url: u, pie })}
+        className={`${CAJA} group/foto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground`}>
+        <img src={u} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover/foto:scale-105" />
+        {rotulo}
+      </button>
+    ) : (
+      <div key={c.id} className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>
     );
   };
   return (
-    <div className="flex flex-wrap items-start gap-3">
-      {momento ? una(momento, t("hr.paso.foto.momento")) : (
-        <p className="flex h-16 w-28 items-center rounded-md bg-foreground/[0.04] px-2 text-[11px] leading-tight text-muted-foreground">{t("hr.paso.foto.sinMomento")}</p>
-      )}
+    <div className="flex flex-wrap items-center gap-2">
+      {una(momento, t("hr.paso.foto.momento"))}
+      {momento && volver && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" aria-hidden />}
       {una(volver, t("hr.paso.foto.volver"))}
       <Dialog open={!!grande} onOpenChange={(o) => { if (!o) setGrande(null); }}>
         <DialogContent className="max-w-3xl p-3">
