@@ -97,11 +97,11 @@ const ESTRUCTURA: Array<{ id: PestanaConstructor; etq: TranslationKey; sub: Tran
 ];
 const esEstructura = (x: string | null): x is PestanaConstructor => ESTRUCTURA.some((e) => e.id === x);
 
-/** El cuadrito de color con el ícono blanco, como en los Ajustes de la Mac. */
+/** El cuadrito del ícono, en el tono neutro de Argos (COLOR_TEMA). */
 function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color: string; grande?: boolean; enorme?: boolean }) {
   const Icono = ICONO[id];
   return (
-    <span className={cn("flex shrink-0 items-center justify-center text-white shadow-sm", color,
+    <span className={cn("flex shrink-0 items-center justify-center", color,
       enorme ? "h-16 w-16 rounded-[18px] [&>svg]:h-8 [&>svg]:w-8" : grande ? "h-10 w-10 rounded-[11px] [&>svg]:h-5 [&>svg]:w-5" : "h-6 w-6 rounded-[7px] [&>svg]:h-3.5 [&>svg]:w-3.5")}>
       <Icono strokeWidth={2.2} />
     </span>
@@ -346,7 +346,7 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
       <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]">
         {/* El dibujito con el color del tema (07/12/2026: «que se sienta como una
             entrada, no como mucho texto»): se ve de un vistazo qué es cada renglón. */}
-        <DibujoFuncion icono={ayuda?.icono} className={cn("h-9 w-9 rounded-[10px] text-white shadow-sm", color)} />
+        <DibujoFuncion icono={ayuda?.icono} className={cn("h-9 w-9 rounded-[10px]", color)} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-foreground">
             <span className="truncate">{tituloDe(op, t)}</span>

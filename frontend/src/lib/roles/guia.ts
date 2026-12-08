@@ -23,22 +23,27 @@ export interface Seccion {
   color: string;
 }
 
+/** El tono de los dibujitos de esta página (07/12/2026, el dueño: «los colores de
+ *  esta página no son como los de Argos, se va a ver distorsionado»): un solo tono
+ *  neutro del tema, como los íconos de Argos. Nada de verde, rosado o naranja propios. */
+export const COLOR_TEMA = "border border-border/60 bg-foreground/[0.06] text-foreground/80 dark:border-border/40";
+
 export const SECCIONES: Seccion[] = [
-  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: "bg-emerald-500" },
-  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: "bg-rose-500" },
-  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: "bg-amber-500" },
-  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: "bg-sky-500" },
-  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: "bg-blue-600" },
-  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: "bg-indigo-500" },
-  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: "bg-violet-500" },
-  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: "bg-slate-500" },
-  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: "bg-pink-500" },
-  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: "bg-orange-500" },
-  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: "bg-teal-600" },
+  { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: COLOR_TEMA },
+  { id: "camara", etiqueta: "roles.s.camara", sub: "roles.s.camara.sub", color: COLOR_TEMA },
+  { id: "horario", etiqueta: "roles.s.horario", sub: "roles.s.horario.sub", color: COLOR_TEMA },
+  { id: "cowork", etiqueta: "roles.s.cowork", sub: "roles.s.cowork.sub", color: COLOR_TEMA },
+  { id: "mensajes", etiqueta: "roles.s.mensajes", sub: "roles.s.mensajes.sub", color: COLOR_TEMA },
+  { id: "oficina", etiqueta: "roles.s.oficina", sub: "roles.s.oficina.sub", color: COLOR_TEMA },
+  { id: "gente", etiqueta: "roles.s.gente", sub: "roles.s.gente.sub", color: COLOR_TEMA },
+  { id: "empresa", etiqueta: "roles.s.empresa", sub: "roles.s.empresa.sub", color: COLOR_TEMA },
+  { id: "ventas", etiqueta: "roles.s.ventas", sub: "roles.s.ventas.sub", color: COLOR_TEMA },
+  { id: "operaciones", etiqueta: "roles.s.operaciones", sub: "roles.s.operaciones.sub", color: COLOR_TEMA },
+  { id: "finanzas", etiqueta: "roles.s.finanzas", sub: "roles.s.finanzas.sub", color: COLOR_TEMA },
 ];
 
 /** El color del cuadrito de «Posiciones y gente» y el de «Mi rol». */
-export const COLOR_ESTRUCTURA = "bg-zinc-600";
+export const COLOR_ESTRUCTURA = COLOR_TEMA;
 export const COLOR_MIO = "bg-marca text-black";
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */
