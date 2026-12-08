@@ -14,14 +14,14 @@ export function useFotosDeCamaraDelTurno(userId: string | null | undefined, desd
     queryKey: ["fotos-camara-turno", userId, desde, hasta],
     staleTime: 60_000,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-      const { data, error } = await db.from("monitor_capturas")
-        .select("id, path, nas_path, en_nas, cara_visible, created_at")
-        .eq("user_id", userId!).eq("tipo", "camara")
-        .gte("created_at", new Date(desde!).toISOString()).lte("created_at", new Date(hasta!).toISOString())
-        .order("created_at", { ascending: true }).limit(1000);
+      // La consulta rápida (revisa el permiso una vez, no foto por foto); viene de la más
+      // nueva a la más vieja y aquí se usa en orden de hora.
+      const db = supabase as unknown as { rpc: (f: string, a: unknown) => { limit: (n: number) => PromiseLike<{ data: unknown[] | null; error: unknown }> } };
+      const { data, error } = await db.rpc("capturas_de_la_persona", {
+        _user_id: userId, _desde: new Date(desde!).toISOString(), _hasta: new Date(hasta!).toISOString(), _tipo: "camara",
+      }).limit(1000);
       if (error) throw error;
-      return ((data ?? []) as Fila[]).map((c) => ({
+      return ((data ?? []) as Fila[]).slice().reverse().map((c) => ({
         id: c.id, tipo: "camara" as const, path: c.path, nasPath: c.nas_path, enNas: c.en_nas === true,
         fueraDeLugar: null, veredicto: null, caraVisible: c.cara_visible, perdonado: false, createdAt: c.created_at,
       }));
