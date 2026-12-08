@@ -44,7 +44,7 @@ describe("la cabecera de Shift, compacta", () => {
   });
 
   it("los números son las vistas: Todos, Activos ahora, Con problemas, Vinieron (marcaron / con turno), Tarde, No vinieron, Avisos; Horas no filtra", () => {
-    expect(cabeza).toContain("mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-8");
+    expect(cabeza).toContain("mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-9");
     for (const k of ['["todos", String(cuenta("todos")', '["activos", cuenta("activos")', '["problemas", cuenta("problemas")', '["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`', '["tarde",', '["noVinieron",', '["ignoro",']) {
       expect(cabeza).toContain(k);
     }

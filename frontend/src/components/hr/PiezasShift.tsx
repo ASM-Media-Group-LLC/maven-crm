@@ -82,6 +82,9 @@ export const COLOR_BARRA = {
   sinCamara: "bg-warning dark:bg-warning/55",
   corte: "bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.6)_0_3px,hsl(var(--muted-foreground)/0.25)_3px_6px)] dark:bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.5)_0_3px,hsl(var(--muted-foreground)/0.18)_3px_6px)]",
   aviso: "bg-destructive",
+  // FUERA DE CÁMARA CON SU COLOR (Alvaro, 07/12/2026: «lo que más importa»): antes
+  // compartía el ámbar con «sin pantalla» y no se distinguía. Cian del tema (chart-3).
+  fueraCamara: "bg-[hsl(var(--chart-3))] dark:bg-[hsl(var(--chart-3)/0.8)]",
 } as const;
 
 /** EL COLOR DE CADA PEDAZO DE LA BARRA (una sola tabla para Shift y la ficha). */
@@ -90,21 +93,22 @@ export const COLOR_FRANJA: Record<TipoFranja, string> = {
   comida: "bg-[hsl(var(--chart-1))] dark:bg-[hsl(var(--chart-1)/0.65)]",
   bano: "bg-[hsl(var(--chart-5))] dark:bg-[hsl(var(--chart-5)/0.65)]",
   pausa: "bg-muted-foreground/20",
-  sin_camara: COLOR_BARRA.sinCamara,
+  sin_camara: COLOR_BARRA.fueraCamara,
   sin_pantalla: COLOR_BARRA.sinCamara,
   corte: COLOR_BARRA.corte,
 };
 
 /** LA LEYENDA = LOS COLORES DE LA BARRA (Alvaro, 29/11/2026: «los colores tienen que
  *  coincidir»): cada color que sale en una barra está aquí con la MISMA clase, y nada
- *  más. Sin cámara y sin pantalla comparten color y nombre. La rayita roja es solo el
+ *  más. Fuera de cámara tiene su color; sin pantalla, el ámbar. La rayita roja es solo el
  *  aviso de Argos. Lo prueba test/hr/coloresShift.test.ts. */
 export const LEYENDA_FRANJA: Array<{ tipos: TipoFranja[] | null; color: string; etq: TranslationKey; raya?: boolean }> = [
   { tipos: ["trabajo"], color: COLOR_FRANJA.trabajo, etq: "hr.turno.franja.trabajo" },
   { tipos: ["comida"], color: COLOR_FRANJA.comida, etq: "hr.turno.franja.comida" },
   { tipos: ["bano"], color: COLOR_FRANJA.bano, etq: "hr.turno.franja.bano" },
   { tipos: ["pausa"], color: COLOR_FRANJA.pausa, etq: "hr.turno.franja.pausa" },
-  { tipos: ["sin_camara", "sin_pantalla"], color: COLOR_FRANJA.sin_camara, etq: "hr.turno.franja.sinCamara" },
+  { tipos: ["sin_camara"], color: COLOR_FRANJA.sin_camara, etq: "hr.turno.franja.fueraCamara" },
+  { tipos: ["sin_pantalla"], color: COLOR_FRANJA.sin_pantalla, etq: "hr.turno.franja.sinPantalla" },
   { tipos: ["corte"], color: COLOR_FRANJA.corte, etq: "hr.turno.franja.corte" },
   { tipos: null, color: COLOR_BARRA.aviso, etq: "hr.turno.franja.aviso", raya: true },
 ];

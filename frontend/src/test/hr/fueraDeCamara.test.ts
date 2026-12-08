@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { fueraDeCamara, type Aviso, type TramoFranja } from "@/lib/turnoTabla";
+import { COLOR_BARRA, COLOR_FRANJA, LEYENDA_FRANJA } from "@/components/hr/PiezasShift";
+
+// Alvaro, 07/12/2026: «lo más importante que quiero saber es si tuvieron reporte de no
+// estar en la cámara, si la cámara no los vio». En Argos → Turno: la frase «Fuera de
+// cámara 3 veces · 12 min», su color en la barra y la casilla que deja solo a esa gente.
+const M = 60_000;
+const t0 = Date.parse("2026-12-07T16:00:00-05:00");
+const tramo = (tipo: TramoFranja["tipo"], desdeMin: number, durMin: number): TramoFranja => ({ tipo, inicio: t0 + desdeMin * M, fin: t0 + (desdeMin + durMin) * M });
+const aviso = (tipo: string, min: number): Aviso => ({ tipo, at: t0 + min * M, escalado: false, cerrado: true });
+
+describe("fuera de cámara", () => {
+  it("nadie fuera de cámara: null (ni pantalla ni baño cuentan)", () => {
+    expect(fueraDeCamara({ franja: [tramo("trabajo", 0, 60), tramo("sin_pantalla", 60, 5), tramo("bano", 70, 4)], avisosDet: [aviso("sin_pantalla", 61)] })).toBeNull();
+  });
+  it("cuenta los ratos de un minuto o más y suma el tiempo", () => {
+    const r = fueraDeCamara({ franja: [tramo("sin_camara", 10, 4), tramo("trabajo", 14, 30), tramo("sin_camara", 44, 8)], avisosDet: [] });
+    expect(r).toEqual({ veces: 2, min: 12 });
+  });
+  it("el aviso de Argos y su rato son la misma vez; un aviso suelto cuenta aparte", () => {
+    const r = fueraDeCamara({
+      franja: [tramo("sin_camara", 10, 4)],
+      avisosDet: [aviso("camara_apagada", 11), aviso("fuera_cuadro", 90), aviso("sin_pantalla", 95)],
+    });
+    expect(r).toEqual({ veces: 2, min: 4 });
+  });
+  it("pedacitos pegados son un solo rato", () => {
+    const r = fueraDeCamara({ franja: [tramo("sin_camara", 10, 1), tramo("sin_camara", 11, 2)], avisosDet: [] });
+    expect(r).toEqual({ veces: 1, min: 3 });
+  });
+  it("tiene su color en la barra, distinto de «sin pantalla» y del aviso, y sale en la leyenda", () => {
+    expect(COLOR_FRANJA.sin_camara).toBe(COLOR_BARRA.fueraCamara);
+    expect(COLOR_FRANJA.sin_camara).not.toBe(COLOR_FRANJA.sin_pantalla);
+    expect(COLOR_FRANJA.sin_camara).not.toBe(COLOR_BARRA.aviso);
+    expect(LEYENDA_FRANJA.find((x) => x.tipos?.includes("sin_camara"))?.etq).toBe("hr.turno.franja.fueraCamara");
+  });
+});
+
+const tabla = Object.values(import.meta.glob("../../components/hr/TurnoTabla.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+const cabeza = Object.values(import.meta.glob("../../components/hr/CabezaShift.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+describe("fuera de cámara en la pantalla", () => {
+  it("la frase va bajo la barra y la casilla de arriba filtra", () => {
+    expect(tabla).toContain('data-testid="fuera-camara"');
+    expect(tabla).toContain('k === "fueraCamara" ? fueraDeCamara(f) != null');
+    expect(cabeza).toContain('["fueraCamara", String(numeros.fueraCamara), null, "hr.turno.num2.fueraCamara"');
+  });
+});
+
+// PASO 2 · «Lo que pasó» (07/12/2026): resumen arriba, lo repetido junto y lo grave primero.
+describe("lo que pasó: resumen y orden", () => {
+  it("el resumen cuenta lo grave por situación y la cámara como la fila de Shift", async () => {
+    const { resumenDeLoGrave, eventosDelDia } = await import("@/components/hr/TurnoTabla");
+    const f = {
+      franja: [tramo("trabajo", 0, 10), tramo("sin_camara", 10, 4), tramo("bano", 30, 5)],
+      avisosDet: [aviso("camara_apagada", 11), { ...aviso("fuera_cowork", 60), cerradoAt: t0 + 63 * M }],
+      marcasAviso: [], turnoInicio: t0, turnoFin: t0 + 480 * M,
+    } as unknown as Parameters<typeof eventosDelDia>[0];
+    const r = resumenDeLoGrave(f, eventosDelDia(f));
+    expect(r).toEqual([{ k: "camara", veces: 1, seg: 240 }, { k: "cowork", veces: 1, seg: 180 }]);
+  });
+  it("la lista junta lo repetido, pone lo grave arriba y deja pausas e internet abajo", () => {
+    expect(tabla).toContain('const SITUACION_NORMAL = new Set<TemaLlamado>(["pausas", "internet"]);');
+    expect(tabla).toContain("const clave = `${tema}|${que}`;");
+    expect(tabla).toContain('if (g.items.length === 1) return renglon(g.items[0].x, g.items[0].i, false);');
+    expect(tabla).toContain('data-testid="resumen-grave"');
+  });
+});
