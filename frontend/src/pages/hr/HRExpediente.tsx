@@ -46,7 +46,7 @@ const AhoraEnVivo = (p: PropsEnVivo) => <Suspense fallback={null}><AhoraEnVivoPe
 import { LoQuePaso, ResumenDelTurno, useHubDelDia, type Evento } from "@/components/hr/TurnoTabla";
 import { claveDeCausaDeEvento } from "@/lib/historialHub";
 import { useFotosDeCamaraDelTurno } from "@/hooks/useFotosDeCamaraDelTurno";
-import { FotosDeCamara, PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
+import { capturasDelRato, FotosDeCamara, PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
 import { numerosDeLaFila } from "@/lib/turnoTabla";
@@ -1322,7 +1322,22 @@ function ExpedientePermitido() {
       {filaTurno && (
         <div className="mt-4">
           <ResumenDelTurno f={filaTurno} t={t} calculadoAt={turno.data?.calculadoAt ?? Date.now()}
-            hub={hubDia.data?.resumen.find((r) => r.userId === userId)} />
+            hub={hubDia.data?.resumen.find((r) => r.userId === userId)} alTocar={() => setPestana("paso")} />
+        </div>
+      )}
+      {/* MIENTRAS CARGA EL TURNO (Alvaro, 08/12/2026: «viendo el gráfico para que cargue»): el
+          hueco del tablero ya está, latiendo; antes la página saltaba cuando por fin llegaba. */}
+      {!filaTurno && turno.isLoading && (
+        <div data-testid="tablero-cargando" aria-busy="true" className="mt-4 overflow-hidden rounded-card border border-border/80 dark:border-border/40">
+          <div className="flex animate-pulse flex-col gap-3 px-5 py-4">
+            <div className="h-3 w-28 rounded bg-foreground/[0.06]" />
+            <div className="h-2.5 w-full rounded-full bg-foreground/[0.06]" />
+          </div>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex animate-pulse items-center gap-3 border-t border-border/70 px-5 py-3.5 dark:border-border/40">
+              <div className="h-2.5 w-2.5 rounded-full bg-foreground/[0.06]" /><div className="h-3 w-28 rounded bg-foreground/[0.06]" /><div className="ml-auto h-4 w-20 rounded-full bg-foreground/[0.06]" />
+            </div>
+          ))}
         </div>
       )}
       {/* Argos como MANAGER del día (Alvaro, 09/11): juzga el día con criterio. */}
@@ -1471,6 +1486,9 @@ const PIDE: Record<string, TranslationKey> = {
 function DetalleEvento({ ev, capturas, t }: { ev: Evento; capturas: CapturaDia[]; t: Tr }) {
   const a = ev.aviso;
   const frases = a?.frases ?? [];
+  const hastaPrueba = ev.aviso?.cerradoAt ?? ev.fin;
+  const hayFotos = capturasDelRato(capturas, ev.inicio, hastaPrueba).length > 0;
+  const hayOtro = (ev.tipo === "aviso" && !!a?.tipo) || (!!ev.hub && !!claveDeCausaDeEvento(ev.hub));
   return (
     <div className="flex flex-col gap-3 text-sm">
       {ev.tipo === "aviso" && a?.tipo && (
@@ -1497,10 +1515,14 @@ function DetalleEvento({ ev, capturas, t }: { ev: Evento; capturas: CapturaDia[]
       {ev.hub && claveDeCausaDeEvento(ev.hub) && (
         <p className="text-muted-foreground">{t(claveDeCausaDeEvento(ev.hub)!)}</p>
       )}
-      <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-muted-foreground">{t("hr.paso.prueba")}</p>
-        <PruebaDelMomento capturas={capturas} desde={ev.inicio} hasta={ev.aviso?.cerradoAt ?? ev.fin} />
-      </div>
+      {/* Sin pantallazos de ese rato no se pone el título «Prueba» con un «no hay» debajo
+          (08/12/2026); solo se dice si es lo único que habría en la cajita. */}
+      {(hayFotos || !hayOtro) && (
+        <div className="flex flex-col gap-1.5">
+          {hayFotos && <p className="text-xs text-muted-foreground">{t("hr.paso.prueba")}</p>}
+          <PruebaDelMomento capturas={capturas} desde={ev.inicio} hasta={hastaPrueba} />
+        </div>
+      )}
     </div>
   );
 }
