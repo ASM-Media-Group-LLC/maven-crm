@@ -21,6 +21,7 @@
 import { WebhookReceiver } from "https://esm.sh/livekit-server-sdk@2.9.2?deps=@bufbuild/protobuf@1.10.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { usuarioDeIdentidad } from "../_shared/grabacion-al-drive.ts";
+import { reunionEsperaAlInvitado } from "../_shared/meet-link.ts";
 
 const PROJECT_URL = Deno.env.get("SUPABASE_URL")!;
 
@@ -84,6 +85,19 @@ Deno.serve(async (req) => {
       if (sala && sala.startsWith("meet_")) {
         const admin = createClient(PROJECT_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
         const ahora = new Date().toISOString();
+        // ESPERA AL INVITADO (Alvaro, 08/12/2026): si nadie más llegó a entrar, la sala
+        // vacía no es «la reunión terminó»: el link que se mandó tiene que seguir abriendo.
+        const { data: reunion } = await admin.from("meet_rooms").select("id")
+          .eq("livekit_room_name", sala).eq("status", "active").maybeSingle();
+        if (!reunion) return json({ ok: true, ignorado: "meet que no está abierto" });
+        const [equipo, invitados] = await Promise.all([
+          admin.from("meet_room_members").select("*", { count: "exact", head: true }).eq("meet_room_id", reunion.id),
+          admin.from("meet_guest_requests").select("*", { count: "exact", head: true }).eq("meet_room_id", reunion.id).eq("status", "admitted"),
+        ]);
+        // Si la cuenta falla, no se cierra: mejor una reunión abierta de más que un link muerto.
+        if (equipo.error || invitados.error || reunionEsperaAlInvitado(equipo.count ?? 0, invitados.count ?? 0)) {
+          return json({ ok: true, ignorado: "meet esperando al invitado" });
+        }
         const { error } = await admin.from("meet_rooms")
           .update({ status: "ended", ended_at: ahora })
           .eq("livekit_room_name", sala).eq("status", "active").eq("personal", false)
