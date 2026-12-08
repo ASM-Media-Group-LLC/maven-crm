@@ -3,7 +3,7 @@ import { hr } from "@/lib/i18n/hr";
 
 // EL TABLERO DICE MÁS (Alvaro, 08/12/2026: «cuando me pongo encima me debería dar más
 // información; siento que me estás quitando información… y lo de la cámara no me gustó»).
-const fuentes = import.meta.glob(["../../components/hr/TurnoTabla.tsx", "../../components/hr/PiezasTablero.tsx", "../../components/hr/PruebaDelMomento.tsx", "../../pages/hr/HRExpediente.tsx"],
+const fuentes = import.meta.glob(["../../components/hr/TurnoTabla.tsx", "../../components/hr/PiezasTablero.tsx", "../../components/hr/PruebaDelMomento.tsx", "../../components/hr/TarjetaArgos.tsx", "../../pages/hr/HRExpediente.tsx"],
   { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const fuente = (n: string) => Object.entries(fuentes).find(([k]) => k.endsWith(n))![1];
 
@@ -30,6 +30,9 @@ describe("tablero de la persona: más información", () => {
     expect(tabla).toContain('resumen.filter((r) => r.grave && !(r.k === "hub" && unido.hub))');
     expect(tabla).toContain('const abreSola = fila.tono === "ojo" || fila.tono === "mal";');
     expect(tabla).toContain("fila.items.map((inc) => renglon(inc, false))");
+    // El bloque que se abre NO usa la animación de la barra (termina en píldora y lo recortaba en óvalo).
+    expect(tabla).not.toMatch(/data-testid=\{`mas-[^`]+`\} className="tablero-revela/);
+    expect(fuente("TarjetaArgos.tsx")).not.toContain("v-cont tablero-revela");
   });
   it("mientras carga el turno, el hueco del tablero ya está (la página no salta)", () => {
     expect(fuente("HRExpediente.tsx")).toContain('data-testid="tablero-cargando"');

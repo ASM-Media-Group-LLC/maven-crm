@@ -832,7 +832,7 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
                   <div data-tarjeta={fila.k} className={CAJA} style={estilo}>{cuerpo}</div>
                 )}
                 {abierta && (
-                  <div data-testid={`mas-${fila.k}`} className="tablero-revela bg-foreground/[0.025] pb-3">
+                  <div data-testid={`mas-${fila.k}`} className="tablero-sube bg-foreground/[0.025] pb-3">
                     {fila.lineas.length > 0 && <div className="pl-[2.75rem] pr-5"><LineasMas lineas={fila.lineas} /></div>}
                     {fila.items.length > 0 && <ul className="ml-[1.625rem] flex flex-col">{fila.items.map((inc) => renglon(inc, false))}</ul>}
                   </div>
@@ -1139,7 +1139,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
                   ahora me manda para What happened, no tiene sentido»): al tocar la fila se abre
                   ahí mismo, alineado con el texto; ir a «Lo que pasó» es un enlace aparte. */}
               {abierta && (
-                <div data-testid={`mas-${k}`} className="tablero-revela bg-foreground/[0.03] pb-4 pl-[2.75rem] pr-5">
+                <div data-testid={`mas-${k}`} className="tablero-sube bg-foreground/[0.03] pb-4 pl-[2.75rem] pr-5">
                   <LineasMas lineas={mas} />
                   {alTocar && (
                     <button type="button" onClick={() => alTocar(k)}
