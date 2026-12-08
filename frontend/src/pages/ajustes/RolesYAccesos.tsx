@@ -32,7 +32,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { ChipCuidado, DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
-import { COLOR_ESTRUCTURA, COLOR_MIO, colorSuaveDe, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
+import { COLOR_ESTRUCTURA, COLOR_GENTE, COLOR_MIO, colorSuaveDe, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
 
 // ROLES Y ACCESOS COMO LOS AJUSTES DE LA MAC (Alvaro, 03/12/2026). La estructura
 // sigue siendo la de BLU/Infloww (Posición + interruptores por persona); esto
@@ -279,7 +279,7 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
       </button>
       {puedeCambiar && (
         <Grupo titulo={t("roles.fp.gente.titulo")}>
-          {fila("persona", "bg-marca text-black", "roles.fp.gente.fila", { s: "persona" })}
+          {fila("persona", COLOR_GENTE, "roles.fp.gente.fila", { s: "persona" })}
         </Grupo>
       )}
       <Grupo titulo={t("roles.grupo.temas")}>
@@ -592,7 +592,30 @@ function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => v
     if (g) g.ops.push(o); else grupos.push({ sec, ops: [o] });
   }
 
-  if (!hallados.length && !temas.length && !gente.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
+  if (!hallados.length && !temas.length && !gente.length) {
+    // Nunca una pared: dice que no hay y deja a la mano todos los temas para entrar.
+    return (
+      <div>
+        <h2 className="px-1 font-display text-xl font-semibold tracking-tight">{t("roles.buscar.titulo", { q: q.trim() })}</h2>
+        <p className="mt-1 px-1 text-sm text-muted-foreground">{t("roles.buscar.nada", { q: q.trim() })}</p>
+        <h3 className="mb-2 mt-6 px-1 text-[13px] font-medium text-muted-foreground">{t("roles.buscar.mira")}</h3>
+        <ul className={BLOQUE}>
+          {SECCIONES.filter((x) => opcionesDe(x.id).some(ve)).map((x) => (
+            <li key={x.id}>
+              <button type="button" onClick={() => irVista({ s: x.id })} className="group flex w-full items-center gap-3.5 px-3.5 py-2.5 text-left transition hover:bg-foreground/[0.05]">
+                <Cuadrito id={x.id} color={x.color} grande />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-semibold text-foreground">{t(x.etiqueta)}</p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{t(x.sub)}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   let primero = true;
   return (
     <div>
@@ -607,7 +630,7 @@ function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => v
         {gente.length > 0 && (
           <section className="animate-in fade-in slide-in-from-bottom-1 duration-200">
             <h3 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-medium text-foreground/85">
-              <Cuadrito id="persona" color={COLOR_MIO} />{t("roles.buscar.personas")}
+              <Cuadrito id="persona" color={COLOR_GENTE} />{t("roles.buscar.personas")}
               <span className="font-normal tabular-nums text-muted-foreground/70">{gente.length}</span>
             </h3>
             <ul className={BLOQUE}>

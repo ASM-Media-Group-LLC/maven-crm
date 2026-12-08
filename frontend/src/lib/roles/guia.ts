@@ -30,13 +30,22 @@ export interface Seccion {
  *  (verde trabajando, ámbar sin cámara, azul comida, morado baño) y el gris de su
  *  leyenda. Nada de emerald/rose/sky propios. Como hay más temas que colores, se repiten. */
 const BLANCO = " text-white";
-export const COLOR_TEMA = {
+const CON_COLOR = {
   verde: COLOR_FRANJA.trabajo + BLANCO,
   ambar: COLOR_FRANJA.sin_camara + BLANCO,
   azul: COLOR_FRANJA.comida + BLANCO,
   morado: COLOR_FRANJA.bano + BLANCO,
   gris: "bg-muted-foreground/40" + BLANCO,
 } as const;
+/** SIN COLORES (08/12/2026, el dueño lo vio en la muestra y lo pidió para el menú y
+ *  para el lado derecho: «acá también aplica como sin color»): todos los dibujitos
+ *  van en un gris suave. La paleta de Argos queda arriba (CON_COLOR): para volver a
+ *  ella basta poner SIN_COLOR en false. */
+export const SIN_COLOR = true;
+const NEUTRO = "bg-foreground/[0.07] text-foreground/80";
+export const COLOR_TEMA: Record<keyof typeof CON_COLOR, string> = SIN_COLOR
+  ? { verde: NEUTRO, ambar: NEUTRO, azul: NEUTRO, morado: NEUTRO, gris: NEUTRO }
+  : CON_COLOR;
 
 export const SECCIONES: Seccion[] = [
   { id: "llamadas", etiqueta: "roles.s.llamadas", sub: "roles.s.llamadas.sub", color: COLOR_TEMA.verde },
@@ -58,7 +67,7 @@ export const COLOR_ESTRUCTURA = COLOR_TEMA.gris;
 // La pastilla «Con cuidado» de la lista (08/12/2026, dueño: «ese amarillo no lo
 // tenemos… debería estar en azul o un color parecido a lo que estás poniendo»):
 // toma el color del tema, suave (borde y letra), en vez de un amarillo aparte.
-const SUAVE: Record<string, string> = {
+const SUAVE: Record<string, string> = SIN_COLOR ? {} : {
   [COLOR_TEMA.verde]: "border-success/40 bg-success/10 text-success dark:border-success/40 dark:bg-success/15 dark:text-foreground/90",
   [COLOR_TEMA.ambar]: "border-warning/40 bg-warning/10 text-warning dark:border-warning/35 dark:bg-warning/15 dark:text-foreground/90",
   [COLOR_TEMA.azul]: "border-[hsl(var(--chart-1)/0.45)] bg-[hsl(var(--chart-1)/0.1)] text-[hsl(var(--chart-1))] dark:border-[hsl(var(--chart-1)/0.5)] dark:bg-[hsl(var(--chart-1)/0.18)] dark:text-foreground/90",
@@ -67,6 +76,8 @@ const SUAVE: Record<string, string> = {
 export const colorSuaveDe = (color: string): string =>
   SUAVE[color] ?? "border-border/60 bg-foreground/[0.04] text-foreground/80 dark:border-border/50 dark:bg-foreground/[0.06] dark:text-foreground/85";
 export const COLOR_MIO = "bg-marca text-black";
+/** El cuadrito de «Dar o quitar accesos a alguien» y de «Personas» en el buscador. */
+export const COLOR_GENTE = SIN_COLOR ? NEUTRO : COLOR_MIO;
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */
 export type IdCampo = "pide_camara" | "pide_pantalla" | "gracia" | "solo_navegador" | "registra_horas" | "registra_comida" | "registra_bano" | "debe_cowork";
@@ -369,9 +380,12 @@ export function palabrasDe(q: string): string[] {
   return normalizar(q).split(/\s+/).filter((w) => w && !VACIAS.has(w));
 }
 
-/** Parecidas: la palabra empieza igual (plural, «apagada» ~ «apagar»). */
+/** Parecidas: la palabra empieza igual (plural, «apagada» ~ «apagar»), o lo escrito
+ *  (a) es el inicio de la palabra (b): así va saliendo lo probable desde las primeras
+ *  letras («cam» → cámara, «hor» → horario), sin esperar la palabra entera (08/12/2026). */
 const parecida = (a: string, b: string) => {
   if (a === b) return true;
+  if (a.length >= 2 && b.startsWith(a)) return true;
   const n = Math.min(a.length, b.length);
   if (n < 4) return false;
   const raiz = Math.max(4, n - 2);

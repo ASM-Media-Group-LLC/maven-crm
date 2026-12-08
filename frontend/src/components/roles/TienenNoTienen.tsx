@@ -44,7 +44,7 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
           return (
             <li key={p.id} className="flex items-center gap-3.5 px-3.5 py-3">
               <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]",
-                p.valor ? color ?? "bg-success text-white dark:bg-success/55" : "bg-foreground/[0.06] text-muted-foreground")}>
+                p.valor ? color ?? "bg-success text-white dark:bg-success/55" : "bg-foreground/[0.04] text-muted-foreground/50")}>
                 <Users className="h-[18px] w-[18px]" strokeWidth={2} />
               </span>
               <div className="min-w-0 flex-1">
