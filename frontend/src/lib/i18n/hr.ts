@@ -2467,6 +2467,7 @@ export const hr = {
   "hr.turno.paso.vez": { es: "1 vez", en: "Once" },
   "hr.turno.paso.enTotal": { es: "{d} en total", en: "{d} in total" },
   "hr.turno.paso.argosAviso": { es: "Argos le avisó", en: "Argos warned them" },
+  "hr.turno.paso.tocaLaRaya": { es: "Toca un color de la raya para ver qué pasó", en: "Tap a color on the bar to see what happened" },
   "hr.turno.paso.verTodo": { es: "Ver todo", en: "Show all" },
   "hr.paso.foto.momento": { es: "Al momento", en: "At the moment" },
   "hr.paso.foto.volver": { es: "Al volver", en: "When back" },
