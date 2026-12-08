@@ -46,3 +46,23 @@ describe("fuera de cámara en la pantalla", () => {
     expect(cabeza).toContain('["fueraCamara", String(numeros.fueraCamara), null, "hr.turno.num2.fueraCamara"');
   });
 });
+
+// PASO 2 · «Lo que pasó» (07/12/2026): resumen arriba, lo repetido junto y lo grave primero.
+describe("lo que pasó: resumen y orden", () => {
+  it("el resumen cuenta lo grave por situación y la cámara como la fila de Shift", async () => {
+    const { resumenDeLoGrave, eventosDelDia } = await import("@/components/hr/TurnoTabla");
+    const f = {
+      franja: [tramo("trabajo", 0, 10), tramo("sin_camara", 10, 4), tramo("bano", 30, 5)],
+      avisosDet: [aviso("camara_apagada", 11), { ...aviso("fuera_cowork", 60), cerradoAt: t0 + 63 * M }],
+      marcasAviso: [], turnoInicio: t0, turnoFin: t0 + 480 * M,
+    } as unknown as Parameters<typeof eventosDelDia>[0];
+    const r = resumenDeLoGrave(f, eventosDelDia(f));
+    expect(r).toEqual([{ k: "camara", veces: 1, seg: 240 }, { k: "cowork", veces: 1, seg: 180 }]);
+  });
+  it("la lista junta lo repetido, pone lo grave arriba y deja pausas e internet abajo", () => {
+    expect(tabla).toContain('const SITUACION_NORMAL = new Set<TemaLlamado>(["pausas", "internet"]);');
+    expect(tabla).toContain("const clave = `${tema}|${que}`;");
+    expect(tabla).toContain('if (g.items.length === 1) return renglon(g.items[0].x, g.items[0].i, false);');
+    expect(tabla).toContain('data-testid="resumen-grave"');
+  });
+});
