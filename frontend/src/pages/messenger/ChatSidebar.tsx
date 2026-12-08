@@ -1,6 +1,6 @@
 import InstalarMaven from "@/components/pwa/InstalarMaven";
 import { esTactil } from "@/lib/plataformaPwa";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil, SquarePen } from "lucide-react";
 import type { MensajeDestacado } from "@/hooks/useExtrasDelChat";
 import { resumenDeMensaje } from "./components/BarraDeFijados";
@@ -248,7 +248,14 @@ export default function ChatSidebar({
   return (
     // Primer panel de la tarjeta del Messenger: sin vidrio ni borde propios (la
     // tarjeta y su línea fina los ponen), como la lista del Correo.
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="relative flex flex-col h-full overflow-hidden">
+      {esTelefono && (
+        <button type="button" onClick={onNewChat}
+          title={t("messenger.newChat.nuevoChat")} aria-label={t("messenger.newChat.nuevoChat")}
+          className="absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-4 z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-black/30 transition-transform active:scale-95">
+          <SquarePen className="h-6 w-6" />
+        </button>
+      )}
       {/* Arriba: tu estado, el sonido del Messenger y el buscador, separados de la
           lista con la línea fina. Todos los controles miden lo mismo (36 px). */}
       <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3 max-md:border-b-0 max-md:pb-1", LINEA)}>
@@ -261,8 +268,9 @@ export default function ChatSidebar({
           <div className="flex items-center gap-1">
             {esTelefono && <StatusPicker />}
             <BotonSilenciarCanal channel="messenger" className={BOTON_BARRA} />
-            {/* «Nuevo chat», como el lápiz de WhatsApp: toda la empresa A–Z y «Nuevo grupo». */}
-            <Button variant="ghost" size="icon" onClick={onNewChat} className={BOTON_BARRA}
+            {/* «Nuevo chat», como el lápiz de WhatsApp: toda la empresa A–Z y «Nuevo grupo».
+                En el teléfono es el botón redondo de abajo (decidido 08/12/2026). */}
+            <Button variant="ghost" size="icon" onClick={onNewChat} className={cn(BOTON_BARRA, "max-md:hidden")}
               title={t("messenger.newChat.nuevoChat")} aria-label={t("messenger.newChat.nuevoChat")}>
               <SquarePen className="h-4 w-4" />
             </Button>
@@ -297,7 +305,7 @@ export default function ChatSidebar({
           y se comía el borde derecho (timestamps, badge de no-leídos). Forzarlo a block lo
           clampa al ancho del viewport y deja que truncate/min-w-0 funcionen. */}
       <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
-        <div className="pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-md:pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
           {/* Solo en teléfono y solo si Maven no está instalada; en iPhone el push
               de mensajes no existe sin instalarla. Se puede posponer 7 días. */}
           <InstalarMaven variante="banner" className="mx-3 mb-2" />
@@ -693,7 +701,61 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
   // para abrir el chat. Reordenar fijados es de escritorio (el agarre ya era
   // `hidden sm:block`).
   const arrastrable = !esTactil();
+
+  // DESLIZAR EL CHAT (como WhatsApp; decidido con el dueño 08/12/2026), solo con el
+  // dedo: correr la fila a la izquierda deja ver «Fijar» y «Archivar». Mantener
+  // apretado sigue abriendo el menú de siempre. Un toque con la fila corrida la cierra.
+  const ANCHO_ACCIONES = 152;
+  const [corrido, setCorrido] = useState(0);
+  const [arrastrando, setArrastrando] = useState(false);
+  const toque = useRef<{ x: number; y: number; base: number; horizontal: boolean | null; movio: boolean } | null>(null);
+  const cerrarDesliz = () => setCorrido(0);
+  const gestos = arrastrable ? {} : {
+    onTouchStart: (e: React.TouchEvent) => {
+      const p = e.touches[0];
+      toque.current = { x: p.clientX, y: p.clientY, base: corrido, horizontal: null, movio: false };
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const t0 = toque.current; if (!t0) return;
+      const p = e.touches[0];
+      const dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+      if (t0.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) t0.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+      if (!t0.horizontal) return;
+      t0.movio = true;
+      setArrastrando(true);
+      setCorrido(Math.max(0, Math.min(ANCHO_ACCIONES, t0.base - dx)));
+    },
+    onTouchEnd: () => {
+      const t0 = toque.current;
+      setArrastrando(false);
+      if (t0?.horizontal) setCorrido((c) => (c > ANCHO_ACCIONES / 2 ? ANCHO_ACCIONES : 0));
+    },
+  };
+  const alTocar = () => {
+    // El toque que termina un deslizamiento no abre el chat; con la fila corrida, la cierra.
+    if (toque.current?.movio) { toque.current.movio = false; return; }
+    if (corrido > 0) { cerrarDesliz(); return; }
+    onClick();
+  };
+  const accionDeslizada = (accion: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); cerrarDesliz(); accion(); };
+
   return (
+    <div className={cn("relative", !arrastrable && "overflow-hidden")}>
+    {!arrastrable && (
+      <div aria-hidden={corrido === 0} className="absolute inset-y-0 right-0 flex"
+        style={{ width: ANCHO_ACCIONES, transform: `translateX(${ANCHO_ACCIONES - corrido}px)`, transition: arrastrando ? "none" : "transform 180ms ease-out" }}>
+        <button type="button" tabIndex={corrido ? 0 : -1} onClick={accionDeslizada(onTogglePin)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-foreground/15 text-[11px] font-medium text-foreground">
+          {isPinned ? <PinOff className="h-5 w-5" /> : <Pin className="h-5 w-5" />}
+          {isPinned ? t("messenger.extras.desfijar") : t("messenger.sidebar.fijarCorto")}
+        </button>
+        <button type="button" tabIndex={corrido ? 0 : -1} onClick={accionDeslizada(onArchive)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-primary text-[11px] font-medium text-primary-foreground">
+          <Archive className="h-5 w-5" />
+          {isArchivedChat ? t("messenger.sidebar.desarchivar") : t("messenger.sidebar.archivar")}
+        </button>
+      </div>
+    )}
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <button
@@ -703,7 +765,9 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           onDragOver={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(true); } : undefined}
           onDragLeave={arrastrable && canReorderDrop ? () => setReorderOver(false) : undefined}
           onDrop={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(false); onReorderDrop?.(); } : undefined}
-          onClick={onClick}
+          onClick={alTocar}
+          {...gestos}
+          style={arrastrable ? undefined : { transform: `translateX(${-corrido}px)`, transition: arrastrando ? "none" : "transform 180ms ease-out", touchAction: "pan-y" }}
           className={cn(
             // FILA PLANA sobre el panel (Alvaro, 29/11/2026: «este diseño es feo»): sin
             // bloque oscuro por fila ni el «[» que dibujaba la barra de no leído
@@ -899,5 +963,6 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
         )}
       </ContextMenuContent>
     </ContextMenu>
+    </div>
   );
 }

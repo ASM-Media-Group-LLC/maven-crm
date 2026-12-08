@@ -67,6 +67,7 @@ export const messenger = {
   "messenger.sidebar.anclar": { es: "Anclar", en: "Pin" },
   "messenger.sidebar.desanclar": { es: "Desanclar", en: "Unpin" },
   "messenger.sidebar.archivar": { es: "Archivar", en: "Archive" },
+  "messenger.sidebar.fijarCorto": { es: "Fijar", en: "Pin" },
   "messenger.sidebar.desarchivar": { es: "Desarchivar", en: "Unarchive" },
   "messenger.sidebar.silenciarNotificaciones": { es: "Silenciar notificaciones", en: "Mute notifications" },
   "messenger.sidebar.reactivarNotificaciones": { es: "Reactivar notificaciones", en: "Unmute notifications" },
