@@ -1,9 +1,9 @@
 import {
-  Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, DoorOpen, Eye, FileText, Folder, Gavel, Globe, KeyRound, Link2, ListChecks, LogIn,
+  Bell, CalendarDays, Lightbulb, CalendarPlus, Camera, ChartColumn, DoorOpen, Eye, FileText, Folder, Gavel, Globe, KeyRound, Link2, ListChecks, LogIn,
   Mail, MapPin, Megaphone, MessageSquare, Monitor, Pencil, Phone, PhoneOff, Plus, Puzzle, Share2, ShieldAlert, ShieldCheck, SlidersHorizontal,
   Timer, Trash2, Upload, UserRound, UserRoundPlus, Users, Utensils, Wallet, type LucideIcon,
 } from "lucide-react";
-import { PANEL, RENGLONES, TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import type { Ayuda, Cuidado, IconoAyuda } from "@/lib/roles/ayuda";
@@ -44,34 +44,37 @@ export function ChipCuidado({ cuidado, className }: { cuidado: Cuidado; classNam
   );
 }
 
-/** Las tres líneas de ayuda de la ficha: a quién se le suele dar, dónde se ve y
- *  con qué va junto (cada «junto» se puede tocar para ir a esa función). */
-export function LineasDeAyuda({ ayuda, donde, junto }: {
+const CUADRITO = "flex flex-col gap-1.5 rounded-2xl border border-border/40 bg-foreground/[0.035] p-4 shadow-sm";
+
+/** Los cuadritos de ayuda de la ficha, de dos en dos: el ejemplo, a quién se le
+ *  suele dar, dónde se ve y con qué va junto (cada «junto» lleva a esa función). */
+export function LineasDeAyuda({ ayuda, donde, junto, ejemplo }: {
   ayuda: Ayuda;
   donde?: string | null;
   junto: Array<{ titulo: string; ir: () => void }>;
+  ejemplo?: string | null;
 }) {
   const { t } = useLanguage();
-  const fila = (Icono: LucideIcon, titulo: string, cuerpo: React.ReactNode) => (
-    <div className="flex items-start gap-3 px-4 py-2.5">
-      <Icono className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{titulo}</p>
-        <div className="mt-0.5 text-sm text-foreground/90">{cuerpo}</div>
-      </div>
+  const cuadro = (Icono: LucideIcon, titulo: string, cuerpo: React.ReactNode, ancho?: boolean) => (
+    <div className={cn(CUADRITO, ancho && "sm:col-span-2")}>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icono className="h-3.5 w-3.5" />{titulo}</p>
+      <div className="text-sm leading-relaxed text-foreground/90">{cuerpo}</div>
     </div>
   );
+  const delicada = ayuda.cuidado && ayuda.cuidado !== "tranquila";
+  if (!ejemplo && !ayuda.suelen && !delicada && !donde && junto.length === 0) return null;
   return (
-    <div className={`${PANEL} ${RENGLONES}`}>
-      {ayuda.suelen && fila(Users, t("roles.ay.aQuien"), (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {ejemplo && cuadro(Lightbulb, t("roles.op.ejemplo"), ejemplo, true)}
+      {ayuda.suelen && cuadro(Users, t("roles.ay.aQuien"), (
         <span className="flex flex-wrap items-center gap-2">
           {t(`roles.ay.suelen.${ayuda.suelen}` as TranslationKey)}
           {ayuda.cuidado && <ChipCuidado cuidado={ayuda.cuidado} />}
         </span>
       ))}
-      {ayuda.cuidado && ayuda.cuidado !== "tranquila" && fila(ShieldAlert, t(`roles.ay.cuidado.${ayuda.cuidado}` as TranslationKey), t(`roles.ay.cuidado.${ayuda.cuidado}.sub` as TranslationKey))}
-      {donde && fila(MapPin, t("roles.ay.donde"), donde)}
-      {junto.length > 0 && fila(Puzzle, t("roles.ay.junto"), (
+      {delicada && cuadro(ShieldAlert, t(`roles.ay.cuidado.${ayuda.cuidado}` as TranslationKey), t(`roles.ay.cuidado.${ayuda.cuidado}.sub` as TranslationKey))}
+      {donde && cuadro(MapPin, t("roles.ay.donde"), donde)}
+      {junto.length > 0 && cuadro(Puzzle, t("roles.ay.junto"), (
         <span className="flex flex-wrap gap-x-3 gap-y-1">
           {junto.map((j) => (
             <button key={j.titulo} type="button" onClick={j.ir} className="text-marca-texto hover:underline">{j.titulo}</button>

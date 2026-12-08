@@ -2,7 +2,6 @@ import { Lock, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
-import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
 import { cn } from "@/lib/utils";
 
 // «POR PUESTO» CON INTERRUPTORES (Alvaro, 07/12/2026: «tiene que quedar más fácil
@@ -34,16 +33,16 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
   if (puestos.length === 0) return <p className="px-2 text-sm text-muted-foreground/70">{t("roles.tn.ninguno")}</p>;
   return (
     <div className="flex flex-col gap-2">
-      <p className="px-1 text-xs text-muted-foreground">
+      <p className="px-1 text-[13px] text-muted-foreground">
         {t(si)}: <span className="font-medium text-foreground">{t("roles.tn.resumen", { a: con, b: puestos.length })}</span>
       </p>
-      <ul className={`${PANEL} ${RENGLONES}`}>
+      <ul className="grid gap-3 sm:grid-cols-2">
         {puestos.map((p) => {
           const fijo = !!p.bloqueo;
           return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-border/40 bg-foreground/[0.035] px-4 py-3.5 shadow-sm">
               <div className="min-w-0 flex-1">
-                <p className={cn("truncate text-sm", p.valor ? "font-semibold text-foreground" : "text-foreground/80")}>{p.nombre}</p>
+                <p className={cn("truncate text-[15px] font-semibold", p.valor ? "text-foreground/90" : "text-foreground/70")}>{p.nombre}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   <span>{p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}</span>
                   {fijo && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />{p.bloqueo}</span>}
