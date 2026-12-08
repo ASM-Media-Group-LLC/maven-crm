@@ -335,6 +335,44 @@ Hecho recorriendo la plataforma por dentro (web y app de escritorio, solo mirand
 
 ---
 
+### La planilla de Hubstaff por dentro, pantalla por pantalla (08/12/2026)
+
+Visto dentro de la plataforma, formulario por formulario. No se guardó ni se conectó nada.
+
+**A. Guía de arranque («Manage payroll», modo preparación).** Barra de avance con porcentaje y tres secciones que se marcan «hecho» una por una. Aviso fijo: «no se paga nada todavía, los cambios se guardan solos». La planilla queda trabada hasta apretar «Terminar y arrancar».
+
+1. *Cómo pagas.* Tres caminos que se encienden con un interruptor (pueden ser varios): pagar con un proveedor, sincronizar con un sistema de RR. HH., o **calcular y exportar** (Hubstaff calcula, tú pagas por fuera).
+2. *Ajustes de la empresa.* Tres bloques:
+   - **Cómo se aprueban los pagos.** *Automático*: la gente marca → se generan las hojas → el jefe aprueba → se paga solo. *A mano*: la gente marca → quien paga elige a quiénes → el sistema junta las horas sin pagar → quien paga envía. Con un interruptor «generar y aprobar hojas» (recomendado encendido).
+   - **Reglas de planilla.** Cuatro tarjetas con contador de activas y un «+»: Pausas, Ausencias, Horas extra, Ajustes.
+   - **Valores para gente nueva.** Período por defecto (semanal, cada dos semanas, dos veces al mes, mensual, ninguno) y **qué día de la semana cierra**; proveedor de pago por defecto.
+3. *Ajustes por persona.* Tabla con todos: estado («Lista automático», «Lista a mano», «Faltan datos (N)»), tarifa y tipo, período, automatización y próxima fecha, método de cobro, cuántas reglas tiene de cada tipo, último pago y si su hoja requiere aprobación. Se edita en bloque.
+
+**B. Ficha de pago de una persona (pestaña «Pay / Bill»).**
+- Período: frecuencia y día en que empieza. Interruptor «generar y aprobar hojas».
+- Tarifa: tipo (por hora o fija), monto, moneda y **fecha desde la que vale**, con nota.
+- **Historial de tarifas**: estado (actual / pasada), período, tipo, monto, desde, hasta, quién la cambió y nota.
+- Otras pestañas: Datos, Empleo (cargo, tipo de trabajo, departamento, jefe y a quién dirige), Roles, Horas y límites, Ajustes.
+
+**C. Crear pagos.** Tres pestañas:
+- **Pagar por horas.** Filtros: rango de fechas (con la zona horaria a la vista), proyectos, personas, «incluir gente sin tarifa». Tabla con casilla para elegir: persona, tarifa (dice «Mixta» si cambió en el rango), horas normales, extra, total de horas, total sin pagar, y un botón «editar tarifa» en la misma fila. Vista «Resumen» o «Detallada». Contador «0/11 elegidos» y botón «Crear pago».
+- **Hojas aprobadas.** Persona, período, tarifa, horas sin pagar, total sin pagar. Solo aparece lo aprobado.
+- **Monto único.** A mano o con archivo: personas (o «elegir todos»), monto por persona, moneda y una nota. Avisa: «las notas las ve la persona».
+
+**D. Formulario de ajuste de planilla.** Nombre · tipo (suma o resta) · aplicar como monto o porcentaje · monto por persona · frecuencia (una vez en la próxima planilla, cada período, primera del mes) · personas a mano o por archivo. Dos avisos: solo reciben el ajuste quienes tuvieron horas, vacaciones o feriados; y solo quienes salgan con monto positivo. La lista muestra: regla, personas, monto, frecuencia, termina el, y un botón para ver los ajustes pasados.
+
+**E. Formulario de horas extra.** Tipo (semanal o diaria) · nombre · empieza el (por defecto el lunes siguiente) · «si las horas pasan de…» · «entonces pagar ×…» sobre la tarifa de la persona · equipos o personas (una persona solo puede estar en una regla de cada tipo) · a qué roles avisar. Avisa **una hora antes** de entrar en extra y **al entrar**. La lista muestra: nombre, tipo, resumen («después de 44 h → 2×»), cuántas personas, avisos, estado (activa, programada, archivada) y fecha.
+
+**F. Formulario de pausa.** Nombre · personas · «agregar sola a la gente nueva» · tipo (pagada o no) · duración permitida · restricción (ninguna, una por sesión, después de N horas; no se puede cambiar después de crear) · «avisar a la persona de sus pausas».
+
+**G. Ajustes de pagos de la empresa.** Procesar pagos: a mano o automático · «enviar pagos después de N días» (la ventana de revisión) · **comprobante de pago en PDF** para la persona, con sello «pagado», datos de empresa y persona, período, quién pagó y por dónde.
+
+**H. Ajustes de hojas de horas.** Aprobación por defecto y por persona · tiempo a mano (permitido / apagado, con «requiere aprobación») y «los gerentes pueden aprobar su propio tiempo» · exigir motivo (general y por persona) · lista de motivos editable.
+
+**I. Reportes de planilla.** «Lo que se debe» (total de horas y monto arriba, gráfica por día, y por día: persona, tarifa, horas normales, extra, total y monto) y «Pagos», ambos con Enviar, Programar, Exportar y elegir columnas.
+
+---
+
 ## 13. Cómo lo tiene configurado Kash hoy (visto en su cuenta, 08/12/2026)
 
 Recorrido de solo lectura por la cuenta de Hubstaff (organización «Kash», 17 personas; la otra, «ASM», tiene 2 y está sin usar). No se cambió nada.
