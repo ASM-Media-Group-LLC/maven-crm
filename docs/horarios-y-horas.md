@@ -459,3 +459,20 @@ Estado en Maven: **Ya** (existe) · **Mejor** (Maven lo hace con cámara y panta
 7. **Extras**: insignias, reglas de aviso propias, campos propios, código de dos pasos, conexiones con otras herramientas.
 
 Los puntos 4 a 7 no estaban en el plan: se deciden con el dueño uno por uno.
+
+---
+
+## 16. Decisiones del 08/12/2026 después de la revisión total
+
+**Regla general (dicha por el dueño tres veces):** Maven tendrá **toda** la funcionalidad de Hubstaff, pero **todo es opcional y se maneja desde Accesos** («Roles y accesos»): se enciende por empresa, por Posición o por persona. **Lo que Kash usa hoy se queda exactamente igual**; nada nuevo puede chocar con lo que existe. Es para clientes futuros y para Posiciones nuevas.
+
+- **Proyectos y tareas:** sí, estructura completa (proyectos, tareas con tablero, horas por proyecto y tarea). Opcional por Posición o persona.
+- **Apps y páginas:** sí, con clasificación (de trabajo, neutra, no de trabajo) que define cada empresa.
+- **Clientes, facturas y gastos:** sí, todas las opciones, apagadas donde no se usan.
+- **Reportes:** exportar, enviar por correo y programar. Quién puede, lo dice la Posición.
+- **Tres formas de vigilar, a elegir por Posición:** (1) Argos en vivo con cámara y pantalla, como Kash hoy; (2) estilo Hubstaff: capturas sueltas cada 10 minutos y porcentaje de actividad, sin cámara; (3) solo reloj, sin vigilancia.
+- **Marcado automático: sí, pero visible.** Puede marcar solo al encender la computadora; la persona siempre ve que Maven está registrando. No habrá programa escondido.
+- **Celular con GPS y sitios de trabajo:** opción por Posición, apagada por defecto. En Kash el celular sigue sin marcar turno.
+- **Orden:** 1) Planilla · 2) Horarios, Ausencias y Reportes · después Proyectos y tareas, Apps y páginas, y Gastos, clientes y facturas (orden por decidir).
+
+Cada pieza nueva nace con su opción en «Roles y accesos», apagada para Kash.
