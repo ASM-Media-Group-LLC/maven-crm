@@ -570,6 +570,21 @@ function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => v
 
   // Los temas cuyo nombre coincide (para saltar al tema entero).
   const temas = SECCIONES.filter((x) => opcionesDe(x.id).some(ve) && puntaje(palabras, { titulo: t(x.etiqueta), sinonimos: "", resto: "" }) > 0);
+  // La gente por nombre (08/12/2026, «personas también»): solo quien da accesos;
+  // tocar a alguien abre su ficha de accesos. Coincide por el inicio de cada palabra.
+  const gente = useMemo(() => {
+    if (!todo || !datos) return [];
+    const busca = normalizar(q).split(/\s+/).filter(Boolean);
+    if (!busca.length) return [];
+    const posDe = new Map(datos.posiciones.map((x) => [x.id, x.nombre]));
+    return datos.personas
+      .filter((x) => { const partes = normalizar(x.full_name ?? "").split(/\s+/); return busca.every((b) => partes.some((w) => w.startsWith(b))); })
+      .map((x) => ({
+        id: x.id, nombre: x.full_name ?? "—",
+        puesto: datos.asignaciones.filter((a) => a.user_id === x.id).map((a) => posDe.get(a.posicion_id)).filter(Boolean).join(", "),
+      }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre)).slice(0, 8);
+  }, [q, datos, todo]);
   // Junto por tema, en el orden del mejor resultado de cada uno.
   const grupos: Array<{ sec: (typeof SECCIONES)[number]; ops: Opcion[] }> = [];
   for (const { o, sec } of hallados) {
@@ -577,18 +592,47 @@ function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => v
     if (g) g.ops.push(o); else grupos.push({ sec, ops: [o] });
   }
 
-  if (!hallados.length && !temas.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
+  if (!hallados.length && !temas.length && !gente.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
   let primero = true;
   return (
     <div>
       <div className="mb-5 flex items-end justify-between gap-4 px-1">
         <div className="min-w-0">
           <h2 className="truncate font-display text-xl font-semibold tracking-tight">{t("roles.buscar.titulo", { q: q.trim() })}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length })}{hallados.length > 0 && <> · {t("roles.buscar.enter")}</>}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length + gente.length })}{hallados.length + gente.length > 0 && <> · {t("roles.buscar.enter")}</>}</p>
         </div>
         {todo && datos && hallados.length > 0 && <p className="shrink-0 pr-12 text-xs font-medium text-foreground/70">{t("roles.ay.lista.columna")}</p>}
       </div>
       <div className="flex flex-col gap-6">
+        {gente.length > 0 && (
+          <section className="animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <h3 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-medium text-foreground/85">
+              <Cuadrito id="persona" color={COLOR_MIO} />{t("roles.buscar.personas")}
+              <span className="font-normal tabular-nums text-muted-foreground/70">{gente.length}</span>
+            </h3>
+            <ul className={BLOQUE}>
+              {gente.map((g) => {
+                const esPrimero = primero; primero = false;
+                return (
+                  <li key={g.id}>
+                    <button type="button" onClick={() => irVista({ s: "persona", p: g.id })} data-primer-resultado={esPrimero || undefined}
+                      className={cn("group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]", esPrimero && "bg-foreground/[0.05]")}>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold text-foreground/85">
+                        {g.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-semibold text-foreground">{g.nombre}</p>
+                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{g.puesto || t("roles.buscar.sinPuesto")}</p>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">{t("roles.buscar.verAccesos")}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {temas.length > 0 && (
           <section>
             <h3 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{t("roles.buscar.temas")}</h3>
