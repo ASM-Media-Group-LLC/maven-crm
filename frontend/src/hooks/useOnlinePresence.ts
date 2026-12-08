@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef, ReactNode } from "react";
 import { alCambiarSilencioTotal, enSilencioTotal } from "@/lib/silencioTotal";
+import { alCambiarSilencioDeVoz, vozSilenciadaHasta } from "@/lib/silencioDeVoz";
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { escucharLaVuelta } from "@/hooks/useReanudarAlVolver";
@@ -57,7 +58,7 @@ export function fotoDePresencia(state: Record<string, unknown[]>): FotoPresencia
   const extras: string[] = [];
   Object.entries(state).forEach(([key, presences]) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const p of (presences as any[]) ?? []) extras.push(`${key}:${p?.b ?? ""}:${p?.silencio_total ? 1 : 0}`);
+    for (const p of (presences as any[]) ?? []) extras.push(`${key}:${p?.b ?? ""}:${p?.silencio_total ? 1 : 0}:${p?.voz_silenciada ?? ""}`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const latest = (presences as any[])?.[0];
     // "Desconectado" tiene que serlo de verdad: si solo cambiáramos el color
@@ -104,6 +105,8 @@ interface OnlinePresenceContextType {
   versionesConectadas: (minimo: number) => PersonaConVersionVieja[];
   /** ¿Tiene prendido el «Silencio total» (no oye la sala)? Lee la presencia del momento. */
   enSilencioTotalDe: (userId: string) => boolean;
+  /** ¿Silenció la voz de Argos a mano? Hasta cuándo (epoch ms) o null. */
+  vozSilenciadaDe: (userId: string) => number | null;
 }
 
 const OnlinePresenceContext = createContext<OnlinePresenceContextType>({
@@ -120,6 +123,7 @@ const OnlinePresenceContext = createContext<OnlinePresenceContextType>({
   myStatusColor: null,
   versionesConectadas: () => [],
   enSilencioTotalDe: () => false,
+  vozSilenciadaDe: () => null,
 });
 
 export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
@@ -166,6 +170,8 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
       status_color: myStatusColorRef.current || null,
       // Silencio total (02/12/2026): los jefes ven un parlante tachado junto a su nombre.
       silencio_total: enSilencioTotal() || null,
+      // Voz de Argos silenciada a mano (07/12/2026): el supervisor ve el iconito.
+      voz_silenciada: vozSilenciadaHasta() ?? null,
       ...BUILD_EN_LA_PRESENCIA,
     }).then((resultado) => {
       if (channelRef.current !== channel) return;
@@ -487,8 +493,18 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
     return !!suyas?.some((p) => p?.silencio_total);
   }, []);
 
+  const vozSilenciadaDe = useCallback((userId: string) => {
+    const canal = channelRef.current as { presenceState?: () => Record<string, unknown[]> } | null;
+    const suyas = (canal?.presenceState?.() ?? {})[userId] as Array<{ voz_silenciada?: number | null }> | undefined;
+    const ahora = Date.now();
+    const hasta = Math.max(0, ...(suyas ?? []).map((p) => (typeof p?.voz_silenciada === "number" ? p.voz_silenciada : 0)));
+    return hasta > ahora ? hasta : null;
+  }, []);
+
   // Al prender o apagar el silencio total se vuelve a publicar la presencia.
   useEffect(() => alCambiarSilencioTotal(() => track()), [track]);
+  // Lo mismo al silenciar o devolver la voz de Argos.
+  useEffect(() => alCambiarSilencioDeVoz(() => track()), [track]);
 
   // Memorizado (03/12/2026): sin esto, cada render del proveedor redibujaba a
   // todos los que leen la presencia aunque nada hubiera cambiado.
@@ -496,10 +512,10 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
     onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
     getStatusText, myStatusText, setMyStatusText,
     getStatusColorPersonal, myStatusColor,
-    versionesConectadas, enSilencioTotalDe,
+    versionesConectadas, enSilencioTotalDe, vozSilenciadaDe,
   }), [onlineUsers, isOnline, userStatuses, getStatus, myStatus, setMyStatus,
     getStatusText, myStatusText, setMyStatusText, getStatusColorPersonal, myStatusColor,
-    versionesConectadas, enSilencioTotalDe]);
+    versionesConectadas, enSilencioTotalDe, vozSilenciadaDe]);
 
   return React.createElement(OnlinePresenceContext.Provider, { value }, children);
 }

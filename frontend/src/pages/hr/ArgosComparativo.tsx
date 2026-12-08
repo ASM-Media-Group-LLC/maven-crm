@@ -74,7 +74,7 @@ export default function ArgosComparativo() {
     const id = `argos:${voz}`;
     if (sonando === id) { setSonando(null); return; }
     setSonando(id);
-    try { await anunciar(fraseEs(voz), { voiceId: VOZ_ARGOS }); } catch { /* cae solo a la del navegador */ }
+    try { await anunciar(fraseEs(voz), { voiceId: VOZ_ARGOS, siempre: true }); } catch { /* cae solo a la del navegador */ }
     setSonando((s) => (s === id ? null : s));
   }
 

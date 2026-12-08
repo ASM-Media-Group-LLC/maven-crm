@@ -48,7 +48,7 @@ export default function AvisarDialog({ nombreChatter, onAvisar, t, open, onOpenC
       onEnviar={(slug, vozEs) => {
         // Que el supervisor OIGA lo mismo que le llega al chatter al enviar
         // (Álvaro, 21/10), y la hoja se cierra sola.
-        void anunciar(vozEs);
+        void anunciar(vozEs, { siempre: true });
         onAvisar(slug);
         onOpenChange(false);
       }}

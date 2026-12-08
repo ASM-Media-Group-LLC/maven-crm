@@ -17,7 +17,7 @@ import {
   Mic, MicOff, Video, VideoOff, ArrowLeft, Plus, Pencil, Volume2, VolumeX, ScreenShare, ScreenShareOff,
   PanelRightClose, PanelRightOpen, MoreVertical, MessageCircle,
   Pin, PinOff, PhoneOff, PictureInPicture2, KeyRound, Check, Coffee, EyeOff, MonitorOff, Settings2, MoreHorizontal,
-  WifiOff, WifiLow, ChevronRight, Megaphone, ArrowRightLeft, Cloud, type LucideIcon } from "lucide-react";
+  WifiOff, WifiLow, ChevronRight, Megaphone, ArrowRightLeft, Cloud, BellOff, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { usePersistentCall, CallOutlet } from "@/components/PersistentCallProvider";
@@ -34,6 +34,8 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { playCoordinatorRequestSound } from "@/lib/coordinatorRequestSound";
 import { encolarVoz, alFallarLaVoz } from "@/lib/colaDeVoz";
+import { marcarReunionEnElHub, vozDeArgosCallada } from "@/lib/silencioDeVoz";
+import { BotonSilenciarVoz } from "@/components/cowork/SilenciarVoz";
 import { debeAvisarSinPantalla } from "@/hooks/useFaceNudge";
 import { olvidarAusentes, tocaAvisar, type MarcasAviso } from "@/lib/avisosSupervisor";
 import { useCaidasDelEquipo } from "@/hooks/useCaidasDelEquipo";
@@ -172,7 +174,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   const gestionaAccesos = canFunction("N:cowork.miembros", false);
   const administraSalas = canFunction("N:cowork.abrir", true);
   const supervisaPantallas = canFunction("N:cowork.verpantallas", true);
-  const { isOnline, enSilencioTotalDe } = useOnlinePresence();
+  const { isOnline, enSilencioTotalDe, vozSilenciadaDe } = useOnlinePresence();
   const { mediaStates, supervisores, supervisoresDesde, trackEstadoSupervisor } = useCoworkMediaPresence(cowork.session?.id, userId);
   // La pausa del supervisor (break / almuerzo / ausente) se elige con la tacita
   // de la barra del Hub y se publica por presencia para que los chatters la
@@ -212,6 +214,11 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   // Meet grupal (Jhon, 10/09): si la "sala activa" es un meet, acá va su id. El
   // token sale de otro purpose y colgar TERMINA el meet para todos.
   const [activeMeetId, setActiveMeetId] = useState<string | null>(null);
+  // Con una reunión abierta aquí en el Hub, la voz de Argos se calla (07/12/2026).
+  useEffect(() => {
+    marcarReunionEnElHub(!!activeMeetId);
+    return () => marcarReunionEnElHub(false);
+  }, [activeMeetId]);
   const [meetDialogOpen, setMeetDialogOpen] = useState(false);
   const {
     startCall, endCall, activeKey,
@@ -1500,7 +1507,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       if (pasadoSeg * 1000 < reglas.pausas.supervisorSeg * 1000) continue;
       if (!tocaAvisar(yaAvisadoPausa.current, uid, now)) continue;
       const quien = nombreYApellido(cowork.profiles[uid]);
-      playCoordinatorRequestSound();
+      if (!vozDeArgosCallada()) playCoordinatorRequestSound();
       // Se ENCOLA en vez de hablar directo: los tres avisos recorren a toda la
       // gente en el mismo ciclo, y disparar `cancel()+speak()` decenas de veces
       // de golpe es lo que traba el motor de voz de Chromium. La cola agrupa
@@ -1537,7 +1544,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
         // Zapata. Un aviso que dice solo el nombre de pila no identifica a
         // nadie, que es exactamente lo que el aviso tiene que hacer.
         const quien = nombreYApellido(cowork.profiles[uid]);
-        playCoordinatorRequestSound();
+        if (!vozDeArgosCallada()) playCoordinatorRequestSound();
         // Se lo dice en voz alta y CON EL NOMBRE. Es lo que la voz del propio
         // chatter no puede darle al coordinador: saber a quién mirar sin tener
         // que buscar cuál de las nueve salas parpadea.
@@ -1573,7 +1580,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
         if (!tocaAvisar(yaAvisadoPantalla.current, uid, now)) continue;
         const quien = nombreYApellido(cowork.profiles[uid]);
         const minutos = Math.floor((now - (st.screenShareSince as number)) / 60000);
-        playCoordinatorRequestSound();
+        if (!vozDeArgosCallada()) playCoordinatorRequestSound();
         // Con nombre y apellido, igual que el de encuadre: en una grilla de
         // nueve salas, saber A QUIÉN mirar es la mitad del aviso. Y en el
         // equipo hay dos Álvaro Mejía.
@@ -2180,6 +2187,8 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                 />
               </div>
             )}
+            {/* Silenciar la voz de Argos por un rato (07/12/2026; opción de Posición). */}
+            <div className="mt-2.5"><BotonSilenciarVoz /></div>
           </section>
 
           {/* Unassigned members section removed — participants self-join via URL ?room=X */}
@@ -2974,6 +2983,8 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                                     <span className="truncate">{nombreYApellido(cowork.profiles[a.user_id])}</span>
                                     {/* Silencio total (02/12/2026): no oye la sala. */}
                                     {enSilencioTotalDe(a.user_id) && <VolumeX className="h-3 w-3 shrink-0 text-warning" aria-label={t("cowork.silencioTotal.otro")} />}
+                                    {/* Voz de Argos silenciada a mano (07/12/2026): el aviso escrito sigue. */}
+                                    {vozSilenciadaDe(a.user_id) !== null && <BellOff className="h-3 w-3 shrink-0 text-warning" aria-label={t("cowork.vozArgos.otro")} />}
                                   </span>
                                   {ms && (
                                     <div className="flex items-center gap-1.5">

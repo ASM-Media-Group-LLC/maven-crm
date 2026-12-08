@@ -24,6 +24,11 @@ function suscribir(f: () => void) {
   return () => { oyentes.delete(f); };
 }
 
+/** Escuchar el cambio de turno fuera de React (el silencio «hasta fin del turno»). */
+export function alCambiarTurno(f: () => void): () => void {
+  return suscribir(f);
+}
+
 export function useEnTurno(): boolean {
   return useSyncExternalStore(suscribir, estaEnTurno, estaEnTurno);
 }

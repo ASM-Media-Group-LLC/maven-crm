@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { BotonSilencioTotal } from "@/components/cowork/SilencioTotal";
+import { BotonSilenciarVoz } from "@/components/cowork/SilenciarVoz";
 import { enHoras } from "@/lib/duracion";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { escucharPedidos } from "@/lib/pedidoACowork";
@@ -1063,6 +1064,7 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-2">
+          <BotonSilenciarVoz />
           {(isInOneOnOne || !!meetRoom) && myRoom && (
             <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 gap-1.5 rounded-full" onClick={irAMiSala}>
               <DoorOpen className="h-4 w-4" /> {t("cowork.participant.goToMyRoom")}
@@ -1135,6 +1137,8 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
           )}
           {/* Silencio total (02/12/2026): no oír la sala sin dejar de compartir. */}
           <BotonSilencioTotal />
+          {/* Silenciar la voz de Argos por un rato (07/12/2026; opción de Posición). */}
+          <BotonSilenciarVoz />
           {breakStartedAt && <SegundosDesde desde={breakStartedAt}>{(breakElapsed) => {
             const c = cuentaPausa(breakElapsed, topeVivo, consumidoDe(breakKind));
             return (

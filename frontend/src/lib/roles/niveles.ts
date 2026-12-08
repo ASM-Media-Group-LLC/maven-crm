@@ -14,7 +14,7 @@ export const NIVELES: Nivel[] = [0, 1, 2, 3];
 
 /** No son accesos: son marcas o avisos de la Posición. Ningún nivel las cambia. */
 const APARTE = new Set([
-  "N:rrhh.es", "N:argos.apps_ajenas", "N:argos.casos.obligado", "N:argos.casos.reporte", "N:argos.casos.jefe", "N:msg.ultima_vez",
+  "N:rrhh.es", "N:argos.apps_ajenas", "N:argos.silenciar_voz", "N:argos.casos.obligado", "N:argos.casos.reporte", "N:argos.casos.jefe", "N:msg.ultima_vez",
 ]);
 
 /** Las que no se deducen bien de su nombre. */

@@ -62,7 +62,7 @@ export default function SituacionesPorCategoria({ onEnviar, disabled = false, t 
             <div className="mt-auto flex gap-2">
               <button
                 type="button"
-                onClick={() => { void anunciar(s.vozEs); }}
+                onClick={() => { void anunciar(s.vozEs, { siempre: true }); }}
                 className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-muted/30 px-2 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Volume2 className="h-3.5 w-3.5 shrink-0" /> {t("cowork.avisar.listen")}

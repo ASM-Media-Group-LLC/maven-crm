@@ -86,6 +86,7 @@ const ESCRITAS: Array<{ base: string; seccion: IdSeccion; fuente: Fuente }> = [
   { base: "perdonar", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.perdonar" } },
   { base: "pdf", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.pdf" } },
   { base: "apps", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.apps_ajenas" } },
+  { base: "silenciarVoz", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.silenciar_voz" } },
   { base: "decidirCamara", seccion: "camara", fuente: { tipo: "check", clave: "N:camara_pantalla.decidir" } },
   { base: "juzgar", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.casos.juzgar" } },
   { base: "obligado", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.casos.obligado" } },

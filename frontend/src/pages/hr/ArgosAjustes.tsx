@@ -120,7 +120,7 @@ function AjustesPermitidos({ enPestana }: { enPestana: boolean }) {
   async function tocar(id: string, texto: string) {
     if (sonando === id) { setSonando(null); return; }
     setSonando(id);
-    try { await anunciar(texto, { voiceId: VOZ_ARGOS }); } catch { /* cae solo */ }
+    try { await anunciar(texto, { voiceId: VOZ_ARGOS, siempre: true }); } catch { /* cae solo */ }
     setSonando((s) => (s === id ? null : s));
   }
 

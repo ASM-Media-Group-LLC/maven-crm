@@ -183,6 +183,7 @@ export const posiciones = {
   "posiciones.c.lo_que_argos_le_vigila": { es: "Lo que Argos le vigila", en: "What Argos watches" },
   "posiciones.c.decidir_camara_pantalla": { es: "Decidir qué puestos piden cámara y pantalla (Ajustes → Empresa; nunca el puesto Admin ni el suyo)", en: "Decide which positions require camera and screen (Settings → Company; never the Admin position or their own)" },
   "posiciones.c.vigilar_apps_ajenas": { es: "Se le vigilan las apps ajenas (alerta grave a la hora; su trabajo cabe en la lista)", en: "Watch non-work apps (serious alert after one hour; their work fits the list)" },
+  "posiciones.c.silenciar_voz_argos": { es: "Puede silenciar la voz de Argos por un rato (los avisos siguen escritos)", en: "Can mute Argos's voice for a while (alerts still in writing)" },
   "posiciones.c.juzgar_casos_de_argos": { es: "Juzgar los casos de Argos (cometió, no cometió, justificado)", en: "Judge Argos cases (did it, didn't, justified)" },
   "posiciones.c.obligado_a_revisar": { es: "Tiene que revisar cada día (cartel si se atrasa)", en: "Must review every day (blocking banner if late)" },
   "posiciones.c.corregir_veredicto": { es: "Corregir un veredicto ya dado", en: "Change a verdict already given" },
