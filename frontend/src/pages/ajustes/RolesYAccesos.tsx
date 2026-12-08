@@ -17,6 +17,7 @@ import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
 import { FichaPersona, HistorialAccesos, PersonasAccesos, casillasCambiadas } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
+import { useExigenciasPorPuesto, usePosicionesModoDeTrabajo } from "@/hooks/useExigencias";
 import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
 import { InterruptoresDeLaPersona, usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
@@ -325,37 +326,34 @@ function tituloDe(op: Opcion, t: (k: TranslationKey) => string) {
 /** ¿Existe ese texto? (las claves que faltan vuelven tal cual). */
 const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k) !== k ? t(k) : null);
 
+/** Quién la tiene, en una etiqueta que se lee de un vistazo. */
+type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado" };
+
 /** Una opción en la lista (07/12/2026: «bonito, fácil, que cualquiera lo entienda»):
- *  su dibujito, el título, una frase corta que cabe entera y, en palabras, qué
- *  puestos la tienen y si la tengo yo. La lista solo muestra: se entra para cambiar. */
-function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: string | null }) {
+ *  su dibujito, el título, una frase corta que cabe entera y, a la derecha, una
+ *  etiqueta con quién la tiene. La lista solo muestra: se entra para cambiar. */
+function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null }) {
   const { t } = useLanguage();
-  const tengo = useLoTengo()(op);
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
-  const exigencia = op.fuente.tipo === "campo";
   return (
     <li>
-      <button type="button" onClick={onAbrir} className={cn(FILA, "items-start")}>
-        <DibujoFuncion icono={ayuda?.icono} className="mt-0.5" />
+      <button type="button" onClick={onAbrir} className={cn(FILA, "py-3")}>
+        <DibujoFuncion icono={ayuda?.icono} />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium leading-snug text-foreground">
             {tituloDe(op, t)}
             {ayuda?.cuidado && ayuda.cuidado !== "tranquila" && <ChipCuidado cuidado={ayuda.cuidado} />}
           </p>
           <p className={cn("mt-0.5 text-[13px] text-muted-foreground", !hay(t, op.texto?.c) && "line-clamp-1")}>{sub}</p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            {quienes && <span className="text-foreground/70">{quienes}</span>}
-            {exigencia ? <Estado tengo={tengo} exigencia />
-              : tengo !== null && (
-                <span className={cn("inline-flex items-center gap-1", tengo ? "text-success" : "text-muted-foreground")}>
-                  {tengo ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Lock className="h-3 w-3" />}
-                  {t(tengo ? "roles.ay.tu.si" : "roles.ay.tu.no")}
-                </span>
-              )}
-          </p>
         </div>
-        <ChevronRight className="mt-2.5 h-4 w-4 shrink-0 text-muted-foreground/40" />
+        {quienes && (
+          <span title={quienes.texto} className={cn("max-w-[11rem] shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-medium",
+            quienes.tono === "verde" ? TONO_CHIP.verde : TONO_CHIP.neutro, quienes.tono === "apagado" && "text-muted-foreground")}>
+            {quienes.texto}
+          </span>
+        )}
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
       </button>
     </li>
   );
@@ -420,17 +418,21 @@ function MiRol({ ir }: { ir: (v: Vista) => void }) {
 
 // ── UNA SECCIÓN ──
 
-/** En palabras, qué puestos la tienen: «Todos», «Solo Dueño», «La tienen: A, B y 2 más». */
-function quienesLaTienen(op: Opcion, d: DatosGuia | null, t: (k: TranslationKey, p?: Record<string, string | number>) => string) {
+type T = (k: TranslationKey, p?: Record<string, string | number>) => string;
+
+/** La etiqueta: «Todos», «3 de 5 puestos», «Solo Dueño», «Nadie». */
+function etiquetaDeQuienes(con: string[], total: number, t: T): Quienes {
+  if (con.length === 0) return { texto: t("roles.ay.tienen.nadie"), tono: "apagado" };
+  if (con.length === total && total > 1) return { texto: t("roles.ay.tienen.todos"), tono: "verde" };
+  if (con.length === 1) return { texto: t("roles.ay.tienen.solo", { pos: con[0] }), tono: "apagado" };
+  return { texto: t("roles.ay.tienen.varios", { a: con.length, b: total }), tono: "neutro" };
+}
+
+function quienesLaTienen(op: Opcion, d: DatosGuia | null, t: T): Quienes | null {
   if (!d || op.fuente.tipo !== "check") return null;
   const clave = op.fuente.clave;
   const activas = d.posiciones.filter((p) => p.activa);
-  const con = activas.filter((p) => p.acceso_total || p.checks?.[clave] === true);
-  if (con.length === 0) return t("roles.ay.tienen.nadie");
-  if (con.length === activas.length && activas.length > 1) return t("roles.ay.tienen.todos");
-  if (con.length === 1) return t("roles.ay.tienen.solo", { pos: con[0].nombre });
-  const nombres = con.slice(0, 3).map((p) => p.nombre).join(", ");
-  return t("roles.ay.tienen.varios", { pos: con.length > 3 ? `${nombres} ${t("roles.ay.yMas", { n: con.length - 3 })}` : nombres });
+  return etiquetaDeQuienes(activas.filter((p) => p.acceso_total || p.checks?.[clave] === true).map((p) => p.nombre), activas.length, t);
 }
 
 function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void; datos: DatosGuia | null }) {
@@ -438,9 +440,22 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
   const sec = SECCIONES.find((x) => x.id === id)!;
   const { ve } = useVe();
   const ops = opcionesDe(id).filter(ve);
+  // Lo que el puesto le pide a su gente (cámara, pantalla…) vive en otra tabla.
+  const exig = useExigenciasPorPuesto();
+  const modo = usePosicionesModoDeTrabajo();
+  const quienes = (o: Opcion): Quienes | null => {
+    if (o.fuente.tipo === "check") return quienesLaTienen(o, datos, t);
+    const campo = o.fuente.campo;
+    const puestos = exig.data?.puestos;
+    if (!puestos || !["pide_camara", "pide_pantalla", "debe_cowork", "solo_navegador"].includes(campo)) return null;
+    if ((campo === "debe_cowork" || campo === "solo_navegador") && !modo.data) return null;
+    const con = puestos.filter((p) => campo === "pide_camara" ? p.pide_camara : campo === "pide_pantalla" ? p.pide_pantalla
+      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false : !!modo.data?.[p.id]?.soloNavegador);
+    return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
+  };
   const lista = (l: Opcion[]) => (
     <ul className={LISTA}>
-      {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienesLaTienen(o, datos, t)} />)}
+      {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
     </ul>
   );
   // Por grupitos con su subtítulo (07/12/2026) cuando el tema los tiene; lo que
@@ -458,7 +473,7 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
             const suyas = ops.filter((o) => grupoDe(o) === g);
             return suyas.length === 0 ? null : (
               <section key={g} className="flex flex-col gap-1">
-                <h3 className="px-2 text-[13px] font-semibold text-muted-foreground">{t(`roles.ay.g.${g}` as TranslationKey)}</h3>
+                <h3 className="px-2 text-[13px] font-semibold text-foreground/70">{t(`roles.ay.g.${g}` as TranslationKey)}</h3>
                 {lista(suyas)}
               </section>
             );
@@ -654,18 +669,19 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
   const qc = useQueryClient();
   const rastro = useRastroDeLaFuncion();
   const ayuda = ayudaDe(clave);
-  const [pide, setPide] = useState<{ pos: PosicionGuia; valor: boolean } | null>(null);
+  const [pide, setPide] = useState<{ lista: PosicionGuia[]; valor: boolean } | null>(null);
   const aplicar = useMutation({
-    mutationFn: async ({ pos, valor }: { pos: PosicionGuia; valor: boolean }) => {
-      await guardarPermisosPosicion(pos, { checks: { ...pos.checks, [clave]: valor } });
+    // Uno por uno: cada puesto deja su propia línea en el historial y se deshace aparte.
+    mutationFn: async ({ lista, valor }: { lista: PosicionGuia[]; valor: boolean }) => {
+      for (const pos of lista) await guardarPermisosPosicion(pos, { checks: { ...pos.checks, [clave]: valor } });
     },
-    onSuccess: () => {
-      setPide(null);
+    onSuccess: () => { setPide(null); toast.success(t("roles.op.aplicado")); },
+    // También si falla a medias: que la pantalla muestre lo que sí quedó guardado.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: CLAVE_DATOS });
       void qc.invalidateQueries({ queryKey: ["user-permissions"] });
       void qc.invalidateQueries({ queryKey: ["mis-funciones-posicion"] });
       void qc.invalidateQueries({ queryKey: ["roles-rastro-funcion"] });
-      toast.success(t("roles.op.aplicado"));
     },
     onError: (e) => toast.error(mensajeAmigable(e, t("roles.op.fallo"))),
   });
@@ -687,16 +703,26 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
   })[0];
   const quien = (id: string | null) => (id && d.personas.find((p) => p.id === id)?.full_name) || t("roles.h.alguien");
   const cuando = (iso: string) => new Date(iso).toLocaleString(language === "en" ? "en" : "es", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  const faltan = pide?.valor ? junto.filter((j) => !pide.pos.acceso_total && pide.pos.checks?.[j.clave] !== true) : [];
+  const faltan = pide?.valor ? junto.filter((j) => pide.lista.some((pos) => !pos.acceso_total && pos.checks?.[j.clave] !== true)) : [];
+  const bloqueoDe = (p: PosicionGuia) => mias.has(p.id) ? t("settings.exig.motivo.propio") : p.acceso_total ? t("roles.op.total") : p.protegida || !puede ? t("roles.op.bloqueada") : null;
+  // Los puestos a los que se les suele dar y todavía no la tienen (07/12/2026).
+  const pendientes = activas.filter((p) => seSueleDar(ayuda, p) && !bloqueoDe(p) && p.checks?.[clave] !== true);
+  const cuantos = (n: number) => n === 0 ? t("roles.ay.nadie") : n === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n });
   return (
     <Bloque titulo={t("roles.op.porPosicion")} sub={t("roles.op.porPosicion.sub")}>
       <TienenNoTienen ocupado={aplicar.isPending}
         puestos={activas.map((p) => ({
           id: p.id, nombre: p.nombre, personas: gente(p.id), valor: p.acceso_total || p.checks?.[clave] === true,
           recomendado: seSueleDar(ayuda, p),
-          bloqueo: mias.has(p.id) ? t("settings.exig.motivo.propio") : p.acceso_total ? t("roles.op.total") : p.protegida || !puede ? t("roles.op.bloqueada") : null,
+          bloqueo: bloqueoDe(p),
         }))}
-        onTocar={(x) => { const pos = activas.find((p) => p.id === x.id); if (pos) setPide({ pos, valor: !x.valor }); }} />
+        onTocar={(x) => { const pos = activas.find((p) => p.id === x.id); if (pos) setPide({ lista: [pos], valor: !x.valor }); }} />
+      {pendientes.length >= 2 && (
+        <button type="button" disabled={aplicar.isPending} onClick={() => setPide({ lista: pendientes, valor: true })}
+          className="mx-2 mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-marca/15 px-3.5 py-2 text-sm font-medium text-marca-texto transition hover:bg-marca/25 disabled:opacity-60">
+          <Sparkles className="h-4 w-4" />{t("roles.ay.darRecomendados", { n: pendientes.length })}
+        </button>
+      )}
       {ultimo && (
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-xs text-muted-foreground">
           <History className="h-3.5 w-3.5" />
@@ -710,12 +736,23 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
       <AlertDialog open={!!pide} onOpenChange={(o) => { if (!o && !aplicar.isPending) setPide(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{pide && t(pide.valor ? "roles.op.confirmar.prender" : "roles.op.confirmar.apagar", { op: titulo, pos: pide.pos.nombre })}</AlertDialogTitle>
+            <AlertDialogTitle>{pide && (pide.lista.length > 1 ? t("roles.ay.confirmar.varios", { op: titulo, n: pide.lista.length })
+              : t(pide.valor ? "roles.op.confirmar.prender" : "roles.op.confirmar.apagar", { op: titulo, pos: pide.lista[0].nombre }))}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="flex flex-col gap-3 text-sm text-muted-foreground">
-                {pide && (() => {
-                  const nombres = nombresDe(pide.pos.id);
-                  const n = gente(pide.pos.id);
+                {pide && pide.lista.length > 1 && (
+                  <ul className="flex flex-col gap-1">
+                    {pide.lista.map((pos) => (
+                      <li key={pos.id} className="flex items-baseline justify-between gap-3">
+                        <span className="font-medium text-foreground">{pos.nombre}</span>
+                        <span className="text-xs">{cuantos(gente(pos.id))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {pide && pide.lista.length === 1 && (() => {
+                  const nombres = nombresDe(pide.lista[0].id);
+                  const n = gente(pide.lista[0].id);
                   if (n === 0) return <p>{t("roles.ay.confirmar.nadie")}</p>;
                   const quienes = nombres.length ? nombresCortos(nombres, t) : t(n === 1 ? "roles.ay.persona1" : "roles.ay.personas", { n });
                   return <p>{t(pide.valor ? "roles.ay.confirmar.dar" : "roles.ay.confirmar.quitar", { quienes })}</p>;

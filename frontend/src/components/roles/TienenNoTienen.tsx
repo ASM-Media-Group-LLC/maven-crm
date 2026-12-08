@@ -1,11 +1,13 @@
-import { Check, Lock, Sparkles } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-// «POR PUESTO» FÁCIL (03/12/2026): en vez de una lista larga de interruptores,
-// dos grupos — los puestos que la tienen y los que no — y se toca un puesto
-// para pasarlo al otro lado (siempre con confirmación de quien lo usa).
+// «POR PUESTO» CON INTERRUPTORES (Alvaro, 07/12/2026: «tiene que quedar más fácil
+// de entender»): una sola lista con todos los puestos, uno por renglón, y su
+// interruptor al lado, como los Ajustes del teléfono. Los puestos no cambian de
+// sitio al tocarlos. Quien lo usa confirma siempre antes de que cambie.
 
 export interface PuestoSiNo {
   id: string;
@@ -18,54 +20,44 @@ export interface PuestoSiNo {
   recomendado?: boolean;
 }
 
-export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tienen", no = "roles.tn.noTienen" }: {
+export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tienen" }: {
   puestos: PuestoSiNo[];
   onTocar: (p: PuestoSiNo) => void;
   ocupado?: boolean;
   si?: TranslationKey;
+  /** Ya no se usa (antes era el título del segundo montón). */
   no?: TranslationKey;
 }) {
   const { t } = useLanguage();
-  const con = puestos.filter((p) => p.valor);
-  const sin = puestos.filter((p) => !p.valor);
-  const grupo = (titulo: TranslationKey, lista: PuestoSiNo[], activo: boolean) => (
-    <div className="flex flex-col gap-2.5">
-      <p className="flex items-baseline gap-2 text-sm font-medium">
-        {t(titulo)}
-        <span className="text-xs tabular-nums text-muted-foreground">{lista.length}</span>
-      </p>
-      {lista.length === 0 ? <p className="text-sm text-muted-foreground/70">{t("roles.tn.ninguno")}</p> : (
-        <div className="flex flex-wrap gap-2">
-          {lista.map((p) => {
-            const fijo = !!p.bloqueo;
-            return (
-              <button key={p.id} type="button" disabled={fijo || ocupado} onClick={() => onTocar(p)}
-                title={p.bloqueo ?? t(activo ? "roles.tn.quitar" : "roles.tn.dar")}
-                aria-label={`${p.nombre} · ${t(activo ? "roles.tn.quitar" : "roles.tn.dar")}`}
-                className={cn("group inline-flex items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3 text-sm transition disabled:cursor-default",
-                  activo ? "bg-marca/15 text-foreground hover:bg-marca/25" : "bg-foreground/[0.06] text-foreground/75 hover:bg-foreground/[0.1] hover:text-foreground",
-                  fijo && "opacity-60 hover:bg-inherit")}>
-                {fijo ? <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                  : activo ? <Check className="h-3.5 w-3.5 text-marca-texto" strokeWidth={2.6} />
-                  : <span className="h-3.5 w-3.5 rounded-full border border-muted-foreground/50" aria-hidden />}
-                {p.nombre}
-                <span className="text-xs text-muted-foreground">
-                  · {p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}
-                </span>
-                {p.recomendado && !activo && !fijo && (
-                  <span className="ml-0.5 inline-flex items-center gap-0.5 text-[11px] text-marca-texto"><Sparkles className="h-3 w-3" />{t("roles.ay.recomendado")}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  const con = puestos.filter((p) => p.valor).length;
+  if (puestos.length === 0) return <p className="px-2 text-sm text-muted-foreground/70">{t("roles.tn.ninguno")}</p>;
   return (
-    <div className="flex flex-col gap-6 px-2 pt-2">
-      {grupo(si, con, true)}
-      {grupo(no, sin, false)}
+    <div className="flex flex-col gap-1 px-2 pt-1">
+      <p className="text-[13px] text-muted-foreground">
+        {t(si)}: <span className="font-medium text-foreground">{t("roles.tn.resumen", { a: con, b: puestos.length })}</span>
+      </p>
+      <ul className="flex flex-col divide-y divide-border/40 dark:divide-border/20">
+        {puestos.map((p) => {
+          const fijo = !!p.bloqueo;
+          return (
+            <li key={p.id} className="flex items-center gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className={cn("truncate text-[15px]", p.valor ? "font-medium text-foreground" : "text-foreground/80")}>{p.nombre}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  <span>{p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}</span>
+                  {fijo && <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />{p.bloqueo}</span>}
+                  {p.recomendado && !p.valor && !fijo && (
+                    <span className="inline-flex items-center gap-1 text-marca-texto"><Sparkles className="h-3 w-3" />{t("roles.ay.recomendado")}</span>
+                  )}
+                </p>
+              </div>
+              <Switch checked={p.valor} disabled={fijo || ocupado} onCheckedChange={() => onTocar(p)}
+                aria-label={`${p.nombre} · ${t(p.valor ? "roles.tn.quitar" : "roles.tn.dar")}`}
+                title={p.bloqueo ?? t(p.valor ? "roles.tn.quitar" : "roles.tn.dar")} />
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
