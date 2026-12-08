@@ -173,23 +173,29 @@ describe("CallControls", () => {
     expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
   });
 
-  it("en la mini solo van el micrófono y «Salir», y «Salir» responde (01/12/2026)", () => {
+  it("en la mini van micrófono, cámara, compartir, volver a la grande y «Salir» (07/12/2026)", () => {
     const onLeave = vi.fn();
     const onToggleMic = vi.fn();
-    render(<CallControls {...defaultProps} onLeave={onLeave} onToggleMic={onToggleMic} miniaturaDeEscritorio />);
+    const onToggleCam = vi.fn();
+    const onToggleScreenShare = vi.fn();
+    const onVolverGrande = vi.fn();
+    render(<CallControls {...defaultProps} onLeave={onLeave} onToggleMic={onToggleMic} onToggleCam={onToggleCam} onToggleScreenShare={onToggleScreenShare} onVolverGrande={onVolverGrande} miniaturaDeEscritorio />);
     const controles = screen.getByTestId("controles-mini");
-    expect(within(controles).getAllByRole("button")).toHaveLength(2);
-    expect(screen.queryByTitle("Compartir pantalla")).not.toBeInTheDocument();
+    expect(within(controles).getAllByRole("button")).toHaveLength(5);
     fireEvent.click(screen.getByTitle("Micrófono"));
     expect(onToggleMic).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTitle("Compartir pantalla"));
+    expect(onToggleScreenShare).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTitle("Volver a la llamada grande"));
+    expect(onVolverGrande).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Salir" }));
     expect(onLeave).toHaveBeenCalledOnce();
   });
 
-  it("en la mini, mientras comparto, también «Dejar de compartir» (02/12/2026)", () => {
+  it("en la mini, mientras comparto, el mismo botón deja de compartir (02/12/2026)", () => {
     const onToggleScreenShare = vi.fn();
     render(<CallControls {...defaultProps} isScreenSharing onToggleScreenShare={onToggleScreenShare} miniaturaDeEscritorio />);
-    expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByTestId("controles-mini")).getAllByRole("button")).toHaveLength(4);
     fireEvent.click(screen.getByTitle("Dejar de compartir"));
     expect(onToggleScreenShare).toHaveBeenCalledOnce();
   });

@@ -1989,6 +1989,18 @@ html.escritorio-mac:has(.peer[data-state="collapsed"]) .barra-arrastrable { marg
    su franja para mover la ventana. */
 html.ventana-reunion.escritorio-mac .barra-de-llamada { padding-left: 84px; }
 html.ventana-reunion.escritorio-windows .barra-de-llamada { padding-right: 150px; }
+/* Supervisor Hub agrandado (07/12/2026, Alvaro: «toca todo alrededor… los botones
+   de cerrar la aplicación se meten con ciertos botones»): llena la ventana y su barra
+   le deja aire al semáforo (Mac) o a los botones del sistema (Windows), y sirve para
+   mover la ventana como cualquier barra de arriba. */
+html.escritorio-mac .barra-hub-agrandado { padding-left: 88px; min-height: 44px; }
+html.escritorio-windows .barra-hub-agrandado { padding-right: 156px; min-height: 40px; }
+html.en-escritorio .barra-hub-agrandado,
+html.en-escritorio .sin-arrastre .barra-hub-agrandado { -webkit-app-region: drag; }
+html.en-escritorio .barra-hub-agrandado :is(button, a, [role="button"]) { -webkit-app-region: no-drag; }
+/* La franja verde «En llamada con…» (07/12/2026): con aire alrededor y, en Windows,
+   sin meterse debajo de los botones del sistema. */
+html.escritorio-windows .barra-llamada-app { margin-right: 156px; }
 .franja-sala-de-espera { display: none; }
 html.en-escritorio .franja-sala-de-espera { display: block; }
 /* En la app no hay «Volver al inicio» (la portada es para el navegador). */

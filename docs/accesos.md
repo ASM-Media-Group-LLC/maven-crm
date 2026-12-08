@@ -137,3 +137,22 @@ solo el Dueño da Admin).
 
 Lo que toque la base de datos (peticiones, excepciones de cualquier acceso,
 niveles) se le muestra al dueño antes de aplicarlo.
+
+## Para dejarlo en producción (decidido 07/12, noche)
+
+Ya en producción: buscador con sinónimos, las 187 opciones con «qué es» + ejemplo,
+entrar por persona (#406), historial con Deshacer, niveles por tema (#407). La base
+de «excepción de cualquier acceso» ya está aplicada (#408).
+
+Esta tanda — **lo de RR. HH. primero**:
+1. Pantalla para dar o quitar cualquier acceso a una sola persona + lista de todas
+   las excepciones de la empresa.
+2. Avisos de orden (sin Posición, varias, Posición de una sola persona) con botón.
+3. «Mis accesos» del empleado + «Pedir acceso» (sube al jefe de arriba a las 24 h).
+4. **Guía para RR. HH. dentro de Maven**: sección «Guía» en Roles y accesos, con cada
+   puesto típico (empleado, supervisor, RR. HH., administrador): qué darle, por qué y
+   un ejemplo.
+5. Orden de Kash: Claude propone persona por persona, el dueño aprueba y se aplica.
+
+Después: comparar, puestos listos, avisos y correos por puesto. **Cowork obedece los
+accesos: todavía no** (0 áreas); primero que RR. HH. se acostumbre a la pantalla.

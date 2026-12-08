@@ -1,4 +1,6 @@
 import { useSearchParams } from "react-router-dom";
+import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
+import { NivelesDePosicion } from "@/components/roles/SelectorNivel";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import type * as React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -475,13 +477,8 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
   const guardar = { mutate: (cambio: Partial<Posicion>) => setPos((p) => ({ ...p, ...cambio })) };
   const aplicar = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase as unknown as { rpc: (name: string, args: unknown) => Promise<{ data: Posicion; error: { message: string } | null }> }).rpc("posicion_aplicar_revision", {
-        _id: base.id, _revision: base.updated_at,
-        _cambios: { checks: pos.checks, alcances: pos.alcances, acceso_total: pos.acceso_total, todas_creadoras: pos.todas_creadoras, modalidad_id: pos.modalidad_id ?? null, registra_horas: pos.registra_horas ?? null, registra_comida: pos.registra_comida ?? null, registra_bano: pos.registra_bano ?? null },
-      });
-      if (error) throw new Error(error.message);
-      if (!data?.updated_at) throw new Error("No se pudo comprobar la posición guardada");
-      return data;
+      // posicion_guardar (07/12/2026): posicion_aplicar_revision rechazaba registra_*.
+      return await guardarPermisosPosicion({ ...pos, id: base.id, updated_at: base.updated_at }) as unknown as Posicion;
     },
     onSuccess: (actualizada) => {
       setBase(actualizada); setPos(actualizada); setRevisando(false);
@@ -637,6 +634,9 @@ export function PermisosDe({ pos: guardada, personas, asignaciones, onVolver, in
           </label>
         ))}
       </div>
+      {/* Niveles por tema (07/12/2026): lo de casi siempre. Abajo, «Avanzado»: cada casilla. */}
+      <NivelesDePosicion checks={pos.checks} accesoTotal={pos.acceso_total} onCambiar={(checks) => guardar.mutate({ checks })} />
+      <h3 className="mt-2 px-1 font-display text-lg font-semibold tracking-tight">{t("roles.nivel.avanzado.titulo")}</h3>
 
       {/* BUSCAR UN PERMISO (30/11/2026): filtra las filas y abre sus grupos. */}
       <div className="relative">

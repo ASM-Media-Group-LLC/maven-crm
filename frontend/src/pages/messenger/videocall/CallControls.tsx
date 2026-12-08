@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Mic, MicOff, Video as VideoIcon, VideoOff, Monitor, MonitorOff, Loader2,
   PhoneOff, Hand, MessageSquare, Smile, Users,
-  ChevronUp, MoreVertical, MoreHorizontal, SwitchCamera, LayoutGrid, Info, Volume2, ChevronDown, Check, Cloud, Sparkles, AudioLines,
+  ChevronUp, MoreVertical, MoreHorizontal, SwitchCamera, LayoutGrid, Info, Volume2, ChevronDown, Check, Cloud, Sparkles, AudioLines, Maximize2,
   type LucideIcon,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -54,6 +54,8 @@ interface CallControlsProps {
   hideScreenShare?: boolean;
   hideLeaveButton?: boolean;
   miniaturaDeEscritorio?: boolean;
+  /** En la mini: volver a la llamada grande (07/12/2026). */
+  onVolverGrande?: () => void;
   leaveLabel?: string;
   leaveIcon?: LucideIcon;
   compact?: boolean;
@@ -576,7 +578,7 @@ export default function CallControls({
   onAudioInputChange, onAudioOutputChange, onVideoInputChange,
   onOpenVideoSettings, onOpenMetrics, onOpenAdjustView, hideScreenShare, hideLeaveButton, leaveLabel, leaveIcon, compact, tactil, controlesExtra,
   micEnCamino, sinFondos, telefono, cantidadDePersonas,
-  backgroundEffect, onToggleBlurBackground, onElegirNivelBlur, flechas, miniaturaDeEscritorio, onEndForAll,
+  backgroundEffect, onToggleBlurBackground, onElegirNivelBlur, flechas, miniaturaDeEscritorio, onVolverGrande, onEndForAll,
 }: CallControlsProps) {
   const { t } = useLanguage();
   const [audioPopoverOpen, setAudioPopoverOpen] = useState(false);
@@ -756,16 +758,27 @@ export default function CallControls({
     );
   }
 
-  // La mini (Alvaro, 01/12/2026: «sin botones de más»): micrófono y «Salir»,
-  // encima del video, abajo al centro. Mientras comparto mi pantalla (02/12/2026,
-  // como los controles flotantes de Zoom) también «Dejar de compartir».
+  // La mini (Alvaro, 01/12/2026: «sin botones de más»): encima del video, abajo
+  // al centro. Desde el 07/12/2026 (preguntas y respuestas): micrófono, cámara,
+  // compartir pantalla, volver a la grande y «Salir».
   if (miniaturaDeEscritorio) {
     const LeaveIcon = leaveIcon ?? PhoneOff;
     return (
-      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-2" data-testid="controles-mini">
+      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-1.5" data-testid="controles-mini">
         <ControlBtn icon={isMicOn ? Mic : MicOff} active={isMicOn} onClick={onToggleMic} label={t("messenger.call.microfono")} compact className={cn("pointer-events-auto shadow-md", micEnCamino && "opacity-80")} />
-        {isScreenSharing && !hideScreenShare && (
-          <ControlBtn icon={MonitorOff} active={false} onClick={onToggleScreenShare} label={t("messenger.call.dejarDeCompartir")} compact className="pointer-events-auto shadow-md" />
+        <ControlBtn icon={isCamOn ? VideoIcon : VideoOff} active={isCamOn} onClick={onToggleCam} label={t("messenger.input.camara")} compact className="pointer-events-auto shadow-md" />
+        {!hideScreenShare && (
+          <ControlBtn
+            icon={isScreenSharing ? MonitorOff : Monitor}
+            active={!isScreenSharing}
+            onClick={onToggleScreenShare}
+            label={t(isScreenSharing ? "messenger.call.dejarDeCompartir" : "messenger.call.compartirPantalla")}
+            compact
+            className="pointer-events-auto shadow-md"
+          />
+        )}
+        {onVolverGrande && (
+          <ControlBtn icon={Maximize2} active onClick={onVolverGrande} label={t("messenger.miniatura.volverGrande")} compact className="pointer-events-auto shadow-md" />
         )}
         {!hideLeaveButton && (
           <BotonSalir

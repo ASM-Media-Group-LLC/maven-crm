@@ -15,6 +15,8 @@ import { LoQuePaso, ResumenDelTurno } from "@/components/hr/TurnoTabla";
 import { TarjetaArgos } from "@/components/hr/TarjetaArgos";
 import { CasillaNumero, FRANJA_NUMEROS, PANEL, PestanasPersona, humano } from "@/components/hr/PiezasPersona";
 import type { CapturaDia, DiaExpediente } from "@/hooks/useExpedienteEmpleado";
+import { EscucharVoz } from "@/components/hr/EscucharVoz";
+import { agruparFrases, frasesFueraDeCowork, frasesDeGrave } from "@/lib/vozArgos";
 
 // HOY, A MEDIO TURNO (29/11/2026, la revisión de Alvaro): turno AM 8:00 AM – 4:00 PM,
 // entró 8:07 (8 min tarde), comió 12:31 – 1:02, fue al baño dos veces, 2 avisos de Argos.
@@ -45,8 +47,11 @@ const FILA = armarFila(DIA, {
     { kind: "almuerzo", inicio: h("12:31"), fin: h("13:02"), autoCerrada: false },
   ],
   avisos: [
-    { tipo: "camara_apagada", at: h("09:41"), escalado: false, cerrado: true, cerradoAt: h("09:52"), frases: ["Laura, prende la cámara por favor."] },
+    { tipo: "camara_apagada", at: h("09:41"), escalado: false, cerrado: true, cerradoAt: h("09:52"), frases: ["Tienes la cámara apagada. Por favor, enciéndela o márcate como break o baño."] },
+    { tipo: "fuera_cowork", at: h("10:05"), escalado: true, cerrado: true, cerradoAt: h("10:17"), frases: frasesFueraDeCowork(5) },
+    { tipo: "sin_actividad", at: h("11:40"), escalado: false, cerrado: true, cerradoAt: h("11:42"), frases: frasesDeGrave("sin_actividad", false) },
     { tipo: "sin_pantalla", at: h("12:40"), escalado: false, cerrado: true, cerradoAt: h("12:44") },
+    { tipo: "fuera_cuadro", at: h("13:08"), escalado: true, cerrado: false, frases: ["Por favor, acomódate frente a la cámara.", "No se te ve la cara. Colócate frente a la cámara, por favor.", "Te estoy reportando con tu supervisor: no te veo en la cámara. Ponte frente a la cámara ya.", ...Array(9).fill("Ya le avisé a tu supervisor. Vuelve a ponerte frente a la cámara.")] },
   ],
   marcas: [{ inicio: h("08:07"), fin: null, cierre: null }],
 }, AHORA);
@@ -131,7 +136,16 @@ function Banco({ pestanaInicial }: { pestanaInicial: Pestana }) {
         </>
       )}
       {pestana === "paso" && (
-        <div className={`mt-4 ${PANEL}`}><LoQuePaso f={FILA} t={t} ahora={AHORA} sinTitulo detalle={() => <p className="text-sm text-muted-foreground">…</p>} /></div>
+        <div className={`mt-4 ${PANEL}`}><LoQuePaso f={FILA} t={t} ahora={AHORA} sinTitulo detalle={(ev) => ev.aviso?.frases?.length ? (
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {agruparFrases(ev.aviso.frases).map((x) => (
+              <li key={x.frase} className="flex items-start justify-between gap-3">
+                <span>«{x.frase}»{x.veces > 1 && <span className="ml-1.5 text-xs text-muted-foreground">×{x.veces}</span>}</span>
+                <EscucharVoz texto={x.frase} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">…</p>} /></div>
       )}
     </div>
   );

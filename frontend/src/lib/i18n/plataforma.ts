@@ -351,6 +351,8 @@ export const plataforma = {
   "plataforma.ficha.pausado": { es: "Cuenta en pausa. El Dueño y sus admins solo ven el botón para pagar; los demás no entran.", en: "Account paused. The Owner and admins only see the pay button; everyone else is kept out." },
   "plataforma.ficha.reactivar": { es: "Reactivar", en: "Reactivate" },
   "plataforma.ficha.reactivado": { es: "Cuenta reactivada.", en: "Account reactivated." },
+  "plataforma.listo": { es: "Listo", en: "Done" },
+  "plataforma.persona.enlaceListo": { es: "Enlace nuevo listo. Cópialo y mándaselo a la persona.", en: "New link ready. Copy it and send it to the person." },
   "plataforma.ficha.enlaceListo": { es: "Enlace nuevo listo. Cópialo y mándaselo al Dueño.", en: "New link ready. Copy it and send it to the Owner." },
   "plataforma.ficha.invitacionFallo": { es: "El cliente quedó activo, pero la invitación no salió. Aprieta «Reenviar invitación».", en: "The client is active, but the invitation didn't go out. Press «Resend invitation»." },
   "plataforma.ficha.correoSalio": { es: "Le llegó el correo a {correo}. Si no lo ve, mándale este enlace por WhatsApp (sirve una vez y vence en 7 días):", en: "The email went to {correo}. If they can't find it, send them this link on WhatsApp (works once, expires in 7 days):" },

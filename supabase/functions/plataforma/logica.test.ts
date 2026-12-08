@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  claveDeError, contrasenaValida, correoDeInvitacion, correoValido, enlaceDeInvitacion, idiomaDe, nombreValido, tokenValido, uuidValido,
+  claveDeError, contrasenaValida, correoDeInvitacion, correoValido, enlaceDeInvitacion, idiomaDe, nombreValido, ROL_EN_BASE, rolValido, tokenValido, uuidValido,
 } from "./logica.ts";
 
 Deno.test("correo: se limpia y se valida", () => {
@@ -51,4 +51,17 @@ Deno.test("el correo escapa lo que escribe Maven y va en el idioma del Dueño", 
   const en = correoDeInvitacion({ idioma: "en", nombre: "Ann", empresa: "Acme", enlace: "https://x" });
   assertStringIncludes(en.asunto, "is ready on Maven");
   assertStringIncludes(en.html, "Create my password");
+});
+
+Deno.test("agregar persona: roles, errores de la base y el correo", () => {
+  assertEquals(rolValido("supervisor"), "supervisor");
+  assertEquals(rolValido("dueno"), null);
+  assertEquals(ROL_EN_BASE.empleado, { role: "employee", nivel: "agente" });
+  assertEquals(ROL_EN_BASE.admin.nivel, "admin");
+  assertEquals(claveDeError("agencia_llena: la agencia tiene 20 de 20 sillas"), "plan_lleno");
+  assertEquals(claveDeError("cuenta_de_agencia: una cuenta de agencia solo ve su agencia"), "ya_existe");
+  const c = correoDeInvitacion({ idioma: "es", nombre: "Ana <b>", empresa: "Nova", enlace: "https://x/crear-contrasena#t=1", persona: true });
+  assertEquals(c.asunto, "Te agregaron a Nova en Maven");
+  assertEquals(c.html.includes("Ana &lt;b&gt;"), true);
+  assertEquals(c.html.includes("eres el Dueño"), false);
 });

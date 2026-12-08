@@ -6,7 +6,8 @@ import * as web from "@/lib/modoDeLlamada";
 // los tres tamaños fijos del 01/12/2026.
 //   · normal: se estira libre (mínimo 640×400), tiene pantalla completa y
 //     recuerda tamaño y lugar (ajustes.json → lugarLlamada).
-//   · cambiar de app NO la achica; la mini sale al compartir o con «Mini».
+//   · irse a otra app la achica sola a la mini (07/12/2026, antes no); también
+//     sale al compartir o con «Mini». «–» = píldora, «x» = esconder sin colgar.
 //   · Esc solo deja la pantalla completa.
 //   · Colgar o cerrar SIEMPRE la cierra, también con la X en pantalla completa.
 const leer = (g: Record<string, unknown>) => Object.values(g)[0] as string;
@@ -134,18 +135,62 @@ describe("la ventana de la llamada en la app", () => {
     expect(main).toMatch(/prepararVentanaDeLlamada\(hija, lugarDeLaLlamada\)/);
   });
 
-  it("cambiar a otra app NO la achica: se queda donde está", () => {
+  it("irse a otra app la achica sola a la mini (07/12/2026); volver solo si la tocas", () => {
     const { m } = cargar();
     const v = ventanaFalsa();
     m.prepararVentanaDeLlamada(v.h, memoria());
     m.controlarMiniatura(v.h, "estado");
-    const antes = v.bounds();
     vi.advanceTimersByTime(5000);
     v.perderFoco();
+    expect(m.controlarMiniatura(v.h, "estado")).toMatchObject({ modo: "mini", miniatura: true });
+    expect(v.bounds().width).toBe(320);
+    expect(v.h.setAlwaysOnTop).toHaveBeenLastCalledWith(true, "floating");
+    // Tomar el foco no la agranda; tocarla (expandir) sí.
+    v.tomarFoco();
+    expect(v.bounds().width).toBe(320);
+    m.controlarMiniatura(v.h, "expandir");
+    expect(m.controlarMiniatura(v.h, "estado")).toMatchObject({ modo: "normal" });
+  });
+
+  it("con un selector o permiso abierto (compartir pantalla) NO se achica", () => {
+    const { m } = cargar();
+    const v = ventanaFalsa();
+    m.prepararVentanaDeLlamada(v.h, memoria());
+    m.controlarMiniatura(v.h, "estado");
+    vi.advanceTimersByTime(5000);
+    const fin = m.mantenerDuranteDialogo(v.h);
     v.perderFoco();
-    expect(v.bounds()).toEqual(antes);
-    expect(v.h.setAlwaysOnTop).not.toHaveBeenCalledWith(true, "floating");
-    expect(fuente).not.toMatch(/hija\.on\("blur"/);
+    expect(m.controlarMiniatura(v.h, "estado")).toMatchObject({ modo: "normal" });
+    fin();
+  });
+
+  it("«–» la encoge a píldora (300×52) en la misma esquina; tocarla vuelve a la mini", () => {
+    const { m } = cargar();
+    const v = ventanaFalsa();
+    m.prepararVentanaDeLlamada(v.h, memoria());
+    m.controlarMiniatura(v.h, "estado");
+    m.controlarMiniatura(v.h, "mini");
+    expect(m.controlarMiniatura(v.h, "pildora")).toMatchObject({ modo: "pildora", miniatura: true });
+    expect(v.bounds()).toEqual({ x: AREA.x + AREA.width - 300 - 16, y: AREA.y + 16, width: 300, height: 52 + MARCO });
+    expect(v.h.setAlwaysOnTop).toHaveBeenLastCalledWith(true, "floating");
+    m.controlarMiniatura(v.h, "expandir");
+    expect(m.controlarMiniatura(v.h, "estado")).toMatchObject({ modo: "mini" });
+  });
+
+  it("«x» la esconde sin colgar; «Volver a la llamada» la trae en la normal", () => {
+    const { m } = cargar();
+    const v = ventanaFalsa();
+    const hide = vi.fn();
+    Object.assign(v.h, { hide });
+    m.prepararVentanaDeLlamada(v.h, memoria());
+    m.controlarMiniatura(v.h, "estado");
+    m.controlarMiniatura(v.h, "mini");
+    m.controlarMiniatura(v.h, "ocultar");
+    expect(hide).toHaveBeenCalled();
+    expect(v.h.close).not.toHaveBeenCalled();
+    expect(m.mostrarVentana(v.h)).toBe(true);
+    expect(m.controlarMiniatura(v.h, "estado")).toMatchObject({ modo: "normal" });
+    expect(v.h.show).toHaveBeenCalled();
   });
 
   it("«mini» (compartir o el botón): encima de todo en una esquina; tocarla vuelve igual que estaba", () => {

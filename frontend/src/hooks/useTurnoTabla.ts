@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cargarHorarios, type HorarioResuelto } from "@/lib/horarioEmpleado";
 import { useFotosDe } from "@/hooks/useHoyDelEquipo";
 import { cargarRarosDe, cargarTiposDeHorario } from "@/hooks/useTiposHorario";
+import { frasesFueraDeCowork, frasesDeGrave } from "@/lib/vozArgos";
 import {
   armarFila, apareceEnElDia, esColaDeAyer, peor, situacionAhora, sumarDias,
   type Aviso, type EntradaPersona, type FilaTurno, type Marca, type Pausa, type Segmento,
@@ -47,6 +48,8 @@ type FilaSeg = { user_id: string; estado: string; started_at: string; ended_at: 
 type FilaPausa = { user_id: string; kind: string; started_at: string; ended_at: string | null; auto_closed: boolean | null };
 type FilaAviso = { user_id: string; tipo: string; mensaje: string | null; avisado_at: string; escalado_at: string | null; cerrado_at: string | null; frases?: string[] | null };
 type FilaMarca = { user_id: string; inicio: string; fin: string | null; cierre: string | null };
+type FilaFuera = { user_id: string; desde: string; hasta: string | null; llamados: number | null; reportado_at: string | null };
+type FilaGrave = { user_id: string; tipo: string; abierta_at: string; cerrada_at: string | null; escalada_at: string | null };
 
 const porPersona = <T extends { user_id: string }>(xs: T[]) => {
   const m = new Map<string, T[]>();
@@ -74,7 +77,30 @@ async function leerActividad(gente: string[], dia: string) {
       db.from("turno_marcas").select("user_id, inicio, fin, cierre")
         .in("user_id", gente).gte("inicio", desde).lt("inicio", hasta).order("inicio").range(a, b)),
   ]);
-  return { segsDe: porPersona(segs), pausasDe: porPersona(pausas), avisosDe: porPersona(avisos), marcasDe: porPersona(marcas) };
+  // TODAS LAS VECES QUE ARGOS LE HABLÓ (Alvaro, 07/12/2026: «que el robot que habla
+  // documente; ver cuántas veces le llamó la atención»). Además de cámara y
+  // pantalla (argos_nudges): fuera de Cowork en su turno y las graves (10 min sin
+  // actividad, 1 h fuera del trabajo). Si alguna no carga, la tabla sigue igual.
+  const otros = await Promise.all([
+    todas<FilaFuera>((a, b) =>
+      db.from("cowork_fuera").select("user_id, desde, hasta, llamados, reportado_at")
+        .in("user_id", gente).gte("desde", desde).lt("desde", hasta).gt("llamados", 0).order("desde").range(a, b)).catch(() => [] as FilaFuera[]),
+    todas<FilaGrave>((a, b) =>
+      db.from("argos_graves").select("user_id, tipo, abierta_at, cerrada_at, escalada_at")
+        .in("user_id", gente).gte("abierta_at", desde).lt("abierta_at", hasta).order("abierta_at").range(a, b)).catch(() => [] as FilaGrave[]),
+  ]);
+  const todosLosAvisos: FilaAviso[] = [
+    ...avisos,
+    ...otros[0].map((x): FilaAviso => ({
+      user_id: x.user_id, tipo: "fuera_cowork", mensaje: null, avisado_at: x.desde,
+      escalado_at: x.reportado_at, cerrado_at: x.hasta, frases: frasesFueraDeCowork(x.llamados ?? 0),
+    })),
+    ...otros[1].map((x): FilaAviso => ({
+      user_id: x.user_id, tipo: x.tipo, mensaje: null, avisado_at: x.abierta_at,
+      escalado_at: x.escalada_at, cerrado_at: x.cerrada_at, frases: frasesDeGrave(x.tipo, !!x.escalada_at),
+    })),
+  ];
+  return { segsDe: porPersona(segs), pausasDe: porPersona(pausas), avisosDe: porPersona(todosLosAvisos), marcasDe: porPersona(marcas) };
 }
 
 export interface DatosTurno {
