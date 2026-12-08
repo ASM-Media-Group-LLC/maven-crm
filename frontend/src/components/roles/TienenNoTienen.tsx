@@ -32,15 +32,15 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
   const con = puestos.filter((p) => p.valor).length;
   if (puestos.length === 0) return <p className="px-2 text-sm text-muted-foreground/70">{t("roles.tn.ninguno")}</p>;
   return (
-    <div className="flex flex-col gap-1 px-2 pt-1">
+    <div className="flex flex-col gap-2.5 px-2 pt-1">
       <p className="text-[13px] text-muted-foreground">
         {t(si)}: <span className="font-medium text-foreground">{t("roles.tn.resumen", { a: con, b: puestos.length })}</span>
       </p>
-      <ul className="flex flex-col divide-y divide-border/40 dark:divide-border/20">
+      <ul className="flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/40 bg-foreground/[0.035] shadow-sm dark:divide-border/25">
         {puestos.map((p) => {
           const fijo = !!p.bloqueo;
           return (
-            <li key={p.id} className="flex items-center gap-3 py-3">
+            <li key={p.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className={cn("truncate text-[15px]", p.valor ? "font-medium text-foreground" : "text-foreground/80")}>{p.nombre}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
