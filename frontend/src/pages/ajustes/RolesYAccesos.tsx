@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from "re
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Building2, Check, History, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
+  Building2, Check, History, Lightbulb, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
   Phone, Search, ShieldAlert, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +14,6 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { TONO_CHIP } from "@/components/hr/PiezasPersona";
-import { COLOR_BARRA, PASTILLA } from "@/components/hr/PiezasShift";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
 import { FichaPersona, HistorialAccesos, PersonasAccesos, casillasCambiadas } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
@@ -30,7 +29,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
-import { DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
+import { LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
 import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
@@ -67,11 +66,8 @@ const CLAVE_DATOS = ["posiciones-borrador"];
 
 // Plano (01/12/2026: «sin burbujas ni marcos»): filas con línea fina, sin caja.
 const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
-// Un cuadrito dentro de la hoja (lista de un tema y ficha de la función).
-const TARJETA = "group flex w-full flex-col items-start rounded-2xl border border-border/40 bg-foreground/[0.035] p-4 text-left shadow-sm";
-const CHIP = "rounded-full px-2 py-0.5 text-[11px] font-medium";
-// Los colores de los temas, apagados un punto para que no se vean «tan prendidos».
-const SUAVE = "opacity-85 saturate-[.8]";
+// Un grupo de renglones dentro de la hoja, como en los Ajustes de la Mac.
+const BLOQUE = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/40 bg-foreground/[0.035] shadow-sm dark:divide-border/25";
 const FILA = "flex w-full items-center gap-3 rounded-lg px-2 py-3.5 text-left transition hover:bg-foreground/[0.03]";
 
 
@@ -200,9 +196,8 @@ export default function RolesYAccesos() {
         {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
         {/* La hoja (07/12/2026, «se parece al menú»): el contenido va sobre su propia
-            superficie: el mismo marco de vidrio de Argos. */}
+            superficie, más clara que el menú, como los Ajustes de la Mac. */}
         <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-3xl lg:border lg:border-border/40 lg:bg-foreground/[0.025] lg:px-8 lg:py-7", !vista && !q.trim() && "max-lg:hidden")}>
-          <div>
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -210,7 +205,6 @@ export default function RolesYAccesos() {
             </button>
           )}
           {derecha}
-          </div>
         </section>
       </div>
     </Page>
@@ -339,42 +333,43 @@ const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k)
 /** Quién la tiene, en una etiqueta que se lee de un vistazo. */
 type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado"; parte: number };
 
-/** Una función en la lista de un tema (07/12/2026). El dueño eligió ESTE cuadrito
- *  después de ver los dos: dibujito grande con el color del tema, nombre, frase y
- *  abajo quién la tiene. Colores más suaves que la primera vez («tan prendido»):
- *  el dibujito va apagado y la rayita y las pastillas son las de Shift. */
-function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null; color: string }) {
+/** Un renglón de la lista de un tema (07/12/2026, rehecho como los Ajustes de la
+ *  Mac): solo el nombre, una frase corta y, a la derecha, quién la tiene. Sin
+ *  dibujito (los iconos son del menú) ni etiquetas: lo delicado lleva un escudito. */
+function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null }) {
   const { t } = useLanguage();
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
   const cuidado = ayuda?.cuidado && ayuda.cuidado !== "tranquila" ? ayuda.cuidado : null;
   return (
-    <li className="flex">
-      <button type="button" onClick={onAbrir} className={cn(TARJETA, "transition hover:border-border/70 hover:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50")}>
-        <div className="flex w-full items-start justify-between gap-2">
-          <DibujoFuncion icono={ayuda?.icono} className={cn("h-10 w-10 rounded-xl text-white", color, SUAVE)} />
-          {cuidado ? (
-            <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)}
-              className={cn(CHIP, "inline-flex shrink-0 items-center gap-1", cuidado === "delicada" ? PASTILLA.aviso : PASTILLA.sinCamara)}>
-              <ShieldAlert className="h-3 w-3" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
-            </span>
-          ) : <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />}
-        </div>
-        <div className="mt-3 w-full flex-1">
-          <p className="text-[15px] font-semibold leading-snug text-foreground/90">{tituloDe(op, t)}</p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{sub}</p>
+    <li>
+      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-foreground/[0.04]">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-[15px] font-medium leading-snug text-foreground">
+            <span className="truncate">{tituloDe(op, t)}</span>
+            {cuidado && (
+              // Con palabras (no solo el escudito): que se entienda sin adivinar.
+              <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)}
+                className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-normal", cuidado === "delicada" ? "text-destructive" : "text-warning")}>
+                <ShieldAlert className="h-3.5 w-3.5" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
+              </span>
+            )}
+          </p>
+          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{sub}</p>
         </div>
         {quienes && (
-          <div className="mt-4 flex w-full items-center gap-3 border-t border-border/40 pt-3 dark:border-border/25">
-            <span title={quienes.texto} className={cn("min-w-0 flex-1 truncate text-[13px]",
-              quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/80" : "text-muted-foreground")}>
+          // Quién la tiene: en palabras y, debajo, una rayita que se llena con los puestos.
+          <span title={quienes.texto} className="flex w-28 shrink-0 flex-col items-end gap-1.5">
+            <span className={cn("max-w-full truncate text-[13px] leading-none",
+              quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/85" : "text-muted-foreground")}>
               {quienes.texto}
             </span>
-            <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-              <span className={cn("block h-full rounded-full", quienes.tono === "verde" ? COLOR_BARRA.trabajo : "bg-foreground/35")} style={{ width: `${Math.round(quienes.parte * 100)}%` }} />
+            <span className="h-1 w-16 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
+              <span className={cn("block h-full rounded-full", quienes.tono === "verde" ? "bg-success" : "bg-marca")} style={{ width: `${Math.round(quienes.parte * 100)}%` }} />
             </span>
-          </div>
+          </span>
         )}
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
       </button>
     </li>
   );
@@ -383,7 +378,7 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
 function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: string; titulo: string; sub: string }) {
   return (
     <header className="mb-5 flex items-center gap-3.5 px-1">
-      <span className={SUAVE}><Cuadrito id={id} color={color} grande /></span>
+      <Cuadrito id={id} color={color} grande />
       <div className="min-w-0">
         <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>
@@ -476,8 +471,8 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
   };
   const lista = (l: Opcion[]) => (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {l.map((o) => <FilaOpcion key={o.id} op={o} color={sec.color} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
+    <ul className={BLOQUE}>
+      {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
     </ul>
   );
   // Por grupitos con su subtítulo (07/12/2026) cuando el tema los tiene; lo que
@@ -490,13 +485,17 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     <div>
       <Cabeza id={id} color={sec.color} titulo={t(sec.etiqueta)} sub={t(sec.sub)} />
       {/* Qué hacer aquí y qué es la columna de la derecha, dicho una vez arriba. */}
-      <p className="mb-5 px-1 text-[13px] text-muted-foreground">{t(datos ? "roles.ay.lista.pista" : "roles.ay.lista.pistaVer")}</p>
+      {/* Qué hacer aquí y qué es la columna de la derecha, dicho una vez arriba. */}
+      <div className="mb-4 flex items-end justify-between gap-4 px-1 text-xs text-muted-foreground">
+        <p>{t("roles.ay.lista.pista")}</p>
+        {datos && <p className="shrink-0 pr-12 font-medium text-foreground/70">{t("roles.ay.lista.columna")}</p>}
+      </div>
       {grupos ? (
-        <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-6">
           {grupos.map((g) => {
             const suyas = ops.filter((o) => grupoDe(o) === g);
             return suyas.length === 0 ? null : (
-              <section key={g} className="flex flex-col gap-2.5">
+              <section key={g} className="flex flex-col gap-1.5">
                 <h3 className="flex items-baseline gap-2 px-1 text-[13px] font-semibold text-foreground/80">
                   {t(`roles.ay.g.${g}` as TranslationKey)}
                   <span className="text-xs font-normal tabular-nums text-muted-foreground">{suyas.length}</span>
@@ -564,9 +563,9 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
 function Bloque({ titulo, sub, children }: { titulo: string; sub?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="px-1">
-        <h3 className="font-display text-base font-bold tracking-tight">{titulo}</h3>
-        {sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{sub}</p>}
+      <div className="px-2">
+        <h3 className="font-display text-lg font-semibold tracking-tight">{titulo}</h3>
+        {sub && <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {children}
     </div>
@@ -592,27 +591,38 @@ function FichaOpcion({ op, datos, onVolver, irA, verHistorial }: {
     return otra ? [{ clave: k, titulo: tituloDe(otra, t), ir: () => irA(otra) }] : [];
   });
   return (
-    <div className="flex w-full flex-col gap-7">
-      {/* El camino de vuelta, siempre a la vista (también en la computadora). */}
-      <button type="button" onClick={onVolver} className="-mb-3 inline-flex w-fit items-center gap-1 px-1 text-xs text-muted-foreground transition hover:text-foreground">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
+      <button type="button" onClick={onVolver} className="inline-flex w-fit items-center gap-1 px-1 text-xs lg:hidden text-muted-foreground transition hover:text-foreground">
         <ChevronLeft className="h-3.5 w-3.5" />{t(sec.etiqueta)}
       </button>
 
-      <header className="flex items-start gap-3.5 px-1">
-        <DibujoFuncion icono={ayuda?.icono} className={cn("h-11 w-11 rounded-xl text-white [&>svg]:h-5 [&>svg]:w-5", sec.color, SUAVE)} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
-            <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+      {/* Compacta (07/12/2026): el ícono al lado del nombre, para que lo que importa
+          —a quién dársela y quién la tiene— se vea sin bajar. */}
+      <header className="flex flex-col gap-3 px-2">
+        <div className="flex items-center gap-3.5">
+          <Cuadrito id={sec.id} color={sec.color} grande />
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold leading-tight tracking-tight">{titulo}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Estado tengo={tengo} exigencia={op.fuente.tipo === "campo"} />
+              {donde && <span className="text-xs text-muted-foreground">{donde}</span>}
+            </div>
           </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}</p>
-          {tengo === false && op.fuente.tipo === "check" && <p className="mt-1 text-xs text-muted-foreground/80">{t("roles.op.pideselo")}</p>}
         </div>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">
+          {op.texto ? t(op.texto.q) : t("roles.op.sinEjemplo", { donde })}
+        </p>
+        {tengo === false && op.fuente.tipo === "check" && <p className="text-xs text-muted-foreground/80">{t("roles.op.pideselo")}</p>}
       </header>
 
-      {/* Los cuadritos de ayuda, de dos en dos (07/12/2026: «también en cuadritos»). */}
-      <LineasDeAyuda ayuda={ayuda ?? {}} donde={dondeSeVe} junto={junto} ejemplo={op.texto ? t(op.texto.e) : null} />
+      {op.texto && (
+        <div className="mx-2 -mt-2 rounded-2xl bg-foreground/[0.04] px-5 py-4">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-marca-texto"><Lightbulb className="h-4 w-4" />{t("roles.op.ejemplo")}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">{t(op.texto.e)}</p>
+        </div>
+      )}
 
+      {(ayuda?.suelen || dondeSeVe || junto.length > 0) && <div className="-mt-3"><LineasDeAyuda ayuda={ayuda ?? {}} donde={dondeSeVe} junto={junto} /></div>}
 
       {datos && clave && <PorPosicion clave={clave} titulo={titulo} q={datos} junto={junto} verHistorial={verHistorial} />}
       {datos && op.fuente.tipo === "campo" && (op.fuente.campo.startsWith("registra_")
@@ -664,7 +674,7 @@ function SoloEstasPersonas({ clave, d }: { clave: string; d: DatosGuia | null })
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold">
                 {nombre(e.user_id).split(" ").slice(0, 2).map((x) => x[0]).join("")}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{nombre(e.user_id)}</span>
+              <span className="min-w-0 flex-1 truncate text-[15px]">{nombre(e.user_id)}</span>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", e.valor ? TONO_CHIP.verde : TONO_CHIP.ambar)}>
                 {t(e.valor ? "roles.ay.solo.si" : "roles.ay.solo.no")}
               </span>
@@ -735,7 +745,7 @@ function PorPosicion({ clave, titulo, q, junto, verHistorial }: {
         onTocar={(x) => { const pos = activas.find((p) => p.id === x.id); if (pos) setPide({ lista: [pos], valor: !x.valor }); }} />
       {pendientes.length >= 2 && (
         <button type="button" disabled={aplicar.isPending} onClick={() => setPide({ lista: pendientes, valor: true })}
-          className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-marca/15 px-3 py-1.5 text-xs font-medium text-marca-texto transition hover:bg-marca/25 disabled:opacity-60">
+          className="mx-2 mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-marca/15 px-3.5 py-2 text-sm font-medium text-marca-texto transition hover:bg-marca/25 disabled:opacity-60">
           <Sparkles className="h-4 w-4" />{t("roles.ay.darRecomendados", { n: pendientes.length })}
         </button>
       )}
@@ -839,7 +849,7 @@ function PorPersona({ op, d }: { op: Opcion; d: DatosGuia | null }) {
                   {f.nombre.split(" ").slice(0, 2).map((x) => x[0]).join("")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{f.nombre}</span>
+                  <span className="block truncate text-[15px]">{f.nombre}</span>
                   <span className="block truncate text-xs text-muted-foreground">{f.puesto || t("roles.pp.sinPuesto")}</span>
                 </span>
                 {propio(f.id) && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", TONO_CHIP.ambar)}>{t("roles.op.porPersona.conAjuste")}</span>}
@@ -888,7 +898,7 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
   const gente = (id: string) => d.asignaciones.filter((a) => a.posicion_id === id).length;
   return (
     <Bloque titulo={t("roles.jor.titulo")} sub={t("roles.jor.sub")}>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className={cn(BLOQUE, "mx-2")}>
         {d.posiciones.filter((p) => p.activa).map((p) => {
           const valor = p[campo] ?? null;
           const propia = mias.has(p.id);
@@ -898,22 +908,22 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
             { v: null, etq: "roles.jor.empresa" }, { v: true, etq: "roles.jor.si" }, { v: false, etq: "roles.jor.no" },
           ];
           return (
-            <li key={p.id} className={cn(TARJETA, "gap-3")}>
-              <div className="w-full min-w-0">
-                <p className="truncate text-[15px] font-semibold text-foreground/90">{p.nombre}</p>
+            <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium">{p.nombre}</p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                   {gente(p.id) === 1 ? t("roles.op.persona") : t("roles.op.personas", { n: gente(p.id) })}
                   {propia && <><Lock className="h-3 w-3" />{t("settings.exig.motivo.propio")}</>}
                 </p>
               </div>
-              <div role="radiogroup" aria-label={`${titulo} · ${p.nombre}`} className={cn("inline-flex shrink-0 self-start rounded-full bg-foreground/[0.07] p-0.5", fija && "opacity-60")}>
+              <div role="radiogroup" aria-label={`${titulo} · ${p.nombre}`} className={cn("inline-flex shrink-0 rounded-full bg-foreground/[0.07] p-0.5", fija && "opacity-60")}>
                 {opciones.map((o) => {
                   const activo = valor === o.v;
                   return (
                     <button key={String(o.v)} type="button" role="radio" aria-checked={activo} disabled={fija || activo}
                       onClick={() => aplicar.mutate({ pos: p, valor: o.v })}
                       className={cn("rounded-full px-3 py-1 text-xs transition disabled:cursor-default",
-                        activo ? (o.v === true ? cn(PASTILLA.trabajo, "font-semibold") : "bg-background font-semibold text-foreground shadow-sm") : "text-muted-foreground hover:text-foreground")}>
+                        activo ? (o.v === true ? "bg-success/20 font-semibold text-success" : "bg-background font-semibold text-foreground shadow-sm") : "text-muted-foreground hover:text-foreground")}>
                       {t(o.etq)}
                     </button>
                   );
