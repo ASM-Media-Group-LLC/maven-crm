@@ -25,7 +25,7 @@ describe("ficha de la persona", () => {
     expect(s).toContain("<TarjetaArgos nombre={nombre} dia={dia} horario={horario} />");
   });
   it("las capturas del mes se piden por páginas", () => {
-    expect(fuente("useExpedienteEmpleado.ts")).toContain('fetchAllRows((a, b) => sinTipo.from("monitor_capturas")');
+    expect(fuente("useExpedienteEmpleado.ts")).toContain('fetchAllRows((a, b) => conRpc.rpc("capturas_de_la_persona"');
   });
   it("números humanos y animación que respeta menos movimiento", () => {
     const p = fuente("PiezasPersona.tsx");
