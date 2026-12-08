@@ -300,28 +300,76 @@ function DiasRaros() {
 }
 
 // ── Planilla ────────────────────────────────────────────────────────────────
+// ── Planilla: piezas de formulario de la muestra ────────────────────────────
+function Campo({ etq, valor, ancho }: { etq: string; valor: string; ancho?: boolean }) {
+  return (
+    <label className={cn("flex min-w-0 flex-col gap-1", ancho ? "min-w-[14rem] flex-[2]" : "min-w-[9rem] flex-1")}>
+      <span className="text-[11px] font-medium text-muted-foreground">{etq}</span>
+      <span className="flex h-9 items-center truncate rounded-xl bg-foreground/[0.06] px-3 text-sm">{valor}</span>
+    </label>
+  );
+}
+function Elegir({ etq, opciones, valor, onElegir }: { etq: string; opciones: string[]; valor: string; onElegir: (v: string) => void }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-[11px] font-medium text-muted-foreground">{etq}</span>
+      <div className="flex h-9 items-center gap-0.5 rounded-full bg-foreground/[0.06] p-0.5">
+        {opciones.map((o) => (
+          <button key={o} type="button" onClick={() => onElegir(o)} className={cn("h-8 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors",
+            o === valor ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{o}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function Formulario({ titulo, nota, children, onCancelar, onGuardar, guardar = "Guardar" }: {
+  titulo: string; nota?: string; children: ReactNode; onCancelar: () => void; onGuardar: () => void; guardar?: string;
+}) {
+  return (
+    <div className={cn(PANEL, "mb-4 bg-foreground/[0.02] p-4")}>
+      <div className="text-sm font-semibold">{titulo}</div>
+      <div className="mt-3 flex flex-wrap items-end gap-3">{children}</div>
+      {nota && <p className="mt-3 text-xs text-muted-foreground">{nota}</p>}
+      <div className="mt-3 flex justify-end gap-2"><Boton onClick={onCancelar}>Cancelar</Boton><Boton fuerte onClick={onGuardar}>{guardar}</Boton></div>
+    </div>
+  );
+}
+function Tabla({ cabezas, filas }: { cabezas: string[]; filas: ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto scrollbar-thin-x">
+      <table className="w-full min-w-[34rem] text-sm">
+        <thead><tr>{cabezas.map((c, i) => <th key={c} className={cn("whitespace-nowrap px-4 py-2 text-[11px] font-medium text-muted-foreground", i < cabezas.length - 1 ? "text-left" : "text-right")}>{c}</th>)}</tr></thead>
+        <tbody className="divide-y divide-border dark:divide-border/30">
+          {filas.map((f, k) => <tr key={k}>{f.map((c, i) => <td key={i} className={cn("whitespace-nowrap px-4 py-2.5 tabular-nums", i < f.length - 1 ? "text-left" : "text-right")}>{c}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 type DiaP = "ok" | "tarde" | "ausencia" | "libre" | "falta" | "futuro";
 // Los mismos colores de Shift: trabajó = verde «Trabajando», tarde = ámbar, faltó = rojo del
 // aviso de Argos, ausencia o feriado = azul de «Comida» (tiempo fuera que cuenta), libre = pista.
 const COLOR_DIA: Record<DiaP, string> = { ok: VERDE, tarde: AMBAR, falta: ROJO, ausencia: AZUL, libre: "", futuro: "" };
 type FilaPlanilla = {
-  i: number; pago: string; horas: string; extra?: string; partes: Array<[string, string]>; total: string; moneda: "USD" | "COP"; aviso?: string; dias: DiaP[];
+  i: number; pago: string; horas: string; extra?: string; partes: Array<[string, string]>; total: string; moneda: "USD" | "COP"; aviso?: string; falta?: string; dias: DiaP[];
 };
 const D = (s: string) => s.split("").map((c) => ({ o: "ok", t: "tarde", e: "ok", f: "ausencia", a: "ausencia", l: "libre", x: "falta", "-": "futuro" } as Record<string, DiaP>)[c]);
 const PLANILLA: FilaPlanilla[] = [
-  { i: 0, pago: "Por hora · $4,50", horas: "88 h", extra: "2 h", partes: [["80 h normales × $4,50", "$360,00"], ["2 h extra × $4,50 (1×)", "$9,00"], ["8 h feriado × $4,50 (2×)", "$72,00"]], total: "$441,00", moneda: "USD", dias: D("ooeotllfoo-----") },
+  { i: 0, pago: "Por hora · $4,50", horas: "88 h", extra: "2 h", partes: [["78 h normales × $4,50", "$351,00"], ["2 h extra × $4,50 (1×)", "$9,00"], ["8 h feriado × $4,50 (2×)", "$72,00"], ["Bono de puntualidad · cada período", "+$20,00"]], total: "$452,00", moneda: "USD", dias: D("ooeotllfoo-----") },
   { i: 1, pago: "Por hora · $4,00", horas: "78 de 80 h", partes: [["78 h normales × $4,00", "$312,00"], ["Bono por meta", "$30,00"], ["Ajuste 16–30 nov (1 h reclamada)", "+$8,00"]], total: "$350,00", moneda: "USD", dias: D("oooooolooo-----") },
   { i: 2, pago: "Sueldo fijo", horas: "56 de 64 h", partes: [["Fijo de la quincena ($3.600.000/mes)", "$1.800.000"], ["2 días de vacaciones (pagadas)", "$0"]], total: "$1.800.000", moneda: "COP", dias: D("oooaallooo-----") },
   { i: 3, pago: "Por hora · $5,00", horas: "88 de 88 h", partes: [["88 h normales × $5,00", "$440,00"], ["2 h por aprobar (pasó su máximo)", "—"]], total: "$440,00", moneda: "USD", aviso: "2 h por aprobar", dias: D("oooeolloeo-----") },
   { i: 4, pago: "Fijo + extra", horas: "80 h", extra: "4 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["4 h extra aprobadas", "$45.000"]], total: "$2.045.000", moneda: "COP", dias: D("ooeoeoooeo-----") },
-  { i: 5, pago: "Sueldo fijo", horas: "70 de 72 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["2 h no trabajadas", "−$12.500"]], total: "$1.987.500", moneda: "COP", dias: D("toooooltoo-----") },
-  { i: 6, pago: "Por hora · $4,50", horas: "62 de 72 h", partes: [["62 h normales × $4,50", "$279,00"], ["1 día de incapacidad (pagado)", "$36,00"]], total: "$315,00", moneda: "USD", aviso: "Abandonó 1 turno", dias: D("oaoooxlooo-----") },
+  { i: 5, pago: "Sueldo fijo", horas: "70 de 72 h", partes: [["Fijo de la quincena ($4.000.000/mes)", "$2.000.000"], ["2 h no trabajadas", "−$12.500"], ["Préstamo · 5% cada período", "−$100.000"]], total: "$1.887.500", moneda: "COP", dias: D("toooooltoo-----") },
+  { i: 6, pago: "Sin sueldo cargado", horas: "62 de 72 h", partes: [["62 h trabajadas", "—"], ["1 día de incapacidad (pagado)", "—"]], total: "—", moneda: "USD", falta: "Falta su sueldo", dias: D("oaoooxlooo-----") },
 ];
-const PASOS = ["Abierta", "En revisión", "Aprobada", "Congelada"];
-function Planilla() {
+const PASOS = ["Abierta", "En revisión", "Aprobada", "Congelada", "Pagada"];
+function PlanillaPeriodo() {
   const [paso, setPaso] = useState(1);
   const [abierta, setAbierta] = useState<number | null>(null);
-  const siguiente = paso === 1 ? { t: "Enviar a aprobar", i: Check } : paso === 2 ? { t: "Aprobar y congelar", i: Lock } : null;
+  const [pagando, setPagando] = useState(false);
+  const siguiente = paso === 1 ? { t: "Enviar a aprobar", i: Check } : paso === 2 ? { t: "Aprobar y congelar", i: Lock } : paso === 3 ? { t: "Marcar como pagada", i: Wallet } : null;
   return (
     <>
       {/* Una sola línea: período a la izquierda; estado, descargas y el paso siguiente a la derecha. */}
@@ -332,21 +380,31 @@ function Planilla() {
           <BotonIcono icono={ChevronRight} titulo="Período siguiente" />
         </div>
         <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
-          paso === 3 ? PASTILLA.trabajo : paso === 2 ? INFO : PASTILLA.sinCamara)} title="Abierta → En revisión → Aprobada → Congelada">
-          {paso === 3 && <Lock className="h-3 w-3" />}{PASOS[paso]} · paso {paso + 1} de 4
+          paso >= 3 ? PASTILLA.trabajo : paso === 2 ? INFO : PASTILLA.sinCamara)} title="Abierta → En revisión → Aprobada → Congelada → Pagada">
+          {paso === 3 && <Lock className="h-3 w-3" />}{paso === 4 && <Check className="h-3 w-3" />}{PASOS[paso]} · paso {paso + 1} de 5
         </span>
+        <span className="text-xs text-muted-foreground">{paso === 4 ? "Pagada el 17 dic · transferencia del banco" : "Cierra el 15 dic · se revisa hasta el 17 dic"}</span>
         <div className="ml-auto flex items-center gap-1.5">
           <BotonIcono icono={Download} titulo="Descargar Excel" />
           <BotonIcono icono={FileText} titulo="Descargar PDF" />
-          {siguiente && <Boton fuerte onClick={() => setPaso(paso + 1)}><siguiente.i className="h-3.5 w-3.5" />{siguiente.t}</Boton>}
+          {siguiente && <Boton fuerte onClick={() => (paso === 3 ? setPagando(true) : setPaso(paso + 1))}><siguiente.i className="h-3.5 w-3.5" />{siguiente.t}</Boton>}
         </div>
       </div>
 
+      {pagando && paso === 3 && (
+        <Formulario titulo="Marcar como pagada" nota="Maven no mueve dinero: solo deja anotado que ya se pagó. Cada persona lo ve en «Mis horas»."
+          onCancelar={() => setPagando(false)} onGuardar={() => { setPagando(false); setPaso(4); }} guardar="Marcar como pagada">
+          <Campo etq="Fecha de pago" valor="17 dic 2026" />
+          <Campo etq="Nota (la ve la persona)" valor="Transferencia del banco" ancho />
+        </Formulario>
+      )}
+
       <Franja casillas={[
-        { etq: "Total USD", valor: "$1.546", extra: "4 personas" },
-        { etq: "Total COP", valor: "$5,83 M", extra: "3 personas" },
+        { etq: "Total USD", valor: "$1.242", extra: "3 personas" },
+        { etq: "Total COP", valor: "$5,73 M", extra: "3 personas" },
         { etq: "Horas", valor: "522 h", extra: "de 536" },
         { etq: "Por decidir", valor: "6", extra: "días raros", alerta: paso === 1 },
+        { etq: "Faltan datos", valor: "1", extra: "persona", alerta: paso < 3 },
       ]} />
 
       <Seccion titulo="Por persona">
@@ -376,6 +434,7 @@ function Planilla() {
                       {notas.length === 0 && <span className="text-xs text-muted-foreground">Sin novedades</span>}
                       {notas.map((t) => <span key={t} className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.neutro)}>{t}</span>)}
                       {f.aviso && <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.sinCamara)}>{f.aviso}</span>}
+                      {f.falta && <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", PASTILLA.aviso)}>{f.falta}</span>}
                     </div>
                   </div>
                 );
@@ -399,6 +458,219 @@ function Planilla() {
         ))}
       </Seccion>
       <p className="mt-2 text-xs text-muted-foreground">Lo corregido después de congelar sale como ajuste en el próximo período.</p>
+    </>
+  );
+}
+
+// ── Planilla · Sueldos: cuánto gana cada quien, desde cuándo, y su historial ──
+type Sueldo = { i: number; tipo: string; monto: string; periodo: string; desde: string; falta?: string; historia: Array<[string, string, string, string, string, string]> };
+const SUELDOS: Sueldo[] = [
+  { i: 0, tipo: "Por hora", monto: "$4,50 USD", periodo: "Quincenal", desde: "1 sep 2026", historia: [["Actual", "Por hora · $4,50", "1 sep 2026", "—", "Dueño", "Aumento por un año"], ["Pasada", "Por hora · $4,00", "1 sep 2025", "31 ago 2026", "Dueño", "Sueldo de entrada"]] },
+  { i: 1, tipo: "Por hora", monto: "$4,00 USD", periodo: "Quincenal", desde: "12 mar 2026", historia: [["Actual", "Por hora · $4,00", "12 mar 2026", "—", "RR. HH.", "Sueldo de entrada"]] },
+  { i: 2, tipo: "Sueldo fijo", monto: "$3.600.000 COP al mes", periodo: "Quincenal", desde: "1 jun 2026", historia: [["Actual", "Fijo · $3.600.000", "1 jun 2026", "—", "Dueño", "Pasó de por hora a fijo"], ["Pasada", "Por hora · $18.000", "3 feb 2026", "31 may 2026", "RR. HH.", "Sueldo de entrada"]] },
+  { i: 3, tipo: "Por hora", monto: "$5,00 USD", periodo: "Quincenal", desde: "1 ene 2026", historia: [["Actual", "Por hora · $5,00", "1 ene 2026", "—", "Dueño", "—"]] },
+  { i: 4, tipo: "Fijo + extra", monto: "$4.000.000 COP al mes", periodo: "Quincenal", desde: "1 ene 2026", historia: [["Actual", "Fijo + extra · $4.000.000", "1 ene 2026", "—", "Dueño", "—"]] },
+  { i: 5, tipo: "Sueldo fijo", monto: "$4.000.000 COP al mes", periodo: "Quincenal", desde: "15 abr 2026", historia: [["Actual", "Fijo · $4.000.000", "15 abr 2026", "—", "Dueño", "—"]] },
+  { i: 6, tipo: "Sin sueldo cargado", monto: "—", periodo: "Quincenal", desde: "—", falta: "Falta su sueldo", historia: [] },
+];
+function PlanillaSueldos() {
+  const [abierta, setAbierta] = useState<number | null>(0);
+  const [cambiando, setCambiando] = useState<number | null>(null);
+  const [tipo, setTipo] = useState("Por hora");
+  return (
+    <>
+      <Franja casillas={[
+        { etq: "Listas para planilla", valor: "6", extra: "de 7 personas" },
+        { etq: "Faltan datos", valor: "1", extra: "sin sueldo", alerta: true },
+        { etq: "Por hora", valor: "3", extra: "personas" },
+        { etq: "Con sueldo fijo", valor: "3", extra: "personas" },
+      ]} />
+      <Seccion titulo="Sueldo de cada persona">
+        {SUELDOS.map((f) => (
+          <Fragment key={f.i}>
+            <FilaPersona nombre={GENTE[f.i]} sub={`${f.tipo} · ${f.periodo}`} abierta={abierta === f.i} onClick={() => setAbierta(abierta === f.i ? null : f.i)}
+              medio={<span className="text-xs text-muted-foreground">{f.falta ? "No entra en la planilla hasta que tenga sueldo" : `Vale desde el ${f.desde}`}</span>}
+              derecha={f.falta
+                ? <AvanceFila arriba="Faltan datos" abajo="1 cosa" tono={PASTILLA.aviso} />
+                : <AvanceFila arriba="Lista" abajo={f.monto.split(" ")[0]} tono={PASTILLA.trabajo} />} />
+            {abierta === f.i && (
+              <div className="border-t border-border/60 bg-foreground/[0.02] py-3 dark:border-border/30">
+                {cambiando === f.i ? (
+                  <div className="px-4">
+                    <Formulario titulo={`Nuevo sueldo de ${GENTE[f.i]}`} nota="El sueldo anterior no se borra: queda en el historial y sigue valiendo para los días de antes de la fecha."
+                      onCancelar={() => setCambiando(null)} onGuardar={() => setCambiando(null)}>
+                      <Elegir etq="Tipo de pago" opciones={["Por hora", "Sueldo fijo", "Fijo + extra"]} valor={tipo} onElegir={setTipo} />
+                      <Campo etq={tipo === "Por hora" ? "Cuánto por hora" : "Cuánto al mes"} valor={tipo === "Por hora" ? "4,75" : "3.800.000"} />
+                      <Campo etq="Moneda" valor={tipo === "Por hora" ? "USD" : "COP"} />
+                      <Campo etq="Vale desde" valor="16 dic 2026" />
+                      <Campo etq="Nota" valor="Aumento acordado" ancho />
+                    </Formulario>
+                  </div>
+                ) : (
+                  <>
+                    {f.historia.length > 0
+                      ? <Tabla cabezas={["Estado", "Sueldo", "Desde", "Hasta", "Quién lo puso", "Nota"]}
+                          filas={f.historia.map(([e, ...r]) => [<Chip key="e" tono={e === "Actual" ? PASTILLA.trabajo : PASTILLA.neutro}>{e}</Chip>, ...r])} />
+                      : <p className="px-4 text-sm text-muted-foreground">Todavía no tiene sueldo. Sus horas se guardan igual, pero no sale monto.</p>}
+                    <div className="mt-3 px-4"><Boton onClick={() => setCambiando(f.i)}><Pencil className="h-3.5 w-3.5" />{f.falta ? "Poner sueldo" : "Cambiar sueldo"}</Boton></div>
+                  </>
+                )}
+              </div>
+            )}
+          </Fragment>
+        ))}
+      </Seccion>
+      <p className="mt-2 text-xs text-muted-foreground">Los montos solo los ve quien tenga el permiso «Ve sueldos» en su Posición. Cada persona ve el suyo.</p>
+    </>
+  );
+}
+
+// ── Planilla · Reglas: cierre, horas extra y ajustes que se repiten ─────────
+function PlanillaReglas() {
+  const [nuevo, setNuevo] = useState<null | "extra" | "ajuste">(null);
+  const [tipoExtra, setTipoExtra] = useState("Por semana");
+  const [signo, setSigno] = useState("Suma");
+  const [como, setComo] = useState("Monto fijo");
+  const [cada, setCada] = useState("Cada período");
+  return (
+    <>
+      <Seccion titulo="Cierre y revisión">
+        {[["Cada cuánto se paga", "Dos veces al mes (1–15 y 16–fin de mes)"], ["Días para revisar después del cierre", "2 días"], ["Quién revisa y quién aprueba", "RR. HH. revisa · el Dueño aprueba"], ["Al aprobar", "Se congela: lo que se corrija después sale como ajuste en el período siguiente"]]
+          .map(([a, b]) => <div key={a} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 text-sm"><span>{a}</span><span className="text-muted-foreground">{b}</span></div>)}
+      </Seccion>
+
+      <Seccion titulo="Horas extra" extra={<Boton onClick={() => setNuevo(nuevo === "extra" ? null : "extra")}><Plus className="h-3.5 w-3.5" />Nueva regla</Boton>}>
+        {nuevo === "extra" && (
+          <div className="p-4 pb-0">
+            <Formulario titulo="Nueva regla de horas extra" nota="Avisa a la persona y a su jefe una hora antes de entrar en extra, y al entrar. La extra siempre se aprueba antes de pagarse. Empieza a valer la semana siguiente."
+              onCancelar={() => setNuevo(null)} onGuardar={() => setNuevo(null)} guardar="Crear regla">
+              <Elegir etq="Se cuenta" opciones={["Por semana", "Por día"]} valor={tipoExtra} onElegir={setTipoExtra} />
+              <Campo etq="Nombre" valor={tipoExtra === "Por semana" ? "Extra de la semana" : "Extra del día"} />
+              <Campo etq="Si pasa de" valor={tipoExtra === "Por semana" ? "44 horas" : "8 horas"} />
+              <Campo etq="Se paga" valor="1,5 veces su hora" />
+              <Campo etq="Para quién" valor="Posición: Atención al cliente" ancho />
+            </Formulario>
+          </div>
+        )}
+        <Tabla cabezas={["Regla", "Se cuenta", "Qué hace", "Personas", "Estado"]} filas={[
+          ["Extra de la semana", "Por semana", "Después de 44 h → paga 1,5×", "5", <Chip key="a" tono={PASTILLA.trabajo}>Activa</Chip>],
+          ["Extra del día", "Por día", "Después de 8 h → paga 1,25×", "2", <Chip key="b" tono={PASTILLA.trabajo}>Activa</Chip>],
+          ["Domingos y feriados", "Por día", "Todo el día → paga 2×", "7", <Chip key="c" tono={PASTILLA.trabajo}>Activa</Chip>],
+          ["Extra de enero", "Por semana", "Después de 40 h → paga 1,5×", "7", <Chip key="d">Empieza el 4 ene</Chip>],
+        ]} />
+      </Seccion>
+      <p className="mt-2 text-xs text-muted-foreground">Si a alguien le tocan la del día y la de la semana, primero se cuenta la del día y la de la semana solo sobre lo que queda: ninguna hora se paga dos veces.</p>
+
+      <Seccion titulo="Sumas y descuentos que se repiten" extra={<Boton onClick={() => setNuevo(nuevo === "ajuste" ? null : "ajuste")}><Plus className="h-3.5 w-3.5" />Nuevo ajuste</Boton>}>
+        {nuevo === "ajuste" && (
+          <div className="p-4 pb-0">
+            <Formulario titulo="Nuevo ajuste" nota="Solo lo recibe quien tuvo horas, vacaciones o feriados en ese período. Un descuento nunca deja a la persona por debajo de cero: lo que falte pasa al período siguiente."
+              onCancelar={() => setNuevo(null)} onGuardar={() => setNuevo(null)} guardar="Crear ajuste">
+              <Campo etq="Nombre" valor={signo === "Suma" ? "Bono de puntualidad" : "Préstamo"} />
+              <Elegir etq="Qué hace" opciones={["Suma", "Resta"]} valor={signo} onElegir={setSigno} />
+              <Elegir etq="Se aplica como" opciones={["Monto fijo", "Porcentaje"]} valor={como} onElegir={setComo} />
+              <Campo etq={como === "Monto fijo" ? "Monto por persona" : "Porcentaje de lo ganado"} valor={como === "Monto fijo" ? "$20,00" : "5%"} />
+              <Elegir etq="Cuándo" opciones={["Una vez", "Cada período", "Primera del mes"]} valor={cada} onElegir={setCada} />
+              <Campo etq="Para quién" valor="Laura Méndez, Andrés Rojas" ancho />
+            </Formulario>
+          </div>
+        )}
+        <Tabla cabezas={["Ajuste", "Qué hace", "Cuánto", "Cuándo", "Personas", "Termina"]} filas={[
+          ["Bono de puntualidad", <Chip key="a" tono={PASTILLA.trabajo}>Suma</Chip>, "$20,00", "Cada período", "2", "—"],
+          ["Auxilio de internet", <Chip key="b" tono={PASTILLA.trabajo}>Suma</Chip>, "$60.000", "Primera del mes", "7", "—"],
+          ["Préstamo", <Chip key="c" tono={PASTILLA.sinCamara}>Resta</Chip>, "5%", "Cada período", "1", "Faltan $300.000"],
+          ["Bono de fin de año", <Chip key="d" tono={PASTILLA.trabajo}>Suma</Chip>, "$50,00", "Una vez", "7", "16–31 dic"],
+        ]} />
+      </Seccion>
+      <p className="mt-2 text-xs text-muted-foreground">Primero se aplican los montos fijos y después los porcentajes sobre lo que queda. Las pausas y las ausencias tienen su propia pestaña.</p>
+    </>
+  );
+}
+
+// ── Planilla · Pagos: lo que se debe, pago único y registro ─────────────────
+const PAGOS: Array<{ nombre: string; gente: string; monto: string; estado: string; cuando: string; quien: string; nota: string; desglose: Array<[string, string]> }> = [
+  { nombre: "16 – 30 nov", gente: "7", monto: "$1.498 USD · $5,81 M COP", estado: "Pagada", cuando: "2 dic", quien: "Dueño", nota: "Transferencia del banco",
+    desglose: [["Trabajado", "$1.380,00"], ["Vacaciones y permisos pagados", "$54,00"], ["Feriados", "$36,00"], ["Sumas (bonos y ajustes)", "+$48,00"], ["Restas", "−$20,00"]] },
+  { nombre: "Bono por meta de noviembre", gente: "2", monto: "$60 USD", estado: "Pagada", cuando: "2 dic", quien: "Dueño", nota: "Pago único",
+    desglose: [["Pago único · 2 personas × $30,00", "$60,00"]] },
+  { nombre: "1 – 15 nov", gente: "7", monto: "$1.512 USD · $5,79 M COP", estado: "Pagada", cuando: "17 nov", quien: "Dueño", nota: "Transferencia del banco",
+    desglose: [["Trabajado", "$1.422,00"], ["Feriados", "$72,00"], ["Sumas (bonos y ajustes)", "+$18,00"], ["Restas", "$0,00"]] },
+];
+function PlanillaPagos() {
+  const [abierto, setAbierto] = useState<number | null>(0);
+  const [unico, setUnico] = useState(false);
+  return (
+    <>
+      <Franja casillas={[
+        { etq: "Se debe en USD", valor: "$1.242", extra: "1–15 dic" },
+        { etq: "Se debe en COP", valor: "$5,73 M", extra: "1–15 dic" },
+        { etq: "Pagado en noviembre", valor: "$3.070", extra: "USD" },
+        { etq: "Sin marcar como pagado", valor: "0", extra: "períodos viejos" },
+      ]} />
+
+      <Seccion titulo="Lo que se debe · 1 – 15 dic">
+        <Tabla cabezas={["Persona", "Sueldo", "Horas normales", "Extra", "Total de horas", "Se debe"]} filas={PLANILLA.map((f) => [
+          GENTE[f.i], f.pago.replace("Por hora · ", ""), (parseInt(f.horas, 10) - (f.extra ? parseInt(f.extra, 10) : 0)) + " h", f.extra ?? "—", parseInt(f.horas, 10) + " h",
+          f.falta ? <Chip key="f" tono={PASTILLA.aviso}>{f.falta}</Chip> : <span key="t" className="font-semibold">{f.total} {f.moneda}</span>,
+        ])} />
+      </Seccion>
+
+      <Seccion titulo="Registro de pagos" extra={<Boton onClick={() => setUnico(!unico)}><Plus className="h-3.5 w-3.5" />Pago único</Boton>}>
+        {unico && (
+          <div className="p-4 pb-0">
+            <Formulario titulo="Pago único" nota="Para un bono, viáticos o un reembolso que no depende de las horas. Maven lo anota; el dinero se envía por fuera. La nota la ve la persona."
+              onCancelar={() => setUnico(false)} onGuardar={() => setUnico(false)} guardar="Anotar pago">
+              <Campo etq="Para quién" valor="Laura Méndez, Julián Vega" ancho />
+              <Campo etq="Monto por persona" valor="$30,00" />
+              <Campo etq="Moneda" valor="USD" />
+              <Campo etq="Nota" valor="Bono por meta de diciembre" ancho />
+            </Formulario>
+          </div>
+        )}
+        {PAGOS.map((g, k) => (
+          <Fragment key={g.nombre}>
+            <div onClick={() => setAbierto(abierto === k ? null : k)} className="flex min-h-[64px] cursor-pointer items-center gap-4 px-4 py-2.5 transition-colors hover:bg-foreground/[0.025]">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{g.nombre}</div>
+                <div className="truncate text-xs text-muted-foreground">{g.gente} personas · {g.nota} · lo marcó {g.quien}</div>
+              </div>
+              <span className="hidden whitespace-nowrap text-sm font-semibold tabular-nums sm:block">{g.monto}</span>
+              <AvanceFila arriba={g.estado} abajo={g.cuando} tono={PASTILLA.trabajo} />
+              <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", abierto === k && "rotate-90")} />
+            </div>
+            {abierto === k && (
+              <div className="border-t border-border/60 bg-foreground/[0.02] px-4 py-3 dark:border-border/30">
+                <div className="max-w-md text-sm">
+                  {g.desglose.map(([a, b]) => <div key={a} className="flex justify-between gap-6 py-1"><span className="text-muted-foreground">{a}</span><span className="tabular-nums">{b}</span></div>)}
+                  <div className="mt-3 flex gap-2"><Boton><Download className="h-3.5 w-3.5" />Excel</Boton><Boton><FileText className="h-3.5 w-3.5" />Comprobantes</Boton></div>
+                </div>
+              </div>
+            )}
+          </Fragment>
+        ))}
+      </Seccion>
+      <p className="mt-2 text-xs text-muted-foreground">Lo que ya está marcado como pagado no vuelve a entrar en ninguna planilla.</p>
+    </>
+  );
+}
+
+const VISTAS_PLANILLA = ["Período", "Sueldos", "Reglas", "Pagos"] as const;
+function Planilla() {
+  const inicial = new URLSearchParams(location.search).get("v");
+  const [vista, setVista] = useState<(typeof VISTAS_PLANILLA)[number]>(
+    VISTAS_PLANILLA.find((v) => v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") === inicial) ?? "Período");
+  return (
+    <>
+      <div className="mb-4 flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-foreground/[0.06] p-0.5">
+        {VISTAS_PLANILLA.map((v) => (
+          <button key={v} type="button" onClick={() => setVista(v)} className={cn("h-8 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors",
+            v === vista ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{v}</button>
+        ))}
+      </div>
+      {vista === "Período" && <PlanillaPeriodo />}
+      {vista === "Sueldos" && <PlanillaSueldos />}
+      {vista === "Reglas" && <PlanillaReglas />}
+      {vista === "Pagos" && <PlanillaPagos />}
     </>
   );
 }
