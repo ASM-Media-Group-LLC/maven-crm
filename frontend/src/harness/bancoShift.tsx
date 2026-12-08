@@ -54,7 +54,7 @@ export default function BancoShift({ diaInicial }: { diaInicial: string | null }
         <div className="v-cont flex flex-col gap-4">
           <CabezaShift
             dia={dia} hoy={hoy} irA={setDia} buscar={buscar} onBuscar={setBuscar} listo
-            numeros={{ vinieron: 6, tocaban: 12, tarde: 0, noVino: 6, ignoraron: 0, horas: 41 * 60, horasTurno: 96 * 60 }}
+            numeros={{ vinieron: 6, tocaban: 12, tarde: 0, noVino: 6, ignoraron: 0, fueraCamara: 2, horas: 41 * 60, horasTurno: 96 * 60 }}
             filtro={filtro} onFiltro={(k) => { setFiltro(k); setMetrica(null); }} cuenta={(k) => CUENTAS[k] ?? null}
             turno={turno} opcionesTurno={[["am", "AM"], ["pm", "PM"], ["madrugada", "Madrugada"]]} onTurno={setTurno}
             filtroBoton={<FiltroShift pegado valor={filtros} onCambio={setFiltros} esHoy={dia === hoy}

@@ -21,11 +21,11 @@ import { EnPestanaDeArgos } from "@/components/hr/PiezasArgos";
 // la cabecera va sobre la tarjeta, con líneas finas donde hacen falta.
 // Solo presentación: los datos y las cuentas siguen en TurnoTabla.
 
-export type Filtro = "todos" | "activos" | "problemas" | "trabajaron" | "noVinieron" | "mejores" | "peores" | "tarde" | "ignoro";
+export type Filtro = "todos" | "activos" | "problemas" | "trabajaron" | "noVinieron" | "mejores" | "peores" | "tarde" | "ignoro" | "fueraCamara";
 
 
 export interface NumerosShift {
-  vinieron: number; tocaban: number; tarde: number; noVino: number; ignoraron: number;
+  vinieron: number; tocaban: number; tarde: number; noVino: number; ignoraron: number; fueraCamara: number;
   /** Minutos trabajados y minutos de turno. */
   horas: number; horasTurno: number;
   /** Minutos conectado (va en la explicación de «Horas»). */
@@ -36,7 +36,7 @@ export interface NumerosShift {
 const CORTO: Partial<Record<TranslationKey, TranslationKey>> = {
   "hr.turno.v.todos": "hr.turno.corto.todos", "hr.turno.v.activos": "hr.turno.corto.activos", "hr.turno.v.problemas": "hr.turno.corto.problemas",
   "hr.turno.num2.vinieron": "hr.turno.corto.vinieron", "hr.turno.num2.tarde": "hr.turno.corto.tarde",
-  "hr.turno.num2.noVino": "hr.turno.corto.noVino", "hr.turno.num2.ignoraron": "hr.turno.num2.ignoraronCorto",
+  "hr.turno.num2.noVino": "hr.turno.corto.noVino", "hr.turno.num2.ignoraron": "hr.turno.num2.ignoraronCorto", "hr.turno.num2.fueraCamara": "hr.turno.num2.fueraCamaraCorto",
   "hr.turno.num2.horas": "hr.turno.corto.horas",
 };
 
@@ -208,8 +208,8 @@ export function CabezaShift({
           {/* LÍNEA 2 · LOS NÚMEROS SON LAS VISTAS (Alvaro, 29/11/2026: «son números, eso es
               un error» tenerlos aparte): cada casilla elige qué gente se ve abajo; la elegida,
               resaltada con una rayita. Mismas cuentas que las pestañas de antes. «Horas» no
-              filtra. En el teléfono, de a cuatro y luego tres. */}
-          <div data-con-tono className="mt-5 grid grid-cols-4 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-8 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+5)]:border-t max-sm:[&>*:not(:nth-child(4n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
+              filtra. En el teléfono, de a tres (son nueve). */}
+          <div data-con-tono className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-9 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+4)]:border-t max-sm:[&>*:not(:nth-child(3n+1))]:border-l sm:[&>*:not(:first-child)]:border-l">
             {([
               ["todos", String(cuenta("todos") ?? 0), null, "hr.turno.v.todos", null],
               // «Activos ahora» solo cuenta hoy; otro día lleva a hoy.
@@ -220,6 +220,8 @@ export function CabezaShift({
               ["trabajaron", String(numeros.vinieron), `/${numeros.tocaban}`, "hr.turno.num2.vinieron", null],
               ["tarde", String(numeros.tarde), null, "hr.turno.num2.tarde", numeros.tarde ? "ambar" : null],
               ["noVinieron", String(cuenta("noVinieron") ?? numeros.noVino), null, "hr.turno.num2.noVino", numeros.noVino ? "rojo" : null],
+              // FUERA DE CÁMARA (07/12/2026): a cuántos no los vio la cámara hoy; al tocarla, solo ellos.
+              ["fueraCamara", String(numeros.fueraCamara), null, "hr.turno.num2.fueraCamara", numeros.fueraCamara ? "rojo" : null],
               ["ignoro", String(numeros.ignoraron), null, "hr.turno.num2.ignoraron", numeros.ignoraron ? "rojo" : null],
               // Números humanos (Alvaro, 27/11/2026: «no me hables por 216 h 01»): el % y horas redondas al lado.
               [null, pct != null ? `${pct}%` : "—",

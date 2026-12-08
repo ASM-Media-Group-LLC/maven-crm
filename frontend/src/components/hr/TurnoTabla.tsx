@@ -26,7 +26,7 @@ import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
 import { claveDeEvento, leerHistorialHub, quienFue, type EventoHub, type HistorialHub, type ResumenHub } from "@/lib/historialHub";
 import {
   horasRedondas, avanceDeFila, listaDeSalidas, conectadoSinMarcar, cuentaEnShift, jornadaDe, JORNADAS, minutosPagados, minutosTrabajados, promedioPesado, resumenShift, vino, turnoDeLaFila, turnoPorDefecto, ordenarPorAtencion, peor, SITUACIONES,
-  conProblemaAhora, noHaVenido,
+  conProblemaAhora, fueraDeCamara, noHaVenido,
   type Aviso, type Situacion, type FilaTurno, type Motivo, type Nivel, type TipoFranja,
 } from "@/lib/turnoTabla";
 import { useAuth } from "@/hooks/useAuth";
@@ -328,7 +328,7 @@ const METRICA: Record<Metrica, { corto: TranslationKey; ayuda: TranslationKey }>
 
 const ETIQUETA_FRANJA: Record<TipoFranja, TranslationKey> = {
   trabajo: "hr.turno.franja.trabajo", comida: "hr.turno.franja.comida", bano: "hr.turno.franja.bano",
-  pausa: "hr.turno.franja.pausa", sin_camara: "hr.turno.franja.sinCamara", sin_pantalla: "hr.turno.franja.sinCamara", corte: "hr.turno.franja.corte",
+  pausa: "hr.turno.franja.pausa", sin_camara: "hr.turno.franja.fueraCamara", sin_pantalla: "hr.turno.franja.sinPantalla", corte: "hr.turno.franja.corte",
 };
 
 function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
@@ -346,6 +346,7 @@ function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
   const capas = [...tramos.filter((x) => x.tipo !== "comida" && x.tipo !== "bano"), ...tramos.filter((x) => x.tipo === "comida" || x.tipo === "bano")];
   const avisos = f.avisosDet?.length ? f.avisosDet : f.marcasAviso.map((at): Aviso => ({ tipo: "", at, escalado: false, cerrado: false }));
   const mostrar = (x: string, texto: string) => setTip({ x, texto });
+  const cam = fueraDeCamara(f);
   return (
     <div className="relative" onMouseLeave={() => setTip(null)}>
       {tip && (
@@ -378,9 +379,20 @@ function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
         )}
       </div>
       <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-muted-foreground/70">
-        <span>{hora(desde)}</span>
-        <span>{f.marcasAviso.length ? t(f.marcasAviso.length === 1 ? "hr.turno.franja.aviso1" : "hr.turno.franja.avisos", { n: f.marcasAviso.length }) : ""}</span>
-        <span>{hora(hasta)}</span>
+        <span className="shrink-0 whitespace-nowrap">{hora(desde)}</span>
+        {/* FUERA DE CÁMARA, A LA VISTA (07/12/2026): «Fuera de cámara 3 veces · 12 min», con
+            el color de su pedazo en la barra; al lado, los avisos de siempre. */}
+        <span className="min-w-0 truncate px-2 text-center">
+          {cam && (
+            <span data-testid="fuera-camara" className="font-medium text-foreground/90">
+              <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle ${COLOR_BARRA.fueraCamara}`} aria-hidden />
+              {cam.veces === 1 ? t("hr.turno.cam.vez") : t("hr.turno.cam.veces", { n: cam.veces })}{cam.min > 0 ? ` · ${duracion(t, cam.min)}` : ""}
+            </span>
+          )}
+          {cam && f.marcasAviso.length ? " · " : ""}
+          {f.marcasAviso.length ? t(f.marcasAviso.length === 1 ? "hr.turno.franja.aviso1" : "hr.turno.franja.avisos", { n: f.marcasAviso.length }) : ""}
+        </span>
+        <span className="shrink-0 whitespace-nowrap">{hora(hasta)}</span>
       </div>
     </div>
   );
@@ -396,7 +408,7 @@ export interface Evento { tipo: TipoEvento; inicio: number; fin: number; aviso?:
 
 const COLOR_EVENTO: Record<TipoEvento, string> = {
   comida: COLOR_FRANJA.comida, bano: COLOR_FRANJA.bano, pausa: COLOR_FRANJA.pausa,
-  sin_camara: COLOR_FRANJA.sin_camara, corte: COLOR_FRANJA.corte, aviso: COLOR_BARRA.aviso, hub: "bg-[hsl(var(--chart-2)/0.85)]",
+  sin_camara: COLOR_BARRA.sinCamara, corte: COLOR_FRANJA.corte, aviso: COLOR_BARRA.aviso, hub: "bg-[hsl(var(--chart-2)/0.85)]",
 };
 const ETIQUETA_EVENTO: Record<TipoEvento, TranslationKey> = {
   comida: "hr.turno.franja.comida", bano: "hr.turno.franja.bano", pausa: "hr.turno.franja.pausa",
@@ -735,7 +747,7 @@ export function TurnoTabla() {
   // DESDE EL DASHBOARD (01/12/2026): ?ver=activos|problemas|noVinieron abre esa vista,
   // en todos los turnos (?turno=todos), para que el número sea el mismo de allá.
   const verURL = params.get("ver");
-  const VISTAS_URL: Filtro[] = ["activos", "problemas", "noVinieron", "tarde", "ignoro", "trabajaron", "todos"];
+  const VISTAS_URL: Filtro[] = ["activos", "problemas", "noVinieron", "tarde", "ignoro", "fueraCamara", "trabajaron", "todos"];
   const vistaURL = verURL && (VISTAS_URL as string[]).includes(verURL) ? (verURL as Filtro) : null;
   const [filtro, setFiltro] = useState<Filtro>(vistaURL ?? (esHoy ? "activos" : "trabajaron"));
   // «Activos ahora» y «Con problemas» solo existen hoy: en otro día se cae a «Trabajaron», y al volver a hoy, a «Activos ahora».
@@ -843,7 +855,8 @@ export function TurnoTabla() {
       : k === "trabajaron" || k === "mejores" || k === "peores" ? vino(f)
         : k === "noVinieron" ? noHaVenido(f)
           : k === "tarde" ? f.tardeMin != null
-            : f.ignorados > 0;
+            : k === "fueraCamara" ? fueraDeCamara(f) != null
+              : f.ignorados > 0;
   /** Qué parte de su turno trabajó (0–1), o null si no hay turno. */
   // Sobre las horas PAGADAS (las de su pestaña Pago), igual que el grupo y los números de arriba.
   const parte = (f: FilaTurno) => { const m = minutosTurno(f); return m ? minutosPagados(f) / m : null; };
@@ -902,6 +915,7 @@ export function TurnoTabla() {
     // El mismo número que la vista «No vinieron» (27/11/2026).
     noVino: cuentan.filter(noHaVenido).length,
     ignoraron: cuentan.filter((f) => f.ignorados > 0).length,
+    fueraCamara: cuentan.filter((f) => fueraDeCamara(f) != null).length,
     horas: resumen.pagadoMin,
     horasTurno: resumen.esperadoMin,
     // Lo conectado va en la explicación de «Horas».

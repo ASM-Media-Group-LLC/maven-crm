@@ -712,6 +712,33 @@ export function numerosDeLaFila(f: Pick<FilaTurno, "conectadoMin" | "franja" | "
 export const noHaVenido = (f: Pick<FilaTurno, "noVino" | "llegada" | "noLlegaMin" | "inactivo" | "diaLibre">): boolean =>
   (f.noVino || (f.llegada == null && f.noLlegaMin != null)) && !f.inactivo && !f.diaLibre;
 
+// FUERA DE CÁMARA (Alvaro, 07/12/2026: «lo más importante que quiero saber es si
+// tuvieron reporte de no estar en la cámara, si la cámara no los vio»). Cuenta todo:
+// cámara apagada, nadie al frente, tapada u oscura y cuando se ve solo un pedazo (los
+// ratos «sin_camara» y «fuera_de_camara» de Cowork y los avisos de cámara de Argos).
+export const AVISOS_DE_CAMARA = new Set(["camara_apagada", "fuera_cuadro"]);
+const RATO_DE_CAMARA_MS = 60_000;
+
+export interface FueraDeCamara { veces: number; min: number }
+
+/** Cuántas veces la cámara no lo vio y cuánto sumó; null si ninguna.
+ *  Una vez = un rato seguido de un minuto o más, o un aviso de cámara de Argos que
+ *  no cae en uno de esos ratos (el aviso y su rato son la misma vez, no dos). */
+export function fueraDeCamara(f: Pick<FilaTurno, "franja" | "avisosDet">): FueraDeCamara | null {
+  const ratos: Array<{ inicio: number; fin: number }> = [];
+  let ms = 0;
+  for (const x of [...f.franja].filter((x) => x.tipo === "sin_camara").sort((a, b) => a.inicio - b.inicio)) {
+    ms += Math.max(0, x.fin - x.inicio);
+    const u = ratos[ratos.length - 1];
+    if (u && x.inicio - u.fin < RATO_DE_CAMARA_MS) u.fin = Math.max(u.fin, x.fin); else ratos.push({ inicio: x.inicio, fin: x.fin });
+  }
+  const largos = ratos.filter((r) => r.fin - r.inicio >= RATO_DE_CAMARA_MS);
+  const sueltos = (f.avisosDet ?? []).filter((a) => AVISOS_DE_CAMARA.has(a.tipo)
+    && !largos.some((r) => a.at >= r.inicio - RATO_DE_CAMARA_MS && a.at <= r.fin + RATO_DE_CAMARA_MS));
+  const veces = largos.length + sueltos.length;
+  return veces ? { veces, min: Math.round(ms / 60_000) } : null;
+}
+
 /** Con problemas AHORA: conectado sin cámara o sin pantalla, o se le cortó el internet. */
 export const conProblemaAhora = (f: Pick<FilaTurno, "situacion">): boolean =>
   f.situacion === "sinCamPant" || f.situacion === "sinInternet";
