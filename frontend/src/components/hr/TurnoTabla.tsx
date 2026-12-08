@@ -815,7 +815,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
   return (
       <div className="overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20">
         <div className="flex flex-col divide-y divide-border dark:divide-border/30">
-          <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 md:grid-cols-[minmax(11rem,15rem)_1fr_auto]">
+          <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 md:grid-cols-[13rem_1fr_auto]">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{t(m ? "hr.turno.lista.avanceHoy" : "hr.turno.lista.turno")}</p>
               <p className="truncate text-[11px] text-muted-foreground">
@@ -838,29 +838,34 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub }: { f: FilaTurno; t: T
             [Bell, t("hr.turno.col.avisos"), celdaAvisos(t, f)],
             [Wifi, t("hr.turno.col.conexion"), celdaConexion(t, f)],
             ...(hub ? [[MonitorUp, t("hr.turno.col.hub"), celdaHub(t, hub)] as [typeof Clock, string, ReturnType<typeof celdaLlegada>]] : []),
-          ] as Array<[typeof Clock, string, Celda]>).map(([Icono, etq, x]) => (
-            <div key={etq} className="grid grid-cols-1 gap-y-0.5 px-4 py-3 transition hover:bg-foreground/[0.03] sm:grid-cols-[11rem_1fr] sm:items-center sm:gap-x-4 md:grid-cols-[15rem_1fr]">
-              <span className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-foreground/[0.04] text-foreground/75 dark:border-border/40"><Icono className="h-3.5 w-3.5" /></span>
-                {etq}
-              </span>
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pl-[2.375rem] sm:pl-0">
-                {x.lista?.length ? (
-                  // Cada salida en su renglón; debajo, cuánto lleva del tope.
-                  <span className="flex basis-full flex-col gap-0.5">
-                    {x.lista.map((l) => <span key={l} className="text-sm font-medium tabular-nums text-foreground">{l}</span>)}
+          ] as Array<[typeof Clock, string, Celda]>).map(([Icono, etq, x]) => {
+            // MÁS PULIDO (Alvaro, 08/12/2026): todos los renglones iguales. Arriba el dato
+            // (en blanco) y debajo el detalle (gris, chiquito); antes unos iban al lado,
+            // otros debajo, y el baño ocupaba cuatro líneas. Las salidas van en una línea.
+            const conLista = !!x.lista?.length;
+            const soloNumero = /^\d+$/.test(x.arriba) && x.arriba !== "0";
+            const dato = conLista ? x.abajo : soloNumero ? t(x.arriba === "1" ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: Number(x.arriba) }) : (x.arriba || "—");
+            const detalle = conLista ? x.lista!.join("  ·  ") : x.abajo;
+            return (
+              <div key={etq} className="grid grid-cols-1 gap-y-1 px-4 py-3 transition hover:bg-foreground/[0.03] sm:grid-cols-[11rem_1fr] sm:items-start sm:gap-x-4 md:grid-cols-[13rem_1fr]">
+                <span className="flex items-center gap-2.5 text-sm leading-5 text-muted-foreground">
+                  <Icono className="h-4 w-4 shrink-0 text-muted-foreground/80" aria-hidden />
+                  {etq}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5 pl-[1.625rem] sm:pl-0">
+                  <span className={`flex items-center gap-1.5 text-sm font-medium leading-5 tabular-nums ${x.tenue ? "text-muted-foreground" : "text-foreground"}`}>
+                    {conLista && <Punto nivel={x.nivel} />}{dato}
                   </span>
-                ) : (
-                  <span className={`text-sm font-medium tabular-nums ${x.tenue ? "text-muted-foreground" : "text-foreground"}`}>{x.arriba || "—"}</span>
-                )}
-                {x.abajo && (
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Punto nivel={x.nivel} />{x.abajo}
-                  </span>
-                )}
-              </span>
-            </div>
-          ))}
+                  {detalle && (
+                    <span className="flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+                      {!conLista && <span className="mt-[0.3rem] empty:hidden"><Punto nivel={x.nivel} /></span>}
+                      <span className="min-w-0 whitespace-pre-wrap tabular-nums">{detalle}</span>
+                    </span>
+                  )}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
   );
