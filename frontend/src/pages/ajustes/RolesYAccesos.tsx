@@ -29,7 +29,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
-import { LineasDeAyuda } from "@/components/roles/AyudaFuncion";
+import { DibujoFuncion, LineasDeAyuda } from "@/components/roles/AyudaFuncion";
 import { GRUPOS_DE, ayudaDe, seSueleDar } from "@/lib/roles/ayuda";
 import type { AlcanceDatos } from "@/lib/posiciones/catalogo";
 import { COLOR_ESTRUCTURA, COLOR_MIO, type IdSeccion, type Opcion, OPCIONES, SECCIONES, lugarEnElMenu, normalizar, opcionesDe, palabrasDe, puntaje } from "@/lib/roles/guia";
@@ -336,16 +336,19 @@ type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado"; parte: num
 /** Un renglón de la lista de un tema (07/12/2026, rehecho como los Ajustes de la
  *  Mac): solo el nombre, una frase corta y, a la derecha, quién la tiene. Sin
  *  dibujito (los iconos son del menú) ni etiquetas: lo delicado lleva un escudito. */
-function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null }) {
+function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null; color: string }) {
   const { t } = useLanguage();
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
   const cuidado = ayuda?.cuidado && ayuda.cuidado !== "tranquila" ? ayuda.cuidado : null;
   return (
     <li>
-      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-foreground/[0.04]">
+      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]">
+        {/* El dibujito con el color del tema (07/12/2026: «que se sienta como una
+            entrada, no como mucho texto»): se ve de un vistazo qué es cada renglón. */}
+        <DibujoFuncion icono={ayuda?.icono} className={cn("h-9 w-9 rounded-[10px] text-white shadow-sm", color)} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[15px] font-medium leading-snug text-foreground">
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-foreground">
             <span className="truncate">{tituloDe(op, t)}</span>
             {cuidado && (
               // Con palabras (no solo el escudito): que se entienda sin adivinar.
@@ -355,7 +358,7 @@ function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void;
               </span>
             )}
           </p>
-          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{sub}</p>
+          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{sub}</p>
         </div>
         {quienes && (
           // Quién la tiene: en palabras y, debajo, una rayita que se llena con los puestos.
@@ -472,7 +475,7 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
   };
   const lista = (l: Opcion[]) => (
     <ul className={BLOQUE}>
-      {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
+      {l.map((o) => <FilaOpcion key={o.id} op={o} color={sec.color} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
     </ul>
   );
   // Por grupitos con su subtítulo (07/12/2026) cuando el tema los tiene; lo que
