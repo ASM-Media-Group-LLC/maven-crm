@@ -566,3 +566,5 @@ Código de dos pasos obligatorio o no · entrada única de empresa · llaves de 
 - Las pantallas con datos reales de rendimiento, apps y páginas (esa cuenta no tiene tiempo marcado).
 - Facturas y gastos por dentro (solo la pantalla de bienvenida).
 - El formulario de cada plantilla de aviso (apretar «Agregar» podía crear la regla).
+
+**Cascada aprobada (08/12/2026).** El dueño vio la muestra «Quién decide» y dijo «así queda»: cada función opcional baja Dueño → Admin → RR. HH.; RR. HH. la da por Posición (o a una persona suelta desde su ficha); lo que arriba no se encendió, abajo no se ve; queda historial de quién encendió qué. Se construye dentro de «Roles y accesos».
