@@ -142,6 +142,8 @@ const ESCRITAS: Array<{ base: string; seccion: IdSeccion; fuente: Fuente }> = [
   { base: "rrhhEs", seccion: "gente", fuente: { tipo: "check", clave: "N:rrhh.es" } },
   { base: "empresaConfigurar", seccion: "empresa", fuente: { tipo: "check", clave: "N:empresa.configurar" } },
   { base: "pausasEquipo", seccion: "horario", fuente: { tipo: "check", clave: "N:pausas.equipo" } },
+  { base: "planillaGestionar", seccion: "horario", fuente: { tipo: "check", clave: "N:planilla.gestionar" } },
+  { base: "planillaAprobar", seccion: "horario", fuente: { tipo: "check", clave: "N:planilla.aprobar" } },
   { base: "coworkEntrar", seccion: "cowork", fuente: { tipo: "check", clave: "Cowork|*" } },
   { base: "coworkSesion", seccion: "cowork", fuente: { tipo: "check", clave: "Cowork|Crear sesión" } },
   { base: "coworkAbrir", seccion: "cowork", fuente: { tipo: "check", clave: "N:cowork.abrir" } },

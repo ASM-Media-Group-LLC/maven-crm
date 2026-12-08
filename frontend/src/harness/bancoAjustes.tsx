@@ -18,6 +18,7 @@ import RolesYAccesos from "@/pages/ajustes/RolesYAccesos";
 import Settings from "@/pages/Settings";
 import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
 import PausasEquipo from "@/pages/hr/PausasEquipo";
+import Planilla from "@/pages/hr/Planilla";
 
 const ahora = Date.now();
 const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
@@ -53,6 +54,32 @@ const RPC: Record<string, unknown> = {
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
   puedo_cambiar_pausas_equipo: true,
+  // Planilla (08/12/2026): ?ver=ajustes&p=planilla — empresa inventada, nada sale a la red.
+  planilla_puedo: true,
+  planilla_ajustes: [{ frecuencia: "quincenal", dias_revision: 2, moneda: "USD", puedo_gestionar: true, puedo_aprobar: true }],
+  planilla_ver: {
+    desde: "2026-12-01", hasta: "2026-12-15", estado: "abierta", terminado: false, pagada_fecha: null, pagada_nota: null,
+    lineas: [
+      { user_id: "p1", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 46 * 3600, dias: 6, tardes: 1, faltas: 0, total: 207, partes: [{ que: "horas", seg: 46 * 3600, tarifa: 4.5, valor: 207 }], falta: null },
+      { user_id: "p2", nombre: "Andrés Rojas", tipo: "hora", monto: 4, moneda: "USD", horas_seg: 47.5 * 3600, dias: 6, tardes: 0, faltas: 0, total: 190, partes: [{ que: "horas", seg: 47.5 * 3600, tarifa: 4, valor: 190 }], falta: null },
+      { user_id: "p3", nombre: "Camila Torres", tipo: "fijo", monto: 3600000, moneda: "COP", horas_seg: 40 * 3600, dias: 5, tardes: 0, faltas: 1, total: 1800000, partes: [{ que: "fijo", valor: 1800000 }], falta: null },
+      { user_id: "p4", nombre: "Julián Vega", tipo: "fijo", monto: 4000000, moneda: "COP", horas_seg: 48 * 3600, dias: 6, tardes: 2, faltas: 0, total: 2000000, partes: [{ que: "fijo", valor: 2000000 }], falta: null },
+      { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
+    ],
+  },
+  planilla_sueldos_lista: [
+    { user_id: "p1", nombre: "Laura Méndez", avatar_url: null, posicion: "Soporte", tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01", soy_yo: false, historial: [
+      { id: "s2", tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01", nota: "Aumento por un año", creado_at: "2026-08-28T15:00:00Z", por: "Alvaro René" },
+      { id: "s1", tipo: "hora", monto: 4, moneda: "USD", desde: "2025-09-01", nota: "Sueldo de entrada", creado_at: "2025-08-30T15:00:00Z", por: "Alvaro René" }] },
+    { user_id: "p2", nombre: "Andrés Rojas", avatar_url: null, posicion: "Soporte", tipo: "hora", monto: 4, moneda: "USD", desde: "2026-03-12", soy_yo: false, historial: [
+      { id: "s3", tipo: "hora", monto: 4, moneda: "USD", desde: "2026-03-12", nota: "Sueldo de entrada", creado_at: "2026-03-10T15:00:00Z", por: "Andrea Gómez" }] },
+    { user_id: "p3", nombre: "Camila Torres", avatar_url: null, posicion: "Diseño", tipo: "fijo", monto: 3600000, moneda: "COP", desde: "2026-06-01", soy_yo: false, historial: [
+      { id: "s5", tipo: "fijo", monto: 3600000, moneda: "COP", desde: "2026-06-01", nota: "Pasó de por hora a fijo", creado_at: "2026-05-29T15:00:00Z", por: "Alvaro René" },
+      { id: "s4", tipo: "hora", monto: 18000, moneda: "COP", desde: "2026-02-03", nota: null, creado_at: "2026-02-01T15:00:00Z", por: "Andrea Gómez" }] },
+    { user_id: "p4", nombre: "Julián Vega", avatar_url: null, posicion: "Bodega", tipo: "fijo", monto: 4000000, moneda: "COP", desde: "2026-01-01", soy_yo: false, historial: [
+      { id: "s6", tipo: "fijo", monto: 4000000, moneda: "COP", desde: "2026-01-01", nota: null, creado_at: "2025-12-28T15:00:00Z", por: "Alvaro René" }] },
+    { user_id: "p5", nombre: "Valeria Ríos", avatar_url: null, posicion: "Ventas en calle", tipo: null, monto: null, moneda: null, desde: null, soy_yo: false, historial: [] },
+  ],
   // Pausas del equipo (02/12/2026): ?ver=ajustes&p=pausas-equipo
   pausas_equipo_lista: [
     { user_id: "yo", nombre: "Andrea Gómez", avatar_url: null, posicion: "Jefe de RR. HH.", posicion_modalidad_id: "m1", posicion_modalidad: "Turno completo", posicion_comida_min: 60, posicion_bano_min: 10, persona_modalidad_id: null, persona_comida_min: null, persona_bano_min: null, comida_min: 60, bano_min: 10, origen: "puesto", soy_yo: true },
@@ -217,6 +244,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               {(p === "cuenta" || p === "admin") && <Settings />}
               {p === "notif" && <NotificacionesSettings />}
               {p === "pausas-equipo" && <div className="flex-1 overflow-y-auto"><PausasEquipo /></div>}
+              {p === "planilla" && <div className="flex-1 overflow-y-auto"><Planilla /></div>}
             </div>
           </MemoryRouter>
         </TooltipProvider>
