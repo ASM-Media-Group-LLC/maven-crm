@@ -62,7 +62,71 @@ describe("lo que pasó: resumen y orden", () => {
   it("la lista junta lo repetido, pone lo grave arriba y deja pausas e internet abajo", () => {
     expect(tabla).toContain('const SITUACION_NORMAL = new Set<TemaLlamado>(["pausas", "internet"]);');
     expect(tabla).toContain("const clave = `${tema}|${que}`;");
-    expect(tabla).toContain('if (g.items.length === 1) return renglon(g.items[0].x, g.items[0].i, false);');
+    expect(tabla).toContain('if (g.items.length === 1) return renglon(g.items[0], false);');
     expect(tabla).toContain('data-testid="resumen-grave"');
   });
 });
+
+// EL DISEÑO DE «LO QUE PASÓ» (08/12/2026, «mejorar diseño»): un renglón por cosa, los
+// números de arriba filtran, y la foto de prueba va en el renglón de cámara.
+describe("lo que pasó: un renglón por cosa y su foto", () => {
+  it("el aviso de cámara y su rato son UN renglón, y la pantalla va aparte", async () => {
+    const { incidentesDe, eventosDelDia, situacionDe, resumenDelDia } = await import("@/components/hr/TurnoTabla");
+    const f = {
+      franja: [tramo("trabajo", 0, 10), tramo("sin_camara", 10, 4), tramo("sin_pantalla", 14, 3), tramo("bano", 30, 5)],
+      avisosDet: [aviso("camara_apagada", 11), aviso("fuera_cuadro", 100)],
+      marcasAviso: [], turnoInicio: t0, turnoFin: t0 + 480 * M,
+    } as unknown as Parameters<typeof eventosDelDia>[0];
+    const ev = eventosDelDia(f);
+    const inc = incidentesDe(ev);
+    const camara = inc.filter((x) => situacionDe(x.x) === "camara");
+    expect(camara).toHaveLength(2);                      // el rato (con su aviso) y el aviso suelto
+    expect(camara[0].x.tipo).toBe("sin_camara");
+    expect(camara[0].avisos.map((a) => a.tipo)).toEqual(["camara_apagada"]);
+    expect(inc.filter((x) => situacionDe(x.x) === "pantalla")).toHaveLength(1);
+    // Los números de arriba dicen lo mismo que los renglones de abajo.
+    const r = resumenDelDia(f, ev);
+    expect(r.find((x) => x.k === "camara")?.veces).toBe(camara.length);
+    expect(r.find((x) => x.k === "pausas")?.grave).toBe(false);
+  });
+  it("elige la foto de cuando dejó de verlo y la de cuando volvió", async () => {
+    const { fotosDeCamara } = await import("@/components/hr/PruebaDelMomento");
+    const foto = (id: string, min: number, cara: boolean | null, tipo = "camara") =>
+      ({ id, tipo, path: id, nasPath: null, enNas: false, fueraDeLugar: null, veredicto: null, caraVisible: cara, perdonado: false, createdAt: new Date(t0 + min * M).toISOString() });
+    const capturas = [foto("antes", 5, true), foto("pant", 10.5, null, "pantalla"), foto("sinCara", 10.5, false), foto("sinCara2", 12, false), foto("volvio", 14.5, true), foto("tarde", 30, true)];
+    const r = fotosDeCamara(capturas as never, t0 + 10 * M, t0 + 14 * M);
+    expect(r.momento?.id).toBe("sinCara");
+    expect(r.volver?.id).toBe("volvio");
+    // Sigue así (no ha vuelto): no hay foto de vuelta.
+    expect(fotosDeCamara(capturas as never, t0 + 10 * M, null).volver).toBeNull();
+    // Cámara apagada: no hubo foto al momento, pero sí al volver.
+    const apagada = fotosDeCamara([foto("volvio", 14.2, true)] as never, t0 + 10 * M, t0 + 14 * M);
+    expect(apagada.momento).toBeNull();
+    expect(apagada.volver?.id).toBe("volvio");
+  });
+  it("los números de arriba son el filtro y el renglón de cámara lleva sus fotos", () => {
+    expect(tabla).toContain('role="tablist"');
+    expect(tabla).toContain("setSit(activa ? null : r.k)");
+    expect(tabla).not.toContain('{ k: null as TemaLlamado | null, n: eventos.length }');
+    expect(tabla).toContain('{fotos && d.deCamara && (');
+  });
+});
+
+// EL TABLERO (08/12/2026, «más como un dashboard… con animaciones… las rueditas») y la
+// ventanita al tocar la raya («miro la línea roja y digo, ¿qué pasó en ese pedacito?»).
+describe("la ficha como tablero", () => {
+  it("el resumen usa ruedas y el número que sube, con los colores del tema", () => {
+    const piezas = Object.values(import.meta.glob("../../components/hr/PiezasTablero.tsx", { query: "?raw", import: "default", eager: true }))[0] as string;
+    expect(tabla).toContain("<Rueda parte={pct}");
+    expect(tabla).toContain('data-testid="avisos-por-tipo"');
+    expect(piezas).toContain('bien: "text-success", ojo: "text-warning", mal: "text-destructive"');
+    expect(piezas).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);          // ningún color inventado
+    expect(piezas).toContain("prefers-reduced-motion");
+  });
+  it("tocar un pedazo de la raya abre su ventanita y ya no sale el signo de interrogación", () => {
+    expect(tabla).toContain("onClick={() => setVentana(i)}");
+    expect(tabla).not.toContain("cursor-help transition-opacity");
+    expect(tabla).toContain('data-testid="leyenda-raya"');
+  });
+});
+

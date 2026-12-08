@@ -4,6 +4,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { urlsDeNas, urlsDelBuzon } from "@/hooks/useMonitorEventos";
 import type { CapturaDia } from "@/hooks/useExpedienteEmpleado";
 import { horaBogota } from "@/lib/llegadas";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 // LA PRUEBA DE UN MOMENTO (Alvaro, 27/11/2026: «quiero ver qué pasó»): los
 // pantallazos de pantalla y cámara más cercanos a ese rato del día. Se firman
@@ -61,6 +62,80 @@ export function PruebaDelMomento({ capturas, desde, hasta }: { capturas: Captura
           </a>
         );
       })}
+    </div>
+  );
+}
+
+// LA FOTO DE PRUEBA EN EL RENGLÓN (Alvaro, 07/12/2026: «si el sistema puede tomar foto de
+// prueba, ahí estaríamos en otro nivel»): en cada renglón de cámara, la foto de cuando
+// dejó de verlo y la de cuando volvió. Son las mismas fotos que Argos ya toma (no se
+// toma ninguna nueva); se agrandan al tocarlas.
+const ms = (c: CapturaDia) => Date.parse(c.createdAt);
+const entre = (x: number, a: number, b: number) => !(a > x) && !(x > b);
+
+/** La foto de cámara «al momento» (la primera del rato; mejor una donde no se le ve la
+ *  cara) y la de «al volver» (la primera después; mejor una donde sí se le ve). */
+export function fotosDeCamara(capturas: CapturaDia[], desde: number, hasta: number | null): { momento: CapturaDia | null; volver: CapturaDia | null } {
+  const cam = capturas.filter((c) => c.tipo === "camara").sort((a, b) => ms(a) - ms(b));
+  const tope = hasta ?? desde + 5 * 60_000;
+  const delRato = cam.filter((c) => entre(ms(c), desde - 90_000, Math.max(tope - 5_000, desde + 1) - 1));
+  const momento = delRato.find((c) => c.caraVisible === false) ?? delRato.find((c) => ms(c) >= desde - 30_000) ?? null;
+  if (hasta == null) return { momento, volver: null };
+  const despues = cam.filter((c) => entre(ms(c), hasta - 5_000, hasta + 3 * 60_000) && c.id !== momento?.id);
+  const volver = despues.find((c) => c.caraVisible === true) ?? despues[0] ?? null;
+  return { momento, volver };
+}
+
+export function FotosDeCamara({ capturas, desde, hasta, cargando = false }: { capturas: CapturaDia[]; desde: number; hasta: number | null; cargando?: boolean }) {
+  const { t } = useLanguage();
+  const { momento, volver } = useMemo(() => fotosDeCamara(capturas, desde, hasta), [capturas, desde, hasta]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [grande, setGrande] = useState<{ url: string; pie: string } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    const fotos = [momento, volver].filter((c): c is CapturaDia => !!c);
+    const nas = fotos.filter((c) => c.enNas && c.nasPath).map((c) => c.nasPath!);
+    const buzon = fotos.filter((c) => !c.enNas).map((c) => c.path);
+    if (!nas.length && !buzon.length) return;
+    void Promise.all([urlsDeNas(nas), urlsDelBuzon(buzon)]).then(([a, b]) => { if (vivo) setUrls({ ...a, ...b }); });
+    return () => { vivo = false; };
+  }, [momento, volver]);
+
+  const CAJA = "h-16 w-28 shrink-0 overflow-hidden rounded-md bg-foreground/[0.06]";
+  if (cargando) return <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>;
+  // Sin ninguna foto (un corte de 4 segundos, por ejemplo) no se dice nada: una línea
+  // «no hay fotos» en cada renglón solo ensucia la lista.
+  if (!momento && !volver) return null;
+  const una = (c: CapturaDia | null, etq: string) => {
+    if (!c) return null;
+    const u = clave(c) ? urls[clave(c)!] : undefined;
+    const pie = `${etq} · ${horaBogota(c.createdAt)}`;
+    return (
+      <figure key={c.id} className="flex flex-col gap-1">
+        {u ? (
+          <button type="button" aria-label={`${t("hr.paso.foto.agrandar")}: ${pie}`} onClick={() => setGrande({ url: u, pie })}
+            className={`${CAJA} transition hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground`}>
+            <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+          </button>
+        ) : (
+          <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>
+        )}
+        <figcaption className="text-[11px] tabular-nums text-muted-foreground">{pie}</figcaption>
+      </figure>
+    );
+  };
+  return (
+    <div className="flex flex-wrap items-start gap-3">
+      {momento ? una(momento, t("hr.paso.foto.momento")) : (
+        <p className="flex h-16 w-28 items-center rounded-md bg-foreground/[0.04] px-2 text-[11px] leading-tight text-muted-foreground">{t("hr.paso.foto.sinMomento")}</p>
+      )}
+      {una(volver, t("hr.paso.foto.volver"))}
+      <Dialog open={!!grande} onOpenChange={(o) => { if (!o) setGrande(null); }}>
+        <DialogContent className="max-w-3xl p-3">
+          <DialogTitle className="px-1 text-sm font-medium">{grande?.pie}</DialogTitle>
+          {grande && <img src={grande.url} alt="" className="max-h-[75vh] w-full rounded-md object-contain" />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

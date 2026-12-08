@@ -45,7 +45,8 @@ type PropsEnVivo = { userId: string; capturas: CapturaDia[]; junto?: boolean };
 const AhoraEnVivo = (p: PropsEnVivo) => <Suspense fallback={null}><AhoraEnVivoPerezoso {...p} /></Suspense>;
 import { LoQuePaso, ResumenDelTurno, useHubDelDia, type Evento } from "@/components/hr/TurnoTabla";
 import { claveDeCausaDeEvento } from "@/lib/historialHub";
-import { PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
+import { useFotosDeCamaraDelTurno } from "@/hooks/useFotosDeCamaraDelTurno";
+import { FotosDeCamara, PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
 import { useTurnoTabla } from "@/hooks/useTurnoTabla";
 import { useTurnoPersonas } from "@/hooks/useTurnoPersonas";
 import { numerosDeLaFila } from "@/lib/turnoTabla";
@@ -940,6 +941,15 @@ function ExpedientePermitido() {
   // día» y en Shift 9:00 AM – 7:00 PM): el de su fila de Shift (que ya sabe el tipo de
   // horario y el que eligió); si no sale en Shift, el de ESE día (no el de hoy).
   const filaDelDia = turno.data?.filas.find((f) => f.userId === userId) ?? null;
+  // Las fotos de cámara de ese turno, para la prueba de cada renglón de «Lo que pasó»
+  // (08/12/2026). Aparte del mes: son pocas y no dependen de que el mes termine de cargar.
+  const iniFotos = filaTurno ? Math.min(filaTurno.turnoInicio ?? Infinity, ...filaTurno.franja.map((x) => x.inicio)) : Infinity;
+  const finFotos = filaTurno ? Math.max(filaTurno.turnoFin ?? -Infinity, ...filaTurno.franja.map((x) => x.fin)) : -Infinity;
+  const hayRangoFotos = Number.isFinite(iniFotos) && Number.isFinite(finFotos);
+  const fotosCam = useFotosDeCamaraDelTurno(userId,
+    // Redondeado a 10 min: en un turno en vivo el final se mueve y no hay que volver a pedir cada vez.
+    hayRangoFotos ? Math.floor(iniFotos / 600_000) * 600_000 - 300_000 : null,
+    hayRangoFotos ? Math.ceil(finFotos / 600_000) * 600_000 + 300_000 : null, pestana === "paso");
   // EL NOMBRE Y LA FOTO NO ESPERAN AL MES (Alvaro, 29/11/2026: arriba «No name» y un
   // ícono mientras el resumen ya tenía sus datos): primero el expediente; si aún no
   // llega, su fila de Shift (nombre y foto); si tampoco, su perfil.
@@ -1325,7 +1335,8 @@ function ExpedientePermitido() {
         <div className={`mt-4 ${PANEL}`}>
           {filaTurno ? (
             <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl} sinTitulo
-              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />} />
+              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />}
+              fotos={(desde, hasta) => <FotosDeCamara capturas={fotosCam.data ?? dia.capturas} cargando={fotosCam.isLoading} desde={desde} hasta={hasta} />} />
           ) : (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">{turno.isLoading ? t("hr.persona.cargandoTurno") : t("hr.persona.sinTurno")}</p>
           )}

@@ -2083,8 +2083,17 @@ body[data-scroll-locked] [data-aviso-flotante] { display: none !important; }
    (29/11/2026: «todo como Shift»). */
 @keyframes argos-columna { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .argos-columna { transform-origin: center bottom; animation: argos-columna 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--retraso, 0ms); }
+/* EL TABLERO DE LA PERSONA (Alvaro, 08/12/2026: «con animaciones, que se mueva, las
+   rueditas»): las ruedas se llenan, los renglones suben escalonados y la raya del día se
+   descubre de izquierda a derecha. Solo al entrar. */
+@keyframes rueda-trazo { from { stroke-dashoffset: var(--rueda-largo); } }
+.rueda-trazo { animation: rueda-trazo 1000ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--retraso, 0ms); }
+@keyframes tablero-sube { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tablero-sube { animation: tablero-sube 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--retraso, 0ms); }
+@keyframes tablero-revela { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+.tablero-revela { animation: tablero-revela 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .shift-barra, .argos-columna { animation: none; }
+  .shift-barra, .argos-columna, .rueda-trazo, .tablero-sube, .tablero-revela { animation: none; }
 }
 
 /* TELÉFONO: NADA DEBAJO DE LA BURBUJA (02/12/2026). Mientras la burbuja del chat se ve,
