@@ -2,10 +2,11 @@ import { describe, it, expect } from "vitest";
 // La edge es Deno, pero el helper es WebCrypto puro: el test lo importa directo
 // (mismo patrón que test/correo/bodystructure.test.ts).
 import {
-  firmarLink, verificarLink, vencimientoDelLink, sirveParaReusar, nombreDeInvitado, correosDeInvitacion,
+  firmarLink, verificarLink, vencimientoDelLink, sirveParaReusar, nombreDeInvitado, correosDeInvitacion, reunionEsperaAlInvitado,
 } from "../../../../supabase/functions/_shared/meet-link";
 import { formaDeLink } from "@/hooks/useMeetLink";
 import { salaAdmiteInvitados } from "@/lib/meetLinkInvitado";
+import webhook from "../../../../supabase/functions/livekit-webhook/index.ts?raw";
 
 // Alvaro (17/11/2026): «el invitado abre un link, escribe su nombre y entra».
 // Estas son las guardas de que ese link no se pueda inventar ni abrir otra sala.
@@ -67,5 +68,25 @@ describe("link de invitado: datos del invitado", () => {
     expect(salaAdmiteInvitados(`call-${ID}`)).toBe(true);
     expect(salaAdmiteInvitados("cowork_hub_1234abcd")).toBe(false);
     expect(salaAdmiteInvitados("room-123")).toBe(false);
+  });
+});
+
+// Alvaro (08/12/2026): «me mandan estos links y dice que están expirados». Quien creaba
+// la reunión salía un momento, la sala quedaba vacía y la reunión se cerraba sola a los
+// 2 minutos: el link moría antes de que el invitado lo abriera.
+describe("la reunión espera al invitado", () => {
+  it("si solo entró quien la creó, la sala vacía NO termina la reunión", () => {
+    expect(reunionEsperaAlInvitado(1, 0)).toBe(true);
+    expect(reunionEsperaAlInvitado(0, 0)).toBe(true);
+  });
+  it("si ya hubo reunión (dos o más), termina al salir el último, como Zoom", () => {
+    expect(reunionEsperaAlInvitado(2, 0)).toBe(false);
+    expect(reunionEsperaAlInvitado(1, 1)).toBe(false);
+  });
+  it("el aviso de sala vacía lo consulta antes de cerrar, y si la cuenta falla no cierra", () => {
+    const i = webhook.indexOf("reunionEsperaAlInvitado(equipo.count ?? 0, invitados.count ?? 0)");
+    expect(i).toBeGreaterThan(0);
+    expect(i).toBeLessThan(webhook.indexOf('.update({ status: "ended", ended_at: ahora })'));
+    expect(webhook).toContain("equipo.error || invitados.error ||");
   });
 });

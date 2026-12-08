@@ -151,3 +151,14 @@ export async function tieneFuncionDeInvitar(admin: any, uid: string | null | und
   if (error) { console.warn("[meet-link] tiene_funcion:", error.message); return false; }
   return data === true;
 }
+
+// ── LA REUNIÓN ESPERA AL INVITADO (Alvaro, 08/12/2026) ──────────────────────
+// «Me mandan estos links y dice que están expirados»: quien creaba la reunión
+// mandaba el link, salía un momento y, como la sala quedaba vacía, la reunión se
+// daba por terminada a los 2 minutos; el link (que vale 7 días) ya no abría.
+// Regla: una reunión solo «terminó al salir el último» si de verdad HUBO reunión
+// (entraron dos o más, contando a quien la creó). Si nadie más llegó a entrar,
+// sigue abierta esperando; la cierra el barrido de 12 h de meet-room.
+export function reunionEsperaAlInvitado(delEquipo: number, invitadosAdmitidos: number): boolean {
+  return delEquipo + invitadosAdmitidos <= 1;
+}
