@@ -225,6 +225,7 @@ export const messenger = {
   "messenger.input.adjuntarArchivo": { es: "Adjuntar archivo", en: "Attach file" },
   "messenger.input.placeholderGrupo": { es: "Escribe un mensaje... (usa @ para mencionar)", en: "Type a message... (use @ to mention)" },
   "messenger.input.placeholder": { es: "Escribe un mensaje...", en: "Type a message..." },
+  "messenger.input.placeholderCorto": { es: "Mensaje", en: "Message" },
   "messenger.input.opcionesFormato": { es: "Opciones de formato", en: "Formatting options" },
   "messenger.input.camara": { es: "Cámara", en: "Camera" },
   // ─── Mensajes programados (pages/messenger/components/ProgramadosDelChat.tsx) ──

@@ -293,7 +293,7 @@ export default function ChatHeader({
                 {conversation.displayName}
               </p>
               {isGroup && canEditInfo && (
-                <button type="button" onClick={startRename} className="shrink-0 text-muted-foreground hover:text-primary transition-colors" title={t("messenger.header.editarNombre")} aria-label={t("messenger.header.editarNombreGrupo")}>
+                <button type="button" onClick={startRename} className="shrink-0 text-muted-foreground hover:text-primary transition-colors max-md:hidden" title={t("messenger.header.editarNombre")} aria-label={t("messenger.header.editarNombreGrupo")}>
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               )}
