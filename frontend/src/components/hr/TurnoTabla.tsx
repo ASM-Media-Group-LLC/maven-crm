@@ -666,6 +666,9 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
       quien: quien ? { texto: t(QUIEN_HUB[quien] ?? "hr.hubHist.quien.dudoso"), propio: quien === "proposito" } : null };
   };
   let puesto = 0;
+  // UN SOLO TONO (Alvaro, 08/12/2026: «se mira raro tener dos colores ahí»): en el día unido
+  // el renglón va sangrado; si se pintara al abrirlo o al pasar por encima, el fondo
+  // empezaría a media fila y dejaría una franja de otro tono a la izquierda.
   const renglon = (inc: Incidente, hijo: boolean) => {
     const { x, i, avisos } = inc;
     const d = datosDe(inc);
@@ -696,11 +699,11 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
       <li key={i} className={`tablero-sube ${RAYA}`} style={{ ["--retraso" as string]: `${Math.min(puesto++, 12) * 35}ms` }} onMouseEnter={() => setFoco(i)}>
         {detalle ? (
           <button type="button" aria-expanded={abierto === i} onClick={() => setAbierto(abierto === i ? null : i)}
-            className={`${FILA_PASO} ${foco === i || abierto === i ? "bg-foreground/[0.06]" : ""} hover:bg-foreground/[0.06]`}>
+            className={`${FILA_PASO} ${unido ? "" : `${foco === i || abierto === i ? "bg-foreground/[0.06]" : ""} hover:bg-foreground/[0.06]`}`}>
             {contenido}
           </button>
         ) : (
-          <div className={`${FILA_PASO} ${foco === i ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
+          <div className={`${FILA_PASO} ${foco === i && !unido ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
         )}
         {fotos && d.deCamara && (
           <div data-testid="fotos-de-camara" className="pl-[2.75rem] pr-4 empty:hidden sm:pl-[11rem] [&>*]:pb-3">{fotos(x.inicio, d.hastaFoto)}</div>
