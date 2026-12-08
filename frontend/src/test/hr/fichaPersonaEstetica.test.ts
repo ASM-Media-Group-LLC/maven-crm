@@ -14,15 +14,15 @@ const fuente = (fin: string) => Object.entries(fuentes).find(([ruta]) => ruta.en
 
 describe("ficha de la persona", () => {
   const s = fuente("HRExpediente.tsx");
-  it("una sola fila de pestañas con Resumen y Lo que pasó", () => {
+  it("una sola fila de pestañas (el Resumen ya trae lo que pasó)", () => {
     expect(s.match(/<PestanasPersona/g)?.length).toBe(1);
-    expect(s).toContain('["resumen", t("hr.exp.tab.resumen")], ["paso", t("hr.persona.tab.paso")]');
+    expect(s).toContain('["resumen", t("hr.exp.tab.resumen")], ["dia", t("hr.exp.tab.dia")]');
     expect(s).not.toContain("pestanaTurno");
   });
   it("el horario sale de la fila de Shift o del día elegido", () => {
     expect(s).toContain("filaDelDia ? { entrada: filaDelDia.entrada, salida: filaDelDia.salida }");
     expect(s).toContain("cargarHorarios([userId!], diaSel)");
-    expect(s).toContain("<TarjetaArgos nombre={nombre} dia={dia} horario={horario} />");
+    expect(s).toContain("<TarjetaArgos nombre={nombre} dia={dia} horario={horario} corta />");
   });
   it("las capturas del mes se piden por páginas", () => {
     expect(fuente("useExpedienteEmpleado.ts")).toContain('fetchAllRows((a, b) => conRpc.rpc("capturas_de_la_persona"');
