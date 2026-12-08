@@ -67,6 +67,7 @@ export const messenger = {
   "messenger.sidebar.anclar": { es: "Anclar", en: "Pin" },
   "messenger.sidebar.desanclar": { es: "Desanclar", en: "Unpin" },
   "messenger.sidebar.archivar": { es: "Archivar", en: "Archive" },
+  "messenger.sidebar.fijarCorto": { es: "Fijar", en: "Pin" },
   "messenger.sidebar.desarchivar": { es: "Desarchivar", en: "Unarchive" },
   "messenger.sidebar.silenciarNotificaciones": { es: "Silenciar notificaciones", en: "Mute notifications" },
   "messenger.sidebar.reactivarNotificaciones": { es: "Reactivar notificaciones", en: "Unmute notifications" },
@@ -225,6 +226,7 @@ export const messenger = {
   "messenger.input.adjuntarArchivo": { es: "Adjuntar archivo", en: "Attach file" },
   "messenger.input.placeholderGrupo": { es: "Escribe un mensaje... (usa @ para mencionar)", en: "Type a message... (use @ to mention)" },
   "messenger.input.placeholder": { es: "Escribe un mensaje...", en: "Type a message..." },
+  "messenger.input.placeholderCorto": { es: "Mensaje", en: "Message" },
   "messenger.input.opcionesFormato": { es: "Opciones de formato", en: "Formatting options" },
   "messenger.input.camara": { es: "Cámara", en: "Camera" },
   // ─── Mensajes programados (pages/messenger/components/ProgramadosDelChat.tsx) ──

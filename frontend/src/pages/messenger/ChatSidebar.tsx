@@ -1,6 +1,6 @@
 import InstalarMaven from "@/components/pwa/InstalarMaven";
 import { esTactil } from "@/lib/plataformaPwa";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Search, Pin, PinOff, GripVertical, Home, AtSign, Star, Mail, MailOpen, ChevronDown, ChevronRight, ChevronsUpDown, ChevronsDownUp, X, User, MessageSquare, Archive, MoreVertical, Trash2, Bell, BellOff, Plus, Pencil, SquarePen } from "lucide-react";
 import type { MensajeDestacado } from "@/hooks/useExtrasDelChat";
 import { resumenDeMensaje } from "./components/BarraDeFijados";
@@ -32,6 +32,7 @@ import { formatTime, truncate, getMessagePreview } from "./preview";
 import VistoEnLaLista from "./components/VistoEnLaLista";
 import { cn } from "@/lib/utils";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
 import StatusPicker, { getStatusColor } from "./components/StatusPicker";
@@ -156,6 +157,11 @@ export default function ChatSidebar({
   //   · el renglón "Mostrar todo" avisa cuántos quedan ocultos y cuántos de
   //     esos tienen no leídos — así un mensaje nuevo en el DM nº 14 no pasa
   //     desapercibido.
+  // EN EL TELÉFONO, COMO WHATSAPP (dueño, 08/12/2026: «la mensajería no se siente tipo
+  // WhatsApp en el teléfono»): título grande «Chats», los filtros en UNA fila que se
+  // desliza, y una sola lista (directos y grupos juntos, por lo más reciente; los
+  // fijados arriba) sin títulos de sección. En la computadora no cambia nada.
+  const esTelefono = useIsMobile();
   const DM_VISIBLES = 10;
   const [dmMostrarTodos, setDmMostrarTodos] = useState(false);
   const dmRecorte = useMemo(() => {
@@ -242,18 +248,29 @@ export default function ChatSidebar({
   return (
     // Primer panel de la tarjeta del Messenger: sin vidrio ni borde propios (la
     // tarjeta y su línea fina los ponen), como la lista del Correo.
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="relative flex flex-col h-full overflow-hidden">
+      {esTelefono && (
+        <button type="button" onClick={onNewChat}
+          title={t("messenger.newChat.nuevoChat")} aria-label={t("messenger.newChat.nuevoChat")}
+          className="absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-4 z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-black/30 transition-transform active:scale-95">
+          <SquarePen className="h-6 w-6" />
+        </button>
+      )}
       {/* Arriba: tu estado, el sonido del Messenger y el buscador, separados de la
           lista con la línea fina. Todos los controles miden lo mismo (36 px). */}
-      <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3", LINEA)}>
+      <div className={cn("shrink-0 space-y-2.5 border-b px-3 pb-3 pt-3 max-md:border-b-0 max-md:pb-1", LINEA)}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <StatusPicker />
+            {esTelefono
+              ? <h1 className="truncate pl-1 font-display text-[26px] font-bold leading-none tracking-tight">{t("messenger.buscar.chats")}</h1>
+              : <StatusPicker />}
           </div>
           <div className="flex items-center gap-1">
+            {esTelefono && <StatusPicker />}
             <BotonSilenciarCanal channel="messenger" className={BOTON_BARRA} />
-            {/* «Nuevo chat», como el lápiz de WhatsApp: toda la empresa A–Z y «Nuevo grupo». */}
-            <Button variant="ghost" size="icon" onClick={onNewChat} className={BOTON_BARRA}
+            {/* «Nuevo chat», como el lápiz de WhatsApp: toda la empresa A–Z y «Nuevo grupo».
+                En el teléfono es el botón redondo de abajo (decidido 08/12/2026). */}
+            <Button variant="ghost" size="icon" onClick={onNewChat} className={cn(BOTON_BARRA, "max-md:hidden")}
               title={t("messenger.newChat.nuevoChat")} aria-label={t("messenger.newChat.nuevoChat")}>
               <SquarePen className="h-4 w-4" />
             </Button>
@@ -265,7 +282,7 @@ export default function ChatSidebar({
           <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t("messenger.sidebar.buscarChatsOPersonas")}
-            className="h-10 rounded-full border-border/60 bg-background/40 pl-10 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-primary/30 md:h-9"
+            className="h-10 rounded-full border-border/60 bg-background/40 pl-10 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-primary/30 md:h-9 max-md:border-transparent max-md:bg-foreground/[0.06] max-md:text-base"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -288,16 +305,19 @@ export default function ChatSidebar({
           y se comía el borde derecho (timestamps, badge de no-leídos). Forzarlo a block lo
           clampa al ancho del viewport y deja que truncate/min-w-0 funcionen. */}
       <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
-        <div className="pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] max-md:pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
           {/* Solo en teléfono y solo si Maven no está instalada; en iPhone el push
               de mensajes no existe sin instalarla. Se puede posponer 7 días. */}
           <InstalarMaven variante="banner" className="mx-3 mb-2" />
           {/* Quick access section (escondida mientras se busca, como WhatsApp) */}
-          {!search.trim() && <CollapsibleSection label={t("messenger.sidebar.accesoRapido")} defaultOpen>
-            <div className="flex flex-wrap gap-1.5 px-3 pb-2">
+          {(() => {
+            if (search.trim()) return null;
+            const fichas = (
+            <div className={cn("flex gap-1.5 px-3 pb-2", esTelefono ? "overflow-x-auto pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "flex-wrap")}>
               {[
                 { key: "all", icon: Home, label: t("common.all"), badge: 0, canBadge: false },
                 { key: "unread", icon: Mail, label: t("messenger.sidebar.noLeidos"), badge: unreadTotal, canBadge: true },
+                ...(esTelefono ? [{ key: "groups", icon: Home, label: t("messenger.sidebar.grupos"), badge: 0, canBadge: false }] : []),
                 { key: "mentions", icon: AtSign, label: t("messenger.sidebar.menciones"), badge: mentionedIds.size, canBadge: true },
                 { key: "pinned", icon: Pin, label: t("messenger.sidebar.fijados"), badge: 0, canBadge: false },
                 { key: "starred", icon: Star, label: t("messenger.extras.destacados"), badge: 0, canBadge: false },
@@ -313,13 +333,14 @@ export default function ChatSidebar({
                     aria-pressed={isActive}
                     className={cn(
                       // Fichas en píldora de 32 px, como las de Cowork: la elegida, rellena.
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors max-md:h-9 max-md:px-3.5 max-md:text-[13px]",
                       isActive
-                        ? "border-transparent bg-primary/[0.12] text-foreground"
-                        : "border-border/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1]"
+                        ? "border-transparent bg-primary/[0.12] text-foreground max-md:bg-primary/20 max-md:text-primary"
+                        : "border-border/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground dark:border-white/[0.1] max-md:border-transparent max-md:bg-foreground/[0.06] max-md:dark:border-transparent"
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    {/* En el teléfono las fichas van solo con la palabra, como en WhatsApp. */}
+                    <Icon className="h-3.5 w-3.5 shrink-0 max-md:hidden" />
                     <span className="truncate">{item.label}</span>
                     {/* El hueco del badge se reserva SIEMPRE en los chips que pueden tenerlo
                         (invisible cuando es 0). El conteo de Menciones llega async unos
@@ -329,7 +350,8 @@ export default function ChatSidebar({
                     {item.canBadge && (
                       <Badge className={cn(
                         "h-4 min-w-4 px-1 text-[9px] bg-primary text-primary-foreground rounded-full font-bold",
-                        item.badge === 0 && "invisible",
+                        // En el teléfono el hueco no se reserva: la fila se desliza, no se reacomoda.
+                        item.badge === 0 && "invisible max-md:hidden",
                       )}>
                         {item.badge > 99 ? "99+" : item.badge > 0 ? item.badge : 0}
                       </Badge>
@@ -338,7 +360,10 @@ export default function ChatSidebar({
                 );
               })}
             </div>
-          </CollapsibleSection>}
+            );
+            // Teléfono: la fila de filtros sola, sin el título «Acceso rápido».
+            return esTelefono ? fichas : <CollapsibleSection label={t("messenger.sidebar.accesoRapido")} defaultOpen>{fichas}</CollapsibleSection>;
+          })()}
 
           {/* Secciones de conversaciones — estilo Google Chat: "Mensajes directos"
               y después "Grupos". En el tab Archivados va una sola sección combinada. */}
@@ -436,6 +461,9 @@ export default function ChatSidebar({
                   {dmExpanded && renderConvs(sorted, t("messenger.sidebar.sinArchivados"))}
                 </div>
               );
+            }
+            if (esTelefono) {
+              return <div className="px-1.5">{renderConvs(sorted, t("messenger.sidebar.iniciaConversacion"))}</div>;
             }
             return (
               <>
@@ -673,7 +701,61 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
   // para abrir el chat. Reordenar fijados es de escritorio (el agarre ya era
   // `hidden sm:block`).
   const arrastrable = !esTactil();
+
+  // DESLIZAR EL CHAT (como WhatsApp; decidido con el dueño 08/12/2026), solo con el
+  // dedo: correr la fila a la izquierda deja ver «Fijar» y «Archivar». Mantener
+  // apretado sigue abriendo el menú de siempre. Un toque con la fila corrida la cierra.
+  const ANCHO_ACCIONES = 152;
+  const [corrido, setCorrido] = useState(0);
+  const [arrastrando, setArrastrando] = useState(false);
+  const toque = useRef<{ x: number; y: number; base: number; horizontal: boolean | null; movio: boolean } | null>(null);
+  const cerrarDesliz = () => setCorrido(0);
+  const gestos = arrastrable ? {} : {
+    onTouchStart: (e: React.TouchEvent) => {
+      const p = e.touches[0];
+      toque.current = { x: p.clientX, y: p.clientY, base: corrido, horizontal: null, movio: false };
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const t0 = toque.current; if (!t0) return;
+      const p = e.touches[0];
+      const dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+      if (t0.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) t0.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+      if (!t0.horizontal) return;
+      t0.movio = true;
+      setArrastrando(true);
+      setCorrido(Math.max(0, Math.min(ANCHO_ACCIONES, t0.base - dx)));
+    },
+    onTouchEnd: () => {
+      const t0 = toque.current;
+      setArrastrando(false);
+      if (t0?.horizontal) setCorrido((c) => (c > ANCHO_ACCIONES / 2 ? ANCHO_ACCIONES : 0));
+    },
+  };
+  const alTocar = () => {
+    // El toque que termina un deslizamiento no abre el chat; con la fila corrida, la cierra.
+    if (toque.current?.movio) { toque.current.movio = false; return; }
+    if (corrido > 0) { cerrarDesliz(); return; }
+    onClick();
+  };
+  const accionDeslizada = (accion: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); cerrarDesliz(); accion(); };
+
   return (
+    <div className={cn("relative", !arrastrable && "overflow-hidden")}>
+    {!arrastrable && (
+      <div aria-hidden={corrido === 0} className="absolute inset-y-0 right-0 flex"
+        style={{ width: ANCHO_ACCIONES, transform: `translateX(${ANCHO_ACCIONES - corrido}px)`, transition: arrastrando ? "none" : "transform 180ms ease-out" }}>
+        <button type="button" tabIndex={corrido ? 0 : -1} onClick={accionDeslizada(onTogglePin)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-foreground/15 text-[11px] font-medium text-foreground">
+          {isPinned ? <PinOff className="h-5 w-5" /> : <Pin className="h-5 w-5" />}
+          {isPinned ? t("messenger.extras.desfijar") : t("messenger.sidebar.fijarCorto")}
+        </button>
+        <button type="button" tabIndex={corrido ? 0 : -1} onClick={accionDeslizada(onArchive)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-primary text-[11px] font-medium text-primary-foreground">
+          <Archive className="h-5 w-5" />
+          {isArchivedChat ? t("messenger.sidebar.desarchivar") : t("messenger.sidebar.archivar")}
+        </button>
+      </div>
+    )}
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <button
@@ -683,13 +765,15 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
           onDragOver={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(true); } : undefined}
           onDragLeave={arrastrable && canReorderDrop ? () => setReorderOver(false) : undefined}
           onDrop={arrastrable && canReorderDrop ? (e) => { e.preventDefault(); setReorderOver(false); onReorderDrop?.(); } : undefined}
-          onClick={onClick}
+          onClick={alTocar}
+          {...gestos}
+          style={arrastrable ? undefined : { transform: `translateX(${-corrido}px)`, transition: arrastrando ? "none" : "transform 180ms ease-out", touchAction: "pan-y" }}
           className={cn(
             // FILA PLANA sobre el panel (Alvaro, 29/11/2026: «este diseño es feo»): sin
             // bloque oscuro por fila ni el «[» que dibujaba la barra de no leído
             // alrededor de la fila redondeada. La elegida, un relleno suave; el resto
             // solo se aclara al pasar el mouse.
-            "w-full flex items-center gap-3 pl-3.5 pr-2.5 py-2.5 md:py-2 rounded-panel text-left transition-colors duration-150 group relative",
+            "w-full flex items-center gap-3 pl-3.5 pr-2.5 py-2.5 md:py-2 rounded-panel text-left transition-colors duration-150 group relative max-md:gap-3.5 max-md:pl-2.5 max-md:active:bg-foreground/[0.06]",
             // Los :hover SOLO con mouse: en iOS, un hover que cambia algo hace que el
             // primer toque cuente como "pasar por encima" y el segundo como click.
             isActive
@@ -700,7 +784,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
         >
           {/* No leído: una barrita de 3 px DENTRO de la fila, a la izquierda. */}
           {hasUnread && (
-            <span aria-hidden className="absolute left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary" />
+            <span aria-hidden className="absolute left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary max-md:hidden" />
           )}
           {/* Agarre para reordenar los fijados (solo con mouse): flota en el borde y no
               le quita ancho al nombre. */}
@@ -718,14 +802,14 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               <UserAvatar
                 name={conversation.displayName}
                 src={conversation.avatar_url}
-                className="h-10 w-10"
+                className="h-[52px] w-[52px] md:h-10 md:w-10"
               />
             ) : (
               <UserAvatar
                 name={conversation.displayName}
                 src={conversation.avatar_url || otherParticipant?.profile?.avatar_url}
                 seed={otherParticipant?.profile?.avatar_seed}
-                className="h-10 w-10"
+                className="h-[52px] w-[52px] md:h-10 md:w-10"
               />
             )}
             {!isGroup && (
@@ -736,12 +820,12 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
             )}
           </div>
 
-          {/* Content */}
-          <div className="flex-1 min-w-0">
+          {/* Content. En el teléfono, una línea fina entre chats que arranca en el nombre. */}
+          <div className="flex-1 min-w-0 max-md:-my-2.5 max-md:border-b max-md:border-border/30 max-md:py-3.5">
             <div className="flex items-center justify-between gap-2 mb-0.5">
               <span
                 className={cn(
-                  "text-sm min-w-0 flex items-center gap-1",
+                  "text-base md:text-sm min-w-0 flex items-center gap-1",
                   // Los nombres van como se escribieron (hay grupos EN MAYÚSCULAS), así
                   // que el grupo nunca pasa de medio: en negrita pesaba demasiado.
                   hasUnread && !isGroup ? "font-semibold text-foreground" : hasUnread ? "font-medium text-foreground" : "font-medium text-foreground/85"
@@ -754,6 +838,8 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               <span className={cn(
                 // El hueco de la derecha es para el ⋮, que solo existe con mouse.
                 "text-xs tabular-nums shrink-0 flex items-center gap-1 text-muted-foreground [@media(hover:hover)]:group-hover:invisible",
+                // En el teléfono, la hora del chat con mensajes nuevos va del color del globo.
+                hasUnread && !isMuted && "max-md:font-medium max-md:text-primary",
               )}>
                 {isMuted && <BellOff className="h-3 w-3 text-muted-foreground" />}
                 {formatTime(conversation.lastMessage?.created_at, t, language)}
@@ -766,7 +852,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               {/* La vista previa SÍ se corta con «…»: entera en el globito del mouse. */}
               <p
                 className={cn(
-                  "text-[13px] truncate",
+                  "text-sm md:text-[13px] truncate",
                   escribiendo
                     ? "text-primary"
                     : hasUnread ? "text-foreground/80" : "text-muted-foreground"
@@ -779,7 +865,7 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
               {hasUnread && (
                 // Globo chico del color de la marca; silenciado, gris (como WhatsApp).
                 <Badge className={cn(
-                  "h-5 min-w-5 justify-center rounded-full border-0 px-1 text-[11px] font-semibold tabular-nums shrink-0",
+                  "h-5 min-w-5 justify-center rounded-full border-0 px-1 text-[11px] font-semibold tabular-nums shrink-0 max-md:h-[22px] max-md:min-w-[22px] max-md:text-xs",
                   isMuted ? "bg-muted-foreground/25 text-foreground/80 hover:bg-muted-foreground/25" : "bg-primary text-primary-foreground hover:bg-primary",
                 )}>
                   {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
@@ -877,5 +963,6 @@ function ConversationItem({ conversation, isActive, onClick, onDelete, isPinned,
         )}
       </ContextMenuContent>
     </ContextMenu>
+    </div>
   );
 }

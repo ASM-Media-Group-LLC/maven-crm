@@ -656,12 +656,14 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                   el hueco de la derecha pasa a ser de un solo botón (Jhon, 15/09). */}
               <div className={cn(
                 "msg-composer-wrap w-full min-w-0 overflow-hidden rounded-[22px] border border-border/60 bg-background/50 py-2.5 focus-within:ring-1 focus-within:ring-primary/30",
-                compacto ? "pl-3 pr-11" : "px-4 pr-[76px]",
+                // Sin la «A» de formato en el teléfono (08/12/2026, «que se sienta como WhatsApp»):
+                // el hueco de la derecha es solo para los emojis y queda sitio para escribir.
+                "pl-4 pr-11",
               )}>
                 <RichComposer
                   ref={composerRef}
                   initialContent={getDraftDoc(user?.id, conversationId)}
-                  placeholder={chatType === "group" ? t("messenger.input.placeholderGrupo") : t("messenger.input.placeholder")}
+                  placeholder={t("messenger.input.placeholderCorto")}
                   showToolbar={showToolbar}
                   disabled={uploading}
                   onUpdate={handleComposerUpdate}
@@ -673,7 +675,7 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                   bottom-1.5 = (44 − 32) / 2: centrados en el cajón de una línea; si el
                   texto crece se quedan abajo, como en WhatsApp. */}
               <Expresiones
-                className={cn("absolute bottom-1.5 h-8 w-8 text-foreground/90", compacto ? "right-1.5" : "right-[42px]")}
+                className="absolute bottom-1.5 right-1.5 h-8 w-8 text-foreground/90"
                 iconClassName="h-[23px] w-[23px]"
                 favoritos={messengerEmojis}
                 onEmoji={(e) => composerRef.current?.insertText(e)}
@@ -681,20 +683,6 @@ const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(({
                 onSticker={sendStickerUrl}
                 disabled={uploading}
               />
-              {!compacto && (
-                <Button
-                  variant="ghost" size="icon"
-                  className={cn(
-                    "absolute bottom-1.5 right-1.5 h-8 w-8 rounded-full hover:bg-primary/[0.08]",
-                    showToolbar ? "bg-primary/15 text-primary" : "text-foreground/90",
-                  )}
-                  onClick={() => setShowToolbar((v) => !v)}
-                  title={t("messenger.input.opcionesFormato")}
-                  aria-label={t("messenger.input.opcionesFormato")}
-                >
-                  <Baseline className="h-[22px] w-[22px]" strokeWidth={2.1} />
-                </Button>
-              )}
             </div>
             {/* La cámara se va al escribir, como en WhatsApp: el hueco es para el
                 mensaje. El micrófono ya se volvía "enviar" con la misma condición;

@@ -509,8 +509,10 @@ export default function MessengerPage() {
 
       {/* Chat view */}
       <div className={cn(
+        // En el teléfono el chat entra deslizándose desde la derecha, como en WhatsApp.
         "flex-1 min-w-0",
-        !activeChatId ? "hidden md:flex" : "flex"
+        !activeChatId ? "hidden md:flex" : "flex",
+        activeChatId && "max-md:animate-in max-md:slide-in-from-right-8 max-md:fade-in max-md:duration-200"
       )}>
         {activeConv ? (
           // ⚠️ `min-w-0` NO es decorativo. Sin él, este hijo flex se niega a
