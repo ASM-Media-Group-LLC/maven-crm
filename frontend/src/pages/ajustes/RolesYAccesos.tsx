@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -151,7 +151,7 @@ export default function RolesYAccesos() {
   );
 
   let derecha: ReactNode;
-  if (q.trim()) derecha = <Resultados q={q} ir={(o) => { buscar(""); ir({ s: o.seccion, o: o.id }); }} />;
+  if (q.trim()) derecha = <Resultados q={q} datos={puedeCambiar ? datos.data ?? null : null} irVista={(v) => { ir(v); }} ir={(o) => { ir({ s: o.seccion, o: o.id }); }} />;
   else if (actual.s === "mio") derecha = <MiRol ir={ir} />;
   else if (actual.s === "persona" || actual.s === "historial") {
     const d = datos.data;
@@ -221,6 +221,17 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
   const { user } = useAuth();
   const { ve } = useVe();
   const nombre = (user?.user_metadata?.full_name as string | undefined) || user?.email || t("roles.s.mio");
+  // «/» lleva al buscador desde cualquier parte de la página (si no está escribiendo).
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      const en = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || en?.closest("input, textarea, [contenteditable=true]")) return;
+      e.preventDefault(); campo.current?.focus();
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, []);
   const iniciales = nombre.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
   const fila = (id: keyof typeof ICONO, color: string, etq: TranslationKey, v: Vista, n?: number) => {
     const elegida = !q.trim() && actual?.s === v.s;
@@ -241,8 +252,13 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
     <div className="flex flex-col gap-4">
       <label className="relative block">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input value={q} onChange={(e) => onBuscar(e.target.value)} placeholder={t("roles.buscar")} aria-label={t("roles.buscar.aria")}
-          className="h-9 w-full rounded-lg bg-foreground/[0.06] pl-8 pr-8 text-sm placeholder:text-muted-foreground/80 focus:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+        <input ref={campo} value={q} onChange={(e) => onBuscar(e.target.value)} placeholder={t("roles.buscar.ejemplo")} aria-label={t("roles.buscar.aria")}
+          onKeyDown={(e) => {
+            // Enter abre el primer resultado; Esc borra lo escrito.
+            if (e.key === "Enter") document.querySelector<HTMLButtonElement>("[data-primer-resultado]")?.click();
+            else if (e.key === "Escape") onBuscar("");
+          }}
+          className="h-10 w-full rounded-xl bg-foreground/[0.06] pl-8 pr-8 text-sm placeholder:text-muted-foreground/80 focus:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
         {q && (
           <button type="button" onClick={() => onBuscar("")} aria-label={t("roles.volver")}
             className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-foreground/15 text-background">
@@ -336,14 +352,15 @@ type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado"; parte: num
 /** Un renglón de la lista de un tema (07/12/2026, rehecho como los Ajustes de la
  *  Mac): solo el nombre, una frase corta y, a la derecha, quién la tiene. Sin
  *  dibujito (los iconos son del menú) ni etiquetas: lo delicado lleva un escudito. */
-function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null; color: string }) {
+function FilaOpcion({ op, onAbrir, quienes, color, primero }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null; color: string; primero?: boolean }) {
   const { t } = useLanguage();
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
   const cuidado = ayuda?.cuidado && ayuda.cuidado !== "tranquila" ? ayuda.cuidado : null;
   return (
     <li>
-      <button type="button" onClick={onAbrir} className="group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]">
+      <button type="button" onClick={onAbrir} data-primer-resultado={primero || undefined}
+        className={cn("group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]", primero && "bg-foreground/[0.05]")}>
         {/* El dibujito con el color del tema (07/12/2026: «que se sienta como una
             entrada, no como mucho texto»): se ve de un vistazo qué es cada renglón. */}
         <DibujoFuncion icono={ayuda?.icono} className={cn("h-9 w-9 rounded-[10px]", color)} />
@@ -455,15 +472,13 @@ function quienesLaTienen(op: Opcion, d: DatosGuia | null, t: T): Quienes | null 
   return etiquetaDeQuienes(activas.filter((p) => p.acceso_total || p.checks?.[clave] === true).map((p) => p.nombre), activas.length, t);
 }
 
-function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void; datos: DatosGuia | null }) {
+/** «Quién la tiene» de cualquier función (la lista de un tema y el buscador). */
+function useQuienes(datos: DatosGuia | null): (o: Opcion) => Quienes | null {
   const { t } = useLanguage();
-  const sec = SECCIONES.find((x) => x.id === id)!;
-  const { ve } = useVe();
-  const ops = opcionesDe(id).filter(ve);
   // Lo que el puesto le pide a su gente (cámara, pantalla…) vive en otra tabla.
   const exig = useExigenciasPorPuesto();
   const modo = usePosicionesModoDeTrabajo();
-  const quienes = (o: Opcion): Quienes | null => {
+  return (o) => {
     if (o.fuente.tipo === "check") return quienesLaTienen(o, datos, t);
     const campo = o.fuente.campo;
     const puestos = exig.data?.puestos;
@@ -473,6 +488,14 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
       : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false : !!modo.data?.[p.id]?.soloNavegador);
     return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
   };
+}
+
+function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void; datos: DatosGuia | null }) {
+  const { t } = useLanguage();
+  const sec = SECCIONES.find((x) => x.id === id)!;
+  const { ve } = useVe();
+  const ops = opcionesDe(id).filter(ve);
+  const quienes = useQuienes(datos);
   const lista = (l: Opcion[]) => (
     <ul className={BLOQUE}>
       {l.map((o) => <FilaOpcion key={o.id} op={o} color={sec.color} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
@@ -521,9 +544,15 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
 
 // ── EL BUSCADOR ──
 
-function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
+// EL BUSCADOR (08/12/2026, dueño: «que nomás escriba algo y rapidito me lleve… del
+// lado derecho empieza a decir todo lo que se tiene, aunque venga de diferentes
+// lados»): mientras escribe, a la derecha sale TODO lo que coincide, junto por tema
+// (cada tema con su color), con los mismos renglones de la lista y «quién la tiene».
+// Enter abre el primero; también salen los temas y las pantallas de Estructura.
+function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => void; irVista: (v: Vista) => void; datos: DatosGuia | null }) {
   const { t } = useLanguage();
-  const { ve } = useVe();
+  const { ve, todo } = useVe();
+  const quienes = useQuienes(datos);
   const palabras = palabrasDe(q);
   const hallados = useMemo(() => OPCIONES.filter(ve)
     .map((o) => {
@@ -539,24 +568,62 @@ function Resultados({ q, ir }: { q: string; ir: (o: Opcion) => void }) {
     .filter((x, _i, l) => x.n >= l[0].n * 0.5)
     .slice(0, 30), [palabras.join(" "), t, ve]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!hallados.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
+  // Los temas cuyo nombre coincide (para saltar al tema entero).
+  const temas = SECCIONES.filter((x) => opcionesDe(x.id).some(ve) && puntaje(palabras, { titulo: t(x.etiqueta), sinonimos: "", resto: "" }) > 0);
+  // Junto por tema, en el orden del mejor resultado de cada uno.
+  const grupos: Array<{ sec: (typeof SECCIONES)[number]; ops: Opcion[] }> = [];
+  for (const { o, sec } of hallados) {
+    const g = grupos.find((x) => x.sec.id === sec.id);
+    if (g) g.ops.push(o); else grupos.push({ sec, ops: [o] });
+  }
+
+  if (!hallados.length && !temas.length) return <p className="rounded-xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("roles.buscar.nada", { q })}</p>;
+  let primero = true;
   return (
     <div>
-      <p className="mb-2 px-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length })}</p>
-      <ul className={LISTA}>
-        {hallados.map(({ o, sec }) => (
-          <li key={o.id}>
-            <button type="button" onClick={() => ir(o)} className={FILA}>
-              <Cuadrito id={sec.id} color={sec.color} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{tituloDe(o, t)}</p>
-                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{t(sec.etiqueta)} · {o.texto ? t(o.texto.q) : (o.donde ?? []).map((k) => t(k)).join(" › ")}</p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
-            </button>
-          </li>
+      <div className="mb-5 flex items-end justify-between gap-4 px-1">
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-xl font-semibold tracking-tight">{t("roles.buscar.titulo", { q: q.trim() })}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{t("roles.buscar.resultados", { n: hallados.length })}{hallados.length > 0 && <> · {t("roles.buscar.enter")}</>}</p>
+        </div>
+        {todo && datos && hallados.length > 0 && <p className="shrink-0 pr-12 text-xs font-medium text-foreground/70">{t("roles.ay.lista.columna")}</p>}
+      </div>
+      <div className="flex flex-col gap-6">
+        {temas.length > 0 && (
+          <section>
+            <h3 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{t("roles.buscar.temas")}</h3>
+            <ul className={BLOQUE}>
+              {temas.map((x) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => irVista({ s: x.id })} className="group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05]">
+                    <Cuadrito id={x.id} color={x.color} grande />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold text-foreground">{t(x.etiqueta)}</p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{t(x.sub)}</p>
+                    </div>
+                    <span className="text-xs tabular-nums text-muted-foreground">{opcionesDe(x.id).filter(ve).length}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {grupos.map(({ sec, ops }) => (
+          <section key={sec.id} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <h3 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-medium text-foreground/85">
+              <Cuadrito id={sec.id} color={sec.color} />{t(sec.etiqueta)}
+              <span className="font-normal tabular-nums text-muted-foreground/70">{ops.length}</span>
+            </h3>
+            <ul className={BLOQUE}>
+              {ops.map((o) => {
+                const esPrimero = primero; primero = false;
+                return <FilaOpcion key={o.id} op={o} color={sec.color} primero={esPrimero} onAbrir={() => ir(o)} quienes={todo ? quienes(o) : null} />;
+              })}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
