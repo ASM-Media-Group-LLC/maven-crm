@@ -13,7 +13,9 @@ import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { PANEL, RENGLONES, TituloBloque, TONO_CHIP } from "@/components/hr/PiezasPersona";
+import { CabezaBloque } from "@/components/hr/PiezasArgos";
+import { PASTILLA } from "@/components/hr/PiezasShift";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
 import { FichaPersona, HistorialAccesos, PersonasAccesos, casillasCambiadas } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
@@ -66,10 +68,10 @@ const CLAVE_DATOS = ["posiciones-borrador"];
 
 // Plano (01/12/2026: «sin burbujas ni marcos»): filas con línea fina, sin caja.
 const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
-// Un grupo de renglones dentro de la hoja, como en los Ajustes de la Mac.
-const BLOQUE = "flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/40 bg-foreground/[0.035] shadow-sm dark:divide-border/25";
-// Una tarjeta de función dentro de la hoja.
-const TARJETA = "group flex w-full flex-col items-start rounded-2xl border border-border/40 bg-foreground/[0.035] p-4 text-left shadow-sm transition hover:border-border/70 hover:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+// Las mismas piezas de Argos: el panel, los renglones y la pastilla.
+const BLOQUE = `${PANEL} ${RENGLONES}`;
+const TARJETA = `group flex w-full flex-col items-start p-3.5 text-left transition hover:bg-foreground/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${PANEL}`;
+const CHIP = "rounded-full px-2 py-0.5 text-[11px] font-medium";
 const FILA = "flex w-full items-center gap-3 rounded-lg px-2 py-3.5 text-left transition hover:bg-foreground/[0.03]";
 
 
@@ -198,8 +200,9 @@ export default function RolesYAccesos() {
         {/* Computadora: las dos columnas. Teléfono: la lista o lo abierto, como el iPhone. */}
         <aside className={cn("w-full shrink-0 lg:sticky lg:top-2 lg:block lg:w-72", (vista || q.trim()) && "max-lg:hidden")}>{columna}</aside>
         {/* La hoja (07/12/2026, «se parece al menú»): el contenido va sobre su propia
-            superficie, más clara que el menú, como los Ajustes de la Mac. */}
-        <section className={cn("min-w-0 max-w-3xl flex-1 lg:rounded-3xl lg:border lg:border-border/40 lg:bg-foreground/[0.025] lg:px-8 lg:py-7", !vista && !q.trim() && "max-lg:hidden")}>
+            superficie: el mismo marco de vidrio de Argos. */}
+        <section className={cn("vidrio min-w-0 max-w-3xl flex-1 p-4 lg:p-5", !vista && !q.trim() && "max-lg:hidden")}>
+          <div className="v-cont">
           {(vista || q.trim()) && !params.get("o") && !params.get("p") && (
             <button type="button" onClick={() => { buscar(""); ir(null); }}
               className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground lg:hidden">
@@ -207,6 +210,7 @@ export default function RolesYAccesos() {
             </button>
           )}
           {derecha}
+          </div>
         </section>
       </div>
     </Page>
@@ -335,10 +339,11 @@ const hay = (t: (k: TranslationKey) => string, k?: TranslationKey) => (k && t(k)
 /** Quién la tiene, en una etiqueta que se lee de un vistazo. */
 type Quienes = { texto: string; tono: "verde" | "neutro" | "apagado"; parte: number };
 
-/** Una función en la lista de un tema (07/12/2026, el dueño eligió «tarjetas en dos
- *  columnas» para que no quede hueco): su dibujito con el color del tema, el
- *  nombre, una frase corta y, abajo, quién la tiene. Se toca para entrar. */
-function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null; color: string }) {
+/** Una función en la lista de un tema (07/12/2026). Cajita con la estética de Argos
+ *  (el dueño: «no está respetando los colores de Argos, que son los que nos gustan»):
+ *  el mismo panel, el ícono chico y gris, letra tranquila y las pastillas de Shift
+ *  (verde = todos, gris = algunos, ámbar/rojo = cuidado). Nada de colores propios. */
+function FilaOpcion({ op, onAbrir, quienes }: { op: Opcion; onAbrir: () => void; quienes?: Quienes | null }) {
   const { t } = useLanguage();
   const ayuda = ayudaDe(op.fuente);
   const sub = hay(t, op.texto?.c) ?? (op.texto ? t(op.texto.q) : (op.donde ?? []).map((k) => t(k)).join(" › "));
@@ -346,47 +351,33 @@ function FilaOpcion({ op, onAbrir, quienes, color }: { op: Opcion; onAbrir: () =
   return (
     <li className="flex">
       <button type="button" onClick={onAbrir} className={TARJETA}>
-        <div className="flex w-full items-start justify-between gap-2">
-          <DibujoFuncion icono={ayuda?.icono} className={cn("h-10 w-10 rounded-xl text-white shadow-sm", color)} />
-          {cuidado ? (
-            // Con palabras (no solo el escudito): que se entienda sin adivinar.
-            <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)}
-              className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", cuidado === "delicada" ? TONO_CHIP.rojo : TONO_CHIP.ambar)}>
-              <ShieldAlert className="h-3 w-3" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
-            </span>
-          ) : <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/30 transition group-hover:translate-x-0.5 group-hover:text-muted-foreground" />}
-        </div>
-        <div className="mt-3 w-full flex-1">
-          <p className="text-[15px] font-semibold leading-snug text-foreground">{tituloDe(op, t)}</p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{sub}</p>
-        </div>
-        {quienes && (
-          // Quién la tiene: en palabras y una rayita que se llena con los puestos.
-          <div className="mt-4 flex w-full items-center gap-3 border-t border-border/40 pt-3 dark:border-border/25">
-            <span title={quienes.texto} className={cn("min-w-0 flex-1 truncate text-[13px]",
-              quienes.tono === "verde" ? "font-medium text-success" : quienes.tono === "neutro" ? "text-foreground/85" : "text-muted-foreground")}>
-              {quienes.texto}
-            </span>
-            <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-              <span className={cn("block h-full rounded-full", quienes.tono === "verde" ? "bg-success" : "bg-marca")} style={{ width: `${Math.round(quienes.parte * 100)}%` }} />
-            </span>
-          </div>
+        <span className="flex w-full items-center gap-2">
+          <DibujoFuncion icono={ayuda?.icono} className="h-4 w-4 rounded-none bg-transparent text-muted-foreground [&>svg]:h-4 [&>svg]:w-4" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tituloDe(op, t)}</span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition group-hover:text-muted-foreground" />
+        </span>
+        <span className="mt-1.5 line-clamp-2 min-h-[2rem] w-full flex-1 text-xs leading-4 text-muted-foreground">{sub}</span>
+        {(quienes || cuidado) && (
+          <span className="mt-3 flex w-full flex-wrap items-center gap-1.5">
+            {quienes && (
+              <span title={quienes.texto} className={cn(CHIP, "max-w-full truncate", quienes.tono === "verde" ? PASTILLA.trabajo : PASTILLA.neutro)}>{quienes.texto}</span>
+            )}
+            {cuidado && (
+              <span title={t(`roles.ay.cuidado.${cuidado}.sub` as TranslationKey)} className={cn(CHIP, "inline-flex items-center gap-1", cuidado === "delicada" ? PASTILLA.aviso : PASTILLA.sinCamara)}>
+                <ShieldAlert className="h-3 w-3" />{t(`roles.ay.cuidado.${cuidado}` as TranslationKey)}
+              </span>
+            )}
+          </span>
         )}
       </button>
     </li>
   );
 }
 
-function Cabeza({ id, color, titulo, sub }: { id: keyof typeof ICONO; color: string; titulo: string; sub: string }) {
-  return (
-    <header className="mb-5 flex items-center gap-3.5 px-1">
-      <Cuadrito id={id} color={color} grande />
-      <div className="min-w-0">
-        <h2 className="font-display text-xl font-bold leading-tight tracking-tight">{titulo}</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>
-      </div>
-    </header>
-  );
+/** La cabecera de Argos: ícono chico y gris, título y una línea gris. */
+function Cabeza({ id, titulo, sub }: { id: keyof typeof ICONO; color?: string; titulo: string; sub: string }) {
+  const Icono = ICONO[id];
+  return <div className="mb-4"><CabezaBloque icono={<Icono />} titulo={titulo} sub={sub} /></div>;
 }
 
 function MiRol({ ir }: { ir: (v: Vista) => void }) {
@@ -473,8 +464,8 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
   };
   const lista = (l: Opcion[]) => (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {l.map((o) => <FilaOpcion key={o.id} op={o} color={sec.color} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
+    <ul className="grid gap-2.5 sm:grid-cols-2">
+      {l.map((o) => <FilaOpcion key={o.id} op={o} onAbrir={() => ir({ s: id, o: o.id })} quienes={quienes(o)} />)}
     </ul>
   );
   // Por grupitos con su subtítulo (07/12/2026) cuando el tema los tiene; lo que
@@ -487,17 +478,14 @@ function SeccionVista({ id, ir, datos }: { id: IdSeccion; ir: (v: Vista) => void
     <div>
       <Cabeza id={id} color={sec.color} titulo={t(sec.etiqueta)} sub={t(sec.sub)} />
       {/* Qué hacer aquí y qué es la columna de la derecha, dicho una vez arriba. */}
-      <p className="mb-5 px-1 text-[13px] text-muted-foreground">{t(datos ? "roles.ay.lista.pista" : "roles.ay.lista.pistaVer")}</p>
+      <p className="mb-5 px-1 text-xs text-muted-foreground">{t(datos ? "roles.ay.lista.pista" : "roles.ay.lista.pistaVer")}</p>
       {grupos ? (
-        <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-5">
           {grupos.map((g) => {
             const suyas = ops.filter((o) => grupoDe(o) === g);
             return suyas.length === 0 ? null : (
-              <section key={g} className="flex flex-col gap-2.5">
-                <h3 className="flex items-baseline gap-2 px-1 text-[13px] font-semibold text-foreground/80">
-                  {t(`roles.ay.g.${g}` as TranslationKey)}
-                  <span className="text-xs font-normal tabular-nums text-muted-foreground">{suyas.length}</span>
-                </h3>
+              <section key={g} className="flex flex-col gap-2">
+                <TituloBloque>{t(`roles.ay.g.${g}` as TranslationKey)}</TituloBloque>
                 {lista(suyas)}
               </section>
             );
@@ -921,7 +909,7 @@ function PorPosicionJornada({ campo, titulo, q }: { campo: CampoJornada; titulo:
                     <button key={String(o.v)} type="button" role="radio" aria-checked={activo} disabled={fija || activo}
                       onClick={() => aplicar.mutate({ pos: p, valor: o.v })}
                       className={cn("rounded-full px-3 py-1 text-xs transition disabled:cursor-default",
-                        activo ? (o.v === true ? "bg-success/20 font-semibold text-success" : "bg-background font-semibold text-foreground shadow-sm") : "text-muted-foreground hover:text-foreground")}>
+                        activo ? (o.v === true ? cn(PASTILLA.trabajo, "font-semibold") : "bg-background font-semibold text-foreground shadow-sm") : "text-muted-foreground hover:text-foreground")}>
                       {t(o.etq)}
                     </button>
                   );

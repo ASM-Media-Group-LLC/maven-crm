@@ -2,6 +2,7 @@ import { Lock, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
+import { PANEL, RENGLONES } from "@/components/hr/PiezasPersona";
 import { cn } from "@/lib/utils";
 
 // «POR PUESTO» CON INTERRUPTORES (Alvaro, 07/12/2026: «tiene que quedar más fácil
@@ -36,7 +37,7 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
       <p className="text-[13px] text-muted-foreground">
         {t(si)}: <span className="font-medium text-foreground">{t("roles.tn.resumen", { a: con, b: puestos.length })}</span>
       </p>
-      <ul className="flex flex-col divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/40 bg-foreground/[0.035] shadow-sm dark:divide-border/25">
+      <ul className={`${PANEL} ${RENGLONES}`}>
         {puestos.map((p) => {
           const fijo = !!p.bloqueo;
           return (
