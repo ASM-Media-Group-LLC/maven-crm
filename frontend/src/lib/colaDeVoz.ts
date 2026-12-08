@@ -37,6 +37,7 @@
 //
 // NO se toca cómo habla `voz.ts` — solo CUÁNTAS VECES POR SEGUNDO se le pide.
 
+import { vozDeArgosCallada } from "./silencioDeVoz";
 import { hablar, type FinDeFrase } from "./voz";
 
 /** Cuánto se espera para juntar los avisos de un mismo ciclo. Los tres efectos
@@ -141,6 +142,8 @@ function anotarFalla(motivo: string): void {
  */
 export function encolarVoz(persona: string, predicado: string, opciones?: { volumen?: number }): void {
   if (!persona || !predicado) return;
+  // En llamada o con el silencio puesto, la voz se calla; el cartel sigue (07/12/2026).
+  if (vozDeArgosCallada()) return;
   const previo = pendientes.get(persona);
   if (previo) {
     // Mismo problema dos veces en el mismo lote: no se repite.

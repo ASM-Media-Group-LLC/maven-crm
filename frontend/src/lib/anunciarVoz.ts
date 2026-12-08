@@ -11,6 +11,7 @@
 
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { hablar } from "./voz";
+import { vozDeArgosCallada } from "./silencioDeVoz";
 
 /** Cuando el servidor dice que no hay clave, dejamos de preguntarle en esta
  *  sesión y vamos directo a la voz del navegador: nada de un round-trip ocioso
@@ -23,9 +24,13 @@ let audioActual: HTMLAudioElement | null = null;
 
 const TIMEOUT_MS = 8000;
 
-export async function anunciar(texto: string, opciones?: { volumen?: number; voiceId?: string }): Promise<void> {
+/** `siempre`: la oye quien la pidió a mano (probar la voz, «Escuchar», el supervisor
+ *  que oye lo que manda). Sin eso, es voz automática y se calla en llamada o con el
+ *  silencio puesto (lib/silencioDeVoz): el aviso escrito sigue igual. */
+export async function anunciar(texto: string, opciones?: { volumen?: number; voiceId?: string; siempre?: boolean }): Promise<void> {
   const frase = (texto ?? "").trim();
   if (!frase) return;
+  if (!opciones?.siempre && vozDeArgosCallada()) return;
 
   // 1) Audio pregrabado (CLIPS_VOZ): DESHABILITADO a propósito. Esos clips están
   //    grabados con la voz vieja (Mario) y la voz del sistema ahora es Javi

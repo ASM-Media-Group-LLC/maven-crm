@@ -29,6 +29,7 @@ import BancoCorreo from "./bancoCorreo";
 import BancoMessenger from "./bancoMessenger";
 import BancoOficina from "./bancoOficina";
 import BancoMeet from "./bancoMeet";
+import BancoVoz from "./bancoVoz";
 import BancoSalaDeEspera from "./bancoSalaDeEspera";
 import BancoCampana from "./bancoCampana";
 import BancoCasos from "./bancoCasos";
@@ -248,6 +249,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
     </StrictMode>
   ) :
   // /harness.html?ver=meet[&estado=vacio|error|cargando][&tema=claro] → la portada de Meet con la estética de Cowork (29/11/2026).
+  // /harness.html?ver=voz[&permiso=0] → «Silenciar voz» de Argos (07/12/2026).
+  ver === "voz" ? (
+    <StrictMode>
+      <LanguageProvider><BancoVoz /></LanguageProvider>
+    </StrictMode>
+  ) :
   ver === "meet" ? (
     <StrictMode>
       <LanguageProvider><BancoMeet /></LanguageProvider>

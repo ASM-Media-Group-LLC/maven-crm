@@ -54,7 +54,7 @@ export default function AvisarGeneralDialog({ objetivos, onAvisar, t }: AvisarGe
     if (!ids.length) return;
     // El que envía también lo oye, como el botón por sala (así sabe qué le llegó
     // a la otra persona).
-    void anunciar(vozEs);
+    void anunciar(vozEs, { siempre: true });
     onAvisar(ids, slug);
     setOpen(false);
     setSel(null);

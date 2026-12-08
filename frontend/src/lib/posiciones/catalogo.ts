@@ -134,6 +134,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "N:camara_pantalla.decidir",
                 "etiqueta": "posiciones.c.decidir_camara_pantalla",
                 "nueva": true
+              },
+              {
+                "clave": "N:argos.silenciar_voz",
+                "etiqueta": "posiciones.c.silenciar_voz_argos",
+                "nueva": true
               }
             ]
           },
