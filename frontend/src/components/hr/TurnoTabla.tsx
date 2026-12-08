@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { BarraCargando } from "@/components/ui/BarraCargando";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -780,6 +780,8 @@ export function TurnoTabla() {
   // Dentro de un grupo suma; entre grupos se cruza. Quien tiene dos posiciones sale en las dos.
   const [filtros, setFiltros] = useState<FiltrosShift>(SIN_FILTROS);
   const posGente = usePosicionesDeLaGente(useMemo(() => filas.map((f) => f.userId), [filas]));
+  const posDatos = posGente.data;
+  const posicionDe = useCallback((id: string) => [...new Set((posDatos?.get(id) ?? []).map((x) => x.posicion))].join(" · "), [posDatos]);
   const delTurno = useMemo(() => {
     const pos = posGente.data;
     return soloTurno.filter((f) => {
@@ -869,7 +871,8 @@ export function TurnoTabla() {
   };
   const vistas = useMemo(
     () => {
-      const xs = delTurno.filter((f) => pasa(f, filtro) && (!texto || f.nombre.toLocaleLowerCase().includes(texto)));
+      // El buscador también encuentra por Posición («closer», «chatter»).
+      const xs = delTurno.filter((f) => pasa(f, filtro) && (!texto || f.nombre.toLocaleLowerCase().includes(texto) || posicionDe(f.userId).toLocaleLowerCase().includes(texto)));
       if (metrica) {
         // De peor a mejor; quien no tiene ese dato, al final.
         return [...xs].sort((a, b) => {
@@ -885,7 +888,7 @@ export function TurnoTabla() {
       return ordenarPorAtencion(xs);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [delTurno, filtro, texto, metrica, medidaDe],
+    [delTurno, filtro, texto, metrica, medidaDe, posicionDe],
   );
   // LOS NÚMEROS DEL DÍA (Alvaro, 27/11/2026: «solo números»).
   // Las cuentas (29/11/2026): vinieron = marcaron; horas = pagadas sobre las del turno;
@@ -929,6 +932,9 @@ export function TurnoTabla() {
   const fila = (f: FilaTurno, i = 0) => {
     const abierta = abiertoId === f.userId;
     const foto = q.fotos[f.userId];
+    // SU POSICIÓN AL LADO DEL NOMBRE (Alvaro, 07/12/2026: «no hay forma de ver la
+    // posición de la persona»). Quien tiene dos, las dos. Gris y chica: el nombre manda.
+    const posicion = posicionDe(f.userId);
     const frases = [...(f.motivos[0] ? [frase(t, f.motivos[0])] : []), ...contraLoNormal(f)];
     const motivo = f.diaLibre ? t("hr.turno.libre.marcado") : frases.length ? frases.join(" · ") : null;
     // Quien elige entre varios: «PM · 4:00 PM – 12:00 AM» (el que eligió ese día).
@@ -974,7 +980,10 @@ export function TurnoTabla() {
                   fichas). Arriba el nombre y, si hace falta, puntitos ámbar con su
                   explicación; abajo la ficha del horario y la frase. Nada pisa la barra. */}
               <p className="flex min-w-0 items-center gap-1.5 max-sm:block max-sm:leading-snug max-sm:[&>span[role=img]]:ml-1.5 max-sm:[&>span[role=img]]:inline-block max-sm:[&>span[role=img]]:align-middle">
-                <span className="min-w-0 text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate">{f.nombre}</span>
+                <span className={`text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate ${posicion ? "max-w-full sm:shrink-0" : "min-w-0"}`}>{f.nombre}</span>
+                {posicion && (
+                  <span data-testid="posicion-fila" title={posicion} className="min-w-0 shrink text-[11px] font-normal text-muted-foreground max-sm:ml-1.5 max-sm:inline sm:truncate">{posicion}</span>
+                )}
                 {conectadoSinMarcar(f) && (
                   <span role="img" title={t("hr.turno.sinMarcarChip")} aria-label={t("hr.turno.sinMarcarChip")} className="h-2 w-2 shrink-0 rounded-full bg-warning" />
                 )}
