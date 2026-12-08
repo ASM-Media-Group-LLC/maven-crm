@@ -100,7 +100,8 @@ describe("la cabecera de Shift, compacta", () => {
     expect(src).toContain("arriba={`${Math.round(av.parte * 100)}%`}");
     // El nombre siempre se ve: las marcas van como puntitos con explicación, no fichas que lo tapen.
     // En el teléfono el nombre se parte en renglones (nunca «Vanessa Giral…»); desde sm, en una línea.
-    expect(src).toContain('<span className="min-w-0 text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate">{f.nombre}</span>');
+    // 07/12/2026: con la Posición al lado, el nombre no cede espacio (shrink-0); sin ella, como antes.
+    expect(src).toContain('<span className={`text-sm font-semibold max-sm:inline max-sm:break-words sm:truncate ${posicion ? "max-w-full sm:shrink-0" : "min-w-0"}`}>{f.nombre}</span>');
     // En el teléfono, tarjeta de 3 renglones: el subtítulo a lo ancho y la barra debajo.
     expect(src).toContain('<div className="col-span-2 row-start-2 -mt-1 min-w-0 sm:hidden">{subtitulo}</div>');
     expect(src).toContain("shift-barra col-span-2 row-start-3 sm:row-start-2");

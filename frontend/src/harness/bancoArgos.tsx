@@ -127,6 +127,11 @@ const RPC: Record<string, unknown> = {
     { user_id: "u8", nombre: "Thianny Mosquera", avatar_url: null, tipo_horario: "opciones", dia: diaMenos(3), tipo: "olvido", minutos: 0, estado: "pendiente", entro: hace(4500), salio: null, horas_min: 610, opcion: "AM" },
   ],
   argos_vigilables: GENTE.map((g) => ({ user_id: g.id })),
+  // La Posición de cada uno, al lado del nombre en Shift (07/12/2026). u4 tiene dos.
+  posiciones_de_la_gente: [
+    ...GENTE.map((g) => ({ user_id: g.id, posicion_id: g.puesto, posicion: g.puesto, area_id: null, area: g.equipo })),
+    { user_id: "u4", posicion_id: "qa", posicion: "QA", area_id: null, area: "Supervisores" },
+  ],
 };
 
 /** Un «query builder» de mentira: encadena lo que le pidan y al final da las filas. */
