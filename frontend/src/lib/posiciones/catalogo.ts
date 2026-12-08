@@ -127,6 +127,11 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
                 "clave": "N:planilla.aprobar",
                 "etiqueta": "posiciones.c.planilla_aprobar",
                 "nueva": true
+              },
+              {
+                "clave": "N:planilla.mia",
+                "etiqueta": "posiciones.c.planilla_mia",
+                "nueva": true
               }
             ]
           },

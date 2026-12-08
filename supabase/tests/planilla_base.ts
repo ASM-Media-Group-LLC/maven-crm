@@ -8,7 +8,8 @@
 //   2. Sin permiso no se ve nada; con N:planilla.gestionar sí; el Dueño pasa solo.
 //   3. Sueldo por hora: horas × tarifa, redondeado a 2 decimales.
 //   4. Sueldo que cambia a mitad del período: cada día con la tarifa que valía.
-//   5. Sueldo fijo: el monto del período, sin importar las horas.
+//   5. Sueldo fijo: el monto del período, sin importar las horas. (La parte 2 lo cambia a
+//      «al mes»: ver planilla_completa.ts, que corre las dos migraciones.)
 //   6. Con horas y sin sueldo: «sin_sueldo», y no deja aprobar.
 //   7. Nadie cambia su propio sueldo; el Dueño sí.
 //   8. Pasos: abierta → revisión → aprobada → congelada → pagada; no se salta ninguno.

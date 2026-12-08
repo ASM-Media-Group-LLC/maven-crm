@@ -144,6 +144,7 @@ const ESCRITAS: Array<{ base: string; seccion: IdSeccion; fuente: Fuente }> = [
   { base: "pausasEquipo", seccion: "horario", fuente: { tipo: "check", clave: "N:pausas.equipo" } },
   { base: "planillaGestionar", seccion: "horario", fuente: { tipo: "check", clave: "N:planilla.gestionar" } },
   { base: "planillaAprobar", seccion: "horario", fuente: { tipo: "check", clave: "N:planilla.aprobar" } },
+  { base: "planillaMia", seccion: "horario", fuente: { tipo: "check", clave: "N:planilla.mia" } },
   { base: "coworkEntrar", seccion: "cowork", fuente: { tipo: "check", clave: "Cowork|*" } },
   { base: "coworkSesion", seccion: "cowork", fuente: { tipo: "check", clave: "Cowork|Crear sesión" } },
   { base: "coworkAbrir", seccion: "cowork", fuente: { tipo: "check", clave: "N:cowork.abrir" } },

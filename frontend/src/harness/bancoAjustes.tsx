@@ -19,6 +19,7 @@ import Settings from "@/pages/Settings";
 import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
 import PausasEquipo from "@/pages/hr/PausasEquipo";
 import Planilla from "@/pages/hr/Planilla";
+import MiPago from "@/pages/hr/MiPago";
 
 const ahora = Date.now();
 const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
@@ -54,18 +55,46 @@ const RPC: Record<string, unknown> = {
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
   puedo_cambiar_pausas_equipo: true,
-  // Planilla (08/12/2026): ?ver=ajustes&p=planilla — empresa inventada, nada sale a la red.
+  // Planilla (08/12/2026): ?ver=ajustes&p=planilla y &p=mi-pago — empresa inventada, nada sale a la red.
   planilla_puedo: true,
-  planilla_ajustes: [{ frecuencia: "quincenal", dias_revision: 2, moneda: "USD", puedo_gestionar: true, puedo_aprobar: true }],
+  planilla_mia_puedo: true,
+  planilla_ajustes: [{ frecuencia: "quincenal", dias_revision: 2, moneda: "USD", puedo_gestionar: true, puedo_aprobar: true, extra_modo: "dia", extra_desde_h: 8, extra_factor: 1.5, fijo_descuenta_falta: false }],
   planilla_ver: {
     desde: "2026-12-01", hasta: "2026-12-15", estado: "abierta", terminado: false, pagada_fecha: null, pagada_nota: null,
     lineas: [
-      { user_id: "p1", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 46 * 3600, dias: 6, tardes: 1, faltas: 0, total: 207, partes: [{ que: "horas", seg: 46 * 3600, tarifa: 4.5, valor: 207 }], falta: null },
-      { user_id: "p2", nombre: "Andrés Rojas", tipo: "hora", monto: 4, moneda: "USD", horas_seg: 47.5 * 3600, dias: 6, tardes: 0, faltas: 0, total: 190, partes: [{ que: "horas", seg: 47.5 * 3600, tarifa: 4, valor: 190 }], falta: null },
-      { user_id: "p3", nombre: "Camila Torres", tipo: "fijo", monto: 3600000, moneda: "COP", horas_seg: 40 * 3600, dias: 5, tardes: 0, faltas: 1, total: 1800000, partes: [{ que: "fijo", valor: 1800000 }], falta: null },
-      { user_id: "p4", nombre: "Julián Vega", tipo: "fijo", monto: 4000000, moneda: "COP", horas_seg: 48 * 3600, dias: 6, tardes: 2, faltas: 0, total: 2000000, partes: [{ que: "fijo", valor: 2000000 }], falta: null },
-      { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
+      { user_id: "p1", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 46 * 3600, extra_seg: 2 * 3600, dias: 6, tardes: 1, faltas: 0, total: 231.5, falta: null,
+        partes: [{ que: "horas", seg: 44 * 3600, tarifa: 4.5, valor: 198 }, { que: "extra", seg: 2 * 3600, tarifa: 4.5, factor: 1.5, valor: 13.5 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] },
+      { user_id: "p2", nombre: "Andrés Rojas", tipo: "hora", monto: 4, moneda: "USD", horas_seg: 47.5 * 3600, extra_seg: 0, dias: 6, tardes: 0, faltas: 0, total: 190, partes: [{ que: "horas", seg: 47.5 * 3600, tarifa: 4, valor: 190 }], falta: null },
+      { user_id: "p3", nombre: "Camila Torres", tipo: "fijo", monto: 3600000, moneda: "COP", horas_seg: 40 * 3600, extra_seg: 0, dias: 5, tardes: 0, faltas: 1, total: 1800000, partes: [{ que: "fijo", valor: 1800000 }], falta: null },
+      { user_id: "p4", nombre: "Julián Vega", tipo: "fijo", monto: 4000000, moneda: "COP", horas_seg: 48 * 3600, extra_seg: 0, dias: 6, tardes: 2, faltas: 0, total: 1900000, falta: null,
+        partes: [{ que: "fijo", valor: 2000000 }, { que: "ajuste", id: "a3", nombre: "Préstamo", pct: 5, valor: -100000 }] },
+      { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, extra_seg: 0, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
     ],
+  },
+  planilla_sumas_lista: [
+    { id: "a1", user_id: "p1", persona: "Laura Méndez", nombre: "Bono de puntualidad", signo: "suma", como: "monto", monto: 20, cuando: "cada", desde: "2026-11-01", hasta: null, creado_at: "2026-10-30T15:00:00Z", por: "Alvaro René" },
+    { id: "a2", user_id: "p2", persona: "Andrés Rojas", nombre: "Bono de fin de año", signo: "suma", como: "monto", monto: 50, cuando: "una", desde: "2026-12-20", hasta: null, creado_at: "2026-12-01T15:00:00Z", por: "Alvaro René" },
+    { id: "a3", user_id: "p4", persona: "Julián Vega", nombre: "Préstamo", signo: "resta", como: "porcentaje", monto: 5, cuando: "cada", desde: "2026-10-01", hasta: "2027-03-31", creado_at: "2026-09-28T15:00:00Z", por: "Andrea Gómez" },
+  ],
+  planilla_pagos: {
+    periodos: [
+      { desde: "2026-11-16", hasta: "2026-11-30", estado: "congelada", pagada_fecha: null, pagada_nota: null, por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 412.5, personas: 2 }] },
+      { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 398, personas: 2 }] },
+    ],
+    unicos: [
+      { id: "u1", user_id: "p1", persona: "Laura Méndez", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre", por: "Alvaro René" },
+      { id: "u2", user_id: "p2", persona: "Andrés Rojas", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre", por: "Alvaro René" },
+    ],
+  },
+  planilla_mia: {
+    sueldo: { tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01" },
+    actual: { desde: "2026-12-01", hasta: "2026-12-15", linea: { user_id: "yo", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 46 * 3600, extra_seg: 2 * 3600, dias: 6, tardes: 1, faltas: 0, total: 231.5, falta: null,
+      partes: [{ que: "horas", seg: 44 * 3600, tarifa: 4.5, valor: 198 }, { que: "extra", seg: 2 * 3600, tarifa: 4.5, factor: 1.5, valor: 13.5 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] } },
+    recibos: [
+      { desde: "2026-11-16", hasta: "2026-11-30", estado: "congelada", pagada_fecha: null, pagada_nota: null, linea: { user_id: "yo", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 88 * 3600, extra_seg: 0, dias: 11, tardes: 0, faltas: 0, total: 416, falta: null, partes: [{ que: "horas", seg: 88 * 3600, tarifa: 4.5, valor: 396 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] } },
+      { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", linea: { user_id: "yo", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 84 * 3600, extra_seg: 0, dias: 11, tardes: 1, faltas: 0, total: 398, falta: null, partes: [{ que: "horas", seg: 84 * 3600, tarifa: 4.5, valor: 378 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] } },
+    ],
+    unicos: [{ id: "u1", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre" }],
   },
   planilla_sueldos_lista: [
     { user_id: "p1", nombre: "Laura Méndez", avatar_url: null, posicion: "Soporte", tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01", soy_yo: false, historial: [
@@ -245,6 +274,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               {p === "notif" && <NotificacionesSettings />}
               {p === "pausas-equipo" && <div className="flex-1 overflow-y-auto"><PausasEquipo /></div>}
               {p === "planilla" && <div className="flex-1 overflow-y-auto"><Planilla /></div>}
+              {p === "mi-pago" && <div className="flex-1 overflow-y-auto"><MiPago /></div>}
             </div>
           </MemoryRouter>
         </TooltipProvider>

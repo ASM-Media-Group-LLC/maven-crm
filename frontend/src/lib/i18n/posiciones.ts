@@ -376,6 +376,7 @@ export const posiciones = {
   "posiciones.c.cambiar_pausas_equipo": { es: "Cambiar las pausas del equipo (quién tiene 1 hora, 30 minutos o sin pausa; nunca la propia)", en: "Change the team's breaks (who gets 1 hour, 30 minutes or no break; never their own)" },
   // 08/12/2026: la planilla (sueldos y períodos de pago). Apagadas en todas las Posiciones.
   "posiciones.c.planilla_gestionar": { es: "Trabajar la planilla (ver y cargar sueldos, preparar el período; nunca su propio sueldo)", en: "Work on payroll (view and set pay, prepare the period; never their own pay)" },
+  "posiciones.c.planilla_mia": { es: "Ver su propio pago (lo que lleva ganado en el período y sus recibos; nunca lo de otros)", en: "See their own pay (what they've earned this period and their pay slips; never anyone else's)" },
   "posiciones.c.planilla_aprobar": { es: "Aprobar la planilla, congelarla y marcarla como pagada", en: "Approve payroll, lock it and mark it as paid" },
   // 02/12/2026: invitar gente de afuera (link directo /unirse) a reuniones y llamadas.
   "posiciones.c.crear_meet": { es: "Crear un Meet y mandar el link al equipo", en: "Create a Meet and send the link to the team" },

@@ -9,17 +9,66 @@ export type Falta = "sin_sueldo" | "sueldo_empieza_despues" | "dos_monedas";
 
 export interface Periodo { desde: string; hasta: string }
 
-export interface ParteLinea { que: "horas" | "fijo"; seg?: number; tarifa?: number; valor: number }
+/** Una parte del total de una persona. La suma de los `valor` ES el total. */
+export interface ParteLinea {
+  que: "horas" | "extra" | "fijo" | "falta_fijo" | "ajuste" | "minimo";
+  seg?: number; tarifa?: number; factor?: number; dias?: number; nombre?: string; pct?: number; id?: string; valor: number;
+}
 export interface LineaPlanilla {
   user_id: string; nombre: string;
   tipo: TipoSueldo | null; monto: number | null; moneda: string | null;
-  horas_seg: number; dias: number; tardes: number; faltas: number;
+  horas_seg: number; dias: number; tardes: number; faltas: number; extra_seg?: number;
   total: number | null; partes: ParteLinea[]; falta: Falta | null;
 }
 export interface PlanillaVista {
   desde: string; hasta: string; estado: Estado; terminado: boolean;
   pagada_fecha: string | null; pagada_nota: string | null;
   lineas: LineaPlanilla[];
+}
+
+export type ExtraModo = "no" | "dia" | "semana";
+export type Signo = "suma" | "resta";
+export type ComoSuma = "monto" | "porcentaje";
+export type CuandoSuma = "una" | "cada" | "primera_mes";
+export interface SumaPlanilla {
+  id: string; user_id: string; persona: string; nombre: string; signo: Signo; como: ComoSuma; monto: number;
+  cuando: CuandoSuma; desde: string; hasta: string | null; creado_at: string; por: string | null;
+}
+export interface TotalMoneda { moneda: string; total: number; personas: number }
+export interface PeriodoPagado {
+  desde: string; hasta: string; estado: Estado; pagada_fecha: string | null; pagada_nota: string | null;
+  por: string | null; personas: number; totales: TotalMoneda[];
+}
+export interface PagoUnico { id: string; user_id?: string; persona?: string; monto: number; moneda: string; fecha: string; nota: string; por?: string | null }
+export interface RegistroPagos { periodos: PeriodoPagado[]; unicos: PagoUnico[] }
+export interface ReciboMio { desde: string; hasta: string; estado: Estado; pagada_fecha: string | null; pagada_nota: string | null; linea: LineaPlanilla }
+export interface MiPago {
+  sueldo: { tipo: TipoSueldo; monto: number; moneda: string; desde: string } | null;
+  actual: { desde: string; hasta: string; linea: LineaPlanilla | null };
+  recibos: ReciboMio[]; unicos: PagoUnico[];
+}
+
+/** La suma de las partes de una línea, a 2 decimales. */
+export const sumaDePartes = (l: Pick<LineaPlanilla, "partes">) => Math.round(l.partes.reduce((s, p) => s + Number(p.valor), 0) * 100) / 100;
+/** «Que cuadre»: el total de la línea es la suma de sus partes (o no hay total). */
+export const cuadra = (l: LineaPlanilla) => l.total == null || sumaDePartes(l) === Math.round(Number(l.total) * 100) / 100;
+
+/** La parte del sueldo fijo (que es AL MES) que toca a un período. Igual que la base. */
+export function cuotaFija(montoMes: number, f: Frecuencia): number {
+  const v = f === "mensual" ? montoMes : f === "quincenal" ? montoMes / 2 : (montoMes * 12) / 52;
+  return Math.round(v * 100) / 100;
+}
+
+/** Los pagos únicos agrupados: mismo día, misma nota, mismo monto y moneda = un pago a varias personas. */
+export function agruparUnicos(unicos: PagoUnico[]): Array<{ clave: string; fecha: string; nota: string; monto: number; moneda: string; por: string | null; personas: string[]; total: number }> {
+  const m = new Map<string, { clave: string; fecha: string; nota: string; monto: number; moneda: string; por: string | null; personas: string[]; total: number }>();
+  for (const u of unicos) {
+    const clave = `${u.fecha}|${u.nota}|${u.monto}|${u.moneda}`;
+    const g = m.get(clave) ?? { clave, fecha: u.fecha, nota: u.nota, monto: Number(u.monto), moneda: u.moneda, por: u.por ?? null, personas: [], total: 0 };
+    g.personas.push(u.persona ?? "—"); g.total = Math.round((g.total + Number(u.monto)) * 100) / 100;
+    m.set(clave, g);
+  }
+  return [...m.values()].sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
 export const PASOS: Estado[] = ["abierta", "revision", "aprobada", "congelada", "pagada"];

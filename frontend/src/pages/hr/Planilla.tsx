@@ -1,25 +1,28 @@
-import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight, Loader2, Lock, Pencil, Undo2, Wallet } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Download, FileText, Loader2, Lock, Pencil, Undo2, Wallet } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/UserAvatar";
 import { CAMPO_AJUSTE, CargandoAjuste, FalloAjuste, SELECTOR_AJUSTE } from "@/components/ajustes/PiezasAjustes";
 import { BOTON_ICONO, FranjaNumeros, Pildora, PUNTO_LEYENDA, VacioArgos, type Casilla } from "@/components/hr/PiezasArgos";
 import { AvanceFila, PASTILLA } from "@/components/hr/PiezasShift";
+import { BOTON, Chip, Fila, FILAS, MONEDAS, PagoCorto, PANEL, PartesDeLinea, textoDeParte, valorDeParte } from "@/components/hr/PiezasPlanilla";
+import VistaReglas from "@/pages/hr/planilla/Reglas";
+import VistaPagos from "@/pages/hr/planilla/Pagos";
+import { descargarExcel, descargarTablaPdf } from "@/lib/planillaDescargas";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/use-toast";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import {
-  useAjustesPlanilla, useAvanzarPlanilla, usePlanilla, usePonerAjustesPlanilla, usePonerSueldo, useSueldos,
+  useAjustesPlanilla, useAvanzarPlanilla, usePlanilla, usePonerSueldo, useSueldos,
   type AjustesPlanilla, type SueldoPersona,
 } from "@/hooks/usePlanilla";
 import {
   PASOS, diaDespues, dinero, etiquetaDia, etiquetaPeriodo, frenoDelPaso, horasHumanas, hoyBogota, leerMonto, lineasQueFrenan,
   periodoAnterior, periodoDe, periodoSiguiente, siguientePaso, totalesPorMoneda,
-  type Estado, type Frecuencia, type LineaPlanilla, type Periodo, type TipoSueldo,
+  type Estado, type LineaPlanilla, type Periodo, type TipoSueldo,
 } from "@/lib/planilla";
 
 // PLANILLA (Alvaro, 08/12/2026, «Sí, constrúyela»; muestra aprobada en
@@ -29,14 +32,10 @@ import {
 // corrige ninguna. Maven no mueve dinero: «Pagada» solo deja anotado que ya se pagó.
 // Quién entra lo decide la Posición (N:planilla.gestionar / N:planilla.aprobar).
 
-type Vista = "periodo" | "sueldos";
-const MONEDAS = ["USD", "COP", "MXN", "EUR", "PEN", "CLP", "ARS"];
-const FRECUENCIAS: Frecuencia[] = ["semanal", "quincenal", "mensual"];
+type Vista = "periodo" | "sueldos" | "reglas" | "pagos";
 const TONO_ESTADO: Record<Estado, string> = {
   abierta: PASTILLA.sinCamara, revision: PASTILLA.neutro, aprobada: PASTILLA.trabajo, congelada: PASTILLA.trabajo, pagada: PASTILLA.trabajo,
 };
-const PANEL = "overflow-hidden rounded-card border border-border/80 dark:border-border/40";
-const BOTON = "h-8 rounded-full px-3 text-xs";
 
 export default function Planilla() {
   const { t } = useLanguage();
@@ -57,36 +56,15 @@ export default function Planilla() {
       ) : (
         <div className="mt-2 flex flex-col gap-4">
           <Pildora<Vista> etiqueta={t("hr.planilla.titulo")} valor={vista} onCambio={setVista}
-            fichas={[{ k: "periodo", etq: t("hr.planilla.v.periodo") }, { k: "sueldos", etq: t("hr.planilla.v.sueldos") }]} />
-          {vista === "periodo" ? <VistaPeriodo ajustes={ajustes.data} irASueldos={() => setVista("sueldos")} /> : <VistaSueldos ajustes={ajustes.data} />}
+            fichas={[{ k: "periodo", etq: t("hr.planilla.v.periodo") }, { k: "sueldos", etq: t("hr.planilla.v.sueldos") },
+              { k: "reglas", etq: t("hr.planilla.v.reglas") }, { k: "pagos", etq: t("hr.planilla.v.pagos") }]} />
+          {vista === "periodo" && <VistaPeriodo ajustes={ajustes.data} irASueldos={() => setVista("sueldos")} />}
+          {vista === "sueldos" && <VistaSueldos ajustes={ajustes.data} />}
+          {vista === "reglas" && <VistaReglas ajustes={ajustes.data} />}
+          {vista === "pagos" && <VistaPagos ajustes={ajustes.data} />}
         </div>
       )}
     </Page>
-  );
-}
-
-function Chip({ children, tono = PASTILLA.neutro }: { children: ReactNode; tono?: string }) {
-  return <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", tono)}>{children}</span>;
-}
-
-/** Una fila de persona: cara, nombre y línea chica; lo del medio; lo de la derecha. Se abre hacia abajo. */
-function Fila({ nombre, avatar, sub, medio, derecha, abierta, onClick }: {
-  nombre: string; avatar?: string | null; sub: ReactNode; medio?: ReactNode; derecha?: ReactNode; abierta: boolean; onClick: () => void;
-}) {
-  return (
-    <button type="button" onClick={onClick} aria-expanded={abierta}
-      className="flex min-h-[64px] w-full items-center gap-4 px-4 py-2.5 text-left transition-colors hover:bg-foreground/[0.025]">
-      <span className="flex w-48 min-w-0 shrink-0 items-center gap-3 xl:w-64">
-        <UserAvatar name={nombre} src={avatar ?? undefined} size="md" />
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">{nombre}</span>
-          <span className="block truncate text-xs text-muted-foreground">{sub}</span>
-        </span>
-      </span>
-      <span className="min-w-0 flex-1">{medio}</span>
-      {derecha}
-      <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", abierta && "rotate-90")} />
-    </button>
   );
 }
 
@@ -101,7 +79,6 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
   const [nota, setNota] = useState("");
   const planilla = usePlanilla(periodo);
   const avanzar = useAvanzarPlanilla();
-  const ponerAjustes = usePonerAjustesPlanilla();
   const puedo = { gestionar: ajustes.puedo_gestionar, aprobar: ajustes.puedo_aprobar };
   const v = planilla.data;
 
@@ -109,17 +86,40 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
     onSuccess: () => { setPagando(false); toast({ title: t(`hr.planilla.hecho.${a}` as TranslationKey) }); },
     onError: (e) => toast({ title: t("hr.planilla.noSePudo"), description: mensajeAmigable(e), variant: "destructive" }),
   });
-  const cambiarFrecuencia = (f: Frecuencia) => ponerAjustes.mutate({ frecuencia: f, dias_revision: ajustes.dias_revision, moneda: ajustes.moneda }, {
-    onSuccess: () => setPeriodo(periodoDe(hoyBogota(), f)),
-    onError: (e) => toast({ title: t("hr.planilla.noSePudo"), description: mensajeAmigable(e), variant: "destructive" }),
-  });
-
   const sig = v ? siguientePaso(v.estado) : null;
   const freno = v ? frenoDelPaso(v, puedo) : null;
   const totales = useMemo(() => totalesPorMoneda(v?.lineas ?? []), [v]);
   const frenan = useMemo(() => lineasQueFrenan(v?.lineas ?? []), [v]);
   const horas = useMemo(() => (v?.lineas ?? []).reduce((s, l) => s + l.horas_seg, 0), [v]);
   const paso = v ? PASOS.indexOf(v.estado) + 1 : 1;
+
+  // Descargar lo que se ve: una fila por persona, con su desglose en palabras.
+  const bajar = async (que: "excel" | "pdf") => {
+    if (!v) return;
+    const etq = etiquetaPeriodo(periodo, language);
+    const archivo = `planilla-${periodo.desde}-${periodo.hasta}`;
+    const C = { persona: t("hr.planilla.col.persona"), sueldo: t("hr.planilla.col.sueldo"), horas: t("hr.planilla.horas"), extra: t("hr.planilla.col.extra"),
+      tardes: t("hr.planilla.col.tardes"), faltas: t("hr.planilla.col.faltas"), detalle: t("hr.planilla.col.detalle"), moneda: t("hr.planilla.moneda"), total: t("hr.planilla.totalFila") };
+    const sueldo = (l: LineaPlanilla) => (!l.tipo || l.monto == null || !l.moneda ? t("hr.planilla.sinSueldo")
+      : l.tipo === "hora" ? t("hr.planilla.porHora", { m: dinero(Number(l.monto), l.moneda, language) }) : t("hr.planilla.fijo", { m: dinero(Number(l.monto), l.moneda, language) }));
+    const detalle = (l: LineaPlanilla) => l.partes.map((p) => `${textoDeParte(p, l.moneda ?? "", t, language)}: ${valorDeParte(p, l.moneda ?? "", language)}`).join(" · ");
+    try {
+      if (que === "excel") {
+        await descargarExcel(archivo, etq, v.lineas.map((l) => ({
+          [C.persona]: l.nombre, [C.sueldo]: sueldo(l), [C.horas]: Math.round((l.horas_seg / 3600) * 100) / 100, [C.extra]: Math.round(((l.extra_seg ?? 0) / 3600) * 100) / 100,
+          [C.tardes]: l.tardes, [C.faltas]: l.faltas, [C.detalle]: detalle(l), [C.moneda]: l.moneda ?? "", [C.total]: l.total != null ? Number(l.total) : "",
+        })));
+      } else {
+        await descargarTablaPdf({
+          titulo: `${t("hr.planilla.titulo")} · ${etq}`, sub: `${t(`hr.planilla.estado.${v.estado}` as TranslationKey)} · ${totales.map((x) => dinero(x.total, x.moneda, language)).join(" · ")}`,
+          cabezas: [C.persona, C.sueldo, C.horas, C.extra, C.detalle, C.total], archivo, pie: t("hr.planilla.pagarNota"),
+          filas: v.lineas.map((l) => [l.nombre, sueldo(l), horasHumanas(l.horas_seg), (l.extra_seg ?? 0) > 0 ? horasHumanas(l.extra_seg ?? 0) : "—", detalle(l),
+            l.total != null && l.moneda ? dinero(Number(l.total), l.moneda, language) : "—"]),
+        });
+      }
+    } catch (e) { toast({ title: t("hr.planilla.noSeBajo"), description: mensajeAmigable(e), variant: "destructive" }); }
+  };
+
 
   const casillas: Casilla[] = [
     ...totales.map((x) => ({ k: `total-${x.moneda}`, etq: t("hr.planilla.total", { m: x.moneda }), valor: dinero(x.total, x.moneda, language).replace(` ${x.moneda}`, ""), sub: t("hr.planilla.personas", { n: x.personas }) })),
@@ -148,6 +148,8 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
                 : t("hr.planilla.cierra", { a: etiquetaDia(periodo.hasta, language), b: etiquetaDia(diaDespues(periodo.hasta, ajustes.dias_revision), language) })}
             </span>
             <div className="ml-auto flex items-center gap-1.5">
+              <button type="button" className={BOTON_ICONO} disabled={v.lineas.length === 0} aria-label={t("hr.planilla.excel")} title={t("hr.planilla.excel")} onClick={() => void bajar("excel")}><Download className="h-4 w-4" /></button>
+              <button type="button" className={BOTON_ICONO} disabled={v.lineas.length === 0} aria-label={t("hr.planilla.pdf")} title={t("hr.planilla.pdf")} onClick={() => void bajar("pdf")}><FileText className="h-4 w-4" /></button>
               {v.estado === "revision" && (
                 <Button variant="ghost" size="sm" className={BOTON} disabled={avanzar.isPending} onClick={() => dar("abierta")}><Undo2 className="mr-1.5 h-3.5 w-3.5" />{t("hr.planilla.devolver")}</Button>
               )}
@@ -188,7 +190,7 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
         <>
           <FranjaNumeros etiqueta={t("hr.planilla.v.periodo")} casillas={casillas} />
           {v.lineas.length === 0 ? <VacioArgos icono={<Wallet />}>{t("hr.planilla.nadie")}</VacioArgos> : (
-            <div className={cn(PANEL, "flex flex-col divide-y divide-border dark:divide-border/30")}>
+            <div className={cn(PANEL, FILAS)}>
               {v.lineas.map((l) => (
                 <Fragment key={l.user_id}>
                   <Fila nombre={l.nombre} sub={<PagoCorto l={l} />} abierta={abierta === l.user_id} onClick={() => setAbierta(abierta === l.user_id ? null : l.user_id)}
@@ -205,24 +207,10 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
             </div>
           )}
           <p className="text-xs text-muted-foreground">{t("hr.planilla.pie")}</p>
-          {ajustes.puedo_aprobar && (
-            <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              {t("hr.planilla.cadaCuanto")}
-              <select className={cn(SELECTOR_AJUSTE, "h-8 text-xs")} value={ajustes.frecuencia} disabled={ponerAjustes.isPending} onChange={(e) => cambiarFrecuencia(e.target.value as Frecuencia)}>
-                {FRECUENCIAS.map((f) => <option key={f} value={f}>{t(`hr.planilla.frec.${f}` as TranslationKey)}</option>)}
-              </select>
-            </label>
-          )}
         </>
       )}
     </>
   );
-}
-
-function PagoCorto({ l }: { l: Pick<LineaPlanilla, "tipo" | "monto" | "moneda"> }) {
-  const { t, language } = useLanguage();
-  if (!l.tipo || l.monto == null || !l.moneda) return <>{t("hr.planilla.sinSueldo")}</>;
-  return <>{l.tipo === "hora" ? t("hr.planilla.porHora", { m: dinero(Number(l.monto), l.moneda, language) }) : t("hr.planilla.fijo", { m: dinero(Number(l.monto), l.moneda, language) })}</>;
 }
 
 function Novedades({ l }: { l: LineaPlanilla }) {
@@ -233,6 +221,7 @@ function Novedades({ l }: { l: LineaPlanilla }) {
       <span className="flex min-w-0 flex-wrap gap-1">
         {l.tardes > 0 && <Chip tono={PASTILLA.sinCamara}>{t(l.tardes === 1 ? "hr.planilla.tarde" : "hr.planilla.tardes", { n: l.tardes })}</Chip>}
         {l.faltas > 0 && <Chip tono={PASTILLA.aviso}>{t(l.faltas === 1 ? "hr.planilla.falta" : "hr.planilla.faltas", { n: l.faltas })}</Chip>}
+        {(l.extra_seg ?? 0) > 0 && <Chip>{t("hr.planilla.extraChip", { h: horasHumanas(l.extra_seg ?? 0) })}</Chip>}
         {l.falta && <Chip tono={PASTILLA.aviso}>{t(`hr.planilla.f.${l.falta}` as TranslationKey)}</Chip>}
       </span>
     </span>
@@ -240,24 +229,11 @@ function Novedades({ l }: { l: LineaPlanilla }) {
 }
 
 function Desglose({ l, irASueldos }: { l: LineaPlanilla; irASueldos: () => void }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   return (
     <div className="bg-foreground/[0.02] px-4 py-3">
-      <div className="max-w-md text-sm sm:ml-12">
-        {l.partes.length === 0 && <p className="text-muted-foreground">{t(l.falta ? `hr.planilla.fl.${l.falta}` as TranslationKey : "hr.planilla.sinHoras")}</p>}
-        {l.partes.map((p, i) => (
-          <div key={i} className="flex justify-between gap-6 py-1">
-            <span className="text-muted-foreground">
-              {p.que === "horas" ? t("hr.planilla.parteHoras", { h: horasHumanas(p.seg ?? 0), m: dinero(Number(p.tarifa ?? 0), l.moneda ?? "", language) }) : t("hr.planilla.parteFijo")}
-            </span>
-            <span className="tabular-nums">{dinero(Number(p.valor), l.moneda ?? "", language)}</span>
-          </div>
-        ))}
-        {l.total != null && l.moneda && (
-          <div className="mt-1 flex justify-between gap-6 border-t border-border/60 pt-2 font-semibold dark:border-border/30">
-            <span>{t("hr.planilla.totalFila")}</span><span className="tabular-nums">{dinero(Number(l.total), l.moneda, language)}</span>
-          </div>
-        )}
+      <div className="sm:ml-12">
+        <PartesDeLinea l={l} vacio={l.falta ? t(`hr.planilla.fl.${l.falta}` as TranslationKey) : undefined} />
         {l.falta && <Button variant="outline" size="sm" className={cn(BOTON, "mt-3")} onClick={irASueldos}>{t("hr.planilla.irSueldos")}</Button>}
       </div>
     </div>
@@ -289,7 +265,7 @@ function VistaSueldos({ ajustes }: { ajustes: AjustesPlanilla }) {
     <>
       <FranjaNumeros etiqueta={t("hr.planilla.v.sueldos")} casillas={casillas} />
       {filas.length === 0 ? <VacioArgos icono={<Wallet />}>{t(soloFaltan ? "hr.planilla.todosListos" : "hr.planilla.nadie")}</VacioArgos> : (
-        <div className={cn(PANEL, "flex flex-col divide-y divide-border dark:divide-border/30")}>
+        <div className={cn(PANEL, FILAS)}>
           {filas.map((s) => (
             <Fragment key={s.user_id}>
               <Fila nombre={s.nombre} avatar={s.avatar_url} sub={s.posicion ?? t("hr.pausasEq.sinPosicion")} abierta={abierta === s.user_id}

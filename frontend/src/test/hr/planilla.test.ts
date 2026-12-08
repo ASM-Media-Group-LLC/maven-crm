@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  agruparUnicos, cuadra, cuotaFija, sumaDePartes,
   dinero, etiquetaDia, etiquetaPeriodo, frenoDelPaso, horasHumanas, leerMonto, lineasQueFrenan, periodoAnterior, periodoDe,
   periodoSiguiente, siguientePaso, totalesPorMoneda, type LineaPlanilla, type PlanillaVista,
 } from "@/lib/planilla";
@@ -92,5 +93,50 @@ describe("planilla: los pasos", () => {
     expect(frenoDelPaso(vista({ estado: "revision", lineas: [sin] }), todo)).toBe("faltanSueldos");
     expect(lineasQueFrenan([sin, linea({ falta: "sin_sueldo", horas_seg: 0 })])).toHaveLength(1);
     expect(frenoDelPaso(vista({ estado: "revision", lineas: [linea({})] }), todo)).toBeNull();
+  });
+});
+
+describe("planilla: que cuadre", () => {
+  const laura = linea({ horas_seg: 46 * 3600, extra_seg: 7200, total: 231.5, partes: [
+    { que: "horas", seg: 44 * 3600, tarifa: 4.5, valor: 198 }, { que: "extra", seg: 7200, tarifa: 4.5, factor: 1.5, valor: 13.5 }, { que: "ajuste", nombre: "Bono", valor: 20 }] });
+  it("el total de una línea es la suma de sus partes", () => {
+    expect(sumaDePartes(laura)).toBe(231.5);
+    expect(cuadra(laura)).toBe(true);
+    expect(cuadra({ ...laura, total: 231.49 })).toBe(false);
+  });
+  it("los centavos no se pierden al sumar (0,1 + 0,2)", () => {
+    const l = linea({ total: 0.3, partes: [{ que: "horas", valor: 0.1 }, { que: "ajuste", valor: 0.2 }] });
+    expect(cuadra(l)).toBe(true);
+  });
+  it("un descuento mayor que lo ganado queda en cero con su parte «mínimo»", () => {
+    const l = linea({ total: 0, partes: [{ que: "horas", valor: 90 }, { que: "ajuste", valor: -500 }, { que: "minimo", valor: 410 }] });
+    expect(cuadra(l)).toBe(true);
+  });
+  it("sin sueldo no hay total que cuadrar", () => {
+    expect(cuadra(linea({ total: null, partes: [], falta: "sin_sueldo" }))).toBe(true);
+  });
+  it("el sueldo fijo es al mes: cada período paga su parte (igual que la base)", () => {
+    expect(cuotaFija(3600000, "mensual")).toBe(3600000);
+    expect(cuotaFija(3600000, "quincenal")).toBe(1800000);
+    expect(cuotaFija(2600, "semanal")).toBe(600);
+    // 24 quincenas o 52 semanas dan el año entero (salvo centavos de redondeo).
+    expect(cuotaFija(1000, "quincenal") * 24).toBe(12000);
+    expect(Math.abs(cuotaFija(1000, "semanal") * 52 - 12000)).toBeLessThan(0.3);
+  });
+  it("el total del período por moneda es la suma de las líneas de esa moneda", () => {
+    const ls = [laura, linea({ total: 190 }), linea({ total: 1800000, moneda: "COP" }), linea({ total: 1900000, moneda: "COP" }), linea({ total: null, moneda: null })];
+    const t = totalesPorMoneda(ls);
+    for (const x of t) expect(x.total).toBe(ls.filter((l) => l.moneda === x.moneda).reduce((s, l) => s + Number(l.total), 0));
+    expect(t.reduce((s, x) => s + x.personas, 0)).toBe(4);
+  });
+  it("un pago único a varias personas se ve como uno, con su suma", () => {
+    const g = agruparUnicos([
+      { id: "1", persona: "Laura", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta" },
+      { id: "2", persona: "Andrés", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta" },
+      { id: "3", persona: "Camila", monto: 50000, moneda: "COP", fecha: "2026-12-05", nota: "Viáticos" },
+    ]);
+    expect(g).toHaveLength(2);
+    expect(g[0]).toMatchObject({ nota: "Viáticos", total: 50000, personas: ["Camila"] });
+    expect(g[1]).toMatchObject({ nota: "Bono por meta", total: 60, personas: ["Laura", "Andrés"] });
   });
 });
