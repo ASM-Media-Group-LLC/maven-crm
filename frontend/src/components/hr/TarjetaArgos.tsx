@@ -243,12 +243,16 @@ function DetalleAsistencia({ a, dia }: {
   );
 }
 
-export function TarjetaArgosPulida({ nombre, dia, horario }: {
+export function TarjetaArgosPulida({ nombre, dia, horario, corta = false }: {
   nombre: string;
   dia: DiaExpediente;
   horario: { entrada: string | null; salida: string | null };
+  /** ARRIBA, CORTO (Alvaro, 08/12/2026): una sola línea con el veredicto; lo demás (los
+   *  hechos, las fotos, los momentos que revisó) se abre al tocarla. */
+  corta?: boolean;
 }) {
   const { t } = useLanguage();
+  const [abierta, setAbierta] = useState(false);
 
   const r = useMemo(() => {
     const nom = nombre.split(" ")[0] || nombre;
@@ -407,8 +411,25 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
     // LA TARJETA DE COWORK Y LOS COLORES DE SHIFT (Alvaro, 29/11/2026): el marco de la
     // ficha, el título con su ícono redondo, las pastillas del color de la leyenda de la
     // barra (rojo = fuera de lugar, ámbar = tarde / se fue antes / pantalla o cámara).
-    <section className="tarjeta-ficha mt-4 p-5 lg:p-6">
-      <div className="v-cont">
+    <section data-testid="tarjeta-argos" className={corta ? "mt-4 overflow-hidden rounded-card border border-border/80 dark:border-border/40" : "tarjeta-ficha mt-4 p-5 lg:p-6"}>
+      {corta && (
+        <button type="button" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}
+          className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.045] focus-visible:outline-none">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary"><Bot className="h-3.5 w-3.5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-muted-foreground">{t("hr.exp.mgr.titulo")}</span>
+            <span className="flex items-center gap-2 text-sm font-semibold leading-snug text-foreground">
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[r.tono]}`} aria-hidden />
+              <span className="min-w-0">{t(r.titular.k, r.titular.p)}</span>
+            </span>
+          </span>
+          <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform ${abierta ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+      )}
+      {(!corta || abierta) && (
+      <div className={corta ? "v-cont tablero-revela border-t border-border/70 px-5 pb-5 pt-4 dark:border-border/40" : "v-cont"}>
+        {!corta && (
+          <>
         <div className="mb-4 flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.06] text-primary"><Bot className="h-4 w-4" /></span>
           <p className="text-xs font-medium text-muted-foreground">{t("hr.exp.mgr.titulo")}</p>
@@ -419,8 +440,10 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[r.tono]}`} aria-hidden />
           {t(r.titular.k, r.titular.p)}
         </p>
+          </>
+        )}
         {r.hechos.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className={`flex flex-wrap gap-2 ${corta ? "" : "mt-3"}`}>
             {r.hechos.map((h, i) => {
               const abierto = detalle === h.detalle;
               return (
@@ -576,6 +599,7 @@ export function TarjetaArgosPulida({ nombre, dia, horario }: {
           </div>
         )}
       </div>
+      )}
 
       {/* Visor: la prueba en grande al tocar una miniatura. */}
       {visor && (

@@ -21,8 +21,7 @@ import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
 import { Sube, useSube, type TonoRueda } from "@/components/hr/PiezasTablero";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { AvanceFila, BARRA_AVANCE, COLOR_BARRA, COLOR_FRANJA, colorDeParte, GrupoShift, LEYENDA_FRANJA, LeyendaColores, nivelDeFalta, nivelDeParte, PASTILLA, PASTILLA_AVANCE } from "@/components/hr/PiezasShift";
+import { AvanceFila, BARRA_AVANCE, CASILLA_ELEGIDA, COLOR_BARRA, COLOR_FRANJA, colorDeParte, GrupoShift, LEYENDA_FRANJA, LeyendaColores, nivelDeFalta, nivelDeParte, PASTILLA, PASTILLA_AVANCE } from "@/components/hr/PiezasShift";
 import type { TipoHorario } from "@/lib/tipoHorario";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
 import { useTurnoPersonas, type PersonaTurno } from "@/hooks/useTurnoPersonas";
@@ -520,7 +519,7 @@ export function situacionDe(ev: Evento): TemaLlamado {
   return "otro";
 }
 
-const FILA_PASO = "grid w-full grid-cols-[0.75rem_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-2 text-left text-sm transition-colors sm:grid-cols-[0.75rem_7.5rem_1fr_auto]";
+const FILA_PASO = "grid w-full grid-cols-[0.75rem_1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 text-left text-sm transition-colors sm:grid-cols-[0.75rem_7.5rem_1fr_auto]";
 /** Lo de todos los días (va abajo, más apagado); lo demás es lo que importa. */
 const SITUACION_NORMAL = new Set<TemaLlamado>(["pausas", "internet"]);
 /** Cuánto duró: el rato, o lo que tardó en corregir el aviso (0 si no se sabe). */
@@ -577,7 +576,14 @@ const mayuscula = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** `fotos`: en la ficha, cada renglón de cámara trae su foto de prueba (al momento y al
  *  volver). En Shift va sin fotos. */
-export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = false }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; fotos?: (desde: number, hasta: number | null) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean }) {
+export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = false, unido }: { f: FilaTurno; t: Tr; ahora: number; detalle?: (ev: Evento) => ReactNode; fotos?: (desde: number, hasta: number | null) => ReactNode; hub?: EventoHub[]; sinTitulo?: boolean;
+  /** EL DÍA UNIDO (Alvaro, 08/12/2026: «que quede summary y what happened junto… bien
+   *  ordenado»): en la ficha, el resumen y lo que pasó son UNA lista. Una fila por cosa
+   *  (llegada, cámara, pantalla, fuera de Cowork, almuerzo, baño, conexión…) que se abre
+   *  hacia abajo con cada vez, su hora, lo que dijo Argos y sus fotos. */
+  unido?: { hub?: ResumenHub } }) {
+  // Las filas que la persona abrió o cerró a mano (lo contrario de como abren solas).
+  const [filasTocadas, setFilasTocadas] = useState<Set<string>>(new Set());
   const [foco, setFoco] = useState<number | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [sit, setSit] = useState<TemaLlamado | null>(null);
@@ -595,7 +601,7 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
   const tramos = f.franja;
   const desde = Math.min(f.turnoInicio ?? Infinity, ...tramos.map((x) => x.inicio));
   const hasta = Math.max(f.turnoFin ?? -Infinity, ...tramos.map((x) => x.fin));
-  if (!Number.isFinite(desde) || !Number.isFinite(hasta) || hasta <= desde) return null;
+  if (!Number.isFinite(desde) || !Number.isFinite(hasta) || hasta <= desde) return unido ? <ResumenDelTurno f={f} t={t} calculadoAt={ahora} hub={unido.hub} /> : null;
   const pos = (msx: number) => `${((msx - desde) / (hasta - desde)) * 100}%`;
   const ancho = (a: number, b: number) => `${Math.max(0.6, ((b - a) / (hasta - desde)) * 100)}%`;
   const apagado = (i: number) => (foco != null && foco !== i ? "opacity-25" : "");
@@ -632,9 +638,7 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
       { k: "normal" as const, grupos: todos.filter((g) => !g.grave) },
     ].filter((sec) => sec.grupos.length > 0);
   })();
-  const RAYA = "border-t border-border/30 first:border-t-0";
-  const maxSeg = { grave: 1, normal: 1 };
-  for (const inc of incidentes) { const k = SITUACION_NORMAL.has(situacionDe(inc.x)) ? "normal" : "grave"; maxSeg[k] = Math.max(maxSeg[k], segundosDe(inc.x)); }
+  const RAYA = "border-t border-border/70 first:border-t-0 dark:border-border/40";
   /** Lo que se dice de una cosa: lo usan el renglón y la ventanita de la raya. */
   const datosDe = ({ x, avisos }: Incidente) => {
     const a = avisos[0];
@@ -656,17 +660,11 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
     const jefe = avisos.some((v) => v.escalado);
     const evDetalle: Evento = x.tipo === "sin_camara" && a ? { tipo: "aviso", inicio: x.inicio, fin: x.fin, aviso: a } : x;
     const hastaFoto = x.tipo === "aviso" ? (a?.cerradoAt ?? null) : sigue ? null : x.fin;
-    const parte = seg > 0 ? Math.min(1, seg / maxSeg[SITUACION_NORMAL.has(situacionDe(x)) ? "normal" : "grave"]) : 0;
     // En lo del Hub no hay duración: a la derecha va quién fue (él o una falla).
     const quien = x.hub ? quienFue(x.hub) : null;
-    return { seg, sinCorregir, derecha, cuando, notas, jefe, evDetalle, hastaFoto, parte, deCamara: situacionDe(x) === "camara",
+    return { seg, sinCorregir, derecha, cuando, notas, jefe, evDetalle, hastaFoto, deCamara: situacionDe(x) === "camara",
       quien: quien ? { texto: t(QUIEN_HUB[quien] ?? "hr.hubHist.quien.dudoso"), propio: quien === "proposito" } : null };
   };
-  const barrita = (parte: number, color: string) => parte > 0 && (
-    <span className="mt-1.5 block h-1 max-w-[14rem] overflow-hidden rounded-full bg-foreground/[0.06]" aria-hidden>
-      <span className={`shift-barra block h-full rounded-full ${color}`} style={{ width: `${Math.max(4, parte * 100)}%` }} />
-    </span>
-  );
   let puesto = 0;
   const renglon = (inc: Incidente, hijo: boolean) => {
     const { x, i, avisos } = inc;
@@ -676,21 +674,20 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
     // entero, y la hora debajo, chiquita. Desde sm, la hora tiene su columna.
     const contenido = (
       <>
-        <span className={`mt-1.5 h-2.5 w-2.5 self-start rounded-sm ${colorDe(x)}`} aria-hidden />
-        <span className="hidden self-start tabular-nums text-muted-foreground sm:block">{d.cuando}</span>
-        <span className="min-w-0 self-start">
+        <span className={`h-2.5 w-2.5 rounded-sm ${colorDe(x)}`} aria-hidden />
+        <span className="hidden tabular-nums text-muted-foreground sm:block">{d.cuando}</span>
+        <span className="min-w-0">
           {!hijo && <span className="block font-medium leading-snug">{nombreDe(x, avisos)}</span>}
-          <span className="block text-xs leading-snug text-muted-foreground">
-            <span className="tabular-nums sm:hidden">{d.cuando}{d.notas.length > 0 || d.jefe ? " · " : ""}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-snug text-muted-foreground">
+            <span className="tabular-nums sm:hidden">{d.cuando}{d.notas.length > 0 ? " ·" : ""}</span>
             {d.notas.join(" · ")}
-            {d.jefe && <span className="text-warning">{d.notas.length > 0 ? " · " : ""}{t("hr.turno.paso.escalado")}</span>}
+            {d.jefe && <span className={`rounded-full px-2 py-px text-[11px] font-medium ${PASTILLA.sinCamara}`}>{t("hr.turno.paso.escalado")}</span>}
           </span>
-          {barrita(d.parte, colorDe(x))}
         </span>
-        <span className="flex items-center justify-end gap-2 self-start text-right tabular-nums">
+        <span className="flex items-center justify-end gap-2 text-right tabular-nums">
           {d.quien
             ? <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${d.quien.propio ? "bg-warning/15 text-warning" : "bg-foreground/[0.06] text-muted-foreground"}`}>{d.quien.texto}</span>
-            : <span className={d.sinCorregir ? "text-destructive" : "font-medium text-foreground"}>{d.derecha}</span>}
+            : d.derecha ? <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${d.sinCorregir ? PASTILLA.aviso : PASTILLA.neutro}`}>{d.derecha}</span> : null}
           {flecha}
         </span>
       </>
@@ -706,10 +703,10 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
           <div className={`${FILA_PASO} ${foco === i ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
         )}
         {fotos && d.deCamara && (
-          <div data-testid="fotos-de-camara" className="pl-[2rem] pr-2 empty:hidden sm:pl-[10.25rem] [&>*]:pb-2">{fotos(x.inicio, d.hastaFoto)}</div>
+          <div data-testid="fotos-de-camara" className="pl-[2.75rem] pr-4 empty:hidden sm:pl-[11rem] [&>*]:pb-3">{fotos(x.inicio, d.hastaFoto)}</div>
         )}
         {detalle && abierto === i && (
-          <div className="mb-2 ml-[2rem] mt-1 rounded-xl border border-border/40 bg-background/40 p-3 sm:ml-[10.25rem]">{detalle(d.evDetalle)}</div>
+          <div className="mb-3 ml-[2.75rem] mr-4 rounded-panel border border-border/40 bg-foreground/[0.02] p-3 sm:ml-[11rem]">{detalle(d.evDetalle)}</div>
         )}
       </li>
     );
@@ -722,9 +719,8 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
     ? `${nombreDe(eventos[foco])} · ${eventos[foco].inicio === eventos[foco].fin ? hora(eventos[foco].inicio) : `${horaCorta(eventos[foco].inicio)} – ${hora(eventos[foco].fin)}`}`
     : sobreTrabajo != null && trabajo[sobreTrabajo]
       ? `${t("hr.turno.franja.trabajo")} · ${horaCorta(trabajo[sobreTrabajo].inicio)} – ${hora(trabajo[sobreTrabajo].fin)}` : "";
-  return (
-    <div className="px-4 py-4">
-      {!sinTitulo && <p className="mb-3 text-xs font-medium text-muted-foreground">{t("hr.turno.paso.titulo")}</p>}
+  const raya = (
+    <>
       {/* La raya, más alta, con cada pedazo numerado por su línea de abajo. */}
       <div className="tablero-revela relative h-3.5 overflow-hidden rounded-full bg-foreground/[0.06]" onMouseLeave={() => { setFoco(null); setSobreTrabajo(null); }}>
         {trabajo.map((x, i) => (
@@ -772,29 +768,118 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
           )}
         </DialogContent>
       </Dialog>
+    </>
+  );
+
+  if (unido) {
+    const av = avanceDelTurno(t, f, ahora);
+    const veces = (n: number) => (n === 1 ? t("hr.turno.paso.vez") : t("hr.turno.paso.veces", { n }));
+    type FilaUnida = { k: string; etq: string; color: string; palabras: string; dato: string; tono: TonoRueda; lineas: LineaMas[]; items: Incidente[] };
+    const deCelda = (k: string, etq: string, x: Celda, items: Incidente[] = []): FilaUnida => ({
+      k, etq, color: x.tenue ? "bg-foreground/15" : COLOR_FILA[k], ...textoDeCelda(t, x),
+      tono: x.tenue ? "apagado" : TONO_DE_NIVEL[x.nivel], lineas: masDeLaTarjeta(t, k, f, unido.hub, ahora, av.lleva, av.de), items,
+    });
+    // CADA COSA GRAVE, SU FILA (cámara, pantalla, fuera de Cowork, sin actividad): solo si
+    // pasó ese día. Roja si algo quedó sin corregir o llegó al jefe; si no, ámbar.
+    const temas: FilaUnida[] = resumen.filter((r) => r.grave && !(r.k === "hub" && unido.hub)).map((r) => {
+      const items = incidentes.filter((inc) => situacionDe(inc.x) === r.k);
+      const ds = items.map(datosDe);
+      const nombres = [...new Set(items.map((inc) => nombreDe(inc.x, inc.avisos)))].slice(0, 2).map((n, i) => (i ? n.toLocaleLowerCase() : n)).join(", ");
+      return { k: r.k, etq: t(ETIQUETA_SITUACION[r.k]), color: items[0] ? colorDe(items[0].x) : COLOR_BARRA.aviso,
+        palabras: [nombres, r.seg >= 1 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(r.seg) }) : "", ds.some((d) => d.jefe) ? t("hr.turno.paso.escalado") : ""].filter(Boolean).join(" · "),
+        dato: veces(r.veces), tono: ds.some((d) => d.sinCorregir || d.jefe) ? "mal" : "ojo", lineas: [], items };
+    });
+    const filas: FilaUnida[] = [
+      deCelda("llegada", t("hr.turno.col.llegada"), celdaLlegada(t, f) as Celda),
+      ...(temas.length ? temas : [deCelda("avisos", t("hr.turno.col.avisos"), celdaAvisos(t, f) as Celda)]),
+      deCelda("comida", t("hr.turno.col.comida"), celdaComida(t, f, ahora)),
+      deCelda("bano", t("hr.turno.col.bano"), celdaBano(t, f, ahora)),
+      deCelda("conexion", t("hr.turno.col.conexion"), celdaConexion(t, f) as Celda, incidentes.filter((inc) => situacionDe(inc.x) === "internet")),
+      ...(unido.hub ? [deCelda("hub", t("hr.turno.col.hub"), celdaHub(t, unido.hub) as Celda, incidentes.filter((inc) => situacionDe(inc.x) === "hub"))] : []),
+    ];
+    const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors dark:border-border/40";
+    return (
+      <div data-testid="tablero-turno" className="overflow-hidden rounded-card border border-border/80 dark:border-border/40">
+        <div className="tablero-sube px-5 pb-3 pt-4">
+          <CabeceraDelTurno t={t} av={av} />
+          {raya}
+        </div>
+        <ul className="flex flex-col" onMouseLeave={() => setFoco(null)}>
+          {filas.map((fila, n) => {
+            const hayMas = fila.lineas.length > 0 || fila.items.length > 0;
+            // SOLO LO QUE IMPORTA ABRE SOLO: las filas en ámbar o rojo; las que van bien, cerradas.
+            const abreSola = fila.tono === "ojo" || fila.tono === "mal";
+            const abierta = hayMas && filasTocadas.has(fila.k) !== abreSola;
+            const cuerpo = (
+              <>
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${fila.color}`} aria-hidden />
+                <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+                  <span className="block shrink-0 text-sm font-medium sm:w-36">{fila.etq}</span>
+                  {fila.palabras && <span className="block min-w-0 text-xs leading-snug tabular-nums text-muted-foreground sm:text-[13px]">{fila.palabras}</span>}
+                </span>
+                <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PASTILLA_FILA[fila.tono]}`}>{fila.dato}</span>
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform ${abierta ? "rotate-180" : ""} ${hayMas ? "" : "invisible"}`} aria-hidden />
+              </>
+            );
+            const estilo = { ["--retraso" as string]: `${80 + n * 50}ms` };
+            return (
+              <li key={fila.k} data-fila={fila.k}>
+                {hayMas ? (
+                  <button type="button" data-tarjeta={fila.k} aria-expanded={abierta}
+                    onClick={() => setFilasTocadas((v) => { const s = new Set(v); if (s.has(fila.k)) s.delete(fila.k); else s.add(fila.k); return s; })}
+                    className={`${CAJA} hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.045] focus-visible:outline-none`} style={estilo}>{cuerpo}</button>
+                ) : (
+                  <div data-tarjeta={fila.k} className={CAJA} style={estilo}>{cuerpo}</div>
+                )}
+                {abierta && (
+                  <div data-testid={`mas-${fila.k}`} className="tablero-revela bg-foreground/[0.025] pb-3">
+                    {fila.lineas.length > 0 && <div className="pl-[2.75rem] pr-5"><LineasMas lineas={fila.lineas} /></div>}
+                    {fila.items.length > 0 && <ul className="ml-[1.625rem] flex flex-col">{fila.items.map((inc) => renglon(inc, false))}</ul>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4 py-4">
+      {!sinTitulo && <p className="mb-3 text-xs font-medium text-muted-foreground">{t("hr.turno.paso.titulo")}</p>}
+      {raya}
 
       {/* LOS NÚMEROS DE ARRIBA SON EL FILTRO (07/12/2026): antes había un resumen y, debajo,
           otra fila de pestañas con números distintos. Ahora es una sola fila: cada número
           se toca para ver solo eso, y se toca otra vez para volver a todo. */}
       {resumen.length > 0 && (
-        <div role="tablist" aria-label={t("hr.turno.sit.titulo")} data-testid="resumen-grave" className="-mx-2 mt-3 flex flex-wrap items-stretch gap-x-1 gap-y-1">
-          {resumen.map((r) => {
-            const activa = sit === r.k;
-            return (
-              <button key={r.k} type="button" role="tab" aria-selected={activa} data-situacion={r.k}
-                onClick={() => { setSit(activa ? null : r.k); setAbierto(null); setFoco(null); }}
-                className={`min-w-[6.5rem] rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground ${activa ? "bg-foreground/[0.10]" : "hover:bg-foreground/[0.05]"} ${sit != null && !activa ? "opacity-50" : ""}`}>
-                <span className="block text-xs text-muted-foreground">{t(ETIQUETA_SITUACION[r.k])}</span>
-                <span className={`block tabular-nums leading-tight ${r.grave ? "text-lg font-semibold" : "text-lg font-medium text-muted-foreground"}`}>
-                  {r.veces === 1 ? t("hr.turno.paso.vez") : <Sube n={r.veces}>{(v) => t("hr.turno.paso.veces", { n: v })}</Sube>}
-                </span>
-                <span className="block text-xs tabular-nums text-muted-foreground">{r.seg >= 1 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(r.seg) }) : " "}</span>
-              </button>
-            );
-          })}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {/* LA FRANJA DE CASILLAS DE SHIFT (Alvaro, 08/12/2026: «se ocupa más estética de este
+              lado»): marco fino, casillas parejas con línea entre ellas, la elegida con su rayita. */}
+          <div role="tablist" aria-label={t("hr.turno.sit.titulo")} data-testid="resumen-grave"
+            className="flex min-w-0 flex-1 overflow-hidden rounded-card border border-border/80 dark:border-border/40 [&>*:not(:first-child)]:border-l [&>*]:border-border/70 dark:[&>*]:border-border/40">
+            {resumen.map((r) => {
+              const activa = sit === r.k;
+              return (
+                <button key={r.k} type="button" role="tab" aria-selected={activa} data-situacion={r.k}
+                  onClick={() => { setSit(activa ? null : r.k); setAbierto(null); setFoco(null); }}
+                  className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-2.5 text-center transition focus-visible:outline-none focus-visible:bg-foreground/[0.05] ${activa ? CASILLA_ELEGIDA : "hover:bg-foreground/[0.03]"} ${sit != null && !activa ? "opacity-50" : ""}`}>
+                  <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                    {r.grave && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${COLOR_BARRA.aviso}`} aria-hidden />}
+                    <span className="truncate">{t(ETIQUETA_SITUACION[r.k])}</span>
+                  </span>
+                  <span className={`tabular-nums leading-tight text-lg ${r.grave ? "font-semibold" : "font-medium text-muted-foreground"}`}>
+                    {r.veces === 1 ? t("hr.turno.paso.vez") : <Sube n={r.veces}>{(v) => t("hr.turno.paso.veces", { n: v })}</Sube>}
+                  </span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{r.seg >= 1 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(r.seg) }) : " "}</span>
+                </button>
+              );
+            })}
+          </div>
           {sit != null && (
             <button type="button" onClick={() => { setSit(null); setAbierto(null); setFoco(null); }}
-              className="self-center rounded-full px-3 py-1.5 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+              className="rounded-full px-3 py-1.5 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
               {t("hr.turno.paso.verTodo")}
             </button>
           )}
@@ -809,8 +894,8 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
         <div className="mt-4 flex flex-col gap-5" onMouseLeave={() => setFoco(null)}>
           {secciones.map((sec) => (
             <section key={sec.k} data-seccion={sec.k}>
-              {secciones.length > 1 && <h4 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{t(sec.k === "grave" ? "hr.turno.paso.sec.grave" : "hr.turno.paso.sec.normal")}</h4>}
-              <ul className="flex flex-col">
+              {secciones.length > 1 && <h4 className="mb-2 px-1 text-xs font-medium text-muted-foreground">{t(sec.k === "grave" ? "hr.turno.paso.sec.grave" : "hr.turno.paso.sec.normal")}</h4>}
+              <ul className="flex flex-col overflow-hidden rounded-card border border-border/80 dark:border-border/40">
                 {sec.grupos.map((g) => {
                   if (g.items.length === 1) return renglon(g.items[0], false);
                   // Lo grave que se repite poco abre solo (para ver sus fotos sin tocar nada).
@@ -826,14 +911,13 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
                         <span className="min-w-0">
                           <span className="block font-medium leading-snug">{g.que}</span>
                           <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">{t("hr.turno.paso.veces", { n: g.items.length })}</span>
-                          {barrita(Math.min(1, g.seg / maxSeg[g.grave ? "grave" : "normal"]), colorDe(g.items[0].x))}
                         </span>
                         <span className="flex items-center justify-end gap-2 text-right tabular-nums">
-                          <span className="font-medium text-foreground">{g.seg > 0 ? t("hr.turno.paso.enTotal", { d: tiempoCorto(g.seg) }) : ""}</span>
+                          {g.seg > 0 && <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${PASTILLA.neutro}`}>{t("hr.turno.paso.enTotal", { d: tiempoCorto(g.seg) })}</span>}
                           <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${abiertoG ? "rotate-180" : ""}`} aria-hidden />
                         </span>
                       </button>
-                      {abiertoG && <ul className="flex flex-col">{g.items.map((inc) => renglon(inc, true))}</ul>}
+                      {abiertoG && <ul className="flex flex-col bg-foreground/[0.015]">{g.items.map((inc) => renglon(inc, true))}</ul>}
                     </li>
                   );
                 })}
@@ -940,6 +1024,54 @@ const COLOR_FILA: Record<string, string> = { llegada: COLOR_FRANJA.trabajo, comi
 /** La pastilla del dato, las de Shift: verde si va bien, ámbar o rojo si hay algo que mirar. */
 const PASTILLA_FILA: Record<TonoRueda, string> = { bien: PASTILLA.trabajo, ojo: PASTILLA.sinCamara, mal: PASTILLA.aviso, ahora: PASTILLA.neutro, apagado: PASTILLA.neutro };
 
+/** Cómo va el turno: lo que lleva, contra qué, el % y la frase (lo usan el resumen y el día unido). */
+function avanceDelTurno(t: Tr, f: FilaTurno, calculadoAt: number) {
+  const m = f.enCurso ? marchaDe(f, calculadoAt) : null;
+  const mt = minutosTurno(f);
+  const pct = m ? (m.deberia > 0 ? Math.min(1, m.lleva / m.deberia) : 1) : Math.min(1, mt ? minutosTrabajados(f) / mt : 0);
+  const lleva = m ? m.lleva : minutosTrabajados(f);
+  const de = m ? m.deberia : (mt ?? 0);
+  const nivel = m ? nivelDeFalta(m.falta) : nivelDeParte(pct);
+  const estado = m ? (m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")) : t("hr.turno.num2.horasDe", { a: horasRedondas(lleva), b: horasRedondas(de) });
+  return { enVivo: !!m, pct, lleva, de, nivel, estado };
+}
+function CabeceraDelTurno({ t, av }: { t: Tr; av: ReturnType<typeof avanceDelTurno> }) {
+  const pctVisto = useSube(Math.round(av.pct * 100));
+  return (
+    <div className="mb-3 flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold">{t(av.enVivo ? "hr.turno.lista.avanceHoy" : "hr.turno.lista.turno")}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {t("hr.turno.v2.lleva")} {duracion(t, av.lleva)} · {t(av.enVivo ? "hr.turno.v2.deberia" : "hr.turno.v2.turno")} {duracion(t, av.de)}
+        </p>
+      </div>
+      <AvanceFila arriba={`${pctVisto}%`} abajo={av.estado} tono={PASTILLA_AVANCE[av.nivel]} />
+    </div>
+  );
+}
+/** Lo corto de una celda para su fila: las palabras y el dato de la pastilla. */
+function textoDeCelda(t: Tr, x: Celda): { palabras: string; dato: string } {
+  const conLista = !!x.lista?.length;
+  const soloNumero = /^\d+$/.test(x.arriba) && x.arriba !== "0";
+  const dato = conLista ? x.abajo : soloNumero ? t(x.arriba === "1" ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: Number(x.arriba) }) : (x.arriba || "—");
+  // En la fila, lo corto (dos salidas y «y N más»); todo lo demás, al abrirla.
+  const palabras = (conLista ? (x.lista!.length > 2 ? [x.lista![0], x.lista![1], t("hr.turno.yMas", { n: x.lista!.length - 2 })] : x.lista!) : x.abajo ? [x.abajo] : []).join(" · ");
+  return { palabras, dato };
+}
+/** El desglose de una fila: qué a la izquierda, el dato a la derecha, con una línea fina entre cada uno. */
+function LineasMas({ lineas }: { lineas: LineaMas[] }) {
+  return (
+    <dl className="flex max-w-xl flex-col text-sm">
+      {lineas.map((l, j) => (
+        <div key={j} className="flex items-baseline justify-between gap-4 border-t border-border/40 py-2 first:border-t-0">
+          <dt className={`min-w-0 ${l.apilada ? "font-medium leading-snug text-foreground" : "tabular-nums text-muted-foreground"}`}>{l.a}</dt>
+          <dd className={`shrink-0 text-right tabular-nums ${l.apilada ? "text-xs" : "font-medium"} ${l.tono ? TONO_LINEA[l.tono] : l.apilada ? "text-muted-foreground" : "text-foreground"}`}>{l.b}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** EL RESUMEN DEL TURNO, COMO TABLERO (Alvaro, 08/12/2026: «más como un dashboard, más
  *  bonito, con animaciones, que se mueva, las rueditas»). Arriba la rueda grande del
  *  avance; al lado, una rueda por cosa (llegada, comida, baño, avisos, conexión) con su
@@ -949,13 +1081,8 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
   /** Al tocar una tarjeta (la ficha lleva a «Lo que pasó»). */
   alTocar?: (k: string) => void }) {
   const ll = celdaLlegada(t, f);
-  const m = f.enCurso ? marchaDe(f, calculadoAt) : null;
-  const mt = minutosTurno(f);
-  const pct = m ? (m.deberia > 0 ? Math.min(1, m.lleva / m.deberia) : 1) : Math.min(1, mt ? minutosTrabajados(f) / mt : 0);
-  const lleva = m ? m.lleva : minutosTrabajados(f);
-  const de = m ? m.deberia : (mt ?? 0);
-  const nivel = m ? nivelDeFalta(m.falta) : nivelDeParte(pct);
-  const estado = m ? (m.falta > 5 ? t("hr.turno.atras", { d: duracion(t, m.falta) }) : t("hr.turno.alDia")) : t("hr.turno.num2.horasDe", { a: horasRedondas(lleva), b: horasRedondas(de) });
+  const av = avanceDelTurno(t, f, calculadoAt);
+  const { lleva, de } = av;
 
   type Tarjeta = { k: string; etq: string; x: Celda };
   const tarjetas: Tarjeta[] = [
@@ -967,7 +1094,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
     { k: "conexion", etq: t("hr.turno.col.conexion"), x: celdaConexion(t, f) },
     ...(hub ? [{ k: "hub", etq: t("hr.turno.col.hub"), x: celdaHub(t, hub) as Celda }] : []),
   ];
-  const pctVisto = useSube(Math.round(pct * 100));
+  const [abiertaK, setAbiertaK] = useState<string | null>(null);
 
   return (
     // SIN CIRCULITOS (Alvaro, 08/12/2026: «¿de qué me sirve puro circulito? Ni se entiende»):
@@ -977,27 +1104,16 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
     // va bien, ámbar u rojo si hay algo que mirar). Al pasar por encima, el desglose entero.
     <div data-testid="tablero-turno" className="overflow-hidden rounded-card border border-border/80 dark:border-border/40">
       <div className="tablero-sube px-5 pb-4 pt-4">
-        <div className="mb-3 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{t(m ? "hr.turno.lista.avanceHoy" : "hr.turno.lista.turno")}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {t("hr.turno.v2.lleva")} {duracion(t, lleva)} · {t(m ? "hr.turno.v2.deberia" : "hr.turno.v2.turno")} {duracion(t, de)}
-            </p>
-          </div>
-          <AvanceFila arriba={`${pctVisto}%`} abajo={estado} tono={PASTILLA_AVANCE[nivel]} />
-        </div>
+        <CabeceraDelTurno t={t} av={av} />
         <Franja f={f} t={t} ahora={calculadoAt} />
       </div>
 
       <ul className="flex flex-col">
         {tarjetas.map(({ k, etq, x }, i) => {
-          const conLista = !!x.lista?.length;
-          const soloNumero = /^\d+$/.test(x.arriba) && x.arriba !== "0";
-          const dato = conLista ? x.abajo : soloNumero ? t(x.arriba === "1" ? "hr.turno.paso.vez" : "hr.turno.paso.veces", { n: Number(x.arriba) }) : (x.arriba || "—");
-          // En la fila, lo corto (dos salidas y «y N más»); todo lo demás, en la ventanita.
-          const palabras = (conLista ? (x.lista!.length > 2 ? [x.lista![0], x.lista![1], t("hr.turno.yMas", { n: x.lista!.length - 2 })] : x.lista!) : x.abajo ? [x.abajo] : []).join(" · ");
+          const { palabras, dato } = textoDeCelda(t, x);
           const tono: TonoRueda = x.tenue ? "apagado" : TONO_DE_NIVEL[x.nivel];
           const mas = masDeLaTarjeta(t, k, f, hub, calculadoAt, lleva, de);
+          const abierta = abiertaK === k && mas.length > 0;
           const cuerpo = (
             <>
               <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${x.tenue ? "bg-foreground/15" : COLOR_FILA[k]}`} aria-hidden />
@@ -1006,41 +1122,33 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
                 {palabras && <span className="block min-w-0 text-xs leading-snug tabular-nums text-muted-foreground sm:text-[13px]">{palabras}</span>}
               </span>
               <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PASTILLA_FILA[tono]}`}>{dato}</span>
-              {alTocar && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" aria-hidden />}
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform ${abierta ? "rotate-180" : ""} ${mas.length ? "" : "invisible"}`} aria-hidden />
             </>
           );
-          const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors hover:bg-foreground/[0.03] data-[state=open]:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-none dark:border-border/40";
+          const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors dark:border-border/40";
           const estilo = { ["--retraso" as string]: `${80 + i * 60}ms` };
-          const caja = alTocar
-            ? <button type="button" data-tarjeta={k} onClick={() => alTocar(k)} className={CAJA} style={estilo}>{cuerpo}</button>
-            : <div data-tarjeta={k} tabIndex={mas.length ? 0 : undefined} className={CAJA} style={estilo}>{cuerpo}</div>;
-          if (!mas.length) return <li key={k}>{caja}</li>;
           return (
             <li key={k}>
-              <HoverCard openDelay={90} closeDelay={60}>
-                <HoverCardTrigger asChild>{caja}</HoverCardTrigger>
-                <HoverCardContent data-testid={`mas-${k}`} align="end" sideOffset={4} className="w-80 bg-popover p-0 backdrop-blur-none">
-                  <div className="flex items-center gap-2 border-b border-border/40 px-4 py-3">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${COLOR_FILA[k]}`} aria-hidden />
-                    <p className="min-w-0 flex-1 truncate text-sm font-semibold">{etq}</p>
-                    <p className="shrink-0 text-sm font-semibold tabular-nums">{dato}</p>
-                  </div>
-                  <dl className="flex flex-col gap-1.5 px-4 py-3 text-sm">
-                    {mas.map((l, j) => l.apilada ? (
-                      <div key={j} className="py-0.5">
-                        <dt className="font-medium leading-snug text-foreground">{l.a}</dt>
-                        <dd className={`text-xs tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-muted-foreground"}`}>{l.b}</dd>
-                      </div>
-                    ) : (
-                      <div key={j} className="flex items-baseline justify-between gap-4">
-                        <dt className="min-w-0 tabular-nums text-muted-foreground">{l.a}</dt>
-                        <dd className={`shrink-0 max-w-[55%] text-right font-medium tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-foreground"}`}>{l.b}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {alTocar && <p className="border-t border-border/40 px-4 py-2 text-xs text-muted-foreground">{t("hr.turno.mas.verTodo")}</p>}
-                </HoverCardContent>
-              </HoverCard>
+              {mas.length ? (
+                <button type="button" data-tarjeta={k} aria-expanded={abierta} onClick={() => setAbiertaK(abierta ? null : k)}
+                  className={`${CAJA} hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.045] focus-visible:outline-none ${abierta ? "bg-foreground/[0.03]" : ""}`} style={estilo}>{cuerpo}</button>
+              ) : (
+                <div data-tarjeta={k} className={CAJA} style={estilo}>{cuerpo}</div>
+              )}
+              {/* EL DESGLOSE, HACIA ABAJO (Alvaro, 08/12/2026: «ya no te da el desglose para abajo…
+                  ahora me manda para What happened, no tiene sentido»): al tocar la fila se abre
+                  ahí mismo, alineado con el texto; ir a «Lo que pasó» es un enlace aparte. */}
+              {abierta && (
+                <div data-testid={`mas-${k}`} className="tablero-revela bg-foreground/[0.03] pb-4 pl-[2.75rem] pr-5">
+                  <LineasMas lineas={mas} />
+                  {alTocar && (
+                    <button type="button" onClick={() => alTocar(k)}
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                      {t("hr.turno.mas.verTodo")}<ChevronRight className="h-3 w-3" aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

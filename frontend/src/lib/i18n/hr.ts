@@ -2331,7 +2331,7 @@ export const hr = {
   "hr.turno.mas.quitoPantalla": { es: "Quitó la pantalla", en: "Stopped sharing screen" },
   "hr.turno.mas.apagoCamara": { es: "Apagó la cámara", en: "Turned the camera off" },
   "hr.turno.mas.fallas": { es: "Fallas del sistema", en: "System failures" },
-  "hr.turno.mas.verTodo": { es: "Toca para verlo en «Lo que pasó»", en: "Click to see it in What happened" },
+  "hr.turno.mas.verTodo": { es: "Verlo en «Lo que pasó»", en: "See it in What happened" },
   "hr.turno.g.corto.pantalla": { es: "Pantalla", en: "Screen" },
   "hr.turno.g.corto.camara": { es: "Cámara", en: "Camera" },
   "hr.turno.g.corto.atencion": { es: "Atención", en: "Focus" },

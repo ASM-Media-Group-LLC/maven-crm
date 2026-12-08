@@ -43,7 +43,7 @@ import { EquipoDelDia } from "@/components/hr/EquipoDelDia";
 const AhoraEnVivoPerezoso = lazy(() => import("@/components/hr/AhoraEnVivo").then((m) => ({ default: m.AhoraEnVivo })));
 type PropsEnVivo = { userId: string; capturas: CapturaDia[]; junto?: boolean };
 const AhoraEnVivo = (p: PropsEnVivo) => <Suspense fallback={null}><AhoraEnVivoPerezoso {...p} /></Suspense>;
-import { LoQuePaso, ResumenDelTurno, useHubDelDia, type Evento } from "@/components/hr/TurnoTabla";
+import { LoQuePaso, useHubDelDia, type Evento } from "@/components/hr/TurnoTabla";
 import { claveDeCausaDeEvento } from "@/lib/historialHub";
 import { useFotosDeCamaraDelTurno } from "@/hooks/useFotosDeCamaraDelTurno";
 import { capturasDelRato, FotosDeCamara, PruebaDelMomento } from "@/components/hr/PruebaDelMomento";
@@ -911,7 +911,7 @@ function ExpedientePermitido() {
   const [verDesglose, setVerDesglose] = useState(false);
   // PESTAÑAS (Alvaro, 27/11/2026: «más seccionado, como pestañitas, no un scroll
   // infinito»): arriba queda fijo el resumen del día; debajo, una sección a la vez.
-  type Pestana = "resumen" | "paso" | "dia" | "pago" | "avisos" | "apps";
+  type Pestana = "resumen" | "dia" | "pago" | "avisos" | "apps";
   const [pestana, setPestana] = useState<Pestana>("resumen");
   const anio = Number(diaSel.slice(0, 4));
   const mes = Number(diaSel.slice(5, 7));
@@ -949,7 +949,7 @@ function ExpedientePermitido() {
   const fotosCam = useFotosDeCamaraDelTurno(userId,
     // Redondeado a 10 min: en un turno en vivo el final se mueve y no hay que volver a pedir cada vez.
     hayRangoFotos ? Math.floor(iniFotos / 600_000) * 600_000 - 300_000 : null,
-    hayRangoFotos ? Math.ceil(finFotos / 600_000) * 600_000 + 300_000 : null, pestana === "paso");
+    hayRangoFotos ? Math.ceil(finFotos / 600_000) * 600_000 + 300_000 : null, pestana === "resumen");
   // EL NOMBRE Y LA FOTO NO ESPERAN AL MES (Alvaro, 29/11/2026: arriba «No name» y un
   // ícono mientras el resumen ya tenía sus datos): primero el expediente; si aún no
   // llega, su fila de Shift (nombre y foto); si tampoco, su perfil.
@@ -1311,7 +1311,7 @@ function ExpedientePermitido() {
           valor={pestana}
           onCambio={setPestana}
           items={[
-            ["resumen", t("hr.exp.tab.resumen")], ["paso", t("hr.persona.tab.paso")], ["dia", t("hr.exp.tab.dia")],
+            ["resumen", t("hr.exp.tab.resumen")], ["dia", t("hr.exp.tab.dia")],
             ["pago", t("hr.exp.tab.pago")], ["avisos", t("hr.exp.tab.avisos")], ["apps", t("hr.exp.tab.apps")],
           ]}
         />
@@ -1319,10 +1319,18 @@ function ExpedientePermitido() {
 
       {pestana === "resumen" && (
         <>
+      {/* ARGOS ARRIBA, CORTO (Alvaro, 08/12/2026): una línea con su veredicto; las fotos y
+          los momentos que revisó se abren al tocarla. */}
+      <TarjetaArgos nombre={nombre} dia={dia} horario={horario} corta />
+      {/* EL DÍA EN UNA SOLA LISTA (08/12/2026: «que quede summary y what happened junto»): la
+          barra del día y una fila por cosa, que se abre hacia abajo con cada vez, su hora, lo
+          que dijo Argos y sus fotos. Ya no hay pestaña «Lo que pasó». */}
       {filaTurno && (
         <div className="mt-4">
-          <ResumenDelTurno f={filaTurno} t={t} calculadoAt={turno.data?.calculadoAt ?? Date.now()}
-            hub={hubDia.data?.resumen.find((r) => r.userId === userId)} alTocar={() => setPestana("paso")} />
+          <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl}
+            unido={{ hub: hubDia.data?.resumen.find((r) => r.userId === userId) }}
+            detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />}
+            fotos={(desde, hasta) => <FotosDeCamara capturas={fotosCam.data ?? dia.capturas} cargando={fotosCam.isLoading} desde={desde} hasta={hasta} />} />
         </div>
       )}
       {/* MIENTRAS CARGA EL TURNO (Alvaro, 08/12/2026: «viendo el gráfico para que cargue»): el
@@ -1340,22 +1348,7 @@ function ExpedientePermitido() {
           ))}
         </div>
       )}
-      {/* Argos como MANAGER del día (Alvaro, 09/11): juzga el día con criterio. */}
-      <TarjetaArgos nombre={nombre} dia={dia} horario={horario} />
-
         </>
-      )}
-      {pestana === "paso" && (
-        // LO QUE PASÓ EN SU TURNO (la franja y cada cosa, que se abre con su prueba).
-        <div className={`mt-4 ${PANEL}`}>
-          {filaTurno ? (
-            <LoQuePaso f={filaTurno} t={t} ahora={turno.data?.calculadoAt ?? Date.now()} hub={hubDeEl} sinTitulo
-              detalle={(ev) => <DetalleEvento ev={ev} capturas={dia.capturas} t={t} />}
-              fotos={(desde, hasta) => <FotosDeCamara capturas={fotosCam.data ?? dia.capturas} cargando={fotosCam.isLoading} desde={desde} hasta={hasta} />} />
-          ) : (
-            <p className="px-4 py-10 text-center text-sm text-muted-foreground">{turno.isLoading ? t("hr.persona.cargandoTurno") : t("hr.persona.sinTurno")}</p>
-          )}
-        </div>
       )}
       {pestana === "pago" && (
         <>
