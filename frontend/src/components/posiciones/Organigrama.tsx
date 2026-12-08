@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/UserAvatar";
 import { useMemo, useState } from "react";
 import { ChevronRight, FolderTree, Loader2, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -181,9 +182,7 @@ function GenteDelGrupo({ datos, elegido }: { datos: Datos; elegido: string }) {
             const bloqueado = !datos.puede_editar || (p.id === datos.yo && !p.dueno) || (p.dueno && !datos.personas.find((x) => x.id === datos.yo)?.dueno);
             return (
               <li key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground/10 text-xs font-semibold text-foreground">
-                  {p.avatar_url ? <img src={p.avatar_url} alt="" className="h-full w-full object-cover" /> : (p.nombre ?? "?").trim().charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar name={p.nombre} src={p.avatar_url} size="sm" className="shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-foreground">{p.nombre ?? "—"}</span>
                   <span className="block truncate text-xs text-muted-foreground">

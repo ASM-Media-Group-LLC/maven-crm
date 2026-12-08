@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/UserAvatar";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,11 +63,7 @@ export function Chip({ children, tono = "neutro", onClick }: { children: ReactNo
 }
 
 export function Inicial({ nombre, className }: { nombre: string | null; className?: string }) {
-  return (
-    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold text-foreground ring-2 ring-card", className)}>
-      {(nombre ?? "?").trim().charAt(0).toUpperCase()}
-    </span>
-  );
+  return <UserAvatar name={nombre} size="xs" className={cn("h-7 w-7 shrink-0 ring-2 ring-card", className)} />;
 }
 
 // ─── Resumen ────────────────────────────────────────────────────────────────

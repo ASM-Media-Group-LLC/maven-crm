@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/UserAvatar";
 import { useSearchParams } from "react-router-dom";
 import { guardarPermisosPosicion } from "@/lib/posiciones/guardar";
 import { NivelesDePosicion } from "@/components/roles/SelectorNivel";
@@ -113,11 +114,7 @@ function Casilla({ className, checked, ...props }: React.ComponentPropsWithoutRe
 }
 
 function Letra({ nombre }: { nombre: string | null }) {
-  return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[11px] font-semibold text-foreground">
-      {(nombre ?? "?").trim().charAt(0).toUpperCase()}
-    </span>
-  );
+  return <UserAvatar name={nombre} size="xs" className="shrink-0" />;
 }
 
 export type PestanaConstructor = "posiciones" | "personas" | "organigrama";
