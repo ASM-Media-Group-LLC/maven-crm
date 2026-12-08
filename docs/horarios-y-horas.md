@@ -360,3 +360,12 @@ Recorrido de solo lectura por la cuenta de Hubstaff (organización «Kash», 17 
 - Las cuatro pausas ya existen en Maven como «Pausas del equipo»: se revisa que cada persona tenga la misma que en Hubstaff.
 - **Apagar Hubstaff** pasa a ser un paso del plan: primero comparar las horas de Maven contra las de Hubstaff persona por persona, y después cortar.
 - La ventaja de Maven sobre Hubstaff: Hubstaff adivina con mouse, teclado y capturas sueltas; Maven tiene cámara y pantalla todo el turno, así que la hora trabajada sale de lo que Argos ve, no de una estimación.
+
+---
+
+## 14. Decisiones del 08/12/2026 (después del mapa de Hubstaff)
+
+- **Ajustes que se repiten: sí, igual que Hubstaff.** Sumas o restas con nombre, en monto fijo o porcentaje: una vez, cada período o la primera planilla del mes. Fijos primero, porcentaje después; un descuento no baja de 0 y lo que falta pasa al período siguiente.
+- **Paso «Pagada»: sí.** Después de aprobar, quien tenga el permiso de la Posición marca la planilla como pagada, con fecha y nota. La persona lo ve. Maven no mueve dinero.
+- **Se construye primero la Planilla** (sueldo por persona con fecha e historial, períodos, cálculo, aprobar y congelar, recibos), antes que Horarios, Días raros y Ausencias.
+- Pendiente de definir: de dónde salen los sueldos reales de Kash, cuándo se apaga Hubstaff y si se copian sus reglas de extra. El dueño prefirió no decidirlo todavía.
