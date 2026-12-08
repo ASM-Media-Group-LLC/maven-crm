@@ -113,6 +113,7 @@ export const roles = {
   "roles.op.noTeLoPide": { es: "A ti no", en: "Not for you" },
   "roles.op.pideselo": { es: "Pídeselo a tu jefe o a RR. HH.", en: "Ask your manager or HR." },
   "roles.op.porPosicion": { es: "¿Qué puestos la tienen?", en: "Which positions have it?" },
+  "roles.op.porPosicion.pide": { es: "¿A qué puestos se les pide?", en: "Which positions is it required for?" },
   "roles.op.porPosicion.sub": { es: "Prende o apaga el interruptor de cada puesto. Siempre te pregunta antes de cambiar.", en: "Turn each position's switch on or off. It always asks before changing." },
   "roles.pp.buscar": { es: "Buscar por nombre o puesto", en: "Search by name or position" },
   "roles.pp.nadie": { es: "No hay nadie con ese nombre o puesto.", en: "Nobody with that name or position." },

@@ -55,7 +55,7 @@ export function PorPosicionCampo({ campo, titulo }: { campo: IdCampo; titulo: st
   return (
     <div className="flex flex-col gap-2">
       <div className="px-2">
-        <h3 className="font-display text-lg font-semibold tracking-tight">{t("roles.op.porPosicion")}</h3>
+        <h3 className="font-display text-lg font-semibold tracking-tight">{t(pide_ ? "roles.op.porPosicion.pide" : "roles.op.porPosicion")}</h3>
         <p className="mt-1 text-[13px] text-muted-foreground">{t("roles.op.porPosicion.sub")}</p>
       </div>
       <TienenNoTienen ocupado={guardando} si={pide_ ? "roles.tn.pide" : "roles.tn.tienen"} no={pide_ ? "roles.tn.noPide" : "roles.tn.noTienen"}
