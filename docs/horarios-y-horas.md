@@ -407,3 +407,55 @@ Recorrido de solo lectura por la cuenta de Hubstaff (organización «Kash», 17 
 - **Paso «Pagada»: sí.** Después de aprobar, quien tenga el permiso de la Posición marca la planilla como pagada, con fecha y nota. La persona lo ve. Maven no mueve dinero.
 - **Se construye primero la Planilla** (sueldo por persona con fecha e historial, períodos, cálculo, aprobar y congelar, recibos), antes que Horarios, Días raros y Ausencias.
 - Pendiente de definir: de dónde salen los sueldos reales de Kash, cuándo se apaga Hubstaff y si se copian sus reglas de extra. El dueño prefirió no decidirlo todavía.
+
+---
+
+## 15. Revisión total de Hubstaff: todo lo que tiene, sección por sección (08/12/2026)
+
+Recorrido completo del menú de la plataforma (solo mirando). Sirve para saber qué falta en Maven para estar al mismo nivel. Las secciones 12 a 14 cubren el camino de la hora al pago; aquí está **todo lo demás**.
+
+Estado en Maven: **Ya** (existe) · **Mejor** (Maven lo hace con cámara y pantalla en vivo) · **En camino** (está en este plan) · **Falta** (no existe ni está planeado).
+
+| Sección de Hubstaff | Qué hace | En Maven |
+|---|---|---|
+| **Dashboard** (Yo · Todos · Miembros) | Por persona: trabajando o no, tiempo del día, % de actividad, tiempo inactivo, tiempo a mano, última captura, reparto por proyecto; se pueden fijar hasta 6 personas | **Mejor** (Centro de operaciones + Argos) |
+| **Hojas de horas → Ver y editar** | Vista por día, semana y calendario; línea del día con los tramos; «Agregar tiempo» a mano; exportar | **En camino** (Hoy, Mis horas, Días raros) |
+| **Hojas de horas → Aprobaciones** | Dos bandejas: hojas del período y pedidos de tiempo a mano; Aprobar / Negar | **En camino** (bandeja de Días raros; aprobar y congelar la planilla) |
+| **Actividad → Capturas** | Capturas cada 10 minutos (1 a 3; más con un pago extra), difuminar, borrar, % de actividad por tramo | **Mejor** (pantalla y cámara todo el turno) |
+| **Actividad → Apps y Páginas** | Lista de programas y páginas usados, con tiempo y sesiones, por proyecto | **Falta** (Argos mira la pantalla pero no guarda una lista de apps y páginas) |
+| **Insights → Rendimiento** | Meta de horas del día, % de uso, trabajo «productivo / neutro / no productivo» según la app, tiempo de foco, reuniones, comparar con el promedio del puesto, remoto vs oficina | **Falta** en parte (Argos tiene atención, pantalla y cámara; no clasifica apps ni compara por puesto) |
+| **Insights → Destacados, Línea de tiempo, Actividad rara** | Resumen de lo mejor y lo peor, el día en una línea, y detección de actividad falsa (mouse automático) | **Mejor** (la cámara lo ve) / línea del día **Ya** en la ficha |
+| **Insights → Avisos inteligentes** | Reglas con plantilla («actividad sospechosamente alta», «gente trabajando de más»…), cada hora o semana, por correo | **Ya** en parte (niveles y correos de Argos); **falta** que la empresa arme sus propias reglas |
+| **Proyectos** | Proyectos con personas, equipos, presupuesto (horas o dinero) y límite por persona; activos y archivados; importar | **Falta** |
+| **Tareas** | Tareas por proyecto en lista, tablero (por hacer · en curso · hecho) y línea de tiempo; el reloj corre sobre una tarea | **Falta** |
+| **Clientes** | Clientes con presupuesto y factura automática | **Falta** (para Kash vive en Backstage) |
+| **Calendario → Horarios** | Turnos por semana, por persona o equipo, que se repiten; feriados, turnos y ausencias en la misma vista; avisos de tarde, faltó y abandonó, con margen | **Ya** (Shift y tipos de horario) + **En camino** (tablero semanal) |
+| **Calendario → Ausencias** | Políticas, saldos, pedidos y feriados | **En camino** (fase Ausencias) |
+| **Reportes** (22) | Tiempo y actividad, totales por día, lo que se debe, pagos, sesiones de trabajo, apps y páginas, cambios a mano, aprobaciones, gastos, pausas, registro de cambios, límites por semana y por día, presupuestos de proyecto y de cliente, saldos y movimientos de ausencias, facturas (4), asistencia a turnos. Todos: exportar, enviar, programar y guardar una versión propia | **En camino** los de horas y pago; **falta** programar envíos y guardar reportes propios |
+| **Personas → Miembros** | Lista con estado, rol, proyectos, sueldo, límites y si puede marcar; invitar por correo o por link; importar; puestos pagados | **Ya** (Gente, Roles y accesos) |
+| **Personas → Equipos** | Equipos con líder; al entrar al equipo se asignan solos sus proyectos | **Ya** en parte (Posiciones y «Reporta a») |
+| **Finanzas → Planilla, pagos, ajustes** | Ver secciones 12 a 14 | **En camino** (se construye primero) |
+| **Finanzas → Facturas** | Facturas al cliente según horas y tarifa de cobro; facturas de la persona a la empresa | **Falta** |
+| **Finanzas → Gastos** | Gastos con recibo, categoría, proyecto o cliente; se pueden meter en la factura | **Falta** |
+| **App silenciosa** | Programa invisible que el admin instala; marca solo, sin que la persona haga nada | **No va** (Maven avisa siempre que vigila) |
+| **Ajustes → Empresa** | Nombre, logo, moneda, día en que empieza la semana, zona horaria | **Ya** / zona horaria **En camino** |
+| **Ajustes → Seguridad** | Código de dos pasos obligatorio, entrada única de empresa, llaves de conexión | **Falta** el código de dos pasos obligatorio; llaves **En camino** |
+| **Ajustes → Permisos** | Tabla de qué puede cada rol (dueño, gerente, proyecto, solo ver, rol propio) y por equipo | **Mejor** (Roles y accesos por Posición y por persona) |
+| **Ajustes → Personas** | Campos propios en la ficha, avisos por correo, días y horas esperadas, tope por semana y por día, «no puede marcar tal día» | **Ya** en parte; **faltan** campos propios y el tope por día |
+| **Ajustes → Logros** | Insignias diarias (eficiencia, productividad, horas) con rachas | **Falta** |
+| **Ajustes → Actividad y marcado** | Qué se registra (nada, apps, apps y páginas), desde dónde se marca, minutos de inactividad, conservar o no el tiempo inactivo, marcado automático | **Mejor** / el celular no marca: **Ya** |
+| **Ajustes → Capturas** | Cuántas, difuminar, quién puede borrar | **Mejor** |
+| **Integraciones** (unas 35) | Tareas (Jira, Asana, Trello…), pagos (Wise, PayPal…), nómina y contabilidad (QuickBooks, Gusto…), RR. HH., soporte, Slack, calendarios, y conexión para asistentes de IA | **En camino** solo la Conexión (API); el resto **falta** |
+| **Ubicación (GPS y sitios de trabajo)** | Existe en Hubstaff pero no en el menú de esta cuenta | **No va** por ahora (el celular no marca) |
+
+### Lo que falta para estar al mismo nivel, en orden
+
+1. **Planilla completa** (lo que ya se decidió construir primero).
+2. **Horarios, Hoy, Días raros, Mis horas y Ausencias** (fases 2 y 3 de este plan).
+3. **Reportes**: los de horas y pago, con exportar, enviar por correo y programar.
+4. **Proyectos y tareas**: saber en qué se fue cada hora.
+5. **Apps y páginas**: lista de lo que se usó y si era de trabajo o no.
+6. **Clientes, facturas y gastos.**
+7. **Extras**: insignias, reglas de aviso propias, campos propios, código de dos pasos, conexiones con otras herramientas.
+
+Los puntos 4 a 7 no estaban en el plan: se deciden con el dueño uno por uno.
