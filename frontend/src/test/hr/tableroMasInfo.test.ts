@@ -9,15 +9,16 @@ const fuente = (n: string) => Object.entries(fuentes).find(([k]) => k.endsWith(n
 
 describe("tablero de la persona: más información", () => {
   const tabla = fuente("TurnoTabla.tsx");
-  it("cada tarjeta abre al instante una ventanita con el desglose entero", () => {
+  it("cada fila se abre hacia abajo con el desglose entero (no saca a otra pestaña)", () => {
     expect(tabla).toContain("function masDeLaTarjeta(");
-    expect(tabla).toContain("<HoverCard openDelay={90} closeDelay={60}>");
+    expect(tabla).toContain("onClick={() => setAbiertaK(abierta ? null : k)}");
+    expect(tabla).not.toContain("HoverCard");
     expect(tabla).toContain("data-testid={`mas-${k}`}");
     for (const k of ["llegada", "comida", "bano", "avisos", "conexion", "hub"]) expect(tabla).toContain(`case "${k}":`);
     // Todas las salidas (hasta 8), no solo las 4 de la tarjeta.
     expect(tabla).toContain("listaDeSalidas(tramos, ahora, 8)");
   });
-  it("al tocar una tarjeta, la ficha lleva a «Lo que pasó»", () => {
+  it("ir a «Lo que pasó» es un enlace dentro del desglose", () => {
     expect(tabla).toContain("onClick={() => alTocar(k)}");
     expect(fuente("HRExpediente.tsx")).toContain('alTocar={() => setPestana("paso")}');
   });

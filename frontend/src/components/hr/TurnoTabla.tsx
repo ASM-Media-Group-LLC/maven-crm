@@ -21,7 +21,6 @@ import { usePosicionesDeLaGente } from "@/hooks/useAreasEmpresa";
 import { CabezaShift, type Filtro } from "@/components/hr/CabezaShift";
 import { Sube, useSube, type TonoRueda } from "@/components/hr/PiezasTablero";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { AvanceFila, BARRA_AVANCE, CASILLA_ELEGIDA, COLOR_BARRA, COLOR_FRANJA, colorDeParte, GrupoShift, LEYENDA_FRANJA, LeyendaColores, nivelDeFalta, nivelDeParte, PASTILLA, PASTILLA_AVANCE } from "@/components/hr/PiezasShift";
 import type { TipoHorario } from "@/lib/tipoHorario";
 import { FiltroShift, SIN_FILTROS, type FiltrosShift, type OpcionFiltro } from "@/components/hr/FiltroShift";
@@ -966,6 +965,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
     ...(hub ? [{ k: "hub", etq: t("hr.turno.col.hub"), x: celdaHub(t, hub) as Celda }] : []),
   ];
   const pctVisto = useSube(Math.round(pct * 100));
+  const [abiertaK, setAbiertaK] = useState<string | null>(null);
 
   return (
     // SIN CIRCULITOS (Alvaro, 08/12/2026: «¿de qué me sirve puro circulito? Ni se entiende»):
@@ -996,6 +996,7 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
           const palabras = (conLista ? (x.lista!.length > 2 ? [x.lista![0], x.lista![1], t("hr.turno.yMas", { n: x.lista!.length - 2 })] : x.lista!) : x.abajo ? [x.abajo] : []).join(" · ");
           const tono: TonoRueda = x.tenue ? "apagado" : TONO_DE_NIVEL[x.nivel];
           const mas = masDeLaTarjeta(t, k, f, hub, calculadoAt, lleva, de);
+          const abierta = abiertaK === k && mas.length > 0;
           const cuerpo = (
             <>
               <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${x.tenue ? "bg-foreground/15" : COLOR_FILA[k]}`} aria-hidden />
@@ -1004,41 +1005,45 @@ export function ResumenDelTurno({ f, t, calculadoAt, hub, alTocar }: { f: FilaTu
                 {palabras && <span className="block min-w-0 text-xs leading-snug tabular-nums text-muted-foreground sm:text-[13px]">{palabras}</span>}
               </span>
               <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${PASTILLA_FILA[tono]}`}>{dato}</span>
-              {alTocar && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" aria-hidden />}
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform ${abierta ? "rotate-180" : ""} ${mas.length ? "" : "invisible"}`} aria-hidden />
             </>
           );
-          const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors hover:bg-foreground/[0.03] data-[state=open]:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-none dark:border-border/40";
+          const CAJA = "tablero-sube group flex w-full items-center gap-3 border-t border-border/70 px-5 py-3 text-left transition-colors dark:border-border/40";
           const estilo = { ["--retraso" as string]: `${80 + i * 60}ms` };
-          const caja = alTocar
-            ? <button type="button" data-tarjeta={k} onClick={() => alTocar(k)} className={CAJA} style={estilo}>{cuerpo}</button>
-            : <div data-tarjeta={k} tabIndex={mas.length ? 0 : undefined} className={CAJA} style={estilo}>{cuerpo}</div>;
-          if (!mas.length) return <li key={k}>{caja}</li>;
           return (
             <li key={k}>
-              <HoverCard openDelay={90} closeDelay={60}>
-                <HoverCardTrigger asChild>{caja}</HoverCardTrigger>
-                <HoverCardContent data-testid={`mas-${k}`} align="end" sideOffset={4} className="w-80 bg-popover p-0 backdrop-blur-none">
-                  <div className="flex items-center gap-2 border-b border-border/40 px-4 py-3">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${COLOR_FILA[k]}`} aria-hidden />
-                    <p className="min-w-0 flex-1 truncate text-sm font-semibold">{etq}</p>
-                    <p className="shrink-0 text-sm font-semibold tabular-nums">{dato}</p>
-                  </div>
-                  <dl className="flex flex-col gap-1.5 px-4 py-3 text-sm">
+              {mas.length ? (
+                <button type="button" data-tarjeta={k} aria-expanded={abierta} onClick={() => setAbiertaK(abierta ? null : k)}
+                  className={`${CAJA} hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.045] focus-visible:outline-none ${abierta ? "bg-foreground/[0.03]" : ""}`} style={estilo}>{cuerpo}</button>
+              ) : (
+                <div data-tarjeta={k} className={CAJA} style={estilo}>{cuerpo}</div>
+              )}
+              {/* EL DESGLOSE, HACIA ABAJO (Alvaro, 08/12/2026: «ya no te da el desglose para abajo…
+                  ahora me manda para What happened, no tiene sentido»): al tocar la fila se abre
+                  ahí mismo, alineado con el texto; ir a «Lo que pasó» es un enlace aparte. */}
+              {abierta && (
+                <div data-testid={`mas-${k}`} className="tablero-revela bg-foreground/[0.03] pb-4 pl-[2.75rem] pr-5">
+                  <dl className="flex max-w-xl flex-col text-sm">
                     {mas.map((l, j) => l.apilada ? (
-                      <div key={j} className="py-0.5">
-                        <dt className="font-medium leading-snug text-foreground">{l.a}</dt>
-                        <dd className={`text-xs tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-muted-foreground"}`}>{l.b}</dd>
+                      <div key={j} className="flex items-baseline justify-between gap-4 border-t border-border/40 py-2 first:border-t-0">
+                        <dt className="min-w-0 font-medium leading-snug text-foreground">{l.a}</dt>
+                        <dd className={`shrink-0 text-right text-xs tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-muted-foreground"}`}>{l.b}</dd>
                       </div>
                     ) : (
-                      <div key={j} className="flex items-baseline justify-between gap-4">
+                      <div key={j} className="flex items-baseline justify-between gap-4 border-t border-border/40 py-2 first:border-t-0">
                         <dt className="min-w-0 tabular-nums text-muted-foreground">{l.a}</dt>
-                        <dd className={`shrink-0 max-w-[55%] text-right font-medium tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-foreground"}`}>{l.b}</dd>
+                        <dd className={`shrink-0 text-right font-medium tabular-nums ${l.tono ? TONO_LINEA[l.tono] : "text-foreground"}`}>{l.b}</dd>
                       </div>
                     ))}
                   </dl>
-                  {alTocar && <p className="border-t border-border/40 px-4 py-2 text-xs text-muted-foreground">{t("hr.turno.mas.verTodo")}</p>}
-                </HoverCardContent>
-              </HoverCard>
+                  {alTocar && (
+                    <button type="button" onClick={() => alTocar(k)}
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                      {t("hr.turno.mas.verTodo")}<ChevronRight className="h-3 w-3" aria-hidden />
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}
