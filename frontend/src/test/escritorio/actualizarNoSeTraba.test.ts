@@ -22,3 +22,23 @@ describe("la app de escritorio no se queda atrás callada", () => {
     expect(actualizar).toMatch(/shell\.openExternal\(instaladorCompleto\(\)\)/);
   });
 });
+
+// Alvaro, 07/12/2026: «se queda updating, se cierra y otra vez updating».
+const main = Object.values(import.meta.glob("../../../../desktop/src/main.js", { query: "?raw", import: "default", eager: true }))[0] as string;
+
+describe("la actualización no entra en bucle", () => {
+  it("con la versión ya bajada no se vuelve a buscar (deshacía la instalación preparada)", () => {
+    expect(actualizar).toMatch(/function debeBuscar\(\{ lista, desdeElMenu, ahora, ultima \}\) \{\n\s+if \(lista\) return false;/);
+    expect(actualizar).toContain("if (!debeBuscar({ lista, desdeElMenu, ahora, ultima })) return;");
+  });
+  it("al instalar nada frena el cierre y, si sigue abierta, se cierra a la fuerza", () => {
+    expect(actualizar).toContain('w.webContents.on("will-prevent-unload", (e) => e.preventDefault())');
+    expect(actualizar).toContain("CIERRE_FORZADO_MS = 8 * 1000");
+    expect(actualizar).toMatch(/app\.exit\(0\)/);
+    expect(actualizar).toContain("autoUpdater.squirrelDownloadedUpdate === false");
+    expect(actualizar).not.toMatch(/saliendo = true;\n\s+autoUpdater\.quitAndInstall/);
+  });
+  it("al salir de verdad, una página que pregunta «¿seguro?» no deja Maven a medio cerrar", () => {
+    expect(main).toMatch(/will-prevent-unload", \(ev\) => \{ if \(estado\.saliendo\) ev\.preventDefault\(\); \}/);
+  });
+});

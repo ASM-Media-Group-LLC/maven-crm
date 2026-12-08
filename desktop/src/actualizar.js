@@ -11,7 +11,7 @@
 // tarde», se instala sola la próxima vez que se cierre la app.
 // En Mac solo funciona con la app firmada por Apple: sin firma, el chequeo
 // falla y no pasa nada (la página igual se actualiza sola porque vive en la web).
-const { app, dialog, ipcMain, powerMonitor, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, powerMonitor, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -40,6 +40,26 @@ const TRABADA_SIN_BUSCAR_MS = 24 * 60 * 60 * 1000;
 const AVISO_TRABADA_CADA_MS = 24 * 60 * 60 * 1000;
 const BALDE = "https://lsagslbkliprespbyhts.supabase.co/storage/v1/object/public/descargas";
 const TOPE_REGISTRO = 512 * 1024;
+
+// SIN BUCLE DE «ACTUALIZANDO» (Alvaro, 07/12/2026: «se queda updating, se cierra
+// y otra vez updating»). El registro de ShipIt (el instalador de la Mac) mostró
+// dos fallas:
+//   1. Con la versión ya bajada se seguía buscando (cada 15 min y al volver a la
+//      ventana). Cada búsqueda vuelve a preparar la instalación en una carpeta
+//      nueva y borra la anterior; el instalador que esperaba la vieja se rendía
+//      («Update bundle … no longer exists») y abría otra vez la versión vieja.
+//      Ahora, con la versión ya bajada, no se busca más: solo se instala.
+//   2. «App Still Running»: algo no dejaba cerrar Maven (una página que pregunta
+//      «¿seguro que quieres salir?», una ventana que se escondía en vez de
+//      cerrarse) y el instalador se cancelaba. Ahora, al instalar, nada puede
+//      frenar el cierre y, si a los 8 s sigue abierta, se cierra a la fuerza.
+const CIERRE_FORZADO_MS = 8 * 1000;
+
+/** ¿Toca buscar? Con una versión ya bajada no: buscar de nuevo deshace la instalación preparada. */
+function debeBuscar({ lista, desdeElMenu, ahora, ultima }) {
+  if (lista) return false;
+  return desdeElMenu || ahora - ultima >= MINIMO_ENTRE_BUSQUEDAS;
+}
 
 /** Un registro chico en disco (se corta a la mitad al pasar de 512 KB). */
 function registro() {
@@ -103,6 +123,30 @@ function iniciarActualizaciones(ventana) {
   };
 
   let lista = null;      // versión ya bajada, esperando reinicio
+  let instalando = false;
+  /** Cierra Maven para que el instalador pueda reemplazarla: nada lo frena. */
+  function instalar(silenciosa) {
+    if (instalando) return;
+    instalando = true;
+    log.info("instalando", lista?.version);
+    require("./estado").saliendo = true;
+    // Un «¿seguro que quieres salir?» de cualquier página no frena la instalación.
+    for (const w of BrowserWindow.getAllWindows()) {
+      try { w.webContents.on("will-prevent-unload", (e) => e.preventDefault()); } catch { /* noop */ }
+    }
+    if (silenciosa) autoUpdater.quitAndInstall(true, true);
+    else autoUpdater.quitAndInstall();
+    const forzar = () => setTimeout(() => {
+      log.warn("seguía abierta: se cierra a la fuerza para instalar");
+      for (const w of BrowserWindow.getAllWindows()) { try { w.destroy(); } catch { /* noop */ } }
+      app.exit(0);
+    }, CIERRE_FORZADO_MS);
+    // En la Mac, si el instalador aún está preparando la versión, se espera a
+    // que termine: cerrar antes la dejaría sin instalar.
+    if (process.platform === "darwin" && autoUpdater.squirrelDownloadedUpdate === false) {
+      require("electron").autoUpdater.once("update-downloaded", forzar);
+    } else forzar();
+  }
   let ofreciendo = false;
   async function ofrecerReinicio() {
     if (!lista || ofreciendo) return;
@@ -117,10 +161,7 @@ function iniciarActualizaciones(ventana) {
         message: `Hay una versión nueva de Maven (${lista.version}).`,
         detail: "Se instala al reiniciar la app. Si estás en una llamada, elige «Más tarde»: se instala sola la próxima vez que cierres Maven.",
       });
-      if (response === 0) {
-        require("./estado").saliendo = true;
-        autoUpdater.quitAndInstall();
-      }
+      if (response === 0) instalar(false);
     } finally {
       ofreciendo = false;
     }
@@ -131,8 +172,7 @@ function iniciarActualizaciones(ventana) {
   ipcMain.handle("maven:actualizacion-pendiente", () => lista?.version ?? null);
   ipcMain.handle("maven:actualizar-ahora", () => {
     if (!lista) return false;
-    require("./estado").saliendo = true;
-    setImmediate(() => autoUpdater.quitAndInstall(true, true));
+    setImmediate(() => instalar(true));
     return true;
   });
   autoUpdater.on("update-downloaded", (info) => {
@@ -185,7 +225,7 @@ function iniciarActualizaciones(ventana) {
   async function buscar(desdeElMenu = false) {
     if (desdeElMenu && lista) return ofrecerReinicio();
     const ahora = Date.now();
-    if (!desdeElMenu && ahora - ultima < MINIMO_ENTRE_BUSQUEDAS) return;
+    if (!debeBuscar({ lista, desdeElMenu, ahora, ultima })) return;
     ultima = ahora;
     aMano = desdeElMenu;
     try {
@@ -211,4 +251,4 @@ function iniciarActualizaciones(ventana) {
   return buscar;
 }
 
-module.exports = { iniciarActualizaciones, estaTrabada, instaladorCompleto };
+module.exports = { iniciarActualizaciones, estaTrabada, instaladorCompleto, debeBuscar };
