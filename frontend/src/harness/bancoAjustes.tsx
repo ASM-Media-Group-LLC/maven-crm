@@ -1,6 +1,7 @@
 // Banco de pruebas: AJUSTES con la estética de Cowork (29/11/2026), sin login ni base.
 // /harness.html?ver=ajustes&p=empresa|posiciones|personas|permisos|cuenta|notif|roles[&tab=canales…][&tema=claro]
-// p=roles&tab=persona-u1 abre la ficha de esa persona; tab=historial el historial.
+// p=roles&tab=persona-u1 abre la ficha de esa persona; tab=historial el historial;
+// tab=tema-llamadas un tema y tab=tema-llamadas~llamarGrupo una función (07/12/2026).
 // Se dibujan las páginas de verdad con un Supabase de mentira: cada tabla y cada RPC
 // devuelve filas inventadas con la forma real; nada sale a la red y nada se escribe
 // (las escrituras responden «ok» y no hacen nada). El parche se pone al montar (no al
@@ -43,6 +44,8 @@ const POSICIONES: Posicion[] = PUESTOS.map((p, i) => ({
   pide_camara: i < 3, pide_pantalla: i !== 2, solo_navegador: i === 4, debe_cowork: i !== 3,
   tipo_horario: i === 0 ? "opciones" : i === 4 ? "libre" : null,
   ...(i === 2 ? { checks: { "N:msg.llamar": true, "N:rrhh.es": true } } : {}),
+  // El supervisor avisa a su equipo: así la ayuda lo reconoce como supervisor (07/12/2026).
+  ...(i === 1 ? { checks: { "N:msg.llamar": true, "N:argos.avisar": true } } : {}),
 }));
 POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.", activa: true, acceso_total: true, todas_creadoras: true, checks: {}, alcances: {}, orden: -1, updated_at: "2026-11-28T10:00:00Z", protegida: true, asignable: false });
 
@@ -192,7 +195,7 @@ const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, ref
 export default function BancoAjustes({ pagina, tab }: { pagina: string | null; tab: string | null }) {
   prepararAjustes();
   const p = pagina ?? "empresa";
-  const ruta = p === "roles" ? (tab === "historial" ? "/ajustes/roles?s=historial" : tab?.startsWith("persona-") ? `/ajustes/roles?s=persona&p=${tab.slice(8)}` : "/ajustes/roles") : p === "posiciones" ? "/ajustes/posiciones" : p === "personas" ? "/ajustes/posiciones?persona=" : p === "notif" ? `/ajustes/notificaciones${tab ? `?tab=${tab}` : ""}`
+  const ruta = p === "roles" ? (tab === "historial" ? "/ajustes/roles?s=historial" : tab?.startsWith("persona-") ? `/ajustes/roles?s=persona&p=${tab.slice(8)}` : tab?.startsWith("tema-") ? `/ajustes/roles?s=${tab.slice(5).split("~")[0]}${tab.includes("~") ? `&o=${tab.split("~")[1]}` : ""}` : "/ajustes/roles") : p === "posiciones" ? "/ajustes/posiciones" : p === "personas" ? "/ajustes/posiciones?persona=" : p === "notif" ? `/ajustes/notificaciones${tab ? `?tab=${tab}` : ""}`
     : p === "cuenta" || p === "admin" ? "/settings" : "/ajustes/empresa";
   const datos = RPC.constructor_posiciones_datos as { personas: never[]; asignaciones: never[] };
   return (

@@ -51,7 +51,7 @@ export interface Opcion {
   seccion: IdSeccion;
   fuente: Fuente;
   /** Las explicaciones escritas a mano (t, q = qué es, e = ejemplo, p = palabras). */
-  texto?: { t: TranslationKey; q: TranslationKey; e: TranslationKey; p: TranslationKey };
+  texto?: { t: TranslationKey; q: TranslationKey; e: TranslationKey; p: TranslationKey; d: TranslationKey; c: TranslationKey };
   /** Si no tiene texto propio: la etiqueta del catálogo y dónde está. */
   etiqueta?: TranslationKey;
   donde?: TranslationKey[];
@@ -62,6 +62,10 @@ export interface Opcion {
 const escrito = (base: string) => ({
   t: `roles.o.${base}.t` as TranslationKey, q: `roles.o.${base}.q` as TranslationKey,
   e: `roles.o.${base}.e` as TranslationKey, p: `roles.o.${base}.p` as TranslationKey,
+  // «Dónde se ve» (07/12/2026): todavía no todas lo tienen; quien lo muestra pregunta antes.
+  d: `roles.o.${base}.d` as TranslationKey,
+  // «c» = la frase corta de la lista.
+  c: `roles.o.${base}.c` as TranslationKey,
 });
 
 /** Las opciones con su explicación escrita, en el orden en que se leen. */

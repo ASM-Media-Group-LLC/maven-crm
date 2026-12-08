@@ -1,4 +1,4 @@
-import { Check, Lock } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ export interface PuestoSiNo {
   valor: boolean;
   /** Por qué no se puede tocar (su propio puesto, solo el Dueño…). */
   bloqueo?: string | null;
+  /** A este tipo de puesto se le suele dar (07/12/2026): solo marca, no cambia nada. */
+  recomendado?: boolean;
 }
 
 export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tienen", no = "roles.tn.noTienen" }: {
@@ -47,7 +49,12 @@ export function TienenNoTienen({ puestos, onTocar, ocupado, si = "roles.tn.tiene
                   : activo ? <Check className="h-3.5 w-3.5 text-marca-texto" strokeWidth={2.6} />
                   : <span className="h-3.5 w-3.5 rounded-full border border-muted-foreground/50" aria-hidden />}
                 {p.nombre}
-                <span className="text-xs tabular-nums text-muted-foreground">{p.personas}</span>
+                <span className="text-xs text-muted-foreground">
+                  · {p.personas === 0 ? t("roles.ay.nadie") : p.personas === 1 ? t("roles.ay.persona1") : t("roles.ay.personas", { n: p.personas })}
+                </span>
+                {p.recomendado && !activo && !fijo && (
+                  <span className="ml-0.5 inline-flex items-center gap-0.5 text-[11px] text-marca-texto"><Sparkles className="h-3 w-3" />{t("roles.ay.recomendado")}</span>
+                )}
               </button>
             );
           })}
