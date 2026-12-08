@@ -287,7 +287,55 @@ Estudiamos solo lo que Hubstaff publica (ayuda, producto, documentación de su A
 
 ---
 
-## 12. Cómo usa Kash a Hubstaff de verdad (visto dentro de su cuenta, 08/12/2026)
+## 12. Mapa de Hubstaff de la A a la Z (08/12/2026)
+
+Hecho recorriendo la plataforma por dentro (web y app de escritorio, solo mirando) y leyendo su ayuda oficial. Es el mapa del **producto**, no de una cuenta. Tomamos cómo funciona, no su código ni su diseño.
+
+### El tren completo: de la hora trabajada al pago
+
+1. **Marcar.** La persona abre la app de escritorio, elige un proyecto y aprieta Play. Ve lo que lleva hoy y su límite. La empresa decide desde dónde se puede marcar: todo, solo computadora o solo celular.
+2. **Medir actividad.** Mientras el reloj corre, Hubstaff mide mouse y teclado (un porcentaje), toma capturas sueltas y anota apps y páginas.
+3. **Inactividad.** Tras X minutos sin moverse (por defecto 5), hay tres opciones por persona: preguntarle si conserva ese tiempo, conservarlo siempre o nunca.
+4. **Tiempo a mano.** Se puede permitir o no por persona. Puede exigir motivo (de una lista que arma la empresa) y puede exigir aprobación; las solicitudes van a una bandeja aparte.
+5. **Límites.** Días en que se espera trabajo, horas esperadas por semana, tope por semana y tope por día. Al llegar al tope el reloj se detiene. También se puede limitar a marcar solo dentro del turno.
+6. **Pausas.** Políticas con nombre, duración y si son pagadas o no. Restricción: ilimitadas, una por sesión, o solo después de N horas. Lo que se pasa del tiempo queda como no pagado. Las pagadas cuentan para los límites; las no pagadas no.
+7. **Turnos.** Calendario con turnos que se repiten y horas mínimas. De ahí salen los estados: a tiempo, tarde, faltó, abandonó.
+8. **Ausencias.** Políticas de vacaciones y permisos que se acumulan (por año, por mes o por hora trabajada), feriados pagados o no, y pedidos que el jefe aprueba.
+9. **Tarifa.** Por persona: tipo (por hora o fijo), monto, moneda y **fecha desde la que vale**. Guarda historial de cambios con nota. Aparte hay tarifa de cobro al cliente y tarifa por proyecto.
+10. **Período de pago.** Por persona o por defecto de la empresa: semanal, cada dos semanas, dos veces al mes (1–15 y 16–fin), mensual, o ninguno (pago a mano). El corte es fijo, en la zona horaria de la empresa.
+11. **Hoja de horas.** Se crea sola una por persona y período. Muestra horas, tiempo a mano, porcentaje de actividad, extra, vacaciones, feriados y monto. Vista por día y por semana.
+12. **Estados de la hoja.** Abierta → Enviada (la envía la persona al terminar el período) → Aprobada o Negada → Pagada.
+    - Aprobar o enviar **bloquea** ese rango: ya no se edita ni se marca tiempo ahí.
+    - Negar la **desbloquea**; no borra tiempo.
+    - Si no se aprueba, no se paga.
+13. **Horas extra.** Políticas con umbral y multiplicador (ej. después de 44 h por semana, 2×), asignadas a personas o grupos. Hay diaria y semanal: primero se cuenta la diaria y la semanal solo sobre el resto. Una política nueva empieza la semana siguiente. Las pausas no entran en el cálculo.
+14. **El cálculo.** Por cada día, persona y proyecto: segundos trabajados ÷ 3600 × tarifa, redondeado a 2 decimales. Se suman vacaciones y feriados pagados. La extra se paga con su multiplicador.
+15. **Ajustes de planilla.** Sumas o restas con nombre: monto fijo o porcentaje, **una vez, cada período o en la primera planilla del mes**. Sirven para bonos, comisiones, reembolsos y descuentos fijos.
+    - Primero se aplican los fijos y después el porcentaje sobre lo que queda.
+    - Un descuento nunca deja a la persona por debajo de 0; lo que no se pudo descontar pasa al período siguiente.
+    - Solo reciben ajustes quienes tuvieron horas, vacaciones o feriados en el período.
+16. **Ventana de revisión.** Días de margen entre el fin del período y el pago (por defecto 2) para revisar y aprobar.
+17. **Pagar.** Cuatro caminos:
+    - **Automático**: al cerrar el período y pasar la ventana, paga solo por Wise, PayPal, Payoneer o Bitwage. Si falla, reintenta hasta 10 veces.
+    - **A mano**: alguien aprieta «pagar» cuando quiere (no sirve para sueldo fijo).
+    - **Pago único**: un monto suelto a una o varias personas (bono, viáticos).
+    - **Calcular y exportar / marcar como pagado**: se paga por fuera y solo se marca. Lo marcado como pagado no vuelve a entrar en ninguna planilla.
+    Hubstaff no guarda dinero: va de la cuenta de la empresa a la de la persona.
+18. **Registro de pago.** Cada pago queda guardado con su desglose: ganado (trabajado, vacaciones, feriados), ajustes (sumas, restas) y saldo (pendiente, en proceso, error, pagado). Se le puede poner nombre y notas, y la persona puede recibir comprobante.
+19. **Semáforo por persona.** En la pantalla de planilla cada persona sale «Lista (automático)», «Lista (a mano)» o «Faltan datos (N)», y al pasar el mouse dice qué falta.
+20. **Reportes.** Lo que se debe, pagos, totales por día, tiempo y actividad, sesiones de trabajo, cambios a mano, aprobaciones, pausas, límites, asistencia a turnos y registro de quién cambió qué. Todos se pueden exportar, enviar y programar.
+21. **Quién puede qué.** Dueño, gerente, líder de equipo y usuario. Solo el dueño arranca la planilla. Hay una opción para que los gerentes aprueben o no su propio tiempo a mano.
+
+### Qué copiamos y qué cambia en Maven
+
+- **Se copia igual** (pasos 4 a 16, 18 a 21): motivos y aprobación del tiempo a mano, límites, pausas, turnos, ausencias, tarifa con fecha e historial, períodos, hoja con estados y bloqueo, extra por reglas, el cálculo, ajustes fijos y por porcentaje, ventana de revisión, registro con desglose, semáforo «faltan datos» y reportes.
+- **Cambia a mejor** (pasos 1 a 3): Hubstaff estima con mouse, teclado y capturas. Maven ve cámara y pantalla todo el turno: la hora sale de Argos, sin preguntarle a la persona si «conserva» el tiempo.
+- **Cambia por decisión ya tomada** (paso 12): en Maven la persona no «envía» la hoja; el día se cierra solo y ella puede reclamar. Así no existe el error de enviar antes y bloquearse el reloj.
+- **Del paso 17 solo va «calcular y exportar» y «marcar como pagado»**: Maven no mueve dinero.
+
+---
+
+## 13. Cómo lo tiene configurado Kash hoy (visto en su cuenta, 08/12/2026)
 
 Recorrido de solo lectura por la cuenta de Hubstaff (organización «Kash», 17 personas; la otra, «ASM», tiene 2 y está sin usar). No se cambió nada.
 
