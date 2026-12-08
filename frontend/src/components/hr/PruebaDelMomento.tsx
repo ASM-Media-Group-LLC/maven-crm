@@ -103,7 +103,9 @@ export function FotosDeCamara({ capturas, desde, hasta, cargando = false }: { ca
 
   const CAJA = "h-16 w-28 shrink-0 overflow-hidden rounded-md bg-foreground/[0.06]";
   if (cargando) return <div className={`${CAJA} flex items-center justify-center`}><Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /></div>;
-  if (!momento && !volver) return <p className="text-xs text-muted-foreground">{t("hr.paso.foto.ninguna")}</p>;
+  // Sin ninguna foto (un corte de 4 segundos, por ejemplo) no se dice nada: una línea
+  // «no hay fotos» en cada renglón solo ensucia la lista.
+  if (!momento && !volver) return null;
   const una = (c: CapturaDia | null, etq: string) => {
     if (!c) return null;
     const u = clave(c) ? urls[clave(c)!] : undefined;

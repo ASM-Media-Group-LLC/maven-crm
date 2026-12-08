@@ -678,7 +678,7 @@ export function LoQuePaso({ f, t, ahora, detalle, fotos, hub = [], sinTitulo = f
           <div className={`${FILA_PASO} ${foco === i ? "bg-foreground/[0.06]" : ""}`}>{contenido}</div>
         )}
         {fotos && situacionDe(x) === "camara" && (
-          <div data-testid="fotos-de-camara" className="pb-2 pl-[2rem] pr-2 sm:pl-[10.25rem]">{fotos(x.inicio, hastaFoto)}</div>
+          <div data-testid="fotos-de-camara" className="pl-[2rem] pr-2 empty:hidden sm:pl-[10.25rem] [&>*]:pb-2">{fotos(x.inicio, hastaFoto)}</div>
         )}
         {detalle && abierto === i && (
           <div className="mb-2 ml-[2rem] mt-1 rounded-xl border border-border/40 bg-background/40 p-3 sm:ml-[10.25rem]">{detalle(evDetalle)}</div>

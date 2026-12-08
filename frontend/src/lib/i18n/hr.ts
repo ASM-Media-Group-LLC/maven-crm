@@ -2471,7 +2471,6 @@ export const hr = {
   "hr.paso.foto.momento": { es: "Al momento", en: "At the moment" },
   "hr.paso.foto.volver": { es: "Al volver", en: "When back" },
   "hr.paso.foto.sinMomento": { es: "Sin foto de ese momento", en: "No photo of that moment" },
-  "hr.paso.foto.ninguna": { es: "No hay fotos de la cámara de ese rato.", en: "No camera photos from that moment." },
   "hr.paso.foto.agrandar": { es: "Ver la foto en grande", en: "See the photo larger" },
   "hr.turno.paso.sec.grave": { es: "Lo que importa", en: "What matters" },
   "hr.turno.paso.sec.normal": { es: "Pausas e internet", en: "Breaks and internet" },
