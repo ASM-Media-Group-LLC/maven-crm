@@ -334,6 +334,8 @@ const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
     "Hoja de horas (planilla): solo avisa a la persona por notifications cuando le corrigen o le deciden un pedido de tiempo; usa la planilla, es_dueno, puede_vigilar_a y horas_dia, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, hoja_de_horas.ts.",
   "20261209100000_ausencias.sql":
     "Ausencias (planilla): solo avisa a la persona por notifications cuando le ponen o le deciden una ausencia; usa la planilla, la hoja de horas, turno_del_dia y los tipos de horario, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, ausencias.ts.",
+  "20261209140000_planilla_periodo_pago_moneda.sql":
+    "planilla pieza 6: funciones de la planilla que estas pruebas de Messenger no cargan",
   "20261129023603_tipos_de_horario.sql":
     "Tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
     "decide su día. Usa posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae; no toca nada del Messenger.",
