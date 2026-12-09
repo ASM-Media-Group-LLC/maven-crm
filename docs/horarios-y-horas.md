@@ -587,3 +587,24 @@ Respuestas del dueño:
 - **Orden:** primero **el reloj completo** (reloj con proyecto, capturas cada 10 minutos, porcentaje de actividad, tiempo inactivo y hoja de horas del día). Después turnos y límites, ausencias y reportes.
 
 Cada pieza entra al catálogo de «Funciones de la empresa» (Dueño → Admin → RR. HH.), apagada para Kash.
+
+---
+
+## 19. Cambio de concepto y primera planilla (08/12/2026, más tarde)
+
+El dueño repensó la sección 18. **No habrá «modo Hubstaff»** ni pantallas de reloj aparte.
+
+- **Un solo Argos para todos.** Cowork en tiempo real sigue igual. Quien no trabaja en Cowork trabaja en su computadora; Maven le cuenta las horas y toma pantallazos, y Argos lo reporta en las mismas pantallas de hoy.
+- **De quien no está en Cowork, Argos debe tener:** horas trabajadas, pantallazos, tiempo sin moverse, y programas y páginas.
+- No tiene que funcionar igual que Hubstaff. Lo que hacía falta de Hubstaff: la planilla, el conteo de horas y los pantallazos.
+- Vacaciones y permisos, reportes para descargar, proyectos y tareas, y clientes, facturas y gastos **siguen dentro de lo que se está haciendo** (no «para después»).
+
+**Lo primero: pagar planillas**, con el control de horas al estilo Hubstaff.
+
+- Las horas salen de Maven. Antes de pagar se revisan en una **hoja de horas**.
+- **Aprobación en dos pasos:** la persona envía su hoja del período; su jefe o RR. HH. la aprueba o la devuelve.
+- **Corregir a mano:** vale al momento, con motivo obligatorio y rastro de quién y cuándo.
+- **Sueldos:** se copian de Hubstaff (solo leyendo) y quedan cargados en Maven para revisión del dueño.
+- **Kash paga cada mes.** Moneda: cada persona la suya; total por moneda.
+
+Hueco técnico a cerrar para esto: hoy `argos_gracia_calculo` solo cuenta tramos de Cowork, así que a quien no está en Cowork le salen 0 horas a pagar.
