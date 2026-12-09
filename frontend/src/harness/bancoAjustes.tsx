@@ -21,6 +21,7 @@ import PausasEquipo from "@/pages/hr/PausasEquipo";
 import Planilla from "@/pages/hr/Planilla";
 import MiPago from "@/pages/hr/MiPago";
 import HojaDeHoras from "@/pages/hr/HojaDeHoras";
+import ReportesHoras from "@/pages/hr/ReportesHoras";
 import Ausencias from "@/pages/hr/Ausencias";
 
 const ahora = Date.now();
@@ -53,7 +54,37 @@ const POSICIONES: Posicion[] = PUESTOS.map((p, i) => ({
 }));
 POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.", activa: true, acceso_total: true, todas_creadoras: true, checks: {}, alcances: {}, orden: -1, updated_at: "2026-11-28T10:00:00Z", protegida: true, asignable: false });
 
+
+// Reportes de horas (09/12/2026): ?ver=ajustes&p=reportes — gente y horas inventadas.
+function reporteDeMuestra() {
+  const gente = [
+    { user_id: "u1", nombre: "Lucía Ferrer", tipo: "hora", monto: 4.5, moneda: "USD" },
+    { user_id: "u2", nombre: "Mateo Rivas", tipo: "hora", monto: 18000, moneda: "COP" },
+    { user_id: "u3", nombre: "Paula Ibáñez", tipo: "fijo", monto: 900, moneda: "USD" },
+    { user_id: "u4", nombre: "Tomás Quintero", tipo: "hora", monto: 5, moneda: "USD" },
+  ];
+  const dias: Array<Record<string, unknown>> = [];
+  const horas = [[8, 8.5, 7.75, 9, 8], [6, 8, 8, 0, 7.5], [8, 8, 8, 8, 8], [9.5, 8, 0, 8, 10]];
+  gente.forEach((g, i) => horas[i].forEach((h, d) => {
+    if (!h) return;
+    const seg = Math.round(h * 3600), extra = g.tipo === "hora" ? Math.max(0, seg - 8 * 3600) : 0;
+    const dia = `2026-12-0${d + 1}`;
+    dias.push({
+      user_id: g.user_id, dia, seg, extra_seg: extra, a_mano_seg: i === 1 && d === 1 ? 1800 : 0,
+      estado: i === 3 && d === 0 ? "tarde" : "a_tiempo", entrada: `${dia}T13:0${i}:00Z`, salida: `${dia}T22:1${d}:00Z`,
+      trabajo_seg: seg, pausa_seg: 2700, descuento_seg: 0, tarde_min: i === 3 && d === 0 ? 12 : 0,
+      tarifa: g.tipo === "hora" ? g.monto : null, moneda: g.tipo === "hora" ? g.moneda : null,
+      valor: g.tipo === "hora" ? Math.round(((seg - extra) / 3600 * g.monto + extra / 3600 * g.monto * 1.5) * 100) / 100 : null,
+    });
+  }));
+  return { desde: "2026-12-01", hasta: "2026-12-07", gestor: true, extra: { modo: "dia", desde_h: 8, factor: 1.5 }, personas: gente, dias };
+}
+
 const RPC: Record<string, unknown> = {
+  reportes_inicio: { puedo_enviar: true, frecuencia: "quincenal", programados: [
+    { id: "r1", reporte: "totales", nombre: "Horas de la semana para pagar", correos: ["pagos@empresa.com", "rrhh@empresa.com"], mensaje: "", formato: "csv", rango: "semana_pasada", frecuencia: "semanal", dia_semana: 1, dia_mes: 1, hora: 8, uids: null, activo: true, proxima_at: "2026-12-14T13:00:00Z", ultimo_at: "2026-12-07T13:00:04Z", ultimo_error: null, por: "Alvaro René" },
+  ] },
+  reporte_horas: reporteDeMuestra(),
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
   puedo_cambiar_pausas_equipo: true,
@@ -327,6 +358,7 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               {p === "planilla" && <div className="flex-1 overflow-y-auto"><Planilla /></div>}
               {p === "mi-pago" && <div className="flex-1 overflow-y-auto"><MiPago /></div>}
               {p === "hoja" && <div className="flex-1 overflow-y-auto"><HojaDeHoras /></div>}
+              {p === "reportes" && <div className="flex-1 overflow-y-auto"><ReportesHoras /></div>}
               {p === "ausencias" && <div className="flex-1 overflow-y-auto"><Ausencias /></div>}
             </div>
           </MemoryRouter>

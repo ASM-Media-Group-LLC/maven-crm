@@ -281,6 +281,9 @@ verify_jwt = false  # endpoint público del chatter workspace
 [functions.drive-aporte]
 verify_jwt = false  # subida pública por link al Drive (valida el token del link, da URL firmada)
 
+[functions.reportes-enviar]
+verify_jwt = true  # la persona con su sesión («Enviar») o el cron (X-Cron-Token); reportes de horas por correo
+
 [functions.drive-aporte-nas]
 verify_jwt = true  # solo cron (X-Cron-Token); mueve los aportes del link al NAS
 
