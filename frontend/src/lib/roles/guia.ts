@@ -40,8 +40,11 @@ const CON_COLOR = {
 /** SIN COLORES (08/12/2026, el dueño lo vio en la muestra y lo pidió para el menú y
  *  para el lado derecho: «acá también aplica como sin color»): todos los dibujitos
  *  van en un gris suave. La paleta de Argos queda arriba (CON_COLOR): para volver a
- *  ella basta poner SIN_COLOR en false. */
-export const SIN_COLOR = true;
+ *  ella basta poner SIN_COLOR en false.
+ *  VUELVEN LOS COLORES (08/12/2026, más tarde, el dueño al ver la Planilla:
+ *  «regresemos este tipo de colores a donde está todo lo de los accesos… son los
+ *  colores de la plataforma, me gustan»): SIN_COLOR queda en false. */
+export const SIN_COLOR = false;
 const NEUTRO = "bg-foreground/[0.07] text-foreground/80";
 export const COLOR_TEMA: Record<keyof typeof CON_COLOR, string> = SIN_COLOR
   ? { verde: NEUTRO, ambar: NEUTRO, azul: NEUTRO, morado: NEUTRO, gris: NEUTRO }
