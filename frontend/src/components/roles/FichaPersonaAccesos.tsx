@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/UserAvatar";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Eye, Loader2, Search, Undo2 } from "lucide-react";
@@ -52,14 +53,9 @@ const LISTA = "flex flex-col divide-y divide-border/40 dark:divide-border/20";
 const CLAVE_DATOS = ["posiciones-borrador"];
 const CLAVE_HISTORIAL = ["accesos-historial"];
 
-const iniciales = (n: string | null) => (n ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
 
 function Letra({ nombre, grande }: { nombre: string | null; grande?: boolean }) {
-  return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-foreground/10 font-semibold", grande ? "h-16 w-16 text-xl" : "h-9 w-9 text-xs")}>
-      {iniciales(nombre)}
-    </span>
-  );
+  return <UserAvatar name={nombre} size={grande ? "xl" : "sm"} className={cn("shrink-0", !grande && "h-9 w-9")} />;
 }
 
 /** El nombre de una casilla, en palabras de la guía. */

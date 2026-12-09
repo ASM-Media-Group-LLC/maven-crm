@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/UserAvatar";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -662,9 +663,7 @@ function Resultados({ q, ir, irVista, datos }: { q: string; ir: (o: Opcion) => v
                   <li key={g.id}>
                     <button type="button" onClick={() => irVista({ s: "persona", p: g.id })} data-primer-resultado={esPrimero || undefined}
                       className={cn("group flex w-full items-center gap-3.5 px-3.5 py-3 text-left transition hover:bg-foreground/[0.05] active:bg-foreground/[0.07]", esPrimero && "bg-foreground/[0.05]")}>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold text-foreground/85">
-                        {g.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("")}
-                      </span>
+                      <UserAvatar name={g.nombre} size="sm" className="h-9 w-9 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[15px] font-semibold text-foreground">{g.nombre}</p>
                         <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/75">{g.puesto || t("roles.buscar.sinPuesto")}</p>
@@ -830,9 +829,7 @@ function SoloEstasPersonas({ clave, d }: { clave: string; d: DatosGuia | null })
         <ul className={cn(LISTA, "px-2")}>
           {suyas.map((e) => (
             <li key={e.user_id} className="flex items-center gap-3 py-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold">
-                {nombre(e.user_id).split(" ").slice(0, 2).map((x) => x[0]).join("")}
-              </span>
+              <UserAvatar name={nombre(e.user_id)} size="sm" className="shrink-0" />
               <span className="min-w-0 flex-1 truncate text-[15px]">{nombre(e.user_id)}</span>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", e.valor ? TONO_CHIP.verde : TONO_CHIP.ambar)}>
                 {t(e.valor ? "roles.ay.solo.si" : "roles.ay.solo.no")}
@@ -1004,9 +1001,7 @@ function PorPersona({ op, d }: { op: Opcion; d: DatosGuia | null }) {
             <li key={f.id}>
               <button type="button" onClick={() => setPersona(persona === f.id ? "" : f.id)} aria-expanded={persona === f.id}
                 className={cn("flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left transition hover:bg-foreground/[0.03]", persona === f.id && "bg-foreground/[0.04]")}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-semibold">
-                  {f.nombre.split(" ").slice(0, 2).map((x) => x[0]).join("")}
-                </span>
+                <UserAvatar name={f.nombre} size="sm" className="shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{f.nombre}</span>
                   <span className="block truncate text-xs text-muted-foreground">{f.puesto || t("roles.pp.sinPuesto")}</span>
