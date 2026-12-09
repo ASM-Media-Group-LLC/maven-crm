@@ -86,14 +86,20 @@ export function instalarFormatoHora(): void {
     if (reloj24 || !(o && (o.hour !== undefined || o.timeStyle !== undefined)) || o.hour12 !== undefined || o.hourCycle !== undefined) return fmt;
     const format = fmt.format.bind(fmt);
     const formatToParts = fmt.formatToParts.bind(fmt);
-    return Object.assign(Object.create(Object.getPrototypeOf(fmt)), {
-      format: (d?: Date | number) => arreglarAmPm(format(d)),
-      formatToParts: (d?: Date | number) => formatToParts(d).map((p) => p.type === "dayPeriod" ? { ...p, value: /p/i.test(p.value) ? "PM" : "AM" } : p),
+    // 09/12/2026: `format` es en el prototipo una propiedad de SOLO LECTURA
+    // (un getter). Object.assign intenta «escribirla» y revienta con
+    // «Cannot set property format… which has only a getter»: así se rompía la
+    // página de entrada de una reunión agendada (/unirse/…) con el reloj en
+    // AM/PM. Las propiedades se DEFINEN sobre el objeto nuevo, no se asignan.
+    const propio = (value: unknown) => ({ value, writable: true, configurable: true, enumerable: false });
+    return Object.defineProperties(Object.create(Object.getPrototypeOf(fmt)), {
+      format: propio((d?: Date | number) => arreglarAmPm(format(d))),
+      formatToParts: propio((d?: Date | number) => formatToParts(d).map((p) => p.type === "dayPeriod" ? { ...p, value: /p/i.test(p.value) ? "PM" : "AM" } : p)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      formatRange: (fmt as any).formatRange?.bind(fmt),
+      formatRange: propio((fmt as any).formatRange?.bind(fmt)),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      formatRangeToParts: (fmt as any).formatRangeToParts?.bind(fmt),
-      resolvedOptions: fmt.resolvedOptions.bind(fmt),
+      formatRangeToParts: propio((fmt as any).formatRangeToParts?.bind(fmt)),
+      resolvedOptions: propio(fmt.resolvedOptions.bind(fmt)),
     });
   } as unknown as typeof Intl.DateTimeFormat;
   Envuelto.supportedLocalesOf = Orig.supportedLocalesOf.bind(Orig);
