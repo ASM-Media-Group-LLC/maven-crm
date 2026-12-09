@@ -1,4 +1,5 @@
 import { corsFor } from "../_shared/cors.ts";
+import { quienLlama } from "../_shared/quien-llama.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -130,12 +131,9 @@ serve(async (req) => {
   //   · X-Cron-Token (interno desde el cron de retry de QAs stuck)
   //   · JWT válido en Authorization (frontend "Re-analizar")
   // Cualquiera de los dos basta.
-  const cronToken = req.headers.get("X-Cron-Token");
-  const expectedToken = Deno.env.get("CRON_INTERNAL_TOKEN");
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const hasCronToken = !!expectedToken && cronToken === expectedToken;
-  const hasJwt = authHeader.toLowerCase().startsWith("bearer ") && authHeader.length > 20;
-  if (!hasCronToken && !hasJwt) {
+  // X-Cron-Token, llave de servicio o una sesión real (antes: cualquier Bearer largo).
+  const llama = await quienLlama(req);
+  if (!llama.ok) {
     return new Response(JSON.stringify({ error: "unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders(req), "Content-Type": "application/json" },

@@ -48,7 +48,7 @@ serve(async (req) => {
     return await asyncCheckCallback(req, reqUrl);
   }
 
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const body = await req.json().catch(() => ({})) as {
     handles?: string[]; stale_days?: number; mode?: string; debug?: boolean; whoami?: boolean;

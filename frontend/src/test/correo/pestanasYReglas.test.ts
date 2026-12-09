@@ -115,6 +115,14 @@ describe("la pantalla", () => {
     expect(pagina).toMatch(/const hayPestanas = prefs\.pestanas && conteoPestanas\.data != null;/);
   });
 
+  it("las secciones también van como «Mis carpetas» en la columna izquierda, con su «+» (Alvaro, 09/12)", () => {
+    expect(pagina).toMatch(/<CarpetasPropias[\s\S]{0,200}carpetas=\{pestanas\.filter\(\(p\) => p\.tipo === "maven" \|\| p\.tipo === "propia"\)\}/);
+    expect(pagina).toMatch(/onNueva=\{\(\) => setReglaDesde\(\{\}\)\}/);
+    // «Recibidos» en la columna es Principal, y no queda elegida mirando otra sección.
+    expect(pagina).toMatch(/setCarpeta\(f\);[\s\S]{0,120}setPestana\(PRINCIPAL\);/);
+    expect(pagina).toMatch(/const enOtraSeccion = hayPestanas && carpeta === "INBOX" && pestana !== PRINCIPAL;/);
+  });
+
   it("se crea una regla desde un correo marcado, con su remitente", () => {
     expect(pagina).toMatch(/etiqueta=\{t\("mail\.rules\.fromThis"\)\}/);
     expect(pagina).toMatch(/setReglaDesde\(\{ de: correoDelRemitente\(primero\.from\) \}\)/);

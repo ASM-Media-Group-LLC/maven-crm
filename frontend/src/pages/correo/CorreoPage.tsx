@@ -115,6 +115,7 @@ import {
 } from "@/lib/correo/pestanas";
 import PestanasDeRecibidos from "@/components/correo/reglas/PestanasDeRecibidos";
 import ReglaDialog from "@/components/correo/reglas/ReglaDialog";
+import CarpetasPropias from "@/components/correo/reglas/CarpetasPropias";
 import ReglasDialog from "@/components/correo/reglas/ReglasDialog";
 import {
   agruparPorCarpeta, borradorDeReenvio, borradorDeRespuesta, desdeAqui, NO_SE_SUELTA, paraSoltarEnCarpeta,
@@ -338,6 +339,8 @@ export default function CorreoPage() {
     setEtiquetaVista(null);
     setSel(null);
     setCarpeta(f);
+    // «Recibidos» en la columna es Principal; las demás secciones tienen su fila.
+    setPestana(PRINCIPAL);
   };
   const [firmaAbierta, setFirmaAbierta] = useState(false);
   const firma = useMailSignature();
@@ -392,6 +395,8 @@ export default function CorreoPage() {
     if (hayPestanas && !pestanas.some((p) => p.clave === pestana)) setPestana(PRINCIPAL);
   }, [hayPestanas, pestanas, pestana]);
   const pestanaDeLista = hayPestanas && carpeta === "INBOX" ? pestana : undefined;
+  // Mirando «Avisos de Maven» o una carpeta propia, «Recibidos» no es la fila elegida.
+  const enOtraSeccion = hayPestanas && carpeta === "INBOX" && pestana !== PRINCIPAL;
   const elegirPestana = (p: Pestana) => {
     setPagina(0);
     setSeleccion(new Set());
@@ -1437,7 +1442,7 @@ export default function CorreoPage() {
           {listaCarpetas.map(({ folder: f, unread }) => {
             const Icono = iconoCarpeta(f);
             // Mirando una etiqueta, ninguna carpeta se marca: la vista es UNA sola.
-            const activa = !etiquetaVista && f === carpeta;
+            const activa = !etiquetaVista && f === carpeta && !(enOtraSeccion && f === "INBOX");
             // Arrastrando correos: soltarlos acá es «Mover a» esta carpeta.
             const recibe = recibeArrastre(f);
             return (
@@ -1494,6 +1499,19 @@ export default function CorreoPage() {
               </button>
             );
           })}
+
+          {/* ── Mis carpetas ──────────────────────────────────────────────
+              Las secciones de Recibidos (Avisos de Maven y las que crea cada
+              persona con sus reglas), donde Gmail pone las carpetas. */}
+          {hayPestanas && (
+            <CarpetasPropias
+              abierta={carpetasAbiertas}
+              carpetas={pestanas.filter((p) => p.tipo === "maven" || p.tipo === "propia")}
+              activa={!etiquetaVista && carpeta === "INBOX" ? pestana : null}
+              onAbrir={elegirPestana}
+              onNueva={() => setReglaDesde({})}
+            />
+          )}
 
           {/* ── Etiquetas ─────────────────────────────────────────────────
               Debajo de las carpetas, como en Gmail. Una etiqueta NO es una
@@ -1558,7 +1576,7 @@ export default function CorreoPage() {
               <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t("mail.folders")}</DropdownMenuLabel>
               {(carpetas.data ? listaCarpetas : [{ folder: carpeta, unread: 0 }]).map(({ folder: f, unread }) => {
                 const Icono = iconoCarpeta(f);
-                const activa = !etiquetaVista && f === carpeta;
+                const activa = !etiquetaVista && f === carpeta && !(enOtraSeccion && f === "INBOX");
                 return (
                   <DropdownMenuItem key={f} onSelect={() => irACarpeta(f)} className={cn("gap-2.5", activa && "bg-primary/10 font-medium")}>
                     <Icono className={cn("h-4 w-4", activa ? "text-primary" : "text-muted-foreground")} />

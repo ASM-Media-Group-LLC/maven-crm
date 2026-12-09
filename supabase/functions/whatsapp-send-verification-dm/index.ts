@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { adminClient, authorizeCronOrJwt, logEvent, whatsappCorsFor } from "../_shared/whatsapp.ts";
+import { adminClient, logEvent, whatsappCorsFor } from "../_shared/whatsapp.ts";
+import { quienLlama } from "../_shared/quien-llama.ts";
 
 // whatsapp-send-verification-dm — v2 INICIADA POR EL USUARIO: genera el código de
 // verificación y lo DEVUELVE para que el front lo muestre con un botón wa.me.
@@ -77,11 +78,20 @@ serve(async (req) => {
     });
     };
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCorsFor(req) });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  const llama = await quienLlama(req);
+  if (!llama.ok) return json({ ok: false, error: "unauthorized" }, 401);
 
   let body: RequestBody;
   try { body = await req.json() as RequestBody; }
   catch { return json({ ok: false, error: "invalid_json" }, 400); }
+
+  // Una persona con sesión solo puede pedir SU propio código: nunca el de otro
+  // (ni por user_id ni por teléfono). Los crons y el servidor sí pueden.
+  if (llama.via === "sesion") {
+    if (body.user_id && body.user_id !== llama.userId) return json({ ok: false, error: "forbidden" }, 403);
+    body.user_id = llama.userId;
+    delete (body as { phone_e164?: string }).phone_e164;
+  }
 
   const sb = adminClient();
 
