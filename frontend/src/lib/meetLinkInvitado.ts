@@ -29,7 +29,7 @@ export function salaAdmiteInvitados(sala: string | undefined | null): boolean {
 }
 
 /** UN SOLO LINK (Alvaro, 02/12/2026): lo que se comparte con gente de afuera
- *  es siempre el link directo /unirse/<id>.<firma> (escribe su nombre y entra),
+ *  es siempre el link directo /unirse/abc-defg-hjk (corto desde el 09/12/2026; escribe su nombre y entra),
  *  nunca /entrar/<código>. Las rutas /entrar siguen sirviendo para los links
  *  que ya se mandaron, pero nada nuevo las reparte. */
 export async function linkParaCompartir(livekitRoom: string): Promise<string> {
