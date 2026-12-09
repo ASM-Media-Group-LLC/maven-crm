@@ -232,7 +232,7 @@ export default function HRMonitorIA() {
   const horariosEq = useHorariosEquipo();
 
   return (
-    <Page className="estilo-plano">
+    <Page className="estilo-plano rojo-amable">
       {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
           plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
           y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
