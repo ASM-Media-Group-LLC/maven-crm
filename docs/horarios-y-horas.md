@@ -743,3 +743,28 @@ Visto en la cuenta de Kash, solo lectura. Kash tiene **tres reportes marcados co
 **Otros reportes de la lista** (ya anotados en la sección 12): pagos, sesiones de trabajo (hora de inicio y de fin), apps y páginas, cambios a mano, aprobaciones, pausas, límites, asistencia a turnos, saldos y movimientos de ausencias.
 
 **En Maven:** los mismos tres primero, con los mismos cuatro botones; «Exportar» sale en Excel y PDF.
+
+---
+
+## 24. Planilla con sueldos: Hubstaff contra lo que Maven ya tiene (08/12/2026)
+
+La planilla de Hubstaff ya está descrita pantalla por pantalla en la sección 12 (A a I). Aquí va la comparación con la Planilla que Maven ya tiene construida (apagada en Kash), leída del código, no probada en pantalla.
+
+| Pieza de Hubstaff | En Maven hoy |
+|---|---|
+| Sueldo por persona: por hora o fijo, monto, moneda, fecha desde la que vale, historial con nota | **Ya está** |
+| Ajustes: suma o resta, monto o porcentaje, una vez / cada período / primera del mes | **Ya está** |
+| Pago único (bono, viáticos) con nota | **Ya está** |
+| Estados del período: abierta, en revisión, aprobada, congelada, pagada; días de revisión | **Ya está** |
+| «Mi pago» para la persona | **Ya está** |
+| **Horas extra por reglas con nombre**, cada una con su gente (Kash usa cinco: 42, 44, 45, 46 y 48 horas) | **Falta**: Maven tiene una sola regla para toda la empresa |
+| **Período por persona** y con día de inicio; «cada dos semanas» y «dos veces al mes» como opciones distintas | **Falta**: hoy es uno por empresa (semanal, quincenal o mensual) |
+| **Solo entra a la planilla lo aprobado** en la hoja de horas | **Falta**: depende de las hojas de horas (sección 20) |
+| «Pagar por horas»: elegir personas y rango, ver horas normales, extra y sin pagar, tarifa «mixta» si cambió | **Falta** |
+| Semáforo por persona: «lista» o «faltan datos» y qué falta | **Falta** |
+| Marcar como pagado por persona y **comprobante en PDF** | **Falta** (hoy se marca el período entero) |
+| Reportes «Lo que se debe» y «Pagos» | **Falta** (sección 23) |
+| Horas de quien no trabaja en Cowork | **Falta**: hoy le salen cero |
+| Pagar con un proveedor (Wise, PayPal…) | **No va**: Maven no mueve dinero |
+
+**Orden propuesto** (lo que destraba a Kash primero): 1) horas de quien no está en Cowork · 2) hojas de horas con aprobación · 3) horas extra por reglas con nombre · 4) reportes «Totales por día» y «Lo que se debe» · 5) lo demás de la planilla con sueldos.
