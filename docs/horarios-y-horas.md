@@ -614,3 +614,34 @@ Hueco técnico a cerrar para esto: hoy `argos_gracia_calculo` solo cuenta tramos
 2. **Planilla con sueldos** dentro de Maven, para la empresa que la quiera. La forma de pago (por hora o fijo) y la moneda dependen de la persona; las monedas que usa la empresa se eligen en los ajustes.
 
 Para Kash, entonces, lo primero es la **hoja de horas del mes** (revisar, corregir con motivo, enviar y aprobar en dos pasos) y **poder descargarla**. No hace falta cargar sueldos.
+
+---
+
+## 20. Hojas de horas: cómo lo hace Hubstaff (visto el 08/12/2026) y se copia igual
+
+Regla del dueño: **esta parte no se inventa; se copia de Hubstaff.** Visto en la cuenta de Kash (solo lectura) y en la ayuda oficial.
+
+**Ver y corregir («View & edit timesheets»)**
+- Tres vistas: Día, Semana y Calendario. Selector de fechas, de persona y filtros.
+- Día: total del día, una línea del día con los tramos de colores, y una tabla con Proyecto, Actividad %, Sin moverse %, A mano %, Duración y Horario. Se eligen las columnas (hay una más: Origen).
+- Cada tramo tiene Acciones: **Editar, Dividir o Borrar**.
+- Semana: una fila por proyecto y una columna por día, con el total.
+- **Agregar tiempo**: persona, «es una pausa», proyecto, tarea, día, desde–hasta, «se cobra» y **motivo de una lista**.
+- **Descargar**: en PDF o en CSV, lo que se está viendo con sus filtros. No depende de que la hoja esté aprobada.
+
+**Aprobaciones («Approvals»)** — en Kash está apagado
+- Dos bandejas: **Hojas de horas** y **Pedidos de tiempo a mano**.
+- Pestañas: Abiertas, Enviadas, Aprobadas, Negadas y Todas. La hoja se crea sola por persona y período.
+- Cada hoja muestra horas, tiempo a mano, % de actividad, extra, vacaciones, feriados y monto; con detalle por día.
+- **La persona la envía** (y puede retirar el envío mientras no esté aprobada). Solo al terminar el período: si la envía antes, se le bloquea el reloj.
+- **El jefe aprueba o niega.** Aprobar bloquea; negar la vuelve a abrir y no borra tiempo. Para reabrir una aprobada, se niega.
+- **No se envía sola ni la envía el jefe por la persona.** Si no se envía o no se aprueba, no se paga.
+- Avisos: al jefe cuando alguien envía; a la persona cuando se aprueba o se niega.
+
+**Ajustes**
+- «Crear y aprobar hojas»: por defecto para gente nueva y por persona.
+- Período: semanal, cada dos semanas, dos veces al mes, mensual; con día de inicio.
+- Tiempo a mano: permitido o no, y si necesita aprobación. Exigir motivo: general y por persona. Lista de motivos editable.
+- Kash hoy: mensual desde el día 1, aprobaciones apagadas, motivo obligatorio, tiempo a mano casi para nadie.
+
+**Lo único que cambia en Maven:** lo que Hubstaff pone «por persona» va por Posición (con excepción por persona), y se dibuja con el estilo de Maven.
