@@ -269,13 +269,17 @@ export function useMailMessages(
   /** Solo los LEÍDOS: la sección «Todo lo demás» de «No leídos primero». Los
    *  no leídos vienen aparte, de toda la carpeta (`useMailNoLeidos`). */
   soloLeidos = false,
+  /** La pestaña de Recibidos (como las categorías de Gmail): "principal" = sin
+   *  categoría; otro texto = esa categoría. Sin valor, toda la carpeta. */
+  pestana?: string,
 ) {
   const qc = useQueryClient();
   return useQuery({
     // ⚠️ Sin el filtro la clave queda IGUAL que siempre; con él se le suma
     // "leidos" al final, así el prefijo ["mail-messages", folder] la sigue
     // alcanzando (lo usan las actualizaciones optimistas).
-    queryKey: ["mail-messages", folder, pagina].concat(soloLeidos ? ["leidos"] : []),
+    // La pestaña también va al final, por lo mismo.
+    queryKey: ["mail-messages", folder, pagina].concat(soloLeidos ? ["leidos"] : [], pestana ? [`pestana:${pestana}`] : []),
     enabled: enabled && !!folder,
     ...SESION_IMAP,
     staleTime: 60 * 1000,
@@ -290,12 +294,13 @@ export function useMailMessages(
       const COLUMNAS_BASE =
         "id, uid, from_addr, to_addr, cc_addr, subject, date, snippet, unread, message_id";
       const desde = pagina * CORREOS_POR_PAGINA;
-      const traer = (cols: string, sinReacciones = true) => {
+      const traer = (cols: string, sinReacciones = true, conPestana = true) => {
         let q = supabase.from("mail_messages" as never)
           // El total viene en la MISMA consulta: es el «de 186» de Gmail.
           .select(cols, { count: "exact" })
           .eq("folder", folder);
         if (soloLeidos) q = q.eq("unread", false);
+        if (conPestana) q = filtrarPorPestana(q, pestana);
         // Una reacción con emoji (como Gmail) no es un correo de la lista: se ve
         // debajo del mensaje al que responde.
         if (sinReacciones) q = q.is("reaccion" as never, null);
@@ -319,6 +324,11 @@ export function useMailMessages(
       // Si faltan, se reintenta sin ellas: los hilos se agrupan por asunto,
       // que es el camino de respaldo que ya existe, y la bandeja se ve.
       let { data, error, count } = await traer(`${COLUMNAS_BASE}, in_reply_to, refs`);
+      // Y con `categoria` (migración 20261209050000): sin la columna no hay
+      // pestañas, pero Recibidos se ve entero, como antes.
+      if (error && /categoria/.test(error.message ?? "")) {
+        ({ data, error, count } = await traer(`${COLUMNAS_BASE}, in_reply_to, refs`, true, false));
+      }
       // Lo mismo con `reaccion` (migración 20261008180000): sin la columna, la
       // lista sale como antes, con las reacciones mezcladas.
       if (error && /reaccion/.test(error.message ?? "")) {
@@ -373,6 +383,14 @@ export function useMailMessages(
   });
 }
 
+/** Deja en la consulta solo los correos de una pestaña de Recibidos.
+ *  "principal" = los que no tienen categoría. Sin pestaña no filtra. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function filtrarPorPestana<Q extends { is: (c: any, v: null) => Q; eq: (c: any, v: any) => Q }>(q: Q, pestana?: string): Q {
+  if (!pestana) return q;
+  return pestana === "principal" ? q.is("categoria" as never, null) : q.eq("categoria" as never, pestana as never);
+}
+
 /** Una fila de `mail_messages` como resumen de la lista. */
 function resumenDeCache(m: Record<string, unknown>): MailSummary {
   return {
@@ -404,25 +422,31 @@ export const TOPE_NO_LEIDOS = 200;
  *  ⚠️ La clave empieza con ["mail-messages", folder] a propósito: así le llegan
  *  solas las actualizaciones optimistas de leer, archivar o mover (que tocan
  *  ese prefijo) y las invalidaciones del Realtime. */
-export function useMailNoLeidos(folder: string, enabled: boolean) {
+export function useMailNoLeidos(folder: string, enabled: boolean, pestana?: string) {
   return useQuery({
-    queryKey: ["mail-messages", folder, "no-leidos"],
+    queryKey: ["mail-messages", folder, "no-leidos"].concat(pestana ? [`pestana:${pestana}`] : []),
     enabled: enabled && !!folder,
     ...SESION_IMAP,
     staleTime: 60 * 1000,
     queryFn: async (): Promise<{ messages: MailSummary[]; total?: number }> => {
       const COLUMNAS_BASE =
         "id, uid, from_addr, to_addr, cc_addr, subject, date, snippet, unread, message_id";
-      const traer = (cols: string) =>
-        supabase.from("mail_messages" as never)
+      const traer = (cols: string, conPestana = true) => {
+        let q = supabase.from("mail_messages" as never)
           .select(cols, { count: "exact" })
           .eq("folder", folder)
-          .eq("unread", true)
+          .eq("unread", true);
+        if (conPestana) q = filtrarPorPestana(q, pestana);
+        return q
           .order("date", { ascending: false })
           .order("uid", { ascending: false })
           .limit(TOPE_NO_LEIDOS);
+      };
       // Mismo respaldo que la lista: sin las columnas del hilo, igual se ve.
       let { data, error, count } = await traer(`${COLUMNAS_BASE}, in_reply_to, refs`);
+      if (error && /categoria/.test(error.message ?? "")) {
+        ({ data, error, count } = await traer(`${COLUMNAS_BASE}, in_reply_to, refs`, false));
+      }
       if (error && /in_reply_to|refs/.test(error.message ?? "")) {
         ({ data, error, count } = await traer(COLUMNAS_BASE));
       }
@@ -805,6 +829,8 @@ export const CLAVES_QUE_ESCRIBE_EL_SINCRONIZADOR = [
   ["mail-labels-unread"],
   ["mail-message-labels"],
   ["mail-hilo"],
+  // Los contadores de las pestañas de Recibidos.
+  ["mail-pestanas"],
 ] as const;
 
 /** La bandeja se actualiza SOLA: el sincronizador inserta en mail_messages
