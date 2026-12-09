@@ -13,6 +13,8 @@
 //   4) Argos detallado, y además una revisión al azar (10 %) de lo que el
 //      embudo dio por bueno (filtros 1–3) para medir escapadas.
 //
+// (08/12/2026: la app de Blu y la de Maven ya son «lista», no contenedor; el
+// tope es el FRENO, USD 2, y a USD 1 argos-vigia solo avisa: argos_aviso_dia_usd.)
 // TOPE DEL DÍA (monitor_config.argos_tope_dia_usd, USD 1,50): nunca se pide una
 // mirada que lo pase. Desde el 70 % del tope, modo ahorro: sin revisión al azar,
 // la IA chica decide sola («no sé» = sin falta, como Argos ante la duda) y

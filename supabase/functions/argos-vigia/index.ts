@@ -421,9 +421,68 @@ Deno.serve(async (req: Request) => {
     errores.push(`detenido: ${(e as Error)?.message}`);
   }
 
+  // 6) ¿El gasto de IA del día pasó del aviso? (Alvaro, 08/12/2026: «$1, pero se
+  // puede pasar»). Un aviso al día; Argos sigue revisando y solo frena en el tope.
+  try {
+    const [{ data: cfgG }, { data: gasto }] = await Promise.all([
+      admin.from("monitor_config").select("argos_aviso_dia_usd, argos_tope_dia_usd").eq("id", 1).maybeSingle(),
+      admin.rpc("argos_gasto_hoy"),
+    ]);
+    const aviso = Number((cfgG as Record<string, unknown> | null)?.argos_aviso_dia_usd);
+    const tope = Number((cfgG as Record<string, unknown> | null)?.argos_tope_dia_usd);
+    const usd = Number((gasto as Record<string, unknown> | null)?.usd);
+    if (debeAvisarGasto(usd, aviso)) {
+      const { data: yaHoy } = await admin.from("argos_diag").select("at").eq("paso", "vigia_gasto_aviso")
+        .gte("at", inicioDelDiaBogota(ahora)).limit(1);
+      if (!yaHoy || yaHoy.length === 0) {
+        const con = await admin.rpc("con_funcion", { _clave: "N:argos.presencia", _sin_dueno: false });
+        const quienes = [...new Set([
+          ...((con.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id),
+          ...duenos.map((d) => d.user_id),
+        ])].filter(Boolean);
+        const filas = quienes.map((uid) => ({
+          user_id: uid,
+          type: "argos_gasto",
+          title: `Argos pasó de $${dolares(aviso)} hoy`,
+          message: Number.isFinite(tope) && tope > aviso
+            ? `Sigue revisando normal. Solo se detiene si llega a $${dolares(tope)} en el día.`
+            : "Sigue revisando normal.",
+          module_origin: "HR",
+          priority: "high",
+          status: "new",
+          visibility_scope: "personal",
+          deep_link_url: "/hr/monitor-ia",
+        }));
+        if (filas.length) {
+          const { error: gErr } = await admin.from("notifications").insert(filas);
+          if (gErr) errores.push(`avisar-gasto: ${gErr.message}`); else avisosN += filas.length;
+        }
+        await diag("gasto_aviso", { usd, aviso, tope, avisados: filas.length });
+      }
+    }
+  } catch (e) {
+    errores.push(`gasto: ${(e as Error)?.message}`);
+  }
+
   await diag("fin", { personas_vistas: ultimaPor.size, deseadas: deseadas.size, abiertas: abiertasN, actualizadas: actualizadasN, cerradas: cerradasN, avisos: avisosN, errores: errores.slice(0, 5) });
   return json({ ok: true, abiertas: abiertasN, actualizadas: actualizadasN, cerradas: cerradasN, avisos: avisosN, errores: errores.slice(0, 5) });
 });
+
+/** ¿El gasto de hoy ya pasó del aviso? Sin aviso configurado (o en 0) no se avisa. */
+function debeAvisarGasto(usd: number, aviso: number): boolean {
+  return Number.isFinite(usd) && Number.isFinite(aviso) && aviso > 0 && usd >= aviso;
+}
+
+/** Medianoche de hoy en Bogotá (UTC−5, sin horario de verano), como argos_gasto_hoy. */
+function inicioDelDiaBogota(ahoraMs: number): string {
+  const local = new Date(ahoraMs - 5 * 3_600_000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + 5 * 3_600_000).toISOString();
+}
+
+/** «1», «1,50»: plata en palabras de la gente. */
+function dolares(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
+}
 
 /** En palabras simples, por qué Argos no está revisando (mira lo que dejó anotado argos-mirar). */
 // deno-lint-ignore no-explicit-any
