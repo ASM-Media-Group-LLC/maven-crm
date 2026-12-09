@@ -75,6 +75,10 @@ const FIXTURE_HASTA = "20260929180000";
 // Migraciones que tocan objetos de este banco pero necesitan tablas que sus fixtures no traen.
 // Se prueban en su propio banco, con el motivo al lado.
 const NO_CARGAN_AQUI: Record<string, string> = {
+  "20261209080000_hoja_de_horas.sql":
+    "Hoja de horas (planilla): solo avisa a la persona por notifications cuando le corrigen o le deciden un pedido de " +
+    "tiempo; necesita la planilla, es_dueno, puede_vigilar_a y horas_dia, que este fixture no trae. No cambia nada del " +
+    "chat. Se prueba en su propio banco, hoja_de_horas.ts.",
   "20261204165042_messenger_tanda_2.sql":
     "Messenger tanda 2 (reenviar, encuestas, contacto, links, últ. vez): la «últ. vez» usa tiene_funcion y el " +
     "catálogo de Posiciones, que este fixture no trae; no toca los mensajes programados.",

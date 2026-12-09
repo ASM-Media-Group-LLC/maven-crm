@@ -11,7 +11,7 @@ import { LlamadaEnVentanaFlotante } from "@/components/LlamadaEnVentanaFlotante"
 import BotonPantallaCompleta from "@/pages/messenger/videocall/BotonPantallaCompleta";
 import { cerrarVentanaDeLlamada } from "@/lib/escritorio";
 import { docPipSupported } from "@/pages/cowork/usePipWindow";
-import { useMeetLink } from "@/hooks/useMeetLink";
+import { formaDeLink, useMeetLink } from "@/hooks/useMeetLink";
 import { useLanguage } from "@/hooks/useLanguage";
 import { jsonSeguro, limpiarNombreDeInvitado } from "@/lib/invitadoDeAfuera";
 
@@ -215,7 +215,7 @@ function leerNombreGuardado(): string {
 function guardarNombre(n: string) {
   try { if (n.trim().length >= 2) localStorage.setItem(CLAVE_NOMBRE, n.trim().slice(0, 40)); } catch { /* sin almacenamiento */ }
 }
-const formaDeLinkOk = (l: string) => /^[0-9a-f]{32}\.[A-Za-z0-9_-]{32}$/.test(l);
+const formaDeLinkOk = (l: string) => formaDeLink(l);
 
 /** Si hay sesión de Maven y la persona es de la agencia del link: la ruta de la
  *  llamada con su cuenta (entra con SU identidad, con los mismos chequeos del

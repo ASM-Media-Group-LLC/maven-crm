@@ -93,6 +93,9 @@ export default function MeetPage() {
 
   const handleJoin = async () => {
     const parsed = parseJoinInput(joinInput);
+    // El link que se comparte (/unirse/…): se abre su página, que deja entrar
+    // con la cuenta de Maven o como invitado.
+    if (parsed.enlace) { abrirLlamada(`/unirse/${encodeURIComponent(parsed.enlace)}`, "call-unirse"); setJoinInput(""); return; }
     if (!parsed.code && !parsed.livekitRoom) return;
     setJoining(true);
     try {
@@ -147,7 +150,7 @@ export default function MeetPage() {
 
   const joinDisabled = joining || (() => {
     const parsed = parseJoinInput(joinInput);
-    return !parsed.livekitRoom && !isCompleteRoomCode(parsed.code || "");
+    return !parsed.enlace && !parsed.livekitRoom && !isCompleteRoomCode(parsed.code || "");
   })();
 
   const abrirMiSala = async () => {
