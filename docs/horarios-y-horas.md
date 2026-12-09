@@ -568,3 +568,22 @@ Código de dos pasos obligatorio o no · entrada única de empresa · llaves de 
 - El formulario de cada plantilla de aviso (apretar «Agregar» podía crear la regla).
 
 **Cascada aprobada (08/12/2026).** El dueño vio la muestra «Quién decide» y dijo «así queda»: cada función opcional baja Dueño → Admin → RR. HH.; RR. HH. la da por Posición (o a una persona suelta desde su ficha); lo que arriba no se encendió, abajo no se ve; queda historial de quién encendió qué. Se construye dentro de «Roles y accesos».
+
+---
+
+## 18. Decisiones del 08/12/2026 (noche): el «modo Hubstaff» de una Posición
+
+**La condición de la plataforma (dicha por el dueño):** una Posición **o trabaja en Cowork** (Argos en vivo con cámara y pantalla, como Kash hoy) **o trabaja estilo Hubstaff**. Son excluyentes. A quien está en Cowork no se le aplica nada del modo Hubstaff, y lo de Cowork no se toca.
+
+El objetivo es tener la **funcionalidad** de Hubstaff, no revisar ni corregir cómo trabajó cada persona. Las personas sirven solo de ejemplo.
+
+Respuestas del dueño:
+
+- **El reloj:** igual que Hubstaff. La persona lo prende y lo apaga con un botón. Como opción aparte de la Posición, puede prenderse solo al abrir Maven en la computadora.
+- **Pausas:** las mismas de Cowork (comida y baño, con sus minutos por Posición). No se copian las pausas con nombre de Hubstaff.
+- **Lo que ve la persona:** solo sus horas. No ve sus capturas ni su porcentaje de actividad.
+- **Tiempo fuera del turno:** cuenta solo si el jefe o RR. HH. lo aprueba. Opción por Posición.
+- **Proyectos («en qué trabajó»):** igual que Hubstaff, según la Posición.
+- **Orden:** primero **el reloj completo** (reloj con proyecto, capturas cada 10 minutos, porcentaje de actividad, tiempo inactivo y hoja de horas del día). Después turnos y límites, ausencias y reportes.
+
+Cada pieza entra al catálogo de «Funciones de la empresa» (Dueño → Admin → RR. HH.), apagada para Kash.
