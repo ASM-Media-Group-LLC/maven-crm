@@ -608,3 +608,9 @@ El dueño repensó la sección 18. **No habrá «modo Hubstaff»** ni pantallas 
 - **Kash paga cada mes.** Moneda: cada persona la suya; total por moneda.
 
 Hueco técnico a cerrar para esto: hoy `argos_gracia_calculo` solo cuenta tramos de Cowork, así que a quien no está en Cowork le salen 0 horas a pagar.
+
+**Dos formas de usar las horas (hay que tener las dos):**
+1. **Solo bajar las horas** y pagar por fuera. Así usa Kash a Hubstaff hoy (por eso sus sueldos allá son de relleno: 1 dólar la hora) y así seguirá en Maven.
+2. **Planilla con sueldos** dentro de Maven, para la empresa que la quiera. La forma de pago (por hora o fijo) y la moneda dependen de la persona; las monedas que usa la empresa se eligen en los ajustes.
+
+Para Kash, entonces, lo primero es la **hoja de horas del mes** (revisar, corregir con motivo, enviar y aprobar en dos pasos) y **poder descargarla**. No hace falta cargar sueldos.
