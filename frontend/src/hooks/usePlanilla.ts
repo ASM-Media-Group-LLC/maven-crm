@@ -228,3 +228,64 @@ export function useMiPago(activo: boolean) {
     },
   });
 }
+
+// ─── Pieza 3 (09/12/2026): topes de horas, hora doble y feriados ────────────────
+export type LimiteAccion = "avisar" | "no_pagar";
+export interface Tope { semana_h: number | null; dia_h: number | null }
+export interface FeriadoPlanilla { id: string; dia: string; nombre: string; cada_ano: boolean; pagado: boolean; horas: number }
+export interface ReglasMas {
+  doble_desde_h: number | null; doble_factor: number; feriado_factor: number; limite_accion: LimiteAccion; puedo_reglas: boolean;
+  limite_empresa: Tope | null;
+  limites: Array<Tope & { user_id: string; nombre: string; avatar_url: string | null }>;
+  feriados: FeriadoPlanilla[];
+}
+export interface TopePasado { user_id: string; nombre: string; avatar_url: string | null; que: "dia" | "semana"; dia: string; horas_seg: number; limite_seg: number }
+
+const refrescarReglasMas = (qc: ReturnType<typeof useQueryClient>) => {
+  for (const k of ["planilla-reglas-mas", "planilla-topes-pasados"]) void qc.invalidateQueries({ queryKey: [k] });
+  refrescarCuentas(qc);
+};
+function mutacionReglasMas<X>(fn: string, args: (x: X) => Record<string, unknown>) {
+  return function useMutacion() {
+    const qc = useQueryClient();
+    return useMutation({
+      mutationFn: async (x: X) => {
+        const { error } = await db.rpc(fn, args(x));
+        if (error) throw new Error(error.message);
+      },
+      onSuccess: () => refrescarReglasMas(qc),
+    });
+  };
+}
+
+export function useReglasMas(activo: boolean) {
+  return useQuery<ReglasMas | null>({
+    queryKey: ["planilla-reglas-mas"],
+    enabled: activo,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("planilla_reglas_mas");
+      if (error) throw new Error(error.message);
+      return (data ?? null) as ReglasMas | null;
+    },
+  });
+}
+export function useTopesPasados(desde: string, hasta: string, activo: boolean) {
+  return useQuery<TopePasado[]>({
+    queryKey: ["planilla-topes-pasados", desde, hasta],
+    enabled: activo,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("planilla_limites_pasados", { _desde: desde, _hasta: hasta });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as TopePasado[];
+    },
+  });
+}
+export const usePonerReglasMas = mutacionReglasMas<{ doble_desde_h: number | null; doble_factor: number; feriado_factor: number; limite_accion: LimiteAccion }>(
+  "planilla_reglas_mas_poner", (x) => ({ _doble_desde_h: x.doble_desde_h, _doble_factor: x.doble_factor, _feriado_factor: x.feriado_factor, _limite_accion: x.limite_accion }));
+export const usePonerTope = mutacionReglasMas<{ uid: string | null; semana_h: number | null; dia_h: number | null }>(
+  "planilla_limite_poner", (x) => ({ _uid: x.uid, _semana_h: x.semana_h, _dia_h: x.dia_h }));
+export const usePonerFeriado = mutacionReglasMas<{ dia: string; nombre: string; cada_ano: boolean; pagado: boolean; horas: number }>(
+  "planilla_feriado_poner", (x) => ({ _dia: x.dia, _nombre: x.nombre, _cada_ano: x.cada_ano, _pagado: x.pagado, _horas: x.horas }));
+export const useQuitarFeriado = mutacionReglasMas<string>("planilla_feriado_quitar", (id) => ({ _id: id }));
