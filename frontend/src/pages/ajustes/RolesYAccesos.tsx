@@ -4,8 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2, Check, History, Lightbulb, ChevronLeft, ChevronRight, Clock, FolderOpen, Loader2, Lock, MessageSquare, Network,
-  Phone, Search, ShieldAlert, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X,
-} from "lucide-react";
+  Phone, Search, ShieldAlert, ShieldCheck, Sparkles, UserRound, Users, Video, Wallet, Workflow, X, ToggleRight } from "lucide-react";
 import { toast } from "sonner";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,6 +15,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { PorPosicionCampo } from "@/components/roles/PorPosicionCampo";
+import { FuncionesEmpresa } from "@/components/roles/FuncionesEmpresa";
+import { useFuncionesEmpresa } from "@/hooks/useFuncionesEmpresa";
+import { casillaVale } from "@/lib/funcionesEmpresa";
 import { FichaPersona, HistorialAccesos, PersonasAccesos, casillasCambiadas } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
 import { useExigenciasPorPuesto, usePosicionesModoDeTrabajo } from "@/hooks/useExigencias";
@@ -86,8 +88,8 @@ function useDatosGuia(puede: boolean) {
   });
 }
 
-const ICONO: Record<IdSeccion | "mio" | "persona" | "historial" | PestanaConstructor, typeof Phone> = {
-  mio: UserRound, persona: Users, historial: History, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
+const ICONO: Record<IdSeccion | "mio" | "persona" | "historial" | "funciones" | PestanaConstructor, typeof Phone> = {
+  funciones: ToggleRight, mio: UserRound, persona: Users, historial: History, llamadas: Phone, camara: Video, horario: Clock, cowork: Building2, mensajes: MessageSquare,
   oficina: FolderOpen, gente: Users, empresa: ShieldCheck, ventas: Sparkles, operaciones: Workflow, finanzas: Wallet,
   posiciones: ShieldCheck, personas: Users, organigrama: Network,
 };
@@ -110,7 +112,7 @@ function Cuadrito({ id, color, grande, enorme }: { id: keyof typeof ICONO; color
 }
 
 // «persona» = entrar por la persona (07/12/2026); p = la persona abierta.
-type Vista = { s: "mio" } | { s: "historial" } | { s: "persona"; p?: string } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
+type Vista = { s: "mio" } | { s: "historial" } | { s: "funciones" } | { s: "persona"; p?: string } | { s: PestanaConstructor; p?: string } | { s: IdSeccion; o?: string };
 
 const VeCtx = createContext<{ ve: (op: Opcion) => boolean; todo: boolean }>({ ve: () => true, todo: true });
 const useVe = () => useContext(VeCtx);
@@ -125,7 +127,7 @@ export default function RolesYAccesos() {
 
   const q = params.get("q") ?? "";
   const s = params.get("s");
-  const vista: Vista | null = s === "mio" || s === "historial" ? { s } : s === "persona" ? { s, p: params.get("p") ?? undefined } : esEstructura(s) ? { s, p: params.get("p") ?? undefined } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
+  const vista: Vista | null = s === "mio" || s === "historial" || s === "funciones" ? { s } : s === "persona" ? { s, p: params.get("p") ?? undefined } : esEstructura(s) ? { s, p: params.get("p") ?? undefined } : SECCIONES.some((x) => x.id === s) ? { s: s as IdSeccion, o: params.get("o") ?? undefined } : null;
 
   const ir = (v: Vista | null) => {
     const n = new URLSearchParams();
@@ -140,20 +142,35 @@ export default function RolesYAccesos() {
 
   // Quien no puede cambiar nada solo ve lo que SÍ tiene (decisión del dueño 03/12):
   // ni funciones de jefes ni exigencias que a su puesto no le pusieron.
+  // Y nadie ve la casilla de una función que la empresa no puso en marcha
+  // (cascada Dueño → Admin → RR. HH., 08/12/2026): se enciende en «Funciones de la empresa».
   const loTengo = useLoTengo();
-  const ve = (op: Opcion) => puedeCambiar || loTengo(op) === true;
+  const cascada = useFuncionesEmpresa().data;
+  const ve = (op: Opcion) => (op.fuente.tipo !== "check" || casillaVale(op.fuente.clave, cascada?.apagadas))
+    && (puedeCambiar || loTengo(op) === true);
 
   // En la computadora siempre hay algo a la derecha. Quien da accesos entra por
   // la gente (07/12/2026: «por persona primero»); los demás, por «Mi rol».
   const actual: Vista = vista ?? (puedeCambiar ? { s: "persona" } : { s: "mio" });
 
   const columna = (
-    <Columna q={q} onBuscar={buscar} actual={vista ? actual : null} ir={ir} puedeCambiar={puedeCambiar} />
+    <Columna q={q} onBuscar={buscar} actual={vista ? actual : null} ir={ir} puedeCambiar={puedeCambiar} conFunciones={!!cascada?.nivel} />
   );
 
   let derecha: ReactNode;
   if (q.trim()) derecha = <Resultados q={q} datos={puedeCambiar ? datos.data ?? null : null} irVista={(v) => { ir(v); }} ir={(o) => { ir({ s: o.seccion, o: o.id }); }} />;
   else if (actual.s === "mio") derecha = <MiRol ir={ir} />;
+  else if (actual.s === "funciones") {
+    derecha = !cascada?.nivel ? <MiRol ir={ir} /> : (
+      <div>
+        <Cabeza id="funciones" color={COLOR_ESTRUCTURA} titulo={t("roles.fe.titulo")} sub={t("roles.fe.sub")} />
+        <FuncionesEmpresa onDar={(clave) => {
+          const o = OPCIONES.find((x) => x.fuente.tipo === "check" && x.fuente.clave === clave);
+          if (o) ir({ s: o.seccion, o: o.id });
+        }} />
+      </div>
+    );
+  }
   else if (actual.s === "persona" || actual.s === "historial") {
     const d = datos.data;
     const abierta = actual.s === "persona" && "p" in actual ? actual.p : undefined;
@@ -215,8 +232,8 @@ export default function RolesYAccesos() {
 
 // ── LA COLUMNA IZQUIERDA ──
 
-function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
-  q: string; onBuscar: (x: string) => void; actual: Vista | null; ir: (v: Vista) => void; puedeCambiar: boolean;
+function Columna({ q, onBuscar, actual, ir, puedeCambiar, conFunciones }: {
+  q: string; onBuscar: (x: string) => void; actual: Vista | null; ir: (v: Vista) => void; puedeCambiar: boolean; conFunciones: boolean;
 }) {
   const { t } = useLanguage();
   const { user } = useAuth();
@@ -281,6 +298,11 @@ function Columna({ q, onBuscar, actual, ir, puedeCambiar }: {
       {puedeCambiar && (
         <Grupo titulo={t("roles.fp.gente.titulo")}>
           {fila("persona", COLOR_GENTE, "roles.fp.gente.fila", { s: "persona" })}
+        </Grupo>
+      )}
+      {conFunciones && (
+        <Grupo titulo={t("roles.fe.grupo")}>
+          {fila("funciones", COLOR_ESTRUCTURA, "roles.fe.fila", { s: "funciones" })}
         </Grupo>
       )}
       <Grupo titulo={t("roles.grupo.temas")}>
