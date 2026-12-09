@@ -9436,7 +9436,7 @@ serve(async (req) => {
     return new Response(null, { headers: whatsappCorsFor(req) });
   }
 
-  if (!authorizeCronOrJwt(req)) {
+  if (!(await authorizeCronOrJwt(req))) {
     return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), {
       status: 401,
       headers: { ...whatsappCorsFor(req), "Content-Type": "application/json" },

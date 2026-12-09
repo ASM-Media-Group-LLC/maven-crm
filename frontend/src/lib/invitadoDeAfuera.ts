@@ -120,3 +120,19 @@ export function tokenPorVencer(token: string, ahora = Date.now(), margenMs = 5 *
   const vence = vencimientoDelToken(token);
   return vence !== null && vence - ahora < margenMs;
 }
+
+// ── Forma del link de invitado (09/12/2026) ─────────────────────────────────
+// Corto: diez letras en tres grupos (abc-defg-hjk), sin vocales ni «l»; se
+// acepta con mayúsculas, espacios o sin guiones. Largo: id.firma, los links ya
+// enviados. Es la MISMA regla que supabase/functions/_shared/meet-link.ts (un
+// test las compara); aquí solo evita molestar al servidor con algo que seguro
+// no es un link.
+const LETRAS_DEL_LINK = "bcdfghjkmnpqrstvwxyz";
+const LINK_CORTO = new RegExp(`^[${LETRAS_DEL_LINK}]{10}$`);
+const LINK_LARGO = /^[0-9a-f]{32}\.[A-Za-z0-9_-]{32}$/;
+
+export function tieneFormaDeLink(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  const v = raw.trim();
+  return LINK_LARGO.test(v) || LINK_CORTO.test(v.toLowerCase().replace(/[\s\-–—_.]+/g, ""));
+}
