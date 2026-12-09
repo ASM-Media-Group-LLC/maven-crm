@@ -20,7 +20,7 @@ describe("invitado de afuera: el token es solo de LiveKit y de esa sala", () => 
   const joinLink = bloque(MEET_GUEST, 'action === "linkInfo" || action === "joinLink"', 'if (action === "leave")');
 
   it("joinLink existe y valida la firma, el vencimiento y el anulado", () => {
-    expect(joinLink).toContain("verificarLink(body.link");
+    expect(joinLink).toContain("resolverLink(body.link");
     expect(joinLink).toContain("revoked_at");
     expect(joinLink).toContain("expires_at");
   });
