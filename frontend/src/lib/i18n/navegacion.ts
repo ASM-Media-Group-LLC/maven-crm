@@ -136,6 +136,7 @@ export const navegacion = {
   "nav.hr.teamBreaks": { es: "Pausas del equipo", en: "Team breaks" },
   "nav.hr.planilla": { es: "Planilla", en: "Payroll" },
   "nav.hr.miPago": { es: "Mi pago", en: "My pay" },
+  "nav.hr.reportesHoras": { es: "Reportes de horas", en: "Time reports" },
   "nav.hr.hojaHoras": { es: "Hoja de horas", en: "Timesheet" },
   "nav.hr.schedules": { es: "Horarios y Turnos", en: "Schedules & Shifts" },
   "nav.hr.staffSchedule": { es: "Horario del personal", en: "Staff Schedule" },
