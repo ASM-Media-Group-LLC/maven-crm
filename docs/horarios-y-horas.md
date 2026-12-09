@@ -768,3 +768,9 @@ La planilla de Hubstaff ya está descrita pantalla por pantalla en la sección 1
 | Pagar con un proveedor (Wise, PayPal…) | **No va**: Maven no mueve dinero |
 
 **Orden propuesto** (lo que destraba a Kash primero): 1) horas de quien no está en Cowork · 2) hojas de horas con aprobación · 3) horas extra por reglas con nombre · 4) reportes «Totales por día» y «Lo que se debe» · 5) lo demás de la planilla con sueldos.
+
+---
+
+## 25. Catálogo guardado (08/12/2026)
+
+El mapa entero de Hubstaff y la lista de todo lo que Maven no tiene, con tamaño de cada cosa, quedó en `docs/hubstaff-catalogo.md`. Es solo para tenerlo a mano: **no se construye nada de ahí hasta que el dueño lo pida.**
