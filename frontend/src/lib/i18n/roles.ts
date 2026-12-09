@@ -301,7 +301,7 @@ export const roles = {
   "roles.o.coworkSesion.c": { es: "Empezar su sesión de trabajo en una sala.", en: "Start their work session in a room." },
   "roles.o.coworkSesion.d": { es: "Cowork → «Empezar»", en: "Cowork → «Empezar»" },
   "roles.o.pantallazosSueltos.c": { es: "La app de Maven toma un pantallazo al azar cada 10 minutos del turno, sin Cowork.", en: "The Maven app takes a screenshot at a random moment every 10 minutes of the shift, without Cowork." },
-  "roles.o.pantallazosSueltos.d": { es: "Pide la app de computador", en: "Requires the desktop app" },
+  "roles.o.pantallazosSueltos.d": { es: "Argos → Ahora y el expediente de la persona", en: "Argos → Now and the person's file" },
   "roles.o.pantallazosSueltos.t": { es: "Pantallazos cada 10 minutos (sin Cowork)", en: "Screenshots every 10 minutes (no Cowork)" },
   "roles.o.pantallazosSueltos.q": { es: "Como Hubstaff: para gente que no trabaja en Cowork. La app de Maven para computador toma un pantallazo en un momento al azar de cada 10 minutos del turno (nunca en pausa ni fuera del turno) y Argos lo muestra con los demás. Si entra por el navegador, Maven le pide instalar la app.", en: "Like Hubstaff: for people who don't work in Cowork. The Maven desktop app takes a screenshot at a random moment in every 10 minutes of the shift (never on a break or off shift) and Argos shows it with the rest. If they use the browser, Maven asks them to install the app." },
   "roles.o.pantallazosSueltos.e": { es: "Lucía trabaja desde su casa sin Cowork: Argos guarda un pantallazo de su pantalla a las 10:04, 10:17 y 10:23.", en: "Lucía works from home without Cowork: Argos keeps a screenshot of her screen at 10:04, 10:17 and 10:23." },
