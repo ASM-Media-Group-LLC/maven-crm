@@ -76,8 +76,11 @@ export function pestanasDeRecibidos(
 
 /** «"Maven CRM" <noreply@x.me>» → «noreply@x.me»: lo que se propone en la regla. */
 export function correoDelRemitente(de: string): string {
-  const m = /<([^<>\s]+@[^<>\s]+)>/.exec(de) ?? /([^\s<>"']+@[^\s<>"']+)/.exec(de);
-  return (m?.[1] ?? de).trim().toLowerCase();
+  const abre = de.lastIndexOf("\u003c");
+  const cierra = de.indexOf("\u003e", abre + 1);
+  const dentro = abre >= 0 && cierra > abre ? de.slice(abre + 1, cierra) : de;
+  const conArroba = dentro.split(/[\s"',;]+/).find((p) => p.includes("@"));
+  return (conArroba ?? dentro).trim().toLowerCase();
 }
 
 export interface CondicionesDeRegla { de: string; asunto: string; contiene: string }
