@@ -34,3 +34,65 @@ comment on column public.monitor_config.argos_aviso_dia_usd is
 update public.monitor_config
    set argos_tope_dia_usd = 2.00, argos_aviso_dia_usd = 1.00
  where id = 1;
+
+-- A QUIÉN LE LLEGA LA ALERTA ALTA (Alvaro, 08/12/2026). Medido ese día: cada
+-- alerta de un chatter le llegaba a los 4 jefes de su equipo a la vez, en turno
+-- o no; y 7 personas sin jefe directo (Marketing, editores, RR. HH.) no le
+-- llegaban a nadie más que a ellas mismas.
+--
+-- CADA EMPRESA DECIDE (no todas tienen jefes por equipo ni turnos): dos ajustes
+-- en argos_contexto, que edita su admin en Ajustes de Argos.
+--   · aviso_solo_jefes_en_turno: la alerta va solo a los jefes con el turno
+--     marcado ahora; si ninguno está en turno, a todos (que no se pierda).
+--     Apagado (lo normal en una empresa nueva): a todos los jefes, como siempre.
+--   · aviso_sin_jefe: a quién va cuando la persona no tiene jefe directo:
+--     'rrhh', 'admins' o 'nadie'.
+alter table public.argos_contexto
+  add column if not exists aviso_solo_jefes_en_turno boolean not null default false,
+  add column if not exists aviso_sin_jefe text not null default 'rrhh'
+    check (aviso_sin_jefe in ('rrhh', 'admins', 'nadie'));
+comment on column public.argos_contexto.aviso_solo_jefes_en_turno is
+  'Alerta Alta de Argos solo a los jefes directos con turno marcado (si ninguno, a todos). Lo decide cada empresa.';
+comment on column public.argos_contexto.aviso_sin_jefe is
+  'A quién va la alerta Alta de Argos de alguien sin jefe directo: rrhh, admins o nadie. Lo decide cada empresa.';
+
+-- La empresa que hoy tiene jefes por equipo (Kash) lo pidió prendido.
+update public.argos_contexto c
+   set aviso_solo_jefes_en_turno = true
+ where exists (
+   select 1 from public.equipos_a_cargo e
+     join public.tenant_members m on m.user_id = e.user_id
+    where m.tenant_id = c.tenant_id);
+
+create or replace function public.jefes_que_avisar(_target uuid)
+returns table(user_id uuid)
+language sql
+stable security definer
+set search_path to 'public'
+as $function$
+  with e as (
+         select m.tenant_id,
+                coalesce(c.aviso_solo_jefes_en_turno, false) as solo_turno,
+                coalesce(c.aviso_sin_jefe, 'rrhh') as sin_jefe
+           from public.tenant_members m
+           left join public.argos_contexto c on c.tenant_id = m.tenant_id
+          where m.user_id = _target
+          limit 1),
+       j as (select d.user_id from public.jefes_directos(_target) d),
+       t as (select j.user_id from j, e where e.solo_turno and public.en_turno(j.user_id))
+  select t.user_id from t
+  union
+  select j.user_id from j where not exists (select 1 from t)
+  union
+  select h.user_id from public.equipo_rrhh() h, e
+   where e.sin_jefe = 'rrhh' and not exists (select 1 from j)
+     and h.tenant_id = e.tenant_id and h.user_id <> _target
+  union
+  select ur.user_id from public.user_roles ur
+    join public.tenant_members m on m.user_id = ur.user_id, e
+   where e.sin_jefe = 'admins' and not exists (select 1 from j)
+     and lower(ur.role) = 'admin' and m.tenant_id = e.tenant_id and ur.user_id <> _target;
+$function$;
+
+revoke all on function public.jefes_que_avisar(uuid) from public, anon, authenticated;
+grant execute on function public.jefes_que_avisar(uuid) to service_role;

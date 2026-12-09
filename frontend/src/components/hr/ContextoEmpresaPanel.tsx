@@ -3,7 +3,8 @@ import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Building2, Loader2, AlertTriangle, Save, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useArgosContexto } from "@/hooks/useArgosContexto";
+import { SIN_JEFE, useArgosContexto, type SinJefe } from "@/hooks/useArgosContexto";
+import { Switch } from "@/components/ui/switch";
 import { CabezaBloque, MarcoArgos } from "@/components/hr/PiezasArgos";
 
 // EL CONTEXTO DE LA EMPRESA para Argos (solo admin lo edita): tres textos simples
@@ -17,6 +18,9 @@ export function ContextoEmpresaPanel() {
   const [descripcion, setDescripcion] = useState("");
   const [esTrabajo, setEsTrabajo] = useState("");
   const [fueraDeLugar, setFueraDeLugar] = useState("");
+  // A quién le avisa Argos: cada empresa decide (no todas tienen jefes por equipo).
+  const [soloJefesEnTurno, setSoloJefesEnTurno] = useState(false);
+  const [sinJefe, setSinJefe] = useState<SinJefe>("rrhh");
   const [tocado, setTocado] = useState(false);
 
   // Carga inicial (y recarga tras guardar) sin pisar lo que el admin esté escribiendo.
@@ -25,6 +29,8 @@ export function ContextoEmpresaPanel() {
     setDescripcion(contexto.descripcion);
     setEsTrabajo(contexto.esTrabajo);
     setFueraDeLugar(contexto.fueraDeLugar);
+    setSoloJefesEnTurno(contexto.soloJefesEnTurno);
+    setSinJefe(contexto.sinJefe);
   }, [contexto, tocado]);
 
   const campo = (valor: string, setValor: (v: string) => void, etiqueta: string, filas: number) => (
@@ -41,7 +47,7 @@ export function ContextoEmpresaPanel() {
 
   const alGuardar = async () => {
     try {
-      await guardar({ descripcion, esTrabajo, fueraDeLugar });
+      await guardar({ descripcion, esTrabajo, fueraDeLugar, soloJefesEnTurno, sinJefe });
       setTocado(false);
     } catch {
       /* el error se muestra abajo */
@@ -64,6 +70,38 @@ export function ContextoEmpresaPanel() {
           {campo(descripcion, setDescripcion, t("hr.contexto.descripcion"), 3)}
           {campo(esTrabajo, setEsTrabajo, t("hr.contexto.esTrabajo"), 4)}
           {campo(fueraDeLugar, setFueraDeLugar, t("hr.contexto.fueraDeLugar"), 4)}
+          <div data-testid="avisos-de-argos" className="flex flex-col gap-3 border-t border-border/60 pt-4">
+            <p className="px-1 text-sm font-medium text-foreground">{t("hr.contexto.avisos.titulo")}</p>
+            <label className="flex items-start justify-between gap-4 px-1">
+              <span className="min-w-0">
+                <span className="block text-sm text-foreground">{t("hr.contexto.avisos.enTurno")}</span>
+                <span className="block text-xs text-muted-foreground">{t("hr.contexto.avisos.enTurnoSub")}</span>
+              </span>
+              <Switch
+                checked={soloJefesEnTurno}
+                onCheckedChange={(v) => { setTocado(true); setSoloJefesEnTurno(v); }}
+                aria-label={t("hr.contexto.avisos.enTurno")}
+              />
+            </label>
+            <div className="flex flex-col gap-2 px-1">
+              <span className="text-sm text-foreground">{t("hr.contexto.avisos.sinJefe")}</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("hr.contexto.avisos.sinJefe")}>
+                {SIN_JEFE.map((op) => (
+                  <Button
+                    key={op}
+                    type="button"
+                    role="radio"
+                    aria-checked={sinJefe === op}
+                    variant={sinJefe === op ? "default" : "outline"}
+                    onClick={() => { setTocado(true); setSinJefe(op); }}
+                    className="h-8 rounded-full px-4 text-xs"
+                  >
+                    {t(`hr.contexto.avisos.sinJefe.${op}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
             {guardadoOk && !tocado && (
               <span className="inline-flex items-center gap-1 text-xs text-success"><Check className="h-3.5 w-3.5" />{t("hr.contexto.guardado")}</span>

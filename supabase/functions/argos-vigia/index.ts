@@ -327,7 +327,10 @@ Deno.serve(async (req: Request) => {
     if (d.gravedad <= LEVE) continue;
     let destinatarios: string[] = [];
     if (d.gravedad >= ALTO) {
-      const jefes = await admin.rpc("jefes_directos", { _target: d.user_id });
+      // Jefes EN TURNO (si ninguno, todos) y, sin jefe directo, RR. HH. (Alvaro,
+      // 08/12/2026). Si la regla nueva aún no está en la base, la de antes.
+      let jefes = await admin.rpc("jefes_que_avisar", { _target: d.user_id });
+      if (jefes.error) jefes = await admin.rpc("jefes_directos", { _target: d.user_id });
       if (jefes.error) await diag("jefes_error", { error: jefes.error.message });
       destinatarios = ((jefes.data ?? []) as Array<{ user_id: string }>).map((x) => x.user_id);
     }

@@ -216,3 +216,22 @@ describe("la IA solo con duda: Blu y Maven gratis, aviso en 1 y freno en 2", () 
     expect(pasoInicial(PRENDIDO, foto({ filtro: "lista", app: "Maven" }), SIN_AZAR, p.ahorro).tipo).toBe("saltar");
   });
 });
+
+describe("a quién le llega la alerta Alta (08/12/2026)", () => {
+  it("cada empresa decide: jefes en turno (si ninguno, todos) y a quién va sin jefe directo", () => {
+    expect(soloDuda).toMatch(/create or replace function public\.jefes_que_avisar\(_target uuid\)/);
+    expect(soloDuda).toMatch(/add column if not exists aviso_solo_jefes_en_turno boolean not null default false/);
+    expect(soloDuda).toMatch(/check \(aviso_sin_jefe in \('rrhh', 'admins', 'nadie'\)\)/);
+    // Apagado (empresa nueva) nadie se filtra por turno: t queda vacío y van todos.
+    expect(soloDuda).toMatch(/from j, e where e\.solo_turno and public\.en_turno\(j\.user_id\)/);
+    expect(soloDuda).toMatch(/select j\.user_id from j where not exists \(select 1 from t\)/);
+    expect(soloDuda).toMatch(/e\.sin_jefe = 'rrhh' and not exists \(select 1 from j\)/);
+    expect(soloDuda).toMatch(/e\.sin_jefe = 'admins' and not exists \(select 1 from j\)/);
+    // Solo la usa el vigía (service_role): nadie la llama desde el navegador.
+    expect(soloDuda).toMatch(/revoke all on function public\.jefes_que_avisar\(uuid\) from public, anon, authenticated/);
+  });
+
+  it("el vigía usa la regla nueva y, si aún no está en la base, la de antes", () => {
+    expect(vigia).toMatch(/rpc\("jefes_que_avisar", \{ _target: d\.user_id \}\);\s*if \(jefes\.error\) jefes = await admin\.rpc\("jefes_directos"/);
+  });
+});

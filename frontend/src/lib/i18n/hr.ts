@@ -1161,6 +1161,13 @@ export const hr = {
   "hr.contexto.guardar": { es: "Guardar", en: "Save" },
   "hr.contexto.guardado": { es: "Guardado. Argos lo usa desde la próxima ronda.", en: "Saved. Argos uses it from the next round." },
   "hr.contexto.error": { es: "No se pudo guardar el contexto.", en: "Couldn't save the context." },
+  "hr.contexto.avisos.titulo": { es: "A quién le avisa Argos", en: "Who Argos notifies" },
+  "hr.contexto.avisos.enTurno": { es: "Solo a los jefes que están en turno", en: "Only managers who are on shift" },
+  "hr.contexto.avisos.enTurnoSub": { es: "La alerta le llega a los jefes directos con el turno marcado en ese momento. Si ninguno está en turno, a todos. Apagado: a todos los jefes directos siempre.", en: "The alert goes to direct managers who are clocked in at that moment. If none is on shift, to all of them. Off: always to every direct manager." },
+  "hr.contexto.avisos.sinJefe": { es: "Si la persona no tiene jefe directo, la alerta le llega a", en: "If the person has no direct manager, the alert goes to" },
+  "hr.contexto.avisos.sinJefe.rrhh": { es: "RR. HH.", en: "HR" },
+  "hr.contexto.avisos.sinJefe.admins": { es: "Los admins", en: "Admins" },
+  "hr.contexto.avisos.sinJefe.nadie": { es: "Nadie más", en: "Nobody else" },
   "hr.contexto.errorCargar": { es: "No se pudo cargar el contexto de la empresa.", en: "Couldn't load the company context." },
   // ── Expediente del empleado (calendario del mes, Argos) ──
   "hr.exp.title": { es: "Expediente", en: "Record" },
