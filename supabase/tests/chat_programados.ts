@@ -87,6 +87,8 @@ const NO_CARGAN_AQUI: Record<string, string> = {
   "20261130200156_link_creadora_drive.sql":
     "El link de la creadora como Google Drive: avisa por notifications al equipo de la creadora, pero usa drive_items, " +
     "drive_upload_links, creator_assignments y drive_mi_rol, que este fixture no trae; no toca los mensajes programados.",
+  "20261209100000_ausencias.sql":
+    "Ausencias (planilla): solo avisa a la persona por notifications cuando le ponen o le deciden una ausencia; usa la planilla, la hoja de horas, turno_del_dia y los tipos de horario, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, ausencias.ts.",
   "20261129023603_tipos_de_horario.sql":
     "tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
     "decide su día; necesita posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae. No cambia nada del chat.",
