@@ -221,6 +221,7 @@ const Planilla = lazy(() => import("./pages/hr/Planilla"));
 const MiPago = lazy(() => import("./pages/hr/MiPago"));
 const HojaDeHoras = lazy(() => import("./pages/hr/HojaDeHoras"));
 const ReportesHoras = lazy(() => import("./pages/hr/ReportesHoras"));
+const Ausencias = lazy(() => import("./pages/hr/Ausencias"));
 const CasoArgos = lazy(() => import("./pages/argos/CasoArgos"));
 const ResumenArgos = lazy(() => import("./pages/argos/ResumenArgos"));
 const HRExpediente = lazy(() => import("./pages/hr/HRExpediente"));
@@ -548,7 +549,9 @@ const App = () => (
                 <Route path="/hr/directorio" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeDirectory /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/empleado/nuevo" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeNew /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/empleado/:id" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeProfile /></HRLayout></PermissionRoute>} />
-                <Route path="/hr/ausencias" element={<PermissionRoute module="HR" submodule="Vacaciones"><HRLayout><HRAbsences /></HRLayout></PermissionRoute>} />
+                {/* Ausencias (09/12/2026): cada quien pide la suya; la pantalla vieja queda en /hr/ausencias-anterior. */}
+                <Route path="/hr/ausencias" element={<HRLayout><Ausencias /></HRLayout>} />
+                <Route path="/hr/ausencias-anterior" element={<PermissionRoute module="HR" submodule="Vacaciones"><HRLayout><HRAbsences /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/incidentes" element={<PermissionRoute module="HR" submodule="Incidentes"><HRLayout><HRIncidents /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/incidentes/nuevo" element={<PermissionRoute module="HR" submodule="Incidentes"><HRLayout><HRIncidentNew /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/candidatos" element={<PermissionRoute module="HR" submodule="Candidatos"><HRLayout><HRApplicants /></HRLayout></PermissionRoute>} />

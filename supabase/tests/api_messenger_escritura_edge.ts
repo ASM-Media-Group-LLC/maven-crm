@@ -108,6 +108,8 @@ const NO_CARGAN_AQUI: Record<string, string> = {
     "posiciones_funciones_catalogo y posicion_clave_valida y usa posiciones_borrador y role_groups, que estos fixtures no traen.",
   "20261209080000_hoja_de_horas.sql":
     "Hoja de horas (planilla): solo avisa a la persona por notifications cuando le corrigen o le deciden un pedido de tiempo; usa la planilla, es_dueno, puede_vigilar_a y horas_dia, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, hoja_de_horas.ts.",
+  "20261209100000_ausencias.sql":
+    "Ausencias (planilla): solo avisa a la persona por notifications cuando le ponen o le deciden una ausencia; usa la planilla, la hoja de horas, turno_del_dia y los tipos de horario, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, ausencias.ts.",
   "20261129023603_tipos_de_horario.sql":
     "Tipos de horario (Fijo, elige entre varios, full flexible): avisa a la persona por notifications cuando se decide " +
     "su día, pero usa posiciones_borrador, turno_marcas y el pago de Argos, que estos fixtures no traen; no toca nada del Messenger.",

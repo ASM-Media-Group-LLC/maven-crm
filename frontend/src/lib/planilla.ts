@@ -11,7 +11,7 @@ export interface Periodo { desde: string; hasta: string }
 
 /** Una parte del total de una persona. La suma de los `valor` ES el total. */
 export interface ParteLinea {
-  que: "horas" | "extra" | "doble" | "feriado_trabajado" | "feriado" | "sobre_limite" | "fijo" | "falta_fijo" | "ajuste" | "minimo";
+  que: "horas" | "extra" | "doble" | "feriado_trabajado" | "feriado" | "sobre_limite" | "ausencia" | "ausencia_no_pagada" | "fijo" | "falta_fijo" | "ajuste" | "minimo";
   seg?: number; tarifa?: number; factor?: number; dias?: number; nombre?: string; pct?: number; id?: string; valor: number;
 }
 export interface LineaPlanilla {

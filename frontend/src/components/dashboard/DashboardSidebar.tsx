@@ -253,6 +253,8 @@ const DashboardSidebar = () => {
           label: t("nav.hr.absences"),
           key: "ausencias",
           items: [
+            // Ausencias (09/12/2026): pedir, aprobar y saldo. Visible para todos.
+            { title: t("nav.hr.absences"), url: "/hr/ausencias", visible: true },
             { title: t("nav.hr.vacations"), url: "/hr/vacaciones", submodule: "Vacaciones" },
             { title: t("nav.hr.leave"), url: "/hr/permisos", submodule: "Permisos" },
           ],
