@@ -6,6 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+> **09/12/2026 (rama claude/link-corto-de-llamada):** el link de invitado que se comparte ahora es corto, `/unirse/abc-defg-hjk` (10 letras sin vocales, sale del id y del secreto; no se guarda, sin migración). `meet-room` reparte el corto; `meet-guest` abre cortos y largos (`resolverLink` en `_shared/meet-link.ts`, busca entre los links de 30 días). Los links largos ya enviados siguen abriendo. «Entrar con un link o un código» acepta el link pegado o solo sus letras. Falta probarlo en producción después de fusionar (las funciones se publican solas).
 > **09/12/2026 (rama claude/sesion-real-en-funciones):** las funciones que usaban `authorizeCronOrJwt` (y `send-report`, `qa-analyze`) ahora piden X-Cron-Token, la llave de servicio o una sesión real comprobada con Auth (`_shared/quien-llama.ts`, con pruebas). `whatsapp-send-verification-dm`: con sesión, solo el código propio. `authorizeCronOrJwt` ahora es async: siempre con `await`. Pendiente: desplegar las funciones (al fusionar) y revisar `web-push` (acepta un JWT sin firma).
 
 

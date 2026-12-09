@@ -11,7 +11,7 @@ import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, agenciaDeReunion, revisarSala, SIN_AGENCIA } from "../_shared/livekit-agencia.ts";
-import { correosDeInvitacion, firmarLink, sirveParaReusar, tieneFuncionDeInvitar, vencimientoDelLink } from "../_shared/meet-link.ts";
+import { correosDeInvitacion, firmarLinkCorto, sirveParaReusar, tieneFuncionDeInvitar, vencimientoDelLink } from "../_shared/meet-link.ts";
 import { CODIGO_CREAR_MEET, FUNCION_CREAR_MEET, tieneFuncion } from "../_shared/llamar-permiso.ts";
 
 const corsHeaders = (req: Request) => corsFor(req, { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" });
@@ -98,7 +98,7 @@ async function linkDeInvitado(admin: any, opts: {
   if (leerErr) throw new Error(leerErr.message);
   const vivo = (vivos ?? [])[0];
   if (vivo && sirveParaReusar(vivo.expires_at, ahora)) {
-    return { link: await firmarLink(vivo.id, secretoDeLinks()), expiresAt: vivo.expires_at };
+    return { link: await firmarLinkCorto(vivo.id, secretoDeLinks()), expiresAt: vivo.expires_at };
   }
   const { data: nuevo, error: insErr } = await admin.from("meet_invite_links")
     .insert({
@@ -110,7 +110,7 @@ async function linkDeInvitado(admin: any, opts: {
     })
     .select("id, expires_at").single();
   if (insErr) throw new Error(insErr.message);
-  return { link: await firmarLink(nuevo.id, secretoDeLinks()), expiresAt: nuevo.expires_at };
+  return { link: await firmarLinkCorto(nuevo.id, secretoDeLinks()), expiresAt: nuevo.expires_at };
 }
 
 serve(async (req) => {

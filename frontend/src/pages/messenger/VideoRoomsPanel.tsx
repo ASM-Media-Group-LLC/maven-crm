@@ -69,6 +69,9 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
 
   const handleJoin = async () => {
     const parsed = parseJoinInput(joinInput);
+    // El link que se comparte (/unirse/…): se abre su página, que deja entrar
+    // con la cuenta de Maven o como invitado.
+    if (parsed.enlace) { abrirLlamada(`/unirse/${encodeURIComponent(parsed.enlace)}`, "call-unirse"); setJoinInput(""); return; }
     if (!parsed.code && !parsed.livekitRoom) return;
     setJoining(true);
     try {
