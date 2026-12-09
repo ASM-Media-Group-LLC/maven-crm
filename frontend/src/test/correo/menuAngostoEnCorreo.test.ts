@@ -18,11 +18,12 @@ describe("el menú de Maven dentro del correo", () => {
   });
 
   it("se encoge al entrar, vuelve a como estaba al salir y en el teléfono no hace nada", () => {
-    expect(pieza).toMatch(/if \(isMobile\) return;/);
-    expect(pieza).toMatch(/estabaAbierto\.current = abierto\.current;\s+if \(abierto\.current\) setOpen\(false\);/);
-    expect(pieza).toMatch(/if \(estabaAbierto\.current\) setOpen\(true\);/);
-    // Solo reacciona al cambiar de página: si la persona lo abre a mano, se queda.
-    expect(pieza).toMatch(/\}, \[enCorreo, isMobile, setOpen\]\);/);
+    expect(pieza).toMatch(/if \(movil\) return;/);
+    expect(pieza).toMatch(/estabaAbierto\.current = abierto;\s+if \(abierto\) poner\(false\);/);
+    expect(pieza).toMatch(/if \(estabaAbierto\.current\) poner\(true\);/);
+    // Solo reacciona al cambiar de página: si la persona lo abre a mano, se queda,
+    // y encogerlo no borra el recuerdo de que estaba abierto.
+    expect(pieza).toMatch(/\}, \[enCorreo\]\);/);
     expect(marco).toMatch(/<MenuAngostoEnCorreo \/>/);
   });
 

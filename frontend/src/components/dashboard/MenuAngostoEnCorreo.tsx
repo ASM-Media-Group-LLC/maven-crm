@@ -17,19 +17,22 @@ export function MenuAngostoEnCorreo() {
   const { pathname } = useLocation();
   const enCorreo = esElCorreo(pathname);
   const estabaAbierto = useRef<boolean | null>(null);
-  const abierto = useRef(open);
-  abierto.current = open;
+  // Lo último de cada cosa, para que el efecto corra SOLO al cambiar de página
+  // (setOpen cambia de identidad cada vez que el menú se abre o se cierra).
+  const ahora = useRef({ open, setOpen, isMobile });
+  ahora.current = { open, setOpen, isMobile };
 
   useEffect(() => {
-    if (isMobile) return;
+    const { open: abierto, setOpen: poner, isMobile: movil } = ahora.current;
+    if (movil) return;
     if (enCorreo) {
-      estabaAbierto.current = abierto.current;
-      if (abierto.current) setOpen(false);
+      estabaAbierto.current = abierto;
+      if (abierto) poner(false);
     } else if (estabaAbierto.current !== null) {
-      if (estabaAbierto.current) setOpen(true);
+      if (estabaAbierto.current) poner(true);
       estabaAbierto.current = null;
     }
-  }, [enCorreo, isMobile, setOpen]);
+  }, [enCorreo]);
 
   return null;
 }
