@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import { MenuAngostoEnCorreo } from "@/components/dashboard/MenuAngostoEnCorreo";
 import { instalarTablasMovil } from "@/lib/tablasMovil";
 import DashboardTopbar from "@/components/dashboard/DashboardTopbar";
 import BackToDashboardBar from "@/components/dashboard/BackToDashboardBar";
@@ -156,6 +157,8 @@ const AppShell = () => {
           maneja su propio scroll adentro — contrato que ya existía. */}
       <div className="fondo-glass flex alto-de-la-app w-full overflow-hidden">
         <DashboardSidebar />
+        {/* En el correo el menú se encoge solo y deja su lugar a las carpetas (08/12/2026). */}
+        <MenuAngostoEnCorreo />
         <div className="flex flex-1 flex-col min-w-0">
           <SinTrabar modo="silencio" nombre="DashboardTopbar"><DashboardTopbar /></SinTrabar>
           {/* La llamada abierta en otra pestaña o ventana: volver o colgar (18/11/2026). */}
