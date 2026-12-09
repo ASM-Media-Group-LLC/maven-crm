@@ -1,4 +1,5 @@
 import { corsFor } from "../_shared/cors.ts";
+import { quienLlama } from "../_shared/quien-llama.ts";
 // send-report — corre el SQL del módulo (llg / closers / chatters) para
 // un rango de fechas, arma HTML Maven-branded y manda el email via
 // Resend a cada recipient del schedule.
@@ -164,12 +165,9 @@ Deno.serve(async (req) => {
   //  · JWT válido en Authorization (frontend admin "Enviar ahora")
   // Cualquiera de los dos basta. El JWT lo valida supabase-js al crear
   // el client con el header del request.
-  const cronToken = req.headers.get("X-Cron-Token");
-  const expected = Deno.env.get("CRON_INTERNAL_TOKEN");
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const hasCronToken = !!expected && cronToken === expected;
-  const hasJwt = authHeader.toLowerCase().startsWith("bearer ") && authHeader.length > 20;
-  if (!hasCronToken && !hasJwt) {
+  // X-Cron-Token, llave de servicio o una sesión real (antes: cualquier Bearer largo).
+  const llama = await quienLlama(req);
+  if (!llama.ok) {
     return new Response(JSON.stringify({ error: "unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders(req), "Content-Type": "application/json" },

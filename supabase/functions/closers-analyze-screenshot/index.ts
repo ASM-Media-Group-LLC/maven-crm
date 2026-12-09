@@ -212,7 +212,7 @@ serve(async (req) => {
     new Response(JSON.stringify(body), { status, headers: { ...whatsappCorsFor(req), "Content-Type": "application/json" } });
 
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCorsFor(req) });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const body = await req.json().catch(() => ({})) as { file_id?: string; batch_size?: number };
   const sb = adminClient();
