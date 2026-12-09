@@ -184,3 +184,54 @@ describe("la plata: solo cuentan las miradas de verdad", () => {
     expect(migracion).toMatch(/chrome remote/);
   });
 });
+
+// Alvaro, 08/12/2026: la IA solo mira el navegador y las apps raras. Blu y Maven
+// (7 y 2 de cada 10 pantallazos pagados) pasan gratis por el nombre de la app; el
+// tope son dos escalones: a USD 1 avisa y sigue, a USD 2 frena.
+const soloDuda = Object.values(import.meta.glob("../../../../supabase/migrations/20261209030000_argos_ia_solo_duda.sql", { query: "?raw", import: "default", eager: true }))[0] as string;
+const vigia = Object.values(import.meta.glob("../../../../supabase/functions/argos-vigia/index.ts", { query: "?raw", import: "default", eager: true }))[0] as string;
+
+describe("la IA solo con duda: Blu y Maven gratis, aviso en 1 y freno en 2", () => {
+  it("la app de Blu y la de Maven se aprueban por el nombre de la APP, no por el título", () => {
+    expect(soloDuda).toMatch(/set contenedor = false\s+where campo = 'app' and patron in \('Maven', 'Blu App'\)/);
+    expect(soloDuda).toMatch(/'app', 'Desktop management app built by Exoplanet', 'App de Blu', true, false/);
+    // Una pestaña del navegador que se llame «Blue…» o «Maven…» la sigue mirando la IA.
+    expect(soloDuda).not.toMatch(/campo = 'titulo'/);
+  });
+
+  it("una app de la lista se marca trabajo sin pagar; el navegador sin dato va a la IA chica", () => {
+    const blu = pasoInicial(PRENDIDO, foto({ filtro: "lista", app: "Blu App", lista_nota: "App de Blu" }), SIN_AZAR);
+    expect(blu).toMatchObject({ tipo: "saltar", salto: { juzgada_por: "filtro_lista", fuera_de_lugar: false } });
+    expect(pasoInicial(PRENDIDO, foto({ filtro: null, app: "Google Chrome" }), SIN_AZAR)).toEqual({ tipo: "ia_chica" });
+  });
+
+  it("a USD 1 avisa una vez al día y sigue; el freno queda en USD 2", () => {
+    expect(soloDuda).toMatch(/argos_tope_dia_usd = 2\.00, argos_aviso_dia_usd = 1\.00/);
+    expect(vigia).toMatch(/if \(debeAvisarGasto\(usd, aviso\)\)/);
+    expect(vigia).toMatch(/eq\("paso", "vigia_gasto_aviso"\)\s*\.gte\("at", inicioDelDiaBogota\(ahora\)\)/);
+    expect(vigia).toMatch(/Sigue revisando normal/);
+    // Con el freno puesto, lo gratis no se detiene: el tope solo corta lo que se paga.
+    const p = new Presupuesto(2, 2);
+    expect(p.reservar(0.0003)).toBe(false);
+    expect(pasoInicial(PRENDIDO, foto({ filtro: "lista", app: "Maven" }), SIN_AZAR, p.ahorro).tipo).toBe("saltar");
+  });
+});
+
+describe("a quién le llega la alerta Alta (08/12/2026)", () => {
+  it("cada empresa decide: jefes en turno (si ninguno, todos) y a quién va sin jefe directo", () => {
+    expect(soloDuda).toMatch(/create or replace function public\.jefes_que_avisar\(_target uuid\)/);
+    expect(soloDuda).toMatch(/add column if not exists aviso_solo_jefes_en_turno boolean not null default false/);
+    expect(soloDuda).toMatch(/check \(aviso_sin_jefe in \('rrhh', 'admins', 'nadie'\)\)/);
+    // Apagado (empresa nueva) nadie se filtra por turno: t queda vacío y van todos.
+    expect(soloDuda).toMatch(/from j, e where e\.solo_turno and public\.en_turno\(j\.user_id\)/);
+    expect(soloDuda).toMatch(/select j\.user_id from j where not exists \(select 1 from t\)/);
+    expect(soloDuda).toMatch(/e\.sin_jefe = 'rrhh' and not exists \(select 1 from j\)/);
+    expect(soloDuda).toMatch(/e\.sin_jefe = 'admins' and not exists \(select 1 from j\)/);
+    // Solo la usa el vigía (service_role): nadie la llama desde el navegador.
+    expect(soloDuda).toMatch(/revoke all on function public\.jefes_que_avisar\(uuid\) from public, anon, authenticated/);
+  });
+
+  it("el vigía usa la regla nueva y, si aún no está en la base, la de antes", () => {
+    expect(vigia).toMatch(/rpc\("jefes_que_avisar", \{ _target: d\.user_id \}\);\s*if \(jefes\.error\) jefes = await admin\.rpc\("jefes_directos"/);
+  });
+});
