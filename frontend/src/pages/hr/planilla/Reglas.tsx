@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CAMPO_AJUSTE, CAMPO_NUMERO, CargandoAjuste, FalloAjuste, SELECTOR_AJUSTE } from "@/components/ajustes/PiezasAjustes";
 import { BOTON_ICONO, VacioArgos } from "@/components/hr/PiezasArgos";
 import { PASTILLA } from "@/components/hr/PiezasShift";
-import { BOTON, Chip, ElegirPersonas, FILAS, PANEL, Tramo } from "@/components/hr/PiezasPlanilla";
+import { BOTON, Chip, ElegirPersonas, FILAS, MONEDAS, PANEL, Tramo } from "@/components/hr/PiezasPlanilla";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/use-toast";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
@@ -15,13 +15,12 @@ import ReglasMasVista from "./ReglasMas";
 import {
   usePonerAjustesPlanilla, usePonerReglas, usePonerSuma, useQuitarSuma, useSueldos, useSumas, type AjustesPlanilla,
 } from "@/hooks/usePlanilla";
-import { dinero, etiquetaDia, hoyBogota, leerMonto, type ComoSuma, type CuandoSuma, type ExtraModo, type Frecuencia, type Signo, type SumaPlanilla } from "@/lib/planilla";
+import { FRECUENCIAS, dinero, etiquetaDia, hoyBogota, leerMonto, type ComoSuma, type CuandoSuma, type ExtraModo, type Frecuencia, type Signo, type SumaPlanilla } from "@/lib/planilla";
 
 // PLANILLA · REGLAS (08/12/2026): cada cuánto se paga, las horas extra, el sueldo fijo
 // con faltas, y las sumas y descuentos por persona. Todo nace apagado: cada empresa
 // decide. Las reglas las cambia quien aprueba; los bonos y descuentos, quien gestiona.
 
-const FRECUENCIAS: Frecuencia[] = ["semanal", "quincenal", "mensual"];
 const RENGLON = "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 text-sm";
 
 export default function VistaReglas({ ajustes }: { ajustes: AjustesPlanilla }) {
@@ -44,8 +43,8 @@ export default function VistaReglas({ ajustes }: { ajustes: AjustesPlanilla }) {
   const guardarReglas = () => ponerReglas.mutate({
     extra_modo: modo, extra_desde_h: modo === "no" ? Number(ajustes.extra_desde_h) : nDesde!, extra_factor: modo === "no" ? Number(ajustes.extra_factor) : nFactor!, fijo_descuenta_falta: descFalta,
   }, { onSuccess: () => toast({ title: t("hr.planilla.reglasGuardadas") }), onError: fallo });
-  const guardarCierre = (x: Partial<{ frecuencia: Frecuencia; dias_revision: number }>) => ponerAjustes.mutate({
-    frecuencia: x.frecuencia ?? ajustes.frecuencia, dias_revision: x.dias_revision ?? ajustes.dias_revision, moneda: ajustes.moneda,
+  const guardarCierre = (x: Partial<{ frecuencia: Frecuencia; dias_revision: number; moneda: string }>) => ponerAjustes.mutate({
+    frecuencia: x.frecuencia ?? ajustes.frecuencia, dias_revision: x.dias_revision ?? ajustes.dias_revision, moneda: x.moneda ?? ajustes.moneda,
   }, { onSuccess: () => toast({ title: t("hr.planilla.reglasGuardadas") }), onError: fallo });
 
   return (
@@ -54,7 +53,7 @@ export default function VistaReglas({ ajustes }: { ajustes: AjustesPlanilla }) {
       <Tramo titulo={t("hr.planilla.r.cierre")}>
         <div className={cn(PANEL, FILAS)}>
           <label className={RENGLON}>
-            <span>{t("hr.planilla.r.cadaCuanto")}</span>
+            <span>{t("hr.planilla.r.cadaCuanto")}<span className="block text-xs text-muted-foreground">{t("hr.planilla.h.cadaCuantoQue")}</span></span>
             <select className={SELECTOR_AJUSTE} value={ajustes.frecuencia} disabled={!puede || ponerAjustes.isPending} onChange={(e) => guardarCierre({ frecuencia: e.target.value as Frecuencia })}>
               {FRECUENCIAS.map((f) => <option key={f} value={f}>{t(`hr.planilla.frec.${f}` as TranslationKey)}</option>)}
             </select>
@@ -63,6 +62,12 @@ export default function VistaReglas({ ajustes }: { ajustes: AjustesPlanilla }) {
             <span>{t("hr.planilla.r.diasRevision")}</span>
             <input className={`${CAMPO_NUMERO} w-16`} inputMode="numeric" value={dias} disabled={!puede} onChange={(e) => setDias(e.target.value.replace(/\D/g, "").slice(0, 2))}
               onBlur={() => { const n = Number(dias); if (dias !== "" && n <= 15 && n !== ajustes.dias_revision) guardarCierre({ dias_revision: n }); else setDias(String(ajustes.dias_revision)); }} />
+          </label>
+          <label className={RENGLON}>
+            <span>{t("hr.planilla.h.monedaEmpresa")}<span className="block text-xs text-muted-foreground">{t("hr.planilla.h.monedaEmpresaQue")}</span></span>
+            <select className={SELECTOR_AJUSTE} value={ajustes.moneda} disabled={!puede || ponerAjustes.isPending} onChange={(e) => guardarCierre({ moneda: e.target.value })}>
+              {(MONEDAS.includes(ajustes.moneda) ? MONEDAS : [ajustes.moneda, ...MONEDAS]).map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
           </label>
           <div className={cn(RENGLON, "text-muted-foreground")}><span className="text-foreground">{t("hr.planilla.r.alAprobar")}</span><span className="max-w-md text-right text-xs">{t("hr.planilla.r.alAprobarQue")}</span></div>
         </div>
