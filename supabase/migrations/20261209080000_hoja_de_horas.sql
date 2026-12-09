@@ -200,6 +200,7 @@ begin
     || jsonb_build_object(
          'motivos', coalesce((select jsonb_agg(m.nombre order by m.orden, m.nombre) from public.hoja_motivos_de(t) m), '[]'::jsonb),
          'puedo_ajustar', public.es_dueno((select auth.uid())) or public.planilla_puedo('gestionar'),
+         'frecuencia', coalesce((select c.frecuencia from public.planilla_config c where c.tenant_id = t), 'quincenal'),
          'periodo', (select to_jsonb(p) from public.hoja_periodo_de(t, (now() at time zone 'America/Bogota')::date) p));
 end $$;
 revoke all on function public.hoja_ajustes_empresa() from public, anon;

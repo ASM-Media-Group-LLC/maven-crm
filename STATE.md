@@ -6,6 +6,9 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+> **09/12/2026 (rama claude/planilla-hoja-de-horas, planilla pieza 2 de 6):** hoja de horas copiada de Hubstaff (A2, A3, A4). Migración `20261209080000_hoja_de_horas.sql` (NO aplicada en Kash todavía): tablas `horas_hojas_config`, `horas_motivos`, `horas_ajustes`, `horas_hojas`; funciones `hoja_*` y `hojas_bandeja`; `planilla_calcular` ahora lee de `horas_dia_pagables` (horas guardadas + ajustes aprobados; con la aprobación encendida, solo hojas aprobadas). `horas_dia`, el cierre del día y Argos no se tocan. Pantalla `/hr/hojas` (`pages/hr/HojaDeHoras.tsx`): Mi hoja, Mi equipo y Ajustes. Sin permisos nuevos: gestiona el Dueño, quien tiene Planilla en su Posición y el jefe de la persona. Muestra: `/harness.html?ver=ajustes&p=hoja`. Pruebas: `supabase/tests/hoja_de_horas.ts` (48) y `frontend/src/test/hr/hojaDeHoras.test.ts`. Falta de Hubstaff en esta pieza: vistas Semana y Calendario, dividir un tramo, descargar PDF/CSV de la hoja y bloquear el reloj al enviar.
+
+
 > **09/12/2026 (rama claude/sesion-real-en-funciones):** las funciones que usaban `authorizeCronOrJwt` (y `send-report`, `qa-analyze`) ahora piden X-Cron-Token, la llave de servicio o una sesión real comprobada con Auth (`_shared/quien-llama.ts`, con pruebas). `whatsapp-send-verification-dm`: con sesión, solo el código propio. `authorizeCronOrJwt` ahora es async: siempre con `await`. Pendiente: desplegar las funciones (al fusionar) y revisar `web-push` (acepta un JWT sin firma).
 
 
