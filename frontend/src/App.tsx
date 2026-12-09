@@ -220,6 +220,7 @@ const PausasEquipo = lazy(() => import("./pages/hr/PausasEquipo"));
 const Planilla = lazy(() => import("./pages/hr/Planilla"));
 const MiPago = lazy(() => import("./pages/hr/MiPago"));
 const HojaDeHoras = lazy(() => import("./pages/hr/HojaDeHoras"));
+const ReportesHoras = lazy(() => import("./pages/hr/ReportesHoras"));
 const Ausencias = lazy(() => import("./pages/hr/Ausencias"));
 const CasoArgos = lazy(() => import("./pages/argos/CasoArgos"));
 const ResumenArgos = lazy(() => import("./pages/argos/ResumenArgos"));
@@ -587,6 +588,7 @@ const App = () => (
                 <Route path="/hr/mi-pago" element={<HRLayout><MiPago /></HRLayout>} />
                 <Route path="/hr/hojas" element={<HRLayout><HojaDeHoras /></HRLayout>} />
                 <Route path="/hr/mi-hoja" element={<HRLayout><HojaDeHoras /></HRLayout>} />
+                <Route path="/hr/reportes-horas" element={<HRLayout><ReportesHoras /></HRLayout>} />
                 <Route path="/hr/horarios-equipo" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HorariosEquipo /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/expediente/:userId" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HRExpediente /></HRLayout></PermissionRoute>} />
                 {/* La vista en vivo de una persona (Alvaro, 11/11): a donde llevan los avisos
