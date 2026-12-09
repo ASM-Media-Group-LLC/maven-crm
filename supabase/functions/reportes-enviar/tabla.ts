@@ -289,3 +289,16 @@ export function nombreDeArchivo(tipo: TipoReporte, desde: string, hasta: string)
   const base = tipo === "totales" ? "totales-por-dia" : tipo === "debe" ? "lo-que-se-debe" : "tiempo-y-actividad";
   return `${base}_${desde}_${hasta}`;
 }
+
+/** jsPDF no tiene el signo «−» en su letra de fábrica: en el PDF va el guion. */
+export const paraPdf = (s: string) => s.replace(/\u2212/g, "-");
+
+// ── Destinatarios ─────────────────────────────────────────────────────────────────
+const CORREO = /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/;
+/** De una lista (o un texto con comas) a correos limpios y sin repetir; null si alguno está mal o no hay de 1 a 20. */
+export function correosValidos(v: unknown): string[] | null {
+  const crudos = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,;\n]/) : [];
+  const limpios = [...new Set(crudos.map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
+  if (limpios.length < 1 || limpios.length > 20 || limpios.some((c) => !CORREO.test(c))) return null;
+  return limpios;
+}

@@ -5,6 +5,9 @@ import {
 } from "@/lib/reportesHoras";
 import { armarCorreo } from "../../../../supabase/functions/reportes-enviar/correo";
 
+import copiaDelFrente from "@/lib/reporteTabla.ts?raw";
+import laDeLaFuncion from "../../../../supabase/functions/reportes-enviar/tabla.ts?raw";
+
 // REPORTES DE HORAS (planilla, pieza 5): el armado de las tres tablas, los archivos y los rangos.
 
 const dia = (user_id: string, d: string, h: number, mas: Partial<DiaReporte> = {}): DiaReporte => ({
@@ -158,5 +161,12 @@ describe("el correo", () => {
     expect(c.asunto).toBe("Totales por día — mar 1 dic – lun 7 dic");
     expect(c.html).toContain("Hola &lt;b&gt;equipo&lt;/b&gt; &amp; cía");
     expect(c.html).toContain("32 h 30 min");
+  });
+});
+
+describe("una sola tabla", () => {
+  it("la copia de la pantalla es idéntica a la de la función que envía el correo", () => {
+    // El build del frontend no puede leer supabase/: por eso hay dos archivos. Si cambias uno, copia el otro.
+    expect(copiaDelFrente).toBe(laDeLaFuncion);
   });
 });

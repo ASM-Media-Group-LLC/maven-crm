@@ -14,7 +14,7 @@ import { jsPDF } from "npm:jspdf@4.2.0";
 import autoTable from "npm:jspdf-autotable@5.0.7";
 import { corsFor } from "../_shared/cors.ts";
 import { tokenDeCronValido } from "../_shared/cron-token.ts";
-import { aCsv, armarReporte, nombreDeArchivo, type DatosReporte, type TablaReporte, type TipoReporte } from "./tabla.ts";
+import { aCsv, armarReporte, nombreDeArchivo, paraPdf, type DatosReporte, type TablaReporte, type TipoReporte } from "./tabla.ts";
 import { armarCorreo, correosValidos, TITULOS } from "./correo.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -42,8 +42,8 @@ function aPdf(titulo: string, rango: string, t: TablaReporte): Uint8Array {
   autoTable(doc, {
     startY: 76, margin: { left: 40, right: 40 },
     head: [t.columnas.map((c) => c.etq)],
-    body: t.filas.map((f) => f.celdas.map((c) => c.t)),
-    foot: t.totales ? [t.totales.map((c) => c.t)] : undefined,
+    body: t.filas.map((f) => f.celdas.map((c) => paraPdf(c.t))),
+    foot: t.totales ? [t.totales.map((c) => paraPdf(c.t))] : undefined,
     styles: { fontSize: t.columnas.length > 12 ? 6 : 8, cellPadding: 3 },
     headStyles: { fillColor: [40, 40, 40] }, footStyles: { fillColor: [235, 235, 235], textColor: 20 },
     didParseCell: (d) => { if (d.section === "body" && t.filas[d.row.index]?.grupo) d.cell.styles.fontStyle = "bold"; },

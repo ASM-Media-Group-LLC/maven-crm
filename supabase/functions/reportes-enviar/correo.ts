@@ -1,19 +1,11 @@
 // El correo de un reporte de horas: asunto, cuerpo y la lista de destinatarios limpia.
 // Puro (sin Deno): se prueba desde el banco de pruebas de la pantalla.
 import { diaCorto, type TablaReporte, type TipoReporte } from "./tabla.ts";
+export { correosValidos } from "./tabla.ts";
 
 export const TITULOS: Record<TipoReporte, string> = {
   totales: "Totales por día", debe: "Lo que se debe", actividad: "Tiempo y actividad",
 };
-
-const CORREO = /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/;
-/** De una lista (o un texto con comas) a correos limpios y sin repetir; null si alguno está mal o no hay de 1 a 20. */
-export function correosValidos(v: unknown): string[] | null {
-  const crudos = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,;\n]/) : [];
-  const limpios = [...new Set(crudos.map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
-  if (limpios.length < 1 || limpios.length > 20 || limpios.some((c) => !CORREO.test(c))) return null;
-  return limpios;
-}
 
 const seguro = (s: string) => s.replace(/&/g, "&amp;").replace(/[<]/g, "&lt;").replace(/[>]/g, "&gt;").replace(/"/g, "&quot;");
 

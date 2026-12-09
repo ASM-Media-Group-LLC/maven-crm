@@ -1,11 +1,11 @@
 // REPORTES DE HORAS (planilla, pieza 5; copiado de Hubstaff, docs/horarios-y-horas.md §23).
-// El armado de las tablas vive junto a la función que las envía por correo (así el
-// archivo que llega es el mismo que se ve). Aquí: los rangos con nombre y los archivos.
+// El armado de las tablas (reporteTabla.ts) es una copia exacta del de la función que
+// las envía por correo (supabase/functions/reportes-enviar/tabla.ts): una prueba cuida
+// que sigan iguales. Aquí: los rangos con nombre y los archivos.
 import { diaDespues, periodoAnterior, periodoDe, type Frecuencia, type Periodo } from "@/lib/planilla";
-import { aMatriz, nombreDeArchivo, type TablaReporte, type TipoReporte } from "../../../supabase/functions/reportes-enviar/tabla";
+import { aMatriz, nombreDeArchivo, paraPdf, type TablaReporte, type TipoReporte } from "@/lib/reporteTabla";
 
-export * from "../../../supabase/functions/reportes-enviar/tabla";
-export { correosValidos } from "../../../supabase/functions/reportes-enviar/correo";
+export * from "@/lib/reporteTabla";
 
 export type RangoNombre = "ayer" | "esta_semana" | "semana_pasada" | "este_mes" | "mes_pasado" | "periodo_pasado";
 export const RANGOS: RangoNombre[] = ["esta_semana", "semana_pasada", "este_mes", "mes_pasado", "periodo_pasado", "ayer"];
@@ -54,8 +54,8 @@ export async function bajarPdf(t: TablaReporte, tipo: TipoReporte, p: Periodo, t
   autoTable(doc, {
     startY: 76, margin: { left: 40, right: 40 },
     head: [t.columnas.map((c) => c.etq)],
-    body: t.filas.map((f) => f.celdas.map((c) => c.t)),
-    foot: t.totales ? [t.totales.map((c) => c.t)] : undefined,
+    body: t.filas.map((f) => f.celdas.map((c) => paraPdf(c.t))),
+    foot: t.totales ? [t.totales.map((c) => paraPdf(c.t))] : undefined,
     styles: { fontSize: t.columnas.length > 12 ? 6 : 8, cellPadding: 3 },
     headStyles: { fillColor: [40, 40, 40] }, footStyles: { fillColor: [235, 235, 235], textColor: 20 },
     didParseCell: (d) => { if (d.section === "body" && t.filas[d.row.index]?.grupo) d.cell.styles.fontStyle = "bold"; },

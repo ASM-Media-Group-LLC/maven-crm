@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CAMPO_AJUSTE, CargandoAjuste, FalloAjuste, SELECTOR_AJUSTE } from "@/components/ajustes/PiezasAjustes";
 import { BOTON_ICONO, FranjaNumeros, Pildora, VacioArgos } from "@/components/hr/PiezasArgos";
@@ -229,29 +230,30 @@ function Barras({ titulo, barras }: { titulo: string; barras: TablaReporte["barr
 
 function TablaDeReporte({ tabla, titulo }: { tabla: TablaReporte; titulo: string }) {
   const celda = (i: number) => cn("whitespace-nowrap px-3 py-2", i === 0 ? "sticky left-0 bg-background text-left" : tabla.columnas[i]?.num ? "text-right tabular-nums" : "text-left");
+  const conGrupos = tabla.filas.some((x) => x.grupo);
   return (
-    <div className={cn(PANEL, "overflow-x-auto")}>
-      <table className="w-full border-collapse text-sm" aria-label={titulo}>
-        <thead>
-          <tr className="border-b border-border/80 text-xs text-muted-foreground dark:border-border/40">
-            {tabla.columnas.map((c, i) => <th key={c.k} scope="col" className={cn(celda(i), "font-medium")}>{c.etq}</th>)}
-          </tr>
-        </thead>
-        <tbody>
+    <div className={PANEL}>
+      <Table aria-label={titulo}>
+        <TableHeader>
+          <TableRow className="text-xs hover:bg-transparent">
+            {tabla.columnas.map((c, i) => <TableHead key={c.k} className={cn(celda(i), "h-auto font-medium")}>{c.etq}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {tabla.filas.map((f) => (
-            <tr key={f.k} className={cn("border-b border-border/60 last:border-0 dark:border-border/30", f.grupo && "font-semibold")}>
-              {f.celdas.map((c, i) => <td key={i} className={cn(celda(i), !f.grupo && i === 0 && tabla.filas.some((x) => x.grupo) && "pl-7 font-normal")}>{c.t}</td>)}
-            </tr>
+            <TableRow key={f.k} className={cn("hover:bg-transparent", f.grupo && "font-semibold")}>
+              {f.celdas.map((c, i) => <TableCell key={i} className={cn(celda(i), !f.grupo && i === 0 && conGrupos && "pl-7")}>{c.t}</TableCell>)}
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
         {tabla.totales && (
-          <tfoot>
-            <tr className="border-t border-border/80 font-semibold dark:border-border/40">
-              {tabla.totales.map((c, i) => <td key={i} className={celda(i)}>{c.t}</td>)}
-            </tr>
-          </tfoot>
+          <TableFooter className="bg-transparent">
+            <TableRow className="font-semibold hover:bg-transparent">
+              {tabla.totales.map((c, i) => <TableCell key={i} className={celda(i)}>{c.t}</TableCell>)}
+            </TableRow>
+          </TableFooter>
         )}
-      </table>
+      </Table>
     </div>
   );
 }
@@ -353,7 +355,7 @@ function DialogoProgramar({ onCerrar, base, editando }: {
           <DialogDescription>{t(uids ? "hr.rep.d.programarSubFiltro" : "hr.rep.d.programarSub", { n: uids?.length ?? 0 })}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className={elegir}>
               <span className="font-medium">{t("hr.rep.d.reporte")}</span>
               <select className={cn(SELECTOR_AJUSTE, "w-full")} value={reporte} onChange={(e) => setReporte(e.target.value as TipoReporte)}>
@@ -371,7 +373,7 @@ function DialogoProgramar({ onCerrar, base, editando }: {
             <span className="font-medium">{t("hr.rep.d.nombre")}</span>
             <input className={cn(CAMPO_AJUSTE, "w-full")} maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={nombreFinal} />
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className={elegir}>
               <span className="font-medium">{t("hr.rep.d.cada")}</span>
               <select className={cn(SELECTOR_AJUSTE, "w-full")} value={cada} onChange={(e) => setCada(e.target.value as CadaCuanto)}>
