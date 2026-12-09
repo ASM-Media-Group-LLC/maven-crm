@@ -90,7 +90,7 @@ function VerYCorregir({ soloVer }: { soloVer?: boolean }) {
       <CabezaBloque icono={<CalendarDays />} titulo={soloVer ? "Mis horas" : "Ver y corregir horas"}
         sub={soloVer ? "Tus horas, día por día." : <span className="flex items-center gap-2"><UserAvatar name="Laura Méndez" size="sm" />Laura Méndez · Diseño</span>}
         derecha={<>
-          <Pildora etiqueta="Vista" valor={modo} onCambio={setModo} fichas={[{ k: "dia", etq: "Día" }, { k: "semana", etq: "Semana" }]} />
+          <Pildora etiqueta="Vista" valor={modo} onCambio={(k) => setModo(k as "dia" | "semana")} fichas={[{ k: "dia", etq: "Día" }, { k: "semana", etq: "Semana" }]} />
           <Dato><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />{modo === "dia" ? "Vie 4 dic" : "30 nov – 6 dic"}</Dato>
           {!soloVer && <Boton etq="Elegir columnas"><Columns3 className="h-3.5 w-3.5" /></Boton>}
           <span className="relative">
@@ -153,7 +153,7 @@ function Aprobaciones({ comoPersona }: { comoPersona?: boolean }) {
       <CabezaBloque icono={<Check />} titulo={comoPersona ? "Mi hoja de horas" : "Aprobaciones"}
         sub={comoPersona ? "Al terminar el mes, envía tu hoja. Si no la envías o no te la aprueban, esas horas no entran al pago." : "Las hojas de cada persona en el período. Lo que no se aprueba no entra a la planilla."}
         derecha={<Dato><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />1 – 31 dic 2026</Dato>} />
-      {!comoPersona && <div className="px-1"><Pildora etiqueta="Bandeja" valor={caja} onCambio={setCaja} fichas={[{ k: "hojas", etq: "Hojas de horas" }, { k: "pedidos", etq: "Pedidos de tiempo a mano" }]} /></div>}
+      {!comoPersona && <div className="px-1"><Pildora etiqueta="Bandeja" valor={caja} onCambio={(k) => setCaja(k as "hojas" | "pedidos")} fichas={[{ k: "hojas", etq: "Hojas de horas" }, { k: "pedidos", etq: "Pedidos de tiempo a mano" }]} /></div>}
       {caja === "pedidos" ? (
         <div className="px-1">
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 py-3">
@@ -163,7 +163,7 @@ function Aprobaciones({ comoPersona }: { comoPersona?: boolean }) {
         </div>
       ) : (
         <>
-          <div className="px-1"><Pildora etiqueta="Estado" valor={tab} onCambio={setTab}
+          <div className="px-1"><Pildora etiqueta="Estado" valor={tab} onCambio={(k) => setTab(k as Estado | "todas")}
             fichas={[{ k: "abierta", etq: "Abiertas" }, { k: "enviada", etq: "Enviadas" }, { k: "aprobada", etq: "Aprobadas" }, { k: "negada", etq: "Negadas" }, { k: "todas", etq: "Todas" }]} /></div>
           <div className="px-1">
             <div className="hidden grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto] gap-x-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
@@ -239,7 +239,7 @@ export default function BancoHojaHoras({ vistaInicial }: { vistaInicial: string 
           <h1 className="font-display text-2xl font-bold">Hojas de horas</h1>
           <p className="mt-1 text-sm text-muted-foreground">Muestra con datos de ejemplo, copiada de las pantallas de Hubstaff y con el estilo de Maven.</p>
         </div>
-        <Pildora etiqueta="Qué pantalla" valor={vista} onCambio={setVista}
+        <Pildora etiqueta="Qué pantalla" valor={vista} onCambio={(k) => setVista(k as Vista)}
           fichas={[{ k: "ver", etq: "Ver y corregir" }, { k: "aprobar", etq: "Aprobaciones" }, { k: "persona", etq: "Lo que ve la persona" }, { k: "ajustes", etq: "Ajustes" }]} />
         {vista === "ver" ? <VerYCorregir /> : vista === "aprobar" ? <Aprobaciones /> : vista === "ajustes" ? <Ajustes />
           : <><Aprobaciones comoPersona /><VerYCorregir soloVer /></>}
