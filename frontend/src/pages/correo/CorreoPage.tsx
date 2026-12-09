@@ -1,4 +1,5 @@
 import { formatUI } from "@/lib/formatoHora";
+import { traducir } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format, isToday, isThisYear } from "date-fns";
@@ -201,13 +202,23 @@ function iconoCarpeta(f: string): LucideIcon {
   return CARPETAS[f]?.icono ?? Mail;
 }
 
-/** Fecha corta para la lista: hora si es hoy, día y mes si es de este año. */
+/** La fecha de cada fila de la lista (Alvaro, 09/12/2026: «está la fecha, falta
+ *  la hora, y hace cuántos minutos entró»):
+ *   · hace menos de una hora → «hace 12 min»;
+ *   · hoy → la hora y hace cuántas horas: «14:05 · hace 3 h»;
+ *   · antes → el día CON su hora: «8 dic, 14:05». */
 function fechaCorta(iso: string, formatoUi: Formato): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  if (isToday(d)) return formatUI(d, "HH:mm");
-  if (isThisYear(d)) return format(d, "d MMM", { locale: formatoUi.fechas });
-  return format(d, "d MMM yy", { locale: formatoUi.fechas });
+  const min = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (min >= 0 && min < 1) return traducir("mail.ago.now");
+  if (min >= 1 && min < 60) return traducir("mail.ago.min", { n: min });
+  if (isToday(d)) {
+    const hora = formatUI(d, "HH:mm");
+    return min >= 60 ? `${hora} · ${traducir("mail.ago.hours", { n: Math.floor(min / 60) })}` : hora;
+  }
+  if (isThisYear(d)) return formatUI(d, "d MMM, HH:mm", { locale: formatoUi.fechas });
+  return formatUI(d, "d MMM yy, HH:mm", { locale: formatoUi.fechas });
 }
 
 /** La fecha entera, para el globito al pasar el mouse: «sáb 28 nov 2026, 14:05». */
@@ -375,6 +386,12 @@ export default function CorreoPage() {
   // Maven, las carpetas que el proveedor ya separa y las pestañas propias que
   // crean las reglas de la persona. Sin la migración (conteo null) o con la
   // preferencia apagada, Recibidos se ve entero, como siempre.
+  // «hace 12 min» en la lista: la pantalla se repinta sola cada minuto.
+  const [, setMinuto] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setMinuto((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [pestana, setPestana] = useState<string>(PRINCIPAL);
   const [gestionandoReglas, setGestionandoReglas] = useState(false);
   const [reglaDesde, setReglaDesde] = useState<Partial<ReglaEditable> | null>(null);
