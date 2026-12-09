@@ -711,3 +711,35 @@ En la cuenta de Kash esta función está **apagada** («Track time off» desacti
 - Un feriado pagado dentro de un pedido de ausencia no se descuenta del saldo.
 
 **No lo dice la ayuda que leí** (no inventar; preguntar al dueño o probar): si las horas de vacaciones y feriados entran al tope semanal y a las horas extra, y qué avisos llegan al pedir o aprobar.
+
+---
+
+## 23. Reportes de horas: cómo lo hace Hubstaff (visto el 08/12/2026) y se copia igual
+
+Visto en la cuenta de Kash, solo lectura. Kash tiene **tres reportes marcados como favoritos**, que son los que usa: Totales por día, Lo que se debe y Tiempo y actividad. Esos tres van primero.
+
+**Lo que tienen todos los reportes**
+- Arriba: «Yo» o «Todos», rango de fechas con flechas y «Hoy», y **Filtros** (proyectos, equipos, personas) que se pueden **guardar**.
+- Una franja de números grandes y una gráfica.
+- Cuatro botones sobre la tabla: **Enviar** (por correo), **Programar**, **Exportar** (a CSV o a PDF; también a QuickBooks) y **Columnas**.
+- **Programar:** correos (separados por comas), mensaje, tipo de archivo (PDF o CSV), nombre, rango de fechas, cada cuánto se envía y a qué hora. Respeta los filtros puestos.
+
+**1. Totales por día (semanal)** — el que sirve para pagar por fuera
+- Números: personas que trabajaron, tiempo de pausa, promedio de horas por persona, promedio de actividad y gasto.
+- Gráfica de horas por persona.
+- Tabla: **una fila por persona y una columna por día** con las horas, más totales.
+- Columnas que se pueden prender: datos de la persona (correo, cargo, tipo, código de empleado, zona horaria…), horas normales, extra, ausencias, total trabajado, gasto normal, gasto extra, gasto de feriados, gasto de ausencias, actividad y gasto total.
+
+**2. Lo que se debe**
+- Números: horas y monto del rango. Gráfica del monto por día.
+- Tabla agrupada por día: persona, tarifa actual, **horas normales, extra, horas totales y monto**, con total por día.
+- En Kash el monto no sirve (la tarifa es de relleno: 1 dólar la hora); lo que se lee son las horas normales y las extra.
+
+**3. Tiempo y actividad**
+- Selector de personas, rango, y **«agrupar por»** (día, y otras opciones). Se puede **guardar** como reporte propio.
+- Números: tiempo total, actividad promedio y gasto total. Gráfica con lo marcado y lo puesto a mano en dos colores.
+- Tabla que se abre por fila: fecha, cliente, proyecto, equipo, tarea, horas normales, horas totales, % de actividad, % sin moverse… con columnas a elegir.
+
+**Otros reportes de la lista** (ya anotados en la sección 12): pagos, sesiones de trabajo (hora de inicio y de fin), apps y páginas, cambios a mano, aprobaciones, pausas, límites, asistencia a turnos, saldos y movimientos de ausencias.
+
+**En Maven:** los mismos tres primero, con los mismos cuatro botones; «Exportar» sale en Excel y PDF.
