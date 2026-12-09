@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import { etiquetaDia, hoyBogota, type Periodo } from "@/lib/planilla";
 import {
-  aCsv, armarReporte, bajarCsv, bajarExcel, bajarPdf, correosValidos, horasDe, MAX_DIAS, rangoDe, RANGOS, rangoValido,
+  armarReporte, bajarEn, correosValidos, FORMATOS, horasDe, MAX_DIAS, rangoDe, RANGOS, rangoValido,
   type Agrupar, type DatosReporte, type RangoNombre, type TablaReporte, type TextosReporte, type TipoReporte,
 } from "@/lib/reportesHoras";
 import {
@@ -172,9 +172,12 @@ function UnReporte({ tipo, periodo, inicio, yo }: { tipo: TipoReporte; periodo: 
               <Button variant="ghost" size="sm" className={cn(BOTON, "gap-1.5")} disabled={vacio}><Download className="h-3.5 w-3.5" />{t("hr.rep.exportar")}</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void bajarExcel(tabla, tipo, periodo).catch(fallo)}>{t("hr.rep.f.excel")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => bajarCsv(aCsv(tabla), tipo, periodo)}>{t("hr.rep.f.csv")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void bajarPdf(tabla, tipo, periodo, titulo, rangoEnTexto(periodo, language)).catch(fallo)}>{t("hr.rep.f.pdf")}</DropdownMenuItem>
+              {FORMATOS.map((f) => (
+                <DropdownMenuItem key={f} className="flex-col items-start gap-0" onSelect={() => void bajarEn(f, tabla, tipo, periodo, titulo, rangoEnTexto(periodo, language)).catch(fallo)}>
+                  <span>{t(`hr.rep.f.${f}` as TranslationKey)}</span>
+                  <span className="text-xs text-muted-foreground">{t(`hr.rep.fs.${f}` as TranslationKey)}</span>
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
           <DropdownMenu>
@@ -277,8 +280,8 @@ function CamposDeCorreo({ correos, setCorreos, mensaje, setMensaje, formato, set
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("hr.rep.d.archivo")}</span>
         <select className={cn(SELECTOR_AJUSTE, "w-full")} value={formato} onChange={(e) => setFormato(e.target.value as FormatoEnvio)}>
-          <option value="csv">{t("hr.rep.f.csv")}</option>
-          <option value="pdf">{t("hr.rep.f.pdf")}</option>
+          <option value="csv">CSV</option>
+          <option value="pdf">PDF</option>
         </select>
       </label>
     </>
