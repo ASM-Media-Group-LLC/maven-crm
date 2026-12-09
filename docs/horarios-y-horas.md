@@ -677,3 +677,37 @@ Visto en la cuenta de Kash, solo lectura. Completa la sección 12 («Turnos y su
 - En Kash hay cinco, todas semanales: después de 42 h (×1), **44 h (×2, 6 personas)**, 45 h (×1, 1 persona), 46 h (×1) y 48 h (×0,5).
 
 **Lo que cambia en Maven:** lo «por persona» va por Posición con excepción por persona; el turno de Hubstaff equivale al horario Fijo de Maven.
+
+---
+
+## 22. Vacaciones, permisos y feriados: cómo lo hace Hubstaff (08/12/2026) y se copia igual
+
+En la cuenta de Kash esta función está **apagada** («Track time off» desactivado), así que esto sale de la ayuda oficial de Hubstaff, no de la pantalla en uso. Completa la sección 12 («Ausencias»).
+
+**Política de ausencia** (vacaciones, enfermedad, permiso…)
+- Nombre · cómo se acumula: **nada, por año, por mes, por hora trabajada o desde que entró a la política** · cuánto se acumula y el máximo.
+- En la mensual: qué día se suma (aniversario del mes, primer día o último) y si es proporcional a la fecha de ingreso.
+- Casillas: permitir saldo negativo · requiere aprobación · el saldo pasa al año siguiente · pagada o no.
+- Personas: por lista, por país o por tipo de empleo, o importando un archivo; y «agregar sola a la gente nueva».
+- Se puede editar todo menos la forma de acumular. Se archiva o se quita.
+- «Por hora trabajada» solo acumula sobre horas ya marcadas como pagadas.
+
+**Pedir una ausencia** (desde el calendario)
+- Política · fechas · «todo el día» (marcado por defecto) o por horas · archivo adjunto opcional · motivo.
+- En pedidos de varios días se pueden poner las horas de cada día. «Sin contar fines de semana» y «sin contar feriados» vienen marcados.
+
+**Aprobar**
+- Aprueban, niegan o editan: dueño, gerente de la empresa y líder de equipo (si se activa).
+- Pestañas: Enviados, Aprobados, Negados, Todos. Un aprobado se puede editar, borrar o negar; un negado se puede reenviar o aprobar.
+- Al aprobar, si la persona tenía turno esos días, ofrece **quitar los turnos**. Si no se quitan, ese turno sale como «faltó» y dispara el aviso.
+
+**Saldos**
+- Se ven junto al nombre de cada persona. Ajuste a mano: sumar (o restar) o reemplazar, **con motivo obligatorio**. En lote, e importar y exportar por archivo.
+- Dos reportes: saldos y movimientos.
+
+**Feriados**
+- Listas ya armadas (cristianos, ortodoxos, Estados Unidos, Canadá) o fecha propia: nombre, **horas pagadas**, fecha y «se repite cada año». Personas por lista, país o tipo de empleo.
+- **No trae lista de Colombia**: en Maven hay que cargarla (ya estaba previsto en la sección 10).
+- Un feriado pagado dentro de un pedido de ausencia no se descuenta del saldo.
+
+**No lo dice la ayuda que leí** (no inventar; preguntar al dueño o probar): si las horas de vacaciones y feriados entran al tope semanal y a las horas extra, y qué avisos llegan al pedir o aprobar.
