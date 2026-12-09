@@ -6,6 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+> **09/12/2026 (rama claude/planilla-horas-sin-cowork, planilla pieza 1 de 6):** horas de quien NO trabaja en Cowork. Migración `20261209070000_horas_sin_cowork.sql`: `horas_cerrar_dia` suma, para quien tiene una Posición con «Debe estar en Cowork» apagado, el tiempo entre sus marcas (dentro del horario si lo tiene) menos la pausa que pase del cupo (`horas_sin_cowork_calculo`); filas con `regla = 'v2-sin-cowork'`. Quien está en Cowork: igual que antes. No recalcula días ya guardados. Prueba: `supabase/tests/horas_sin_cowork.ts`. Pendiente: aplicarla en Kash (Alvaro ya dio el sí) y las piezas 2–6 (hoja de horas y aprobación; límites, extra y feriados; ausencias; reportes; pago por persona). Ojo: `supabase/tests/horas_dia_guardado.ts` falla en su caso 5 si se corre entre medianoche y las 10 a. m. de Bogotá (la prueba, no la cuenta).
 > **09/12/2026 (rama claude/arreglo-fecha-en-llamadas):** la página de entrada de una reunión AGENDADA (`/unirse/…`) se rompía con el reloj en AM/PM («This screen ran into a problem»). Causa: el `Intl.DateTimeFormat` envuelto de `lib/formatoHora.ts` usaba `Object.assign` sobre `format`, que es de solo lectura; cualquier fecha con hora formateada con `new Intl.DateTimeFormat(...)` reventaba. Ahora se definen con `Object.defineProperties`. Prueba en `test/lib/formatoHora.test.ts`. Encontrado al probar en producción el link corto (que sí funciona: `/unirse/abc-defg-hjk`).
 
 
