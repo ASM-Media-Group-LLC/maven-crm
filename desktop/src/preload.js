@@ -67,6 +67,9 @@ contextBridge.exposeInMainWorld("mavenEscritorio", {
   },
   /** Segundos sin tocar teclado ni mouse en todo el computador. */
   inactividad: () => ipcRenderer.invoke("maven:inactividad"),
+  /** Una foto de cada pantalla (JPEG en base64) para los pantallazos sueltos de Argos. Desde el 09/12/2026.
+   *  Contesta { imagenes } o { error: "permiso" | "vacio" | "fallo" }. */
+  pantallazo: (ancho) => ipcRenderer.invoke("maven:pantallazo", Number(ancho) || 1600),
   /** Un link maven:// pidió abrir esta ruta de Maven (sin recargar la página). */
   alAbrirRuta: (cb) => {
     const f = (_e, ruta) => { if (typeof ruta === "string" && ruta.startsWith("/")) cb(ruta); };
