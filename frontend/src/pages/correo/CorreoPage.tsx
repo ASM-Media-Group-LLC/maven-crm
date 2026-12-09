@@ -29,6 +29,8 @@ import {
   Search,
   Send,
   Signature,
+  SlidersHorizontal,
+  Filter,
   ShieldAlert,
   Trash2,
   X,
@@ -107,6 +109,13 @@ import TraduccionDelCorreo from "@/components/correo/TraduccionDelCorreo";
 import CompartirEnChatDialog from "@/components/correo/CompartirEnChatDialog";
 import { BotonNoLeidosPrimero, BotonPanelDeLectura, RotuloDeSeccion } from "@/components/correo/OpcionesDeVista";
 import { usePreferenciasCorreo } from "@/hooks/usePreferenciasCorreo";
+import { useConteoPestanas, useReglasCorreo, type ReglaEditable } from "@/hooks/useReglasCorreo";
+import {
+  CARPETAS_PESTANA, PRINCIPAL, correoDelRemitente, pestanasDeRecibidos, type Pestana,
+} from "@/lib/correo/pestanas";
+import PestanasDeRecibidos from "@/components/correo/reglas/PestanasDeRecibidos";
+import ReglaDialog from "@/components/correo/reglas/ReglaDialog";
+import ReglasDialog from "@/components/correo/reglas/ReglasDialog";
 import {
   agruparPorCarpeta, borradorDeReenvio, borradorDeRespuesta, desdeAqui, NO_SE_SUELTA, paraSoltarEnCarpeta,
 } from "@/lib/correo/accionesDelMensaje";
@@ -346,7 +355,7 @@ export default function CorreoPage() {
   // en Gmail. No es una carpeta del servidor: nada de IMAP para ella.
   const enProgramados = carpeta === CARPETA_PROGRAMADOS;
   const programadosQ = useCorreosProgramados(hayBuzon);
-  const listaCarpetas = conProgramados(carpetas.data ?? [], programadosQ.data?.length ?? 0, enProgramados);
+  const listaCarpetasCruda = conProgramados(carpetas.data ?? [], programadosQ.data?.length ?? 0, enProgramados);
   // La página de la carpeta, como Gmail: «1–50 de 186» con ‹ ›. Grace no
   // podía llegar a sus correos 51 al 126 (28/09).
   const [pagina, setPagina] = useState(0);
@@ -359,8 +368,45 @@ export default function CorreoPage() {
   const modoNoLeidos = prefs.noLeidosPrimero && carpeta === "INBOX" && !etiquetaVista && !enBusqueda;
   // En ese modo la página trae solo los LEÍDOS («Todo lo demás») y los no
   // leídos vienen de TODA la carpeta: uno sin leer de la página 3 va arriba.
-  const lista = useMailMessages(carpeta, hayBuzon && !enProgramados, pagina, modoNoLeidos);
-  const noLeidosQ = useMailNoLeidos(carpeta, hayBuzon && modoNoLeidos);
+  // RECIBIDOS EN PESTAÑAS, como Gmail (Alvaro, 08/12/2026): Principal, Avisos de
+  // Maven, las carpetas que el proveedor ya separa y las pestañas propias que
+  // crean las reglas de la persona. Sin la migración (conteo null) o con la
+  // preferencia apagada, Recibidos se ve entero, como siempre.
+  const [pestana, setPestana] = useState<string>(PRINCIPAL);
+  const [gestionandoReglas, setGestionandoReglas] = useState(false);
+  const [reglaDesde, setReglaDesde] = useState<Partial<ReglaEditable> | null>(null);
+  const conteoPestanas = useConteoPestanas(hayBuzon && prefs.pestanas);
+  const reglasQ = useReglasCorreo();
+  const hayPestanas = prefs.pestanas && conteoPestanas.data != null;
+  const pestanas = useMemo(
+    () => (hayPestanas
+      ? pestanasDeRecibidos(conteoPestanas.data ?? [], (reglasQ.data ?? []).map((r) => r.categoria), carpetas.data ?? [])
+      : []),
+    [hayPestanas, conteoPestanas.data, reglasQ.data, carpetas.data],
+  );
+  const pestanasPropias = useMemo(() => pestanas.filter((p) => p.tipo === "propia").map((p) => p.nombre ?? ""), [pestanas]);
+  const esCarpetaPestana = (CARPETAS_PESTANA as readonly string[]).includes(carpeta);
+  const seVenPestanas = hayPestanas && !etiquetaVista && !enBusqueda && (carpeta === "INBOX" || esCarpetaPestana);
+  // Una pestaña propia que ya no existe (se borró su regla y quedó vacía) → Principal.
+  useEffect(() => {
+    if (hayPestanas && !pestanas.some((p) => p.clave === pestana)) setPestana(PRINCIPAL);
+  }, [hayPestanas, pestanas, pestana]);
+  const pestanaDeLista = hayPestanas && carpeta === "INBOX" ? pestana : undefined;
+  const elegirPestana = (p: Pestana) => {
+    setPagina(0);
+    setSeleccion(new Set());
+    if (p.tipo === "carpeta" && p.carpeta) { irACarpeta(p.carpeta); return; }
+    if (carpeta !== "INBOX") irACarpeta("INBOX"); else setSel(null);
+    setPestana(p.clave);
+  };
+  // El número de Recibidos en la columna es el de Principal: lo automático no cuenta.
+  const listaCarpetas = hayPestanas
+    ? listaCarpetasCruda.map((c) => (c.folder === "INBOX"
+      ? { ...c, unread: conteoPestanas.data?.find((x) => x.categoria === PRINCIPAL)?.noLeidos ?? 0 }
+      : c))
+    : listaCarpetasCruda;
+  const lista = useMailMessages(carpeta, hayBuzon && !enProgramados, pagina, modoNoLeidos, pestanaDeLista);
+  const noLeidosQ = useMailNoLeidos(carpeta, hayBuzon && modoNoLeidos, pestanaDeLista);
   const totalCarpeta = lista.data?.total;
   const resultados = useMailSearch(carpeta, queryActiva, hayBuzon && !enProgramados);
   // ⚠️ La carpeta del correo ABIERTO, que no siempre es la seleccionada: en la
@@ -1328,6 +1374,15 @@ export default function CorreoPage() {
           <button
             type="button"
             className={BOTON_CABECERA}
+            onClick={() => setGestionandoReglas(true)}
+            aria-label={t("mail.rules.title")}
+            title={t("mail.rules.title")}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            className={BOTON_CABECERA}
             onClick={() => setFirmaAbierta(true)}
             aria-label={t("mail.editSignature")}
             title={t("mail.sig.title")}
@@ -1574,6 +1629,14 @@ export default function CorreoPage() {
           </label>
           </div>
 
+          {seVenPestanas && (
+            <PestanasDeRecibidos
+              pestanas={pestanas}
+              activa={carpeta === "INBOX" ? pestana : `carpeta:${carpeta}`}
+              onCambiar={elegirPestana}
+            />
+          )}
+
           {/* [&_[data-radix-scroll-area-viewport]>div]: Radix envuelve el
               contenido en un div display:table; min-width:100% que crece más
               que el viewport y SE COME EL BORDE DERECHO (aquí, las horas de
@@ -1630,6 +1693,15 @@ export default function CorreoPage() {
                       <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <AccionBarra icono={Archive} etiqueta={t("mail.act.archive")} onClick={() => ejecutarMasiva("archive", items)} disabled={carpeta === "Archive"} />
                       <AccionBarra icono={ShieldAlert} etiqueta={t("mail.act.markSpam")} onClick={() => ejecutarMasiva("spam", items)} disabled={carpeta === "Correo no deseado"} />
+                      {/* «Filtrar mensajes como estos», de Gmail: una regla con el remitente del primero. */}
+                      <AccionBarra
+                        icono={Filter}
+                        etiqueta={t("mail.rules.fromThis")}
+                        onClick={() => {
+                          const primero = items.find((m) => seleccion.has(claveDe(m)));
+                          if (primero) setReglaDesde({ de: correoDelRemitente(primero.from) });
+                        }}
+                      />
                       <AccionBarra icono={Trash2} etiqueta={carpeta === "Papelera" ? t("mail.deleteForever") : t("common.delete")} onClick={() => ejecutarMasiva("delete", items)} />
                       <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <DropdownMenu>
@@ -2232,6 +2304,17 @@ export default function CorreoPage() {
       )}
       {gestionandoEtiquetas && (
         <EtiquetasDialog abierto onCerrar={() => setGestionandoEtiquetas(false)} />
+      )}
+      {gestionandoReglas && (
+        <ReglasDialog
+          pestanasPrendidas={prefs.pestanas}
+          onPestanas={(v) => { setPagina(0); prefs.cambiar({ pestanas: v }); }}
+          pestanasPropias={pestanasPropias}
+          onCerrar={() => setGestionandoReglas(false)}
+        />
+      )}
+      {reglaDesde && (
+        <ReglaDialog inicial={reglaDesde} pestanasPropias={pestanasPropias} onCerrar={() => setReglaDesde(null)} />
       )}
       {/* Montado SOLO abierto: lee la lista de conversaciones del Messenger. */}
       {compartiendo && (

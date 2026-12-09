@@ -23,9 +23,12 @@ export type PrefsCorreo = {
   /** «dividir» = la lista al lado del correo abierto; «completa» = el correo
    *  abierto ocupa todo el espacio y se vuelve a la lista con la flecha. */
   lectura: "dividir" | "completa";
+  /** Recibidos en pestañas (Principal, Avisos de Maven…), como Gmail. Prendido
+   *  para todos; quien quiera la bandeja única lo apaga. */
+  pestanas: boolean;
 };
 
-export const PREFS_CORREO_POR_DEFECTO: PrefsCorreo = { noLeidosPrimero: false, lectura: "dividir" };
+export const PREFS_CORREO_POR_DEFECTO: PrefsCorreo = { noLeidosPrimero: false, lectura: "dividir", pestanas: true };
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -37,6 +40,7 @@ export function sanitizarPrefsCorreo(raw: unknown): Partial<PrefsCorreo> {
   const p: Partial<PrefsCorreo> = {};
   if (typeof raw.noLeidosPrimero === "boolean") p.noLeidosPrimero = raw.noLeidosPrimero;
   if (raw.lectura === "dividir" || raw.lectura === "completa") p.lectura = raw.lectura;
+  if (typeof raw.pestanas === "boolean") p.pestanas = raw.pestanas;
   return p;
 }
 
