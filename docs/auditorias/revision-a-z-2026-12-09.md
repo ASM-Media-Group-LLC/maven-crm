@@ -4,16 +4,17 @@
 
 **Cómo leerlo.** Gravedad: **GRAVE** (alguien puede ver, borrar o gastar lo que no debe, o se paga mal) · **ALTO** · **MEDIO** · **LEVE**. Certeza: **comprobado en producción** (lo verifiqué en la configuración de la base real, sin leer datos) · **confirmado** (se ve en el código) · **probable** (el código lo sugiere; falta probarlo). Tamaño del arreglo: chico (horas), mediano (días), grande (semanas).
 
-**Totales:** unos 125 hallazgos · 12 graves · 34 altos · el resto medios y leves.
+**Totales:** unos 125 hallazgos · 13 graves · 34 altos · el resto medios y leves.
 
 **Dato que cambia la gravedad:** en la base de Kash hoy hay **2 empresas** (comprobado). Por eso los puntos de «se mezcla entre empresas» no son teoría.
 
 ---
 
-## 1. Lo urgente (12 graves)
+## 1. Lo urgente (13 graves)
 
 | # | Qué pasa | Dónde | Certeza | Arreglo |
 |---|---|---|---|---|
+| G0 | **El repositorio de Maven en GitHub es público.** Cualquiera en internet puede leer todo el código, incluidas las reglas de la base de datos, y encontrar estos mismos fallos. Por eso este reporte NO se subió a GitHub. | GitHub `ASM-Media-Group-LLC/maven-crm` (visibilidad: pública) | comprobado | chico (ponerlo privado en los ajustes de GitHub; lo decide el dueño) |
 | G1 | **Una puerta del servidor deja entrar a cualquiera.** Unas 25 funciones (bot de WhatsApp, reportes, análisis con IA, tareas automáticas) aceptan cualquier texto que parezca una credencial, sin comprobar que sea una sesión real. | `supabase/functions/_shared/whatsapp.ts:343` (`authorizeCronOrJwt`) | confirmado (lo leí yo mismo) | chico en la puerta, mediano revisar cada función |
 | G2 | Por esa puerta, **cualquiera puede publicar mensajes, fotos o documentos en los grupos de WhatsApp** en nombre del bot. | `whatsapp-send/index.ts:628` | confirmado | sale con G1 |
 | G3 | Por esa puerta, se puede **robar el código de verificación de WhatsApp de otra persona** y quedar unido a su perfil. | `whatsapp-send-verification-dm/index.ts:80` | confirmado el código; la suplantación, probable | sale con G1 |
@@ -27,7 +28,7 @@
 | G11 | El teléfono completo de los contactos lo ve cualquier «admin», sin mirar de qué empresa es. | `20260529210000_phone_masking_foundation.sql:29` | probable (hay 2 empresas en la base) | mediano |
 | G12 | **Hay 4 archivos duplicados de iCloud subidos a GitHub**, uno de ellos una migración de base de datos repetida («… 2.sql») que podría aplicarse dos veces. | `supabase/migrations/20261109010000_salud_incidentes 2.sql` y otros 3 | confirmado | chico |
 
-**Orden que recomiendo:** G1 (cierra G2, G3, G4 y otros 10 altos de una vez) → G5 y G6 → G8 → G9 y G10 → G7 → G12.
+**Orden que recomiendo:** G0 → G1 (cierra G2, G3, G4 y otros 10 altos de una vez) → G5 y G6 → G8 → G9 y G10 → G7 → G12.
 
 ---
 
