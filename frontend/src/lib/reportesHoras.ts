@@ -36,6 +36,62 @@ function bajar(nombre: string, contenido: BlobPart, tipo: string) {
   a.href = url; a.download = nombre; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5_000);
 }
+// ── Todos los formatos (RR. HH., 09/12/2026: «en todos los formatos posibles») ─────
+export type FormatoArchivo = "xlsx" | "xls" | "ods" | "csv" | "csv_pc" | "tsv" | "json" | "html" | "pdf";
+/** En el orden del menú «Exportar». */
+export const FORMATOS: FormatoArchivo[] = ["xlsx", "csv", "csv_pc", "pdf", "xls", "ods", "tsv", "json", "html"];
+
+const celdaTexto = (v: string | number, sep: string) => {
+  const s = String(v);
+  // Una celda que empieza con = + - @ no debe ejecutarse como fórmula al abrirla.
+  const seguro = typeof v === "string" && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return seguro.includes(sep) || /["\n\r]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
+};
+/** Texto separado: coma (CSV), punto y coma con coma decimal (Excel en español) o tabulación. */
+export function aTextoSeparado(t: TablaReporte, sep: "," | ";" | "\t", comaDecimal = false): string {
+  const linea = (l: Array<string | number>) => l.map((v) => celdaTexto(typeof v === "number" && comaDecimal ? String(v).replace(".", ",") : v, sep)).join(sep);
+  return "\uFEFF" + aMatriz(t).map(linea).join("\r\n") + "\r\n";
+}
+/** Una fila por objeto, con el nombre de cada columna; las horas como número. */
+export function aJson(t: TablaReporte, tipo: TipoReporte, p: Periodo): string {
+  const [cab, ...filas] = aMatriz(t);
+  const grupos = t.filas.map((f) => !!f.grupo);
+  return JSON.stringify({
+    reporte: tipo, desde: p.desde, hasta: p.hasta, columnas: cab,
+    filas: filas.map((l, i) => ({ ...(i < grupos.length ? { grupo: grupos[i] } : { total: true }), ...Object.fromEntries(l.map((v, j) => [String(cab[j]), v])) })),
+  }, null, 2);
+}
+const escapar = (s: string) => s.replace(/&/g, "&amp;").replace(/[<]/g, "&lt;").replace(/[>]/g, "&gt;").replace(/"/g, "&quot;");
+/** Una página web con la tabla (se abre en cualquier navegador o se pega en Word). */
+export function aHtml(t: TablaReporte, titulo: string, rango: string): string {
+  const fila = (cs: Array<{ t: string }>, etq: "td" | "th", negrita = false) =>
+    `<tr${negrita ? ' style="font-weight:600"' : ""}>${cs.map((c, i) => `<${etq} style="text-align:${i === 0 || !t.columnas[i]?.num ? "left" : "right"}">${escapar(c.t)}</${etq}>`).join("")}</tr>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapar(titulo)}</title>`
+    + `<style>body{font-family:system-ui,Arial,sans-serif;font-size:13px;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:4px 8px;white-space:nowrap}th{background:#f2f2f2}</style></head><body>`
+    + `<h2>${escapar(titulo)}</h2><p>${escapar(rango)}</p><table><thead>${fila(t.columnas.map((c) => ({ t: c.etq })), "th")}</thead><tbody>`
+    + t.filas.map((f) => fila(f.celdas, "td", !!f.grupo)).join("")
+    + (t.totales ? fila(t.totales, "td", true) : "") + `</tbody></table></body></html>`;
+}
+
+/** Baja la tabla en el formato elegido. */
+export async function bajarEn(formato: FormatoArchivo, t: TablaReporte, tipo: TipoReporte, p: Periodo, titulo: string, rango: string) {
+  const base = nombreDeArchivo(tipo, p.desde, p.hasta);
+  switch (formato) {
+    case "csv": return bajar(`${base}.csv`, aTextoSeparado(t, ","), "text/csv;charset=utf-8");
+    case "csv_pc": return bajar(`${base}.csv`, aTextoSeparado(t, ";", true), "text/csv;charset=utf-8");
+    case "tsv": return bajar(`${base}.tsv`, aTextoSeparado(t, "\t"), "text/tab-separated-values;charset=utf-8");
+    case "json": return bajar(`${base}.json`, aJson(t, tipo, p), "application/json;charset=utf-8");
+    case "html": return bajar(`${base}.html`, aHtml(t, titulo, rango), "text/html;charset=utf-8");
+    case "pdf": return bajarPdf(t, tipo, p, titulo, rango);
+    default: {
+      const XLSX = await import("xlsx");
+      const libro = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(aMatriz(t)), "Reporte");
+      XLSX.writeFile(libro, `${base}.${formato}`, { bookType: formato });
+    }
+  }
+}
+
 export function bajarCsv(csv: string, tipo: TipoReporte, p: Periodo) {
   bajar(`${nombreDeArchivo(tipo, p.desde, p.hasta)}.csv`, csv, "text/csv;charset=utf-8");
 }

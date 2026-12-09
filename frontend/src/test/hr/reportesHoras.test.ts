@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aCsv, aMatriz, armarReporte, correosValidos, diasDe, horasDe, nombreDeArchivo, rangoDe, rangoValido, TEXTOS_ES,
+  aCsv, aHtml, aJson, aMatriz, armarReporte, aTextoSeparado, FORMATOS, correosValidos, diasDe, horasDe, nombreDeArchivo, rangoDe, rangoValido, TEXTOS_ES,
   type DatosReporte, type DiaReporte,
 } from "@/lib/reportesHoras";
 import { armarCorreo } from "../../../../supabase/functions/reportes-enviar/correo";
@@ -168,5 +168,32 @@ describe("una sola tabla", () => {
   it("la copia de la pantalla es idéntica a la de la función que envía el correo", () => {
     // El build del frontend no puede leer supabase/: por eso hay dos archivos. Si cambias uno, copia el otro.
     expect(copiaDelFrente).toBe(laDeLaFuncion);
+  });
+});
+
+describe("todos los formatos (RR. HH.)", () => {
+  const t = armarReporte("totales", DATOS);
+  const p = { desde: "2026-12-01", hasta: "2026-12-03" };
+  it("el menú ofrece Excel, CSV, CSV para Excel en español, PDF, Excel viejo, OpenDocument, texto, JSON y página web", () => {
+    expect(FORMATOS).toEqual(["xlsx", "csv", "csv_pc", "pdf", "xls", "ods", "tsv", "json", "html"]);
+  });
+  it("CSV para Excel en español: punto y coma y coma decimal", () => {
+    const l = aTextoSeparado(armarReporte("totales", { ...DATOS, dias: [dia("a", "2026-12-01", 7.5)] }), ";", true).split("\r\n");
+    expect(l[0].startsWith("﻿Persona;")).toBe(true);
+    expect(l[1]).toBe("Ana;7,5;0;0;7,5;0;7,5");
+  });
+  it("texto con tabulaciones", () => {
+    expect(aTextoSeparado(t, "\t").split("\r\n")[1].split("\t")[0]).toBe("Ana");
+  });
+  it("JSON: una fila por objeto con el nombre de cada columna, y la de total marcada", () => {
+    const j = JSON.parse(aJson(t, "totales", p));
+    expect(j.reporte).toBe("totales");
+    expect(j.filas[0]).toMatchObject({ grupo: false, Persona: "Ana", "Horas totales": 18 });
+    expect(j.filas.at(-1)).toMatchObject({ total: true, Persona: "Total" });
+  });
+  it("la página web no deja pasar código en los nombres", () => {
+    const h = aHtml(armarReporte("totales", { ...DATOS, personas: [{ ...DATOS.personas[0], nombre: "<script>x</script>" }, ...DATOS.personas.slice(1)] }), "Totales", "1 – 3 dic");
+    expect(h).toContain("&lt;script&gt;x&lt;/script&gt;");
+    expect(h).not.toContain("<script>");
   });
 });
