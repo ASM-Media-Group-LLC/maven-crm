@@ -645,3 +645,35 @@ Regla del dueño: **esta parte no se inventa; se copia de Hubstaff.** Visto en l
 - Kash hoy: mensual desde el día 1, aprobaciones apagadas, motivo obligatorio, tiempo a mano casi para nadie.
 
 **Lo único que cambia en Maven:** lo que Hubstaff pone «por persona» va por Posición (con excepción por persona), y se dibuja con el estilo de Maven.
+
+---
+
+## 21. Horarios, límites y horas extra: cómo lo hace Hubstaff (visto el 08/12/2026) y se copia igual
+
+Visto en la cuenta de Kash, solo lectura. Completa la sección 12 («Turnos y sus avisos», «Límites de trabajo»).
+
+**Calendario de turnos («Schedules»)**
+- Vista por **Mes, Semana o Día**; agrupada por **Personas** o por **Hora**. Filtros por equipo y por persona, zona horaria, botón «Hoy», casilla para ver los turnos y «mostrar gente sin turno».
+- Menú **Acciones**: crear turnos, borrar turnos, pedir un permiso, agregar feriado, sumar a mi calendario, ajustes.
+- **Crear turno:** personas (varias a la vez) · día y hora de inicio y de fin · zona horaria (la de cada persona) · **horas mínimas** (propone 7:31 para un turno de 8) · **se repite: nunca, cada semana o cada dos semanas**, hasta una fecha o para siempre.
+- **Ajustes del calendario:**
+  - Tipo: **privado** (cada uno ve lo suyo), **por equipo** o **colaborativo** (todos ven todo).
+  - Avisos de **tarde o faltó**: los dos, solo jefes, solo la persona o nadie. General y por persona.
+  - Avisos de **abandonó** (marcó salida antes de terminar el turno): las mismas cuatro opciones.
+  - **Margen para «tarde»**: general (5 minutos) y por persona, con «aplicar a todos».
+- En Kash: calendario vacío (no hay turnos cargados), privado, avisos solo a jefes, margen de 5 minutos.
+
+**Límites de horas («Work time limits»)**
+- Por defecto de la empresa y **una fila por persona** para cambiarlo.
+- **Días en que se espera trabajo** (lun–vie) y **días en que no se puede marcar**.
+- **Horas esperadas por semana** · **tope por semana** · **tope por día**. Un cambio al tope semanal empieza la semana siguiente.
+- En Kash: lun–vie, 40 esperadas, tope 40 por semana y 8 por día; una persona con 44 esperadas.
+
+**Horas extra («Overtime»)**
+- Políticas con nombre. Tipo **semanal o diaria**, fecha de inicio, **«si pasa de N horas, paga × M»**, equipos o personas (una persona solo puede estar en una política de cada tipo) y a quién avisar.
+- Avisa **una hora antes** de entrar en extra y **al entrar**.
+- Si alguien tiene diaria y semanal, primero se cuenta la diaria y la semanal sobre lo que queda: una hora nunca se paga extra dos veces.
+- Lista con pestañas: activas, programadas, archivadas, todas.
+- En Kash hay cinco, todas semanales: después de 42 h (×1), **44 h (×2, 6 personas)**, 45 h (×1, 1 persona), 46 h (×1) y 48 h (×0,5).
+
+**Lo que cambia en Maven:** lo «por persona» va por Posición con excepción por persona; el turno de Hubstaff equivale al horario Fijo de Maven.
