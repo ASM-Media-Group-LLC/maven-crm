@@ -37,6 +37,9 @@ type T = (k: TranslationKey, v?: Record<string, string | number>) => string;
 const TONO_HOJA: Record<EstadoHoja, string> = { enviada: PASTILLA.sinCamara, aprobada: PASTILLA.trabajo, negada: PASTILLA.aviso };
 const hora = (iso: string | null, idioma: string) =>
   iso ? new Intl.DateTimeFormat(idioma, { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).format(new Date(iso)) : "";
+function tienePendiente(d: DiaDeHoja): boolean {
+  return d.ajustes.some(function (a) { return a.estado === "pendiente"; });
+}
 const esFuturo = (dia: string, hoy: string) => dia.localeCompare(hoy) > 0;
 const diaSemana = (f: string, idioma: string) => {
   const [a, m, d] = f.split("-").map(Number);
@@ -171,7 +174,7 @@ function VistaHoja({ uid, periodo, ajustes, soyYo }: { uid: string; periodo: Per
                     {d.estado === "tarde" && <Chip tono={PASTILLA.sinCamara}>{t("hr.hoja.tarde", { n: d.tarde_min })}</Chip>}
                     {d.estado === "falto" && <Chip tono={PASTILLA.aviso}>{t("hr.hoja.falto")}</Chip>}
                     {d.ajuste_seg !== 0 && <Chip>{`${d.ajuste_seg < 0 ? "−" : "+"}${horasHumanas(Math.abs(d.ajuste_seg))} ${t("hr.hoja.aManoCorto")}`}</Chip>}
-                    {d.ajustes.some((a) => a.estado === "pendiente") && <Chip tono={PASTILLA.sinCamara}>{t("hr.hoja.porDecidir")}</Chip>}
+                    {tienePendiente(d) ? <Chip tono={PASTILLA.sinCamara}>{t("hr.hoja.porDecidir")}</Chip> : null}
                   </span>}
                   derecha={<AvanceFila arriba={horasHumanas(d.total_seg)} abajo={d.horario_inicio ? `${hora(d.horario_inicio, language)} – ${hora(d.horario_fin, language)}` : t("hr.hoja.sinHorario")} tono={d.total_seg > 0 ? PASTILLA.trabajo : PASTILLA.neutro} />} />
                 {abierto === d.dia && <DetalleDia d={d} uid={uid} ajustes={ajustes} gestiono={gestiono} soyYo={!!soyYo} t={t} />}
