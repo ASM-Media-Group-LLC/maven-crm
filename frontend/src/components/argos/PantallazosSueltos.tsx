@@ -166,7 +166,7 @@ function AvisoPantallazos({ falta, t }: { falta: Exclude<Falta, null>; t: Return
   return (
     <div role="status" className="vidrio fixed bottom-4 left-1/2 z-[150] flex w-[min(640px,calc(100vw-32px))] -translate-x-1/2 flex-wrap items-center gap-3 rounded-2xl border border-border/60 px-4 py-3 shadow-2xl">
       <MonitorDown className="h-5 w-5 shrink-0 text-primary" />
-      <p className="min-w-0 flex-1 text-sm text-foreground">{t(`argos.sueltos.${falta}` as TranslationKey)}</p>
+      <p className="min-w-0 flex-1 text-sm text-foreground">{t(`cowork.sueltos.${falta}` as TranslationKey)}</p>
       <div className="flex flex-wrap gap-2">
         {falta === "app" && (
           <>
