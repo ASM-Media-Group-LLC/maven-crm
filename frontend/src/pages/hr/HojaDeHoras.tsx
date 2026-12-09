@@ -37,6 +37,7 @@ type T = (k: TranslationKey, v?: Record<string, string | number>) => string;
 const TONO_HOJA: Record<EstadoHoja, string> = { enviada: PASTILLA.sinCamara, aprobada: PASTILLA.trabajo, negada: PASTILLA.aviso };
 const hora = (iso: string | null, idioma: string) =>
   iso ? new Intl.DateTimeFormat(idioma, { hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).format(new Date(iso)) : "";
+const esFuturo = (dia: string, hoy: string) => dia.localeCompare(hoy) > 0;
 const diaSemana = (f: string, idioma: string) => {
   const [a, m, d] = f.split("-").map(Number);
   return new Intl.DateTimeFormat(idioma, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(a, m - 1, d))).replace(".", "");
@@ -70,7 +71,7 @@ export default function HojaDeHoras() {
               <div className="flex items-center gap-1">
                 <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.anterior")} onClick={() => setPeriodo(periodoAnterior(p, frecuencia))}><ChevronLeft className="h-4 w-4" /></button>
                 <span className="min-w-[9rem] text-center text-sm font-medium tabular-nums">{etiquetaPeriodo(p, language)} {p.hasta.slice(0, 4)}</span>
-                <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} disabled={p.hasta >= hoyBogota()}
+                <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} disabled={!periodoTerminado(p, hoyBogota())}
                   onClick={() => setPeriodo(periodoSiguiente(p, frecuencia))}><ChevronRight className="h-4 w-4" /></button>
               </div>
             )}
@@ -105,8 +106,9 @@ function VistaHoja({ uid, periodo, ajustes, soyYo }: { uid: string; periodo: Per
   const enviada = hojaDelPeriodo(h, periodo);
   const hoy = hoyBogota();
   const terminado = periodoTerminado(periodo, hoy);
-  const dias = h.dias.filter((d) => d.dia <= hoy && (todos || diaConAlgo(d)));
-  const ocultos = h.dias.filter((d) => d.dia <= hoy).length - dias.length;
+  const yaPasaron = h.dias.filter((d) => !esFuturo(d.dia, hoy));
+  const dias = yaPasaron.filter((d) => todos || diaConAlgo(d));
+  const hayOcultos = todos || yaPasaron.length !== dias.length;
   const casillas: Casilla[] = [
     { k: "total", etq: t("hr.hoja.total"), valor: horasHumanas(tot.total_seg), sub: t(tot.dias === 1 ? "hr.planilla.dia" : "hr.planilla.dias", { n: tot.dias }) },
     { k: "mano", etq: t("hr.hoja.aMano"), valor: tot.a_mano_seg === 0 ? "—" : `${tot.a_mano_seg < 0 ? "−" : "+"}${horasHumanas(Math.abs(tot.a_mano_seg))}`, sub: t(tot.pendientes === 1 ? "hr.hoja.pendiente1" : "hr.hoja.pendientesN", { n: tot.pendientes }) },
@@ -158,7 +160,7 @@ function VistaHoja({ uid, periodo, ajustes, soyYo }: { uid: string; periodo: Per
       )}
 
       <Tramo titulo={t("hr.hoja.diaPorDia")}
-        derecha={ocultos > 0 || todos ? <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setTodos(!todos)}>{t(todos ? "hr.hoja.soloConHoras" : "hr.hoja.verTodos")}</button> : undefined}>
+        derecha={hayOcultos ? <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setTodos(!todos)}>{t(todos ? "hr.hoja.soloConHoras" : "hr.hoja.verTodos")}</button> : undefined}>
         {dias.length === 0 ? <VacioArgos>{t("hr.hoja.sinHoras")}</VacioArgos> : (
           <div className={cn(PANEL, FILAS)}>
             {dias.map((d) => (

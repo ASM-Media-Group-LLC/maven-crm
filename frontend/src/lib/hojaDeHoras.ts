@@ -44,7 +44,9 @@ export function hojaDelPeriodo(h: Pick<HojaDeHoras, "hojas">, p: Periodo): HojaE
 }
 
 /** ¿La persona ya puede enviar la hoja de este período? Solo cuando terminó. */
-export const periodoTerminado = (p: Periodo, hoy: string) => p.hasta < hoy;
+export function periodoTerminado(p: Periodo, hoy: string): boolean {
+  return hoy.localeCompare(p.hasta) > 0;
+}
 
 /** Los días que vale la pena mostrar: con horario, con horas, con falta o con algo a mano. */
 export const diaConAlgo = (d: DiaDeHoja) => d.estado != null || d.total_seg > 0 || d.ajustes.length > 0;
