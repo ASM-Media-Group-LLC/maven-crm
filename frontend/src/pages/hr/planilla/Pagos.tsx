@@ -13,6 +13,7 @@ import type { TranslationKey } from "@/lib/i18n";
 import { usePagoUnico, usePagos, usePlanilla, useSueldos, type AjustesPlanilla } from "@/hooks/usePlanilla";
 import { agruparUnicos, dinero, etiquetaDia, etiquetaPeriodo, hoyBogota, horasHumanas, leerMonto, type PeriodoPagado } from "@/lib/planilla";
 import { bajarRecibo } from "./recibo";
+import { PagarPorHoras } from "./PorHoras";
 
 // PLANILLA · PAGOS (08/12/2026): el registro de lo aprobado y lo pagado, y los pagos
 // únicos (bono, viáticos, reembolso). Maven NO mueve dinero: solo deja anotado.
@@ -50,7 +51,7 @@ export default function VistaPagos({ ajustes }: { ajustes: AjustesPlanilla }) {
               return (
                 <Fragment key={k}>
                   <Fila sinCara nombre={`${etiquetaPeriodo(p, language)} ${p.hasta.slice(0, 4)}`} abierta={abierto === k} onClick={() => setAbierto(abierto === k ? null : k)}
-                    sub={[t("hr.planilla.personas", { n: p.personas }), p.pagada_nota, p.por ? t("hr.planilla.p.loMarco", { q: p.por }) : null].filter(Boolean).join(" · ")}
+                    sub={[t("hr.planilla.personas", { n: p.personas }), p.estado === "congelada" && (p.pagadas ?? 0) > 0 ? t("hr.planilla.h.vanPagadas", { a: p.pagadas ?? 0, b: p.personas }) : null, p.pagada_nota, p.por ? t("hr.planilla.p.loMarco", { q: p.por }) : null].filter(Boolean).join(" · ")}
                     medio={<span className="text-sm font-semibold tabular-nums">{totales(p)}</span>}
                     derecha={<AvanceFila arriba={t(`hr.planilla.estado.${p.estado}` as TranslationKey)} abajo={p.pagada_fecha ? etiquetaDia(p.pagada_fecha, language) : t("hr.planilla.p.porPagar")} tono={p.estado === "pagada" ? PASTILLA.trabajo : PASTILLA.sinCamara} />} />
                   {abierto === k && <DetallePeriodo p={p} />}
@@ -67,6 +68,7 @@ export default function VistaPagos({ ajustes }: { ajustes: AjustesPlanilla }) {
         )}
         <p className="text-xs text-muted-foreground">{t("hr.planilla.p.nota")}</p>
       </Tramo>
+      <PagarPorHoras ajustes={ajustes} pagos={pagos.data.por_horas} />
     </>
   );
 }

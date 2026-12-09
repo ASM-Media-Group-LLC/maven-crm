@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { ComoSuma, CuandoSuma, Estado, ExtraModo, Frecuencia, MiPago, Periodo, PlanillaVista, RegistroPagos, Signo, SumaPlanilla, TipoSueldo } from "@/lib/planilla";
+import type { ComoSuma, CuandoSuma, Estado, ExtraModo, Frecuencia, FrecuenciasLista, HorasVista, MiPago, Periodo, PlanillaVista, RegistroPagos, Signo, SumaPlanilla, TipoSueldo } from "@/lib/planilla";
 
 // PLANILLA (Alvaro, 08/12/2026): todo pasa por funciones de la base (planilla_*), que
 // vuelven a revisar quién puede. Las tablas están cerradas: desde aquí no se leen.
@@ -180,7 +180,7 @@ export function usePagos(activo: boolean) {
       const { data, error } = await db.rpc("planilla_pagos");
       if (error) throw new Error(error.message);
       const r = (data ?? {}) as Partial<RegistroPagos>;
-      return { periodos: r.periodos ?? [], unicos: r.unicos ?? [] };
+      return { periodos: r.periodos ?? [], unicos: r.unicos ?? [], por_horas: r.por_horas ?? [] };
     },
   });
 }
@@ -224,6 +224,8 @@ export function useMiPago(activo: boolean) {
         actual: { ...m.actual, linea: limpia(m.actual?.linea ?? null) },
         recibos: (m.recibos ?? []).map((r) => ({ ...r, linea: limpia(r.linea) })),
         unicos: m.unicos ?? [],
+        por_horas: m.por_horas ?? [],
+        frecuencia: m.frecuencia,
       };
     },
   });
@@ -289,3 +291,81 @@ export const usePonerTope = mutacionReglasMas<{ uid: string | null; semana_h: nu
 export const usePonerFeriado = mutacionReglasMas<{ dia: string; nombre: string; cada_ano: boolean; pagado: boolean; horas: number }>(
   "planilla_feriado_poner", (x) => ({ _dia: x.dia, _nombre: x.nombre, _cada_ano: x.cada_ano, _pagado: x.pagado, _horas: x.horas }));
 export const useQuitarFeriado = mutacionReglasMas<string>("planilla_feriado_quitar", (id) => ({ _id: id }));
+
+// ─── Pieza 6 (09/12/2026): período por persona, pagar por horas, pagado por persona ─
+export function useFrecuencias(activo: boolean) {
+  return useQuery<FrecuenciasLista>({
+    queryKey: ["planilla-frecuencias"],
+    enabled: activo,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("planilla_frecuencias_lista");
+      if (error) throw new Error(error.message);
+      const r = (data ?? {}) as Partial<FrecuenciasLista>;
+      return { empresa: r.empresa ?? "quincenal", puedo_cambiar: r.puedo_cambiar === true, grupos: r.grupos ?? [], personas: r.personas ?? [] };
+    },
+  });
+}
+
+/** frecuencia null = vuelve a la de la empresa. */
+export function usePonerFrecuencia() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { uid: string; frecuencia: Frecuencia | null }) => {
+      const { error } = await db.rpc("planilla_frecuencia_poner", { _uid: x.uid, _frecuencia: x.frecuencia });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-frecuencias"] }); refrescarCuentas(qc); },
+  });
+}
+
+export function useHorasPorPagar(p: Periodo | null) {
+  return useQuery<HorasVista>({
+    queryKey: ["planilla-horas", p?.desde, p?.hasta],
+    enabled: !!p,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("planilla_horas_ver", { _desde: p!.desde, _hasta: p!.hasta });
+      if (error) throw new Error(error.message);
+      const r = data as HorasVista;
+      return { ...r, lineas: (r.lineas ?? []).map((l) => ({ ...l, partes: l.partes ?? [] })) };
+    },
+  });
+}
+
+export function usePagarHoras() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { uids: string[]; periodo: Periodo; fecha: string; nota: string }) => {
+      const { data, error } = await db.rpc("planilla_horas_pagar", { _uids: x.uids, _desde: x.periodo.desde, _hasta: x.periodo.hasta, _fecha: x.fecha, _nota: x.nota.trim() || null });
+      if (error) throw new Error(error.message);
+      return Number(data ?? 0);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-horas"] }); refrescarCuentas(qc); },
+  });
+}
+
+export function useQuitarPagoHoras() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db.rpc("planilla_horas_quitar", { _id: id });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-horas"] }); refrescarCuentas(qc); },
+  });
+}
+
+/** Marca (o desmarca) pagada a una persona dentro de un período congelado. */
+export function usePagarLinea() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { periodo: Periodo; uid: string; pagada: boolean; fecha?: string; nota?: string }) => {
+      const { error } = await db.rpc("planilla_linea_pagar", {
+        _desde: x.periodo.desde, _hasta: x.periodo.hasta, _uid: x.uid, _pagada: x.pagada, _fecha: x.fecha ?? null, _nota: x.nota?.trim() || null,
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => refrescarCuentas(qc),
+  });
+}

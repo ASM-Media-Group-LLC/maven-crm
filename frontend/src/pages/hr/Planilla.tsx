@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, Download, FileText, Loader2, Lock, Pencil, Undo2, Wallet } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -9,6 +9,7 @@ import { AvanceFila, PASTILLA } from "@/components/hr/PiezasShift";
 import { BOTON, Chip, Fila, FILAS, MONEDAS, PagoCorto, PANEL, PartesDeLinea, textoDeParte, valorDeParte } from "@/components/hr/PiezasPlanilla";
 import VistaReglas from "@/pages/hr/planilla/Reglas";
 import VistaPagos from "@/pages/hr/planilla/Pagos";
+import { CadaCuantoPersona, ElegirGrupo, PagadoPersona } from "@/pages/hr/planilla/PorHoras";
 import { descargarExcel, descargarTablaPdf } from "@/lib/planillaDescargas";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/use-toast";
@@ -16,13 +17,13 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
 import {
-  useAjustesPlanilla, useAvanzarPlanilla, usePlanilla, usePonerSueldo, useSueldos,
+  useAjustesPlanilla, useAvanzarPlanilla, useFrecuencias, usePlanilla, usePonerSueldo, useSueldos,
   type AjustesPlanilla, type SueldoPersona,
 } from "@/hooks/usePlanilla";
 import {
   PASOS, diaDespues, dinero, etiquetaDia, etiquetaPeriodo, frenoDelPaso, horasHumanas, hoyBogota, leerMonto, lineasQueFrenan,
   periodoAnterior, periodoDe, periodoSiguiente, siguientePaso, totalesPorMoneda,
-  type Estado, type LineaPlanilla, type Periodo, type TipoSueldo,
+  type Estado, type Frecuencia, type LineaPlanilla, type Periodo, type TipoSueldo,
 } from "@/lib/planilla";
 
 // PLANILLA (Alvaro, 08/12/2026, «Sí, constrúyela»; muestra aprobada en
@@ -73,6 +74,10 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe(hoyBogota(), ajustes.frecuencia));
+  // Pieza 6: si a alguien se le paga con otra frecuencia, la planilla se ve por grupos.
+  const [frec, setFrec] = useState<Frecuencia>(ajustes.frecuencia);
+  const grupos = useFrecuencias(true).data?.grupos ?? [];
+  const cambiarGrupo = (f: Frecuencia) => { setFrec(f); setPeriodo(periodoDe(hoyBogota(), f)); setPagando(false); setAbierta(null); };
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pagando, setPagando] = useState(false);
   const [fecha, setFecha] = useState(hoyBogota());
@@ -132,10 +137,11 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
       {/* Una sola línea: período a la izquierda; estado y el paso siguiente a la derecha. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
-          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.anterior")} title={t("hr.planilla.anterior")} onClick={() => { setPeriodo(periodoAnterior(periodo, ajustes.frecuencia)); setPagando(false); }}><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.anterior")} title={t("hr.planilla.anterior")} onClick={() => { setPeriodo(periodoAnterior(periodo, frec)); setPagando(false); }}><ChevronLeft className="h-4 w-4" /></button>
           <span className="px-1.5 text-base font-semibold tabular-nums">{etiquetaPeriodo(periodo, language)}</span>
-          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} title={t("hr.planilla.siguiente")} onClick={() => { setPeriodo(periodoSiguiente(periodo, ajustes.frecuencia)); setPagando(false); }}><ChevronRight className="h-4 w-4" /></button>
+          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} title={t("hr.planilla.siguiente")} onClick={() => { setPeriodo(periodoSiguiente(periodo, frec)); setPagando(false); }}><ChevronRight className="h-4 w-4" /></button>
         </div>
+        <ElegirGrupo grupos={grupos} valor={frec} onCambio={cambiarGrupo} />
         {v && (
           <>
             <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold", TONO_ESTADO[v.estado])} title={PASOS.map((p) => t(`hr.planilla.estado.${p}` as TranslationKey)).join(" → ")}>
@@ -194,14 +200,14 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
               {v.lineas.map((l) => (
                 <Fragment key={l.user_id}>
                   <Fila nombre={l.nombre} sub={<PagoCorto l={l} />} abierta={abierta === l.user_id} onClick={() => setAbierta(abierta === l.user_id ? null : l.user_id)}
-                    medio={<Novedades l={l} />}
+                    medio={<Novedades l={l} pagoVisible={v.estado === "congelada" || v.estado === "pagada"} yaPorHoras={(v.ya_por_horas ?? []).includes(l.user_id)} />}
                     derecha={
                       <span className="flex w-32 shrink-0 flex-col items-end gap-1 text-right leading-tight">
                         <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{l.total != null && l.moneda ? dinero(Number(l.total), l.moneda, language).replace(` ${l.moneda}`, "") : "—"}</span>
                         <span className="whitespace-nowrap text-[11px] text-muted-foreground">{l.moneda ?? ""}</span>
                       </span>
                     } />
-                  {abierta === l.user_id && <Desglose l={l} irASueldos={irASueldos} />}
+                  {abierta === l.user_id && <Desglose l={l} irASueldos={irASueldos} pie={<PagadoPersona periodo={periodo} l={l} estado={v.estado} puede={puedo.aprobar} />} />}
                 </Fragment>
               ))}
             </div>
@@ -213,7 +219,7 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
   );
 }
 
-function Novedades({ l }: { l: LineaPlanilla }) {
+function Novedades({ l, pagoVisible = false, yaPorHoras = false }: { l: LineaPlanilla; pagoVisible?: boolean; yaPorHoras?: boolean }) {
   const { t } = useLanguage();
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -223,18 +229,21 @@ function Novedades({ l }: { l: LineaPlanilla }) {
         {l.faltas > 0 && <Chip tono={PASTILLA.aviso}>{t(l.faltas === 1 ? "hr.planilla.falta" : "hr.planilla.faltas", { n: l.faltas })}</Chip>}
         {(l.extra_seg ?? 0) > 0 && <Chip>{t("hr.planilla.extraChip", { h: horasHumanas(l.extra_seg ?? 0) })}</Chip>}
         {l.falta && <Chip tono={PASTILLA.aviso}>{t(`hr.planilla.f.${l.falta}` as TranslationKey)}</Chip>}
+        {yaPorHoras ? <Chip tono={PASTILLA.aviso}>{t("hr.planilla.h.yaPorHoras")}</Chip> : null}
+        {pagoVisible && l.total != null ? <Chip tono={l.pagada_at ? PASTILLA.trabajo : PASTILLA.sinCamara}>{t(l.pagada_at ? "hr.planilla.h.pagado" : "hr.planilla.h.porPagar")}</Chip> : null}
       </span>
     </span>
   );
 }
 
-function Desglose({ l, irASueldos }: { l: LineaPlanilla; irASueldos: () => void }) {
+function Desglose({ l, irASueldos, pie }: { l: LineaPlanilla; irASueldos: () => void; pie?: ReactNode }) {
   const { t } = useLanguage();
   return (
     <div className="bg-foreground/[0.02] px-4 py-3">
       <div className="sm:ml-12">
         <PartesDeLinea l={l} vacio={l.falta ? t(`hr.planilla.fl.${l.falta}` as TranslationKey) : undefined} />
         {l.falta && <Button variant="outline" size="sm" className={cn(BOTON, "mt-3")} onClick={irASueldos}>{t("hr.planilla.irSueldos")}</Button>}
+        {pie}
       </div>
     </div>
   );
@@ -281,6 +290,7 @@ function VistaSueldos({ ajustes }: { ajustes: AjustesPlanilla }) {
                     : (
                       <>
                         <Historial s={s} />
+                        <CadaCuantoPersona uid={s.user_id} nombre={s.nombre} />
                         <Button variant="outline" size="sm" className={cn(BOTON, "mt-3")} onClick={() => setCambiando(s.user_id)}>
                           <Pencil className="mr-1.5 h-3.5 w-3.5" />{t(s.tipo == null ? "hr.planilla.ponerSueldo" : "hr.planilla.cambiarSueldo")}
                         </Button>
