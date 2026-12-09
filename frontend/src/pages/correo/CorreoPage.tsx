@@ -1356,7 +1356,7 @@ export default function CorreoPage() {
           {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
           <button
             type="button"
-            className={cn(BOTON_CABECERA, "hidden lg:inline-flex")}
+            className={cn(BOTON_CABECERA, "hidden min-[860px]:inline-flex")}
             onClick={alternarCarpetas}
             aria-label={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
             aria-expanded={carpetasAbiertas}
@@ -1416,7 +1416,7 @@ export default function CorreoPage() {
       <div className="vidrio flex min-h-0 flex-1 overflow-hidden max-sm:-mx-3 max-sm:!rounded-none max-sm:!border-x-0 max-sm:!border-b-0 max-sm:!bg-none max-sm:!shadow-none max-sm:![backdrop-filter:none]">
         {/* Carpetas: columna en escritorio grande. */}
         <nav className={cn(
-          "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 lg:block",
+          "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 min-[860px]:block",
           LINEA,
           carpetasAbiertas ? "w-56" : "w-[60px]",
         )}>
@@ -1542,7 +1542,7 @@ export default function CorreoPage() {
               <button
                 type="button"
                 data-testid="selector-carpeta"
-                className="inline-flex h-9 max-w-[65%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/60 bg-background/40 pl-3 pr-2.5 text-xs font-medium transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.06] lg:hidden"
+                className="inline-flex h-9 max-w-[65%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/60 bg-background/40 pl-3 pr-2.5 text-xs font-medium transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.06] min-[860px]:hidden"
                 title={vistaActual.nombre}
                 aria-label={`${t("mail.folders")}: ${vistaActual.nombre}`}
               >
