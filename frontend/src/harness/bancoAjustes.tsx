@@ -190,6 +190,7 @@ const RPC: Record<string, unknown> = {
     ],
   },
   posiciones_modo_de_trabajo: PUESTOS.map((p, i) => ({ id: p.id, solo_navegador: i === 4, debe_cowork: i !== 3 })),
+  posiciones_capturas_sueltas: PUESTOS.map((p, i) => ({ id: p.id, capturas_sueltas: i === 3 })),
   gracia_de_mi_empresa: { minutos: 10, puede_cambiar: true, puestos: { p2: 20 } },
   turnos_de_mi_empresa: {
     puede_editar: true,
