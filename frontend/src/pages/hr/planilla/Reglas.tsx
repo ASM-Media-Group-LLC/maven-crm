@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n";
+import ReglasMasVista from "./ReglasMas";
 import {
   usePonerAjustesPlanilla, usePonerReglas, usePonerSuma, useQuitarSuma, useSueldos, useSumas, type AjustesPlanilla,
 } from "@/hooks/usePlanilla";
@@ -103,6 +104,8 @@ export default function VistaReglas({ ajustes }: { ajustes: AjustesPlanilla }) {
           )}
         </div>
       </Tramo>
+
+      <ReglasMasVista />
 
       <Sumas ajustes={ajustes} />
     </>
