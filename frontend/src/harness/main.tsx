@@ -19,6 +19,7 @@ import BancoConexionEquipo from "./bancoConexionEquipo";
 import BancoCostos from "./bancoCostos";
 import BancoGracia from "./bancoGracia";
 import BancoTurno from "./bancoTurno";
+import BancoReloj from "./bancoReloj";
 import BancoMiPausa from "./bancoMiPausa";
 import BancoShift from "./bancoShift";
 import BancoPersona from "./bancoPersona";
@@ -285,6 +286,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   ver === "turno" ? (
     <StrictMode>
       <LanguageProvider><BancoTurno /></LanguageProvider>
+    </StrictMode>
+  ) :
+  // /harness.html?ver=reloj[&v=persona|jefe] → muestra del modo reloj (08/12/2026).
+  ver === "reloj" ? (
+    <StrictMode>
+      <LanguageProvider><BancoReloj vistaInicial={params.get("v")} /></LanguageProvider>
     </StrictMode>
   ) :
   ver === "gracia" ? (
