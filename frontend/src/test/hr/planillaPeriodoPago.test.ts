@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { cuotaFija, pagablesPorHoras, periodoAnterior, periodoDe, periodoSiguiente, sinPagar, FRECUENCIAS, type LineaHoras, type LineaPlanilla } from "@/lib/planilla";
-import migracion from "../../../../supabase/migrations/20261209130000_planilla_periodo_pago_moneda.sql?raw";
+import migracion from "../../../../supabase/migrations/20261209140000_planilla_periodo_pago_moneda.sql?raw";
 
 // PLANILLA pieza 6 (09/12/2026): período por persona, pagar por horas y pagado por persona.
 

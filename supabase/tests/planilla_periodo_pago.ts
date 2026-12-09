@@ -132,7 +132,7 @@ const turno = async (u: string, d: string) => (await q(`select * from turno_del_
 const antes = await linea(HORA), antesFijo = await linea(FIJO);
 const turnoAntes = await turno(HORA, "2026-11-10");
 await db.exec(MIG5);
-const MIG6 = Deno.readTextFileSync(new URL("../migrations/20261209130000_planilla_periodo_pago_moneda.sql", import.meta.url));
+const MIG6 = Deno.readTextFileSync(new URL("../migrations/20261209140000_planilla_periodo_pago_moneda.sql", import.meta.url));
 await db.exec(`insert into planilla_sueldos (tenant_id, user_id, tipo, monto, moneda, desde, creado_por) values
   ('${T}', '${MIXTO}', 'hora', 5, 'USD', '2026-01-01', '${DUENO}'), ('${T}', '${NADA}', 'hora', 5, 'USD', '2026-01-01', '${DUENO}')`);
 const antes6 = await linea(HORA), antesFijo6 = await linea(FIJO);
