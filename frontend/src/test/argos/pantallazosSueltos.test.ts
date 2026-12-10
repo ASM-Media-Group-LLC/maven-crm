@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BLOQUE_MS, inicioDeBloque, medidasJuntas, momentoDelBloque, proximoPantallazo } from "@/lib/pantallazosSueltos";
 
 const vigia = Object.values(import.meta.glob("../../../../supabase/functions/argos-vigia/index.ts", { query: "?raw", import: "default", eager: true }))[0] as string;
-const migracion = Object.values(import.meta.glob("../../../../supabase/migrations/20261209160000_capturas_sin_cowork.sql", { query: "?raw", import: "default", eager: true }))[0] as string;
+const migracion = Object.values(import.meta.glob("../../../../supabase/migrations/20261210090000_capturas_sin_cowork.sql", { query: "?raw", import: "default", eager: true }))[0] as string;
 
 const B = Date.UTC(2026, 11, 9, 15, 0, 0); // 10:00 en Bogotá, inicio de bloque
 
