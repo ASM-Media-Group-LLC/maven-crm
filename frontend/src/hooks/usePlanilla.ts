@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { ComoSuma, CuandoSuma, Estado, ExtraModo, Frecuencia, FrecuenciasLista, HorasVista, MiPago, Periodo, PlanillaVista, RegistroPagos, Signo, SumaPlanilla, TipoSueldo } from "@/lib/planilla";
+import type { ComoSuma, CuandoSuma, Estado, ExtraModo, ExtrasLista, Frecuencia, FrecuenciasLista, TipoExtra, HorasVista, MiPago, Periodo, PlanillaVista, RegistroPagos, Signo, SumaPlanilla, TipoSueldo } from "@/lib/planilla";
 
 // PLANILLA (Alvaro, 08/12/2026): todo pasa por funciones de la base (planilla_*), que
 // vuelven a revisar quién puede. Las tablas están cerradas: desde aquí no se leen.
@@ -367,5 +367,46 @@ export function usePagarLinea() {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => refrescarCuentas(qc),
+  });
+}
+
+// ─── Pieza 7 (09/12/2026): horas extra por reglas con nombre ─────────────────
+export function useExtras(activo: boolean) {
+  return useQuery<ExtrasLista>({
+    queryKey: ["planilla-extras"],
+    enabled: activo,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("planilla_extras_lista");
+      if (error) throw new Error(error.message);
+      const r = (data ?? {}) as Partial<ExtrasLista>;
+      return { puedo_cambiar: r.puedo_cambiar === true, hoy: r.hoy ?? "", reglas: r.reglas ?? [], posiciones: r.posiciones ?? [] };
+    },
+  });
+}
+
+export function usePonerExtra() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { id: string | null; nombre: string; tipo: TipoExtra; desde_h: number; factor: number; empieza: string; posiciones: string[]; personas: string[] }) => {
+      const { data, error } = await db.rpc("planilla_extra_poner", {
+        _id: x.id, _nombre: x.nombre.trim(), _tipo: x.tipo, _desde_h: x.desde_h, _factor: x.factor, _empieza: x.empieza,
+        _posiciones: x.posiciones, _personas: x.personas,
+      });
+      if (error) throw new Error(error.message);
+      return String(data ?? "");
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-extras"] }); refrescarCuentas(qc); },
+  });
+}
+
+export function useArchivarExtra() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { id: string; archivar: boolean }) => {
+      const { error } = await db.rpc("planilla_extra_archivar", { _id: x.id, _archivar: x.archivar });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-extras"] }); refrescarCuentas(qc); },
   });
 }

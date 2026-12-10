@@ -114,6 +114,8 @@ const NO_CARGAN_AQUI: Record<string, string> = {
     "planilla pieza 6: funciones de la planilla que estas pruebas de Messenger no cargan",
   "20261209160000_horarios_rol_por_posicion.sql":
     "horarios por rol: usa es_dueno/tiene_funcion, que estas pruebas de Messenger no cargan",
+  "20261209170000_planilla_horas_extra_por_grupo.sql":
+    "planilla pieza 7: usa tablas de planilla y Posiciones que estas pruebas de Messenger no cargan",
   "20261129023603_tipos_de_horario.sql":
     "Tipos de horario (Fijo, elige entre varios, full flexible): avisa a la persona por notifications cuando se decide " +
     "su día, pero usa posiciones_borrador, turno_marcas y el pago de Argos, que estos fixtures no traen; no toca nada del Messenger.",
