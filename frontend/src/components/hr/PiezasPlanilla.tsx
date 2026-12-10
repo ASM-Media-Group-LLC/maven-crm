@@ -71,7 +71,10 @@ export function textoDeParte(p: ParteLinea, moneda: string, t: T, idioma: string
   const m = dinero(Number(p.tarifa ?? 0), moneda, idioma);
   switch (p.que) {
     case "horas": return t("hr.planilla.parteHoras", { h: horasHumanas(p.seg ?? 0), m });
-    case "extra": return t("hr.planilla.parteExtra", { h: horasHumanas(p.seg ?? 0), m, f: String(p.factor ?? 1).replace(".", idioma === "en" ? "." : ",") });
+    case "extra": {
+      const x = t("hr.planilla.parteExtra", { h: horasHumanas(p.seg ?? 0), m, f: String(p.factor ?? 1).replace(".", idioma === "en" ? "." : ",") });
+      return p.nombre ? `${p.nombre} · ${x}` : x;
+    }
     case "doble": return t("hr.planilla.parteDoble", { h: horasHumanas(p.seg ?? 0), m, f: String(p.factor ?? 2).replace(".", idioma === "en" ? "." : ",") });
     case "feriado_trabajado": return t("hr.planilla.parteFeriadoTrabajado", { h: horasHumanas(p.seg ?? 0), m, f: String(p.factor ?? 1).replace(".", idioma === "en" ? "." : ",") });
     case "feriado": return t("hr.planilla.parteFeriado", { n: p.nombre ?? "", h: horasHumanas(p.seg ?? 0), m });

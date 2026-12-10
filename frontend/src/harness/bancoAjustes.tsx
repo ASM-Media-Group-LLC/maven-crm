@@ -129,6 +129,21 @@ const RPC: Record<string, unknown> = {
       { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, extra_seg: 0, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
     ],
   },
+  // Pieza 7 (09/12/2026): horas extra por grupo, como las tiene Kash en Hubstaff.
+  planilla_extras_lista: {
+    puedo_cambiar: true, hoy: "2026-12-09",
+    reglas: [
+      { id: "x1", nombre: "Grupo 44 horas", tipo: "semana", desde_h: 44, factor: 2, empieza: "2026-11-02", archivada_at: null, estado: "activa", alcanza: 6,
+        posiciones: [{ id: "po1", nombre: "Soporte" }], personas: [{ user_id: "p2", nombre: "Andrés Rojas" }] },
+      { id: "x2", nombre: "Grupo 45 horas", tipo: "semana", desde_h: 45, factor: 1, empieza: "2026-11-02", archivada_at: null, estado: "activa", alcanza: 1,
+        posiciones: [], personas: [{ user_id: "p4", nombre: "Julián Vega" }] },
+      { id: "x3", nombre: "Más de 9 al día", tipo: "dia", desde_h: 9, factor: 1.5, empieza: "2026-12-14", archivada_at: null, estado: "programada", alcanza: 1,
+        posiciones: [], personas: [{ user_id: "p1", nombre: "Laura Méndez" }] },
+      { id: "x4", nombre: "Grupo 48 horas", tipo: "semana", desde_h: 48, factor: 0.5, empieza: "2026-09-07", archivada_at: "2026-11-30T15:00:00Z", estado: "archivada", alcanza: 0,
+        posiciones: [], personas: [] },
+    ],
+    posiciones: [{ id: "po1", nombre: "Soporte", personas: 5 }, { id: "po2", nombre: "Diseño", personas: 2 }, { id: "po3", nombre: "Bodega", personas: 3 }],
+  },
   // Pieza 6 (09/12/2026): período por persona y pagar por horas.
   planilla_frecuencias_lista: {
     empresa: "quincenal", puedo_cambiar: true,
