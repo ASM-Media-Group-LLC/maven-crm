@@ -129,6 +129,21 @@ const RPC: Record<string, unknown> = {
       { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, extra_seg: 0, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
     ],
   },
+  // Pieza 6 (09/12/2026): período por persona y pagar por horas.
+  planilla_frecuencias_lista: {
+    empresa: "quincenal", puedo_cambiar: true,
+    grupos: [{ frecuencia: "quincenal", personas: 4, es_empresa: true }, { frecuencia: "semanal", personas: 1, es_empresa: false }],
+    personas: [{ user_id: "p2", nombre: "Andrés Rojas", avatar_url: null, frecuencia: "semanal" }],
+  },
+  planilla_horas_ver: {
+    desde: "2026-11-30", hasta: "2026-12-06", terminado: true, puedo_pagar: true,
+    lineas: [
+      { user_id: "p1", nombre: "Laura Méndez", monto: 4.5, moneda: "USD", horas_seg: 41 * 3600, extra_seg: 3600, total: 186.75, falta: null, choque: null,
+        partes: [{ que: "horas", seg: 40 * 3600, tarifa: 4.5, valor: 180 }, { que: "extra", seg: 3600, tarifa: 4.5, factor: 1.5, valor: 6.75 }] },
+      { user_id: "p2", nombre: "Andrés Rojas", monto: 4, moneda: "USD", horas_seg: 38 * 3600, extra_seg: 0, total: 152, falta: null, choque: null, partes: [{ que: "horas", seg: 38 * 3600, tarifa: 4, valor: 152 }] },
+      { user_id: "p6", nombre: "Mateo Salas", monto: 5, moneda: "USD", horas_seg: 20 * 3600, extra_seg: 0, total: 100, falta: null, choque: "pago_horas", partes: [{ que: "horas", seg: 20 * 3600, tarifa: 5, valor: 100 }] },
+    ],
+  },
   planilla_sumas_lista: [
     { id: "a1", user_id: "p1", persona: "Laura Méndez", nombre: "Bono de puntualidad", signo: "suma", como: "monto", monto: 20, cuando: "cada", desde: "2026-11-01", hasta: null, creado_at: "2026-10-30T15:00:00Z", por: "Alvaro René" },
     { id: "a2", user_id: "p2", persona: "Andrés Rojas", nombre: "Bono de fin de año", signo: "suma", como: "monto", monto: 50, cuando: "una", desde: "2026-12-20", hasta: null, creado_at: "2026-12-01T15:00:00Z", por: "Alvaro René" },
@@ -138,6 +153,9 @@ const RPC: Record<string, unknown> = {
     periodos: [
       { desde: "2026-11-16", hasta: "2026-11-30", estado: "congelada", pagada_fecha: null, pagada_nota: null, por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 412.5, personas: 2 }] },
       { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 398, personas: 2 }] },
+    ],
+    por_horas: [
+      { id: "h1", user_id: "p6", persona: "Mateo Salas", desde: "2026-11-30", hasta: "2026-12-06", horas_seg: 20 * 3600, total: 100, moneda: "USD", fecha: "2026-12-07", nota: "Semana de apoyo", por: "Alvaro René" },
     ],
     unicos: [
       { id: "u1", user_id: "p1", persona: "Laura Méndez", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre", por: "Alvaro René" },
@@ -153,6 +171,7 @@ const RPC: Record<string, unknown> = {
       { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", linea: { user_id: "yo", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 84 * 3600, extra_seg: 0, dias: 11, tardes: 1, faltas: 0, total: 398, falta: null, partes: [{ que: "horas", seg: 84 * 3600, tarifa: 4.5, valor: 378 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] } },
     ],
     unicos: [{ id: "u1", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre" }],
+    por_horas: [{ id: "h9", desde: "2026-10-26", hasta: "2026-10-31", horas_seg: 40 * 3600, total: 180, moneda: "USD", fecha: "2026-11-02", nota: "Semana de apoyo" }],
   },
   planilla_sueldos_lista: [
     { user_id: "p1", nombre: "Laura Méndez", avatar_url: null, posicion: "Soporte", tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01", soy_yo: false, historial: [
@@ -283,7 +302,12 @@ function prepararAjustes() {
     return b;
   };
   s.rpc = (fn: string) => {
-    const d = RPC[fn];
+    let d = RPC[fn];
+    // &estado=congelada: la planilla ya aprobada, con una persona pagada (pieza 6).
+    if (fn === "planilla_ver" && new URLSearchParams(location.search).get("estado") === "congelada") {
+      const v = d as { lineas: Array<Record<string, unknown>> };
+      d = { ...v, estado: "congelada", terminado: true, lineas: v.lineas.map((l, i) => (i === 0 ? { ...l, pagada_at: "2026-12-17T15:00:00Z", pagada_fecha: "2026-12-17", pagada_nota: "Transferencia del banco" } : l)) };
+    }
     const b = constructor(Array.isArray(d) ? d : d === undefined ? [] : [d]);
     b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => Promise.resolve({ data: d === undefined ? null : d, error: null }).then(ok, mal);
     return b;
