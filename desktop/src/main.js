@@ -28,6 +28,7 @@ const fs = require("node:fs");
 const { iniciarActualizaciones } = require("./actualizar");
 const { avisarLlamada, cerrarAvisoLlamada } = require("./llamada");
 const { iniciarVigiaDeApps, segundosInactivo } = require("./apps");
+const { tomarPantallazo } = require("./capturas");
 const { pedirPermisoSiToca } = require("./permisoPantalla");
 const { crearManejadorDePantalla, ponerPantallaAutomatica } = require("./compartirPantalla");
 const { avisoDeLaPagina: avisoDelMarco } = require("./marcoPantalla");
@@ -436,6 +437,8 @@ ipcMain.on("maven:arrastrar-miniatura", (e, fase) => {
 });
 ipcMain.handle("maven:flotante", (e, si) => (deLaVentana(e) ? flotante(si === undefined ? undefined : Boolean(si)) : false));
 ipcMain.handle("maven:inactividad", (e) => (deLaVentana(e) ? segundosInactivo() : null));
+// Pantallazos sueltos (fuera de Cowork, 09/12/2026): la página pide una foto de la pantalla.
+ipcMain.handle("maven:pantallazo", (e, ancho) => (deLaVentana(e) ? tomarPantallazo(ancho) : null));
 // El correo y la contraseña guardados en este equipo (acceso.js). Solo la
 // ventana de Maven: leerlos, únicamente en su pantalla de entrada; guardarlos,
 // desde Maven (al entrar, la página ya puede ir camino al inicio).

@@ -187,3 +187,29 @@ export function useGuardarSoloNavegador() {
     },
   });
 }
+
+/** «Pantallazos cada 10 minutos (sin Cowork)» por posición (09/12/2026), por id de posición. */
+export function usePosicionesCapturasSueltas() {
+  return useQuery<Record<string, boolean>>({
+    queryKey: ["posiciones-capturas-sueltas"],
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("posiciones_capturas_sueltas");
+      if (error) throw new Error(error.message);
+      const mapa: Record<string, boolean> = {};
+      for (const f of (Array.isArray(data) ? data : []) as Array<{ id: string; capturas_sueltas: boolean }>) mapa[f.id] = f.capturas_sueltas === true;
+      return mapa;
+    },
+  });
+}
+
+export function useGuardarCapturasSueltas() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { posicion: string; valor: boolean }) => {
+      const { error } = await db.rpc("posicion_capturas_sueltas_guardar", { _posicion: v.posicion, _valor: v.valor });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["posiciones-capturas-sueltas"] }); },
+  });
+}

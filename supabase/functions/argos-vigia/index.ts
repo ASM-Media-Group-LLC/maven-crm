@@ -111,7 +111,7 @@ interface Deseada {
   captura_path: string | null;
 }
 
-interface Captura { user_id: string; tipo: string; path: string | null; created_at: string; veredicto: string | null; fuera_de_lugar: boolean | null; }
+interface Captura { user_id: string; tipo: string; path: string | null; created_at: string; veredicto: string | null; fuera_de_lugar: boolean | null; origen?: string | null; }
 // Pausas (01/12/2026): una sola fuente para las dos tablas de pausa (Cowork y la del
 // menú) con su vencimiento según empresa → Posición → persona (pausas_abiertas).
 interface Pausa { user_id: string; kind: string; inicio: string; limite_min: number; vence_at: string; abrir_caso: boolean; }
@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
 
   // 1) Todo lo que hace falta, en paralelo.
   const [capRes, pausasRes, eventosRes, abiertasRes, duenosRes] = await Promise.all([
-    admin.from("monitor_capturas").select("user_id, tipo, path, created_at, veredicto, fuera_de_lugar")
+    admin.from("monitor_capturas").select("user_id, tipo, path, created_at, veredicto, fuera_de_lugar, origen")
       .gte("created_at", iso(ACTIVO_MIN)).order("created_at", { ascending: false }).limit(8000),
     admin.rpc("pausas_abiertas"),
     admin.from("monitor_eventos").select("user_id, tipo, created_at, detalle, captura_path")
@@ -177,8 +177,13 @@ Deno.serve(async (req: Request) => {
   const ultimaPantallaPor = new Map<string, Captura>();
   const ultimaJuzgadaPor = new Map<string, Captura>();
   for (const c of capturas) {
-    if (!ultimaPor.has(c.user_id)) ultimaPor.set(c.user_id, c);
-    if (c.tipo === "pantalla" && !ultimaPantallaPor.has(c.user_id)) ultimaPantallaPor.set(c.user_id, c);
+    // Los pantallazos sueltos de la app (fuera de Cowork, uno cada 10 min, 09/12/2026)
+    // no cuentan para «Sin señal» ni «No comparte pantalla»: esas son de Cowork.
+    // La IA sí los juzga (fuera de lugar), como a todos.
+    if (c.origen !== "escritorio") {
+      if (!ultimaPor.has(c.user_id)) ultimaPor.set(c.user_id, c);
+      if (c.tipo === "pantalla" && !ultimaPantallaPor.has(c.user_id)) ultimaPantallaPor.set(c.user_id, c);
+    }
     if (c.veredicto != null && !ultimaJuzgadaPor.has(c.user_id)) ultimaJuzgadaPor.set(c.user_id, c);
   }
   const enPausa = new Set(pausas.map((p) => p.user_id));
@@ -200,8 +205,10 @@ Deno.serve(async (req: Request) => {
         captura_path: p?.path ?? null,
       });
     }
-    const j = ultimaJuzgadaPor.get(userId);
-    if (j && j.fuera_de_lugar === true && !enPausa.has(userId) && ahora - Date.parse(j.created_at) <= IA_VENTANA_MIN * 60_000) {
+  }
+  // Fuera de lugar: con cualquier pantallazo juzgado (de Cowork o de la app).
+  for (const [userId, j] of ultimaJuzgadaPor) {
+    if (j.fuera_de_lugar === true && !enPausa.has(userId) && ahora - Date.parse(j.created_at) <= IA_VENTANA_MIN * 60_000) {
       poner({ user_id: userId, tipo: "fuera_de_lugar", gravedad: GRAVEDAD.fuera_de_lugar, detalle: j.veredicto ?? LABEL.fuera_de_lugar, captura_path: j.path });
     }
   }

@@ -83,7 +83,7 @@ export const COLOR_MIO = "bg-marca text-black";
 export const COLOR_GENTE = SIN_COLOR ? NEUTRO : COLOR_MIO;
 
 /** Lo que la Posición le pide a su gente (no es un permiso: es una exigencia). */
-export type IdCampo = "pide_camara" | "pide_pantalla" | "gracia" | "solo_navegador" | "registra_horas" | "registra_comida" | "registra_bano" | "debe_cowork";
+export type IdCampo = "pide_camara" | "pide_pantalla" | "gracia" | "solo_navegador" | "registra_horas" | "registra_comida" | "registra_bano" | "debe_cowork" | "capturas_sueltas";
 
 export type Fuente = { tipo: "check"; clave: string } | { tipo: "campo"; campo: IdCampo };
 
@@ -124,6 +124,7 @@ const ESCRITAS: Array<{ base: string; seccion: IdSeccion; fuente: Fuente }> = [
   { base: "pidePantalla", seccion: "camara", fuente: { tipo: "campo", campo: "pide_pantalla" } },
   { base: "gracia", seccion: "camara", fuente: { tipo: "campo", campo: "gracia" } },
   { base: "navegador", seccion: "camara", fuente: { tipo: "campo", campo: "solo_navegador" } },
+  { base: "pantallazosSueltos", seccion: "camara", fuente: { tipo: "campo", campo: "capturas_sueltas" } },
   { base: "presencia", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.presencia" } },
   { base: "avisar", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.avisar" } },
   { base: "video", seccion: "camara", fuente: { tipo: "check", clave: "N:argos.video" } },

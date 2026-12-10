@@ -19,6 +19,7 @@ import DashboardTopbar from "@/components/dashboard/DashboardTopbar";
 import BackToDashboardBar from "@/components/dashboard/BackToDashboardBar";
 import { ChatProvider } from "@/hooks/ChatProvider";
 import { useArgosEscritorio } from "@/hooks/useArgosEscritorio";
+import { PantallazosSueltos } from "@/components/argos/PantallazosSueltos";
 import { TypingInboxProvider } from "@/hooks/useTypingInbox";
 import { MessengerDockProvider } from "@/components/messenger/MessengerDock";
 // El aviso emergente trae react-markdown (~400 KB sin comprimir) y solo se
@@ -129,6 +130,8 @@ const AppShell = () => {
     <ChatProvider>
     {/* Reportar y bloquear en el chat (Moderacion.tsx): diálogos montados una vez. */}
     <DialogosDeModeracion />
+    {/* Pantallazos cada 10 minutos sin Cowork, si la Posición los tiene (09/12/2026). */}
+    <PantallazosSueltos />
     <MessengerDockProvider>
     {/* defaultOpen=false: el menú arranca como RIEL fino de iconos (la barra
         del link). Nada se pierde — cada icono abre su menú flotante con todo, y

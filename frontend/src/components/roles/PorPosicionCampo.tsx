@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useExigenciasPorPuesto, useGuardarDebeCowork, useGuardarExigencias, useGuardarSoloNavegador, usePosicionesModoDeTrabajo, type PuestoExigencias } from "@/hooks/useExigencias";
+import { useExigenciasPorPuesto, useGuardarCapturasSueltas, useGuardarDebeCowork, useGuardarExigencias, useGuardarSoloNavegador, usePosicionesCapturasSueltas, usePosicionesModoDeTrabajo, type PuestoExigencias } from "@/hooks/useExigencias";
 import { minutosValidos, useGraciaEmpresa, useGuardarGracia } from "@/hooks/useGraciaEmpresa";
 import { useLanguage } from "@/hooks/useLanguage";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
@@ -27,16 +27,19 @@ export function PorPosicionCampo({ campo, titulo, color }: { campo: IdCampo; tit
   const exig = useGuardarExigencias();
   const nav = useGuardarSoloNavegador();
   const cowork = useGuardarDebeCowork();
+  const sueltas = usePosicionesCapturasSueltas();
+  const guardarSueltas = useGuardarCapturasSueltas();
   const [pide, setPide] = useState<{ p: PuestoExigencias; valor: boolean } | null>(null);
 
-  if (q.isLoading || (campo === "gracia" && gracia.isLoading)) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading || (campo === "gracia" && gracia.isLoading) || (campo === "capturas_sueltas" && sueltas.isLoading)) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
   if (q.isError || !q.data) return <p className="px-1 text-xs text-destructive">{t("roles.fallo")}</p>;
 
   const puestos = q.data.puestos;
   const valorDe = (p: PuestoExigencias) =>
     campo === "pide_camara" ? p.pide_camara : campo === "pide_pantalla" ? p.pide_pantalla
-      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false : !!modo.data?.[p.id]?.soloNavegador;
-  const guardando = exig.isPending || nav.isPending || cowork.isPending;
+      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false
+      : campo === "capturas_sueltas" ? !!sueltas.data?.[p.id] : !!modo.data?.[p.id]?.soloNavegador;
+  const guardando = exig.isPending || nav.isPending || cowork.isPending || guardarSueltas.isPending;
 
   const confirmar = () => {
     if (!pide) return;
@@ -44,11 +47,12 @@ export function PorPosicionCampo({ campo, titulo, color }: { campo: IdCampo; tit
     const fin = { onSuccess: () => { setPide(null); toast.success(t("roles.op.aplicado")); }, onError: (e: unknown) => toast.error(mensajeAmigable(e, t("roles.op.fallo"))) };
     if (campo === "solo_navegador") nav.mutate({ posicion: p.id, valor }, fin);
     else if (campo === "debe_cowork") cowork.mutate({ posicion: p.id, valor }, fin);
+    else if (campo === "capturas_sueltas") guardarSueltas.mutate({ posicion: p.id, valor }, fin);
     else exig.mutate({ posicion: p.id, camara: campo === "pide_camara" ? valor : p.pide_camara, pantalla: campo === "pide_pantalla" ? valor : p.pide_pantalla }, fin);
   };
 
   const motivoDe = (p: PuestoExigencias) => p.motivo && p.motivo !== "sin_funcion" ? t(MOTIVO[p.motivo]) : !p.puede_cambiar ? t("roles.op.bloqueada") : null;
-  const pide_ = campo === "pide_camara" || campo === "pide_pantalla";
+  const pide_ = campo === "pide_camara" || campo === "pide_pantalla" || campo === "capturas_sueltas";
 
   if (campo === "gracia") return gracia.data ? <Gracia puestos={puestos} motivoDe={motivoDe} /> : null;
 
