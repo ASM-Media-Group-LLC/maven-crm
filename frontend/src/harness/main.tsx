@@ -46,6 +46,7 @@ import { BancoPantallaEnGrilla } from "./bancoPantallaEnGrilla";
 import { BancoBarraZoom } from "./bancoBarraZoom";
 import { BancoLinkCreadora } from "./bancoLinkCreadora";
 import BancoTablasMovil from "./bancoTablasMovil";
+import BancoHoras from "./bancoHoras";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import VirtualOfficePage from "@/pages/oficina-ai/VirtualOfficePage";
 import TardanzasPage from "@/pages/admin/TardanzasPage";
@@ -128,6 +129,12 @@ void cargarIdioma(idiomaInicial()).finally(() => raiz.render(
   // /harness.html?ver=link-creadora[&tema=claro] → el Drive de la creadora por su link (30/11/2026).
   // /harness.html?ver=sala-de-espera[&app=mac] → la sala de espera de la reunión (01/12/2026).
   // /harness.html?ver=tablas → las tablas en el teléfono: filas de lista planas (03/12/2026).
+  // /harness.html?ver=horas[&t=horarios|hoy|raros|planilla|ausencias|mis-horas|conexion] → muestra de «Horarios y horas» (04/12/2026).
+  ver === "horas" ? (
+    <StrictMode>
+      <LanguageProvider><BancoHoras /></LanguageProvider>
+    </StrictMode>
+  ) :
   ver === "tablas" ? (
     <StrictMode>
       <LanguageProvider><BancoTablasMovil /></LanguageProvider>
