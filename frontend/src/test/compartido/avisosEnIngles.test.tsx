@@ -158,7 +158,9 @@ describe("la llamada en inglés", () => {
     });
     const noHay = Object.assign(new Error(""), { name: "NotFoundError" });
     expect(motivoDeFalloAlCompartir(noHay)).toBe("No screen was found to share.");
-    expect(motivoDeFalloAlCompartir(Object.assign(new Error(""), { name: "OtroError" }))).toBe("Couldn't share the screen.");
+    expect(motivoDeFalloAlCompartir(Object.assign(new Error(""), { name: "OtroError" }))).toBe("Couldn't share the screen. Please try again.");
+    const bloqueada = Object.assign(new Error("Could not start video source"), { name: "NotReadableError" });
+    expect(motivoDeFalloAlCompartir(bloqueada)).toContain("Restart your computer");
   });
 });
 

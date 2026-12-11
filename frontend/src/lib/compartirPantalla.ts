@@ -56,7 +56,11 @@ export function motivoDeFalloAlCompartir(err: unknown): string | null {
   const nombre = (err as { name?: string } | null)?.name;
   if (nombre === "NotAllowedError" || nombre === "AbortError") return null;  // canceló
   if (nombre === "NotFoundError") return traducir("shared.screenShare.notFound");
-  return (err as Error | null)?.message || traducir("shared.screenShare.failed");
+  // «Could not start video source» (Erick, 11/12/2026): el sistema no deja tomar
+  // la imagen de la pantalla. Se explica qué hacer, en el idioma de la persona.
+  if (nombre === "NotReadableError" || nombre === "TrackStartError") return traducir("shared.screenShare.bloqueada");
+  // Nunca el texto del navegador: viene siempre en inglés y no dice qué hacer.
+  return traducir("shared.screenShare.failed");
 }
 
 /** ¿Lo que se comparte es la PANTALLA COMPLETA? (Alvaro, 10/11: «se obliga la
