@@ -144,7 +144,11 @@ export const compartido = {
     es: "No se encontró ninguna pantalla para compartir.",
     en: "No screen was found to share.",
   },
-  "shared.screenShare.failed": { es: "No se pudo compartir la pantalla.", en: "Couldn't share the screen." },
+  "shared.screenShare.bloqueada": {
+    es: "Tu computador no dejó tomar la imagen de la pantalla. Reinicia el computador, cierra otros programas que graben o compartan la pantalla (Zoom, Teams, OBS, Discord) y vuelve a intentarlo. Si sigue igual, instala las actualizaciones pendientes del sistema.",
+    en: "Your computer didn't allow capturing the screen. Restart your computer, close other apps that record or share the screen (Zoom, Teams, OBS, Discord) and try again. If it keeps happening, install any pending system updates.",
+  },
+  "shared.screenShare.failed": { es: "No se pudo compartir la pantalla. Vuelve a intentarlo.", en: "Couldn't share the screen. Please try again." },
 
   // Avisos con cara dentro de la llamada (lib/avisosDeLlamada.ts). Los arma quien
   // los RECIBE a partir de un evento, así que salen en su idioma.
