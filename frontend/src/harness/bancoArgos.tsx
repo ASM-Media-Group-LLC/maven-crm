@@ -45,7 +45,7 @@ const TABLAS: Record<string, unknown[]> = {
   user_roles: [{ role: "admin", user_id: "yo" }],
   role_groups: [{ role_name: "admin", is_supervisor_or_above: true }],
   tenant_owners: [{ user_id: "yo" }],
-  monitor_config: [{ activo: true, intervalo_ia_seg: 120, avisar_supervisor: true, vigilancia_app: false, avisar_captura: true }],
+  monitor_config: [{ activo: true, intervalo_ia_seg: 120, avisar_supervisor: true, vigilancia_app: false, avisar_captura: true, capturas_sueltas_min: 10 }],
   profiles: GENTE.map((g) => ({ id: g.id, full_name: g.nombre, avatar_url: null, avatar_seed: g.seed || null, deleted_at: null })),
   monitor_capturas: enVivo.flatMap((g, i) => [
     { user_id: g.id, tipo: "pantalla", path: `p/${g.id}.jpg`, nas_path: null, en_nas: false, fuera_de_lugar: !!g.fuera, veredicto: g.app || null, created_at: hace(1 + i) },

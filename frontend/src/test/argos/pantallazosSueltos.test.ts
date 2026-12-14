@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOQUE_MS, inicioDeBloque, medidasJuntas, momentoDelBloque, proximoPantallazo } from "@/lib/pantallazosSueltos";
+import { BLOQUE_MS, bloqueMs, cadaMinValido, inicioDeBloque, medidasJuntas, momentoDelBloque, proximoPantallazo } from "@/lib/pantallazosSueltos";
 
 const vigia = Object.values(import.meta.glob("../../../../supabase/functions/argos-vigia/index.ts", { query: "?raw", import: "default", eager: true }))[0] as string;
 const migracion = Object.values(import.meta.glob("../../../../supabase/migrations/20261210090000_capturas_sin_cowork.sql", { query: "?raw", import: "default", eager: true }))[0] as string;
@@ -33,6 +33,33 @@ describe("pantallazos sueltos (como Hubstaff): uno al azar cada 10 minutos", () 
     expect(medidasJuntas([{ w: 1600, h: 1000 }, { w: 1600, h: 900 }])).toEqual({ ancho: 2400, alto: 750, escala: 0.75 });
     expect(medidasJuntas([{ w: 1600, h: 1000 }])).toEqual({ ancho: 1600, alto: 1000, escala: 1 });
     expect(medidasJuntas([]).ancho).toBe(0);
+  });
+});
+
+describe("cada empresa elige cada cuánto (1, 3, 5 o 10 minutos)", () => {
+  it("solo valen las opciones; cualquier otra cosa es 10", () => {
+    expect([1, 3, 5, 10].map(cadaMinValido)).toEqual([1, 3, 5, 10]);
+    expect([0, 2, 60, null, "x"].map(cadaMinValido)).toEqual([10, 10, 10, 10, 10]);
+    expect(cadaMinValido("3")).toBe(3);
+  });
+  it("con 1 minuto (Kash) sale uno por minuto, nunca pegado a los bordes", () => {
+    const b = bloqueMs(1);
+    expect(b).toBe(60_000);
+    expect(momentoDelBloque(B, 0, b)).toBe(B + 10_000);
+    expect(momentoDelBloque(B, 1, b)).toBe(B + 50_000);
+    let ahora = B, tomado: number | null = null;
+    const vistos: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const c = proximoPantallazo(ahora, tomado, Math.random, b);
+      tomado = inicioDeBloque(c, b);
+      vistos.push(tomado);
+      ahora = c;
+    }
+    expect(vistos).toEqual(Array.from({ length: 10 }, (_, i) => B + i * b));
+  });
+  it("la base nace en 10 y solo acepta 1, 3, 5 o 10", () => {
+    expect(migracion).toMatch(/capturas_sueltas_min integer not null default 10/);
+    expect(migracion).toMatch(/check \(capturas_sueltas_min in \(1, 3, 5, 10\)\)/);
   });
 });
 

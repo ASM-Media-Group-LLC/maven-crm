@@ -1,7 +1,7 @@
 // PANTALLAZOS SUELTOS, COMO HUBSTAFF (Alvaro, 09/12/2026).
 //
 // Para quien trabaja fuera de Cowork y su Posición tiene «Pantallazos sueltos»:
-// la PÁGINA decide cuándo (uno al azar cada 10 minutos del turno, nunca en pausa)
+// la PÁGINA decide cuándo (uno al azar cada tantos minutos del turno, según la empresa, nunca en pausa)
 // y le pide a la app UNA foto de la pantalla. La app solo la toma y la devuelve:
 // no guarda nada, no tiene llaves y no sube nada (eso lo hace la página con la
 // sesión de la persona, igual que los de Cowork).

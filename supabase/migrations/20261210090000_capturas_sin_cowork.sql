@@ -5,8 +5,8 @@
 -- Decidido por botón:
 --   · Es una opción de la Posición en Roles y accesos: «Pantallazos sueltos».
 --     Quien la tiene trabaja con la app de Maven para computador: la app toma
---     un pantallazo en un momento al azar de cada 10 minutos del turno (como
---     Hubstaff) y Argos lo muestra igual que los de Cowork.
+--     un pantallazo en un momento al azar cada 1, 3, 5 o 10 minutos del turno
+--     (como Hubstaff; cada cuánto lo elige CADA EMPRESA, Alvaro 14/12/2026) y Argos lo muestra igual que los de Cowork.
 --   · Si entra por el navegador, Maven le pide instalar la app.
 --   · En Kash queda APAGADA para todas las Posiciones (el dueño la prende).
 --
@@ -18,7 +18,23 @@
 alter table public.posiciones_borrador
   add column if not exists capturas_sueltas boolean not null default false;
 comment on column public.posiciones_borrador.capturas_sueltas is
-  'Pantallazos sueltos (estilo Hubstaff): la app de computador toma uno al azar cada 10 minutos del turno, sin Cowork. Apagado por defecto.';
+  'Pantallazos sueltos (estilo Hubstaff): la app de computador toma uno al azar cada tantos minutos del turno (monitor_config.capturas_sueltas_min), sin Cowork. Apagado por defecto.';
+
+-- Cada cuánto: lo elige cada empresa en Argos → Ajustes. Nace en 10 (Hubstaff);
+-- Kash eligió 1 minuto (se pone al aplicar en Kash, no aquí: esto corre en todas
+-- las casas). Dentro de Cowork no cambia nada.
+alter table public.monitor_config
+  add column if not exists capturas_sueltas_min integer not null default 10;
+do $mig$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'monitor_config_capturas_sueltas_min_valido') then
+    alter table public.monitor_config
+      add constraint monitor_config_capturas_sueltas_min_valido check (capturas_sueltas_min in (1, 3, 5, 10));
+  end if;
+end
+$mig$;
+comment on column public.monitor_config.capturas_sueltas_min is
+  'Pantallazos sin Cowork: uno al azar cada N minutos (1, 3, 5 o 10). Lo elige la empresa.';
 
 -- ─── 2. De dónde salió cada pantallazo ────────────────────────────────────────
 alter table public.monitor_capturas

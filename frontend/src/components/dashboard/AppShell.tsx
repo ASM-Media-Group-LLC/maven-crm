@@ -130,7 +130,7 @@ const AppShell = () => {
     <ChatProvider>
     {/* Reportar y bloquear en el chat (Moderacion.tsx): diálogos montados una vez. */}
     <DialogosDeModeracion />
-    {/* Pantallazos cada 10 minutos sin Cowork, si la Posición los tiene (09/12/2026). */}
+    {/* Pantallazos sin Cowork, si la Posición los tiene (09/12/2026). */}
     <PantallazosSueltos />
     <MessengerDockProvider>
     {/* defaultOpen=false: el menú arranca como RIEL fino de iconos (la barra

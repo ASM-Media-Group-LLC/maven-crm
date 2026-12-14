@@ -1,8 +1,8 @@
 // PANTALLAZOS SUELTOS, COMO HUBSTAFF (Alvaro, 09/12/2026).
 //
-// Para quien su Posición tiene «Pantallazos cada 10 minutos (sin Cowork)»:
-//   · En la app de computador: un pantallazo al azar en cada bloque de 10 minutos
-//     del turno. Nunca fuera del turno, en pausa, en un momento privado ni dentro
+// Para quien su Posición tiene «Pantallazos sin Cowork»:
+//   · En la app de computador: un pantallazo al azar en cada bloque del turno
+//     (1, 3, 5 o 10 minutos: lo elige la empresa). Nunca fuera del turno, en pausa, en un momento privado ni dentro
 //     de Cowork (ahí ya mira la sala). Se guarda igual que los de Cowork
 //     (buzón monitor-capturas + monitor_capturas) con origen 'escritorio'.
 //   · En el navegador de un computador: Maven le pide instalar la app (decidido
@@ -26,7 +26,8 @@ import { estaEnTurno } from "@/lib/turnoActivo";
 import { estaEnPausa } from "@/lib/coworkPausa";
 import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
 import { lienzoAJpegBase64 } from "@/lib/jpegSinTrabas";
-import { inicioDeBloque, medidasJuntas, proximoPantallazo } from "@/lib/pantallazosSueltos";
+import { bloqueMs, inicioDeBloque, medidasJuntas, proximoPantallazo } from "@/lib/pantallazosSueltos";
+import { useCapturasSueltasCada } from "@/hooks/useCapturasSueltasCada";
 
 const BUCKET = "monitor-capturas";
 const CLAVE_CERRADO = "maven.pantallazosSueltos.avisoCerrado";
@@ -99,6 +100,8 @@ export function PantallazosSueltos() {
   const enComputador = !!app || esNavegadorDeComputador({ ua, tactil, enApp: false });
   const q = useMisCapturasSueltas(!!user?.id && enComputador);
   const activo = q.data === true && !!user?.id;
+  const cada = useCapturasSueltasCada(activo);
+  const bloque = cada.data ? bloqueMs(cada.data) : null;
   const [falta, setFalta] = useState<Falta>(null);
 
   // Lo que cambia sin re-armar el reloj, en refs.
@@ -113,6 +116,7 @@ export function PantallazosSueltos() {
     if (!app) { setFalta("app"); return; }
     if (typeof app.pantallazo !== "function") { setFalta("actualizar"); return; }
     setFalta(null);
+    if (!bloque) return; // todavía no se sabe cada cuánto
     const uid = user.id;
     let vivo = true;
     let tomadoEn: number | null = null;
@@ -139,15 +143,15 @@ export function PantallazosSueltos() {
     const programar = () => {
       if (!vivo) return;
       const ahora = Date.now();
-      const cuando = proximoPantallazo(ahora, tomadoEn, Math.random);
+      const cuando = proximoPantallazo(ahora, tomadoEn, Math.random, bloque);
       reloj = setTimeout(() => {
-        tomadoEn = inicioDeBloque(cuando);
+        tomadoEn = inicioDeBloque(cuando, bloque);
         void tomar().finally(programar);
       }, Math.max(1000, cuando - ahora));
     };
     programar();
     return () => { vivo = false; if (reloj) clearTimeout(reloj); };
-  }, [activo, app, user?.id]);
+  }, [activo, app, user?.id, bloque]);
 
   return falta ? <AvisoPantallazos falta={falta} t={t} /> : null;
 }

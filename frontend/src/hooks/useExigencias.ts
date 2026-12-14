@@ -188,7 +188,7 @@ export function useGuardarSoloNavegador() {
   });
 }
 
-/** «Pantallazos cada 10 minutos (sin Cowork)» por posición (09/12/2026), por id de posición. */
+/** «Pantallazos sin Cowork» por posición (09/12/2026), por id de posición. */
 export function usePosicionesCapturasSueltas() {
   return useQuery<Record<string, boolean>>({
     queryKey: ["posiciones-capturas-sueltas"],
