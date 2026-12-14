@@ -510,7 +510,7 @@ async function runAudit(req: AuditRequest): Promise<{ ok: boolean; error?: strin
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) {
+  if (!(await authorizeCronOrJwt(req))) {
     return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), {
       status: 401,
       headers: { ...whatsappCors, "Content-Type": "application/json" },

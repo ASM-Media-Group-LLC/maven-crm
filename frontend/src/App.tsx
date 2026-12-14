@@ -219,6 +219,9 @@ const HorariosEquipo = lazy(() => import("./pages/hr/HorariosEquipo"));
 const PausasEquipo = lazy(() => import("./pages/hr/PausasEquipo"));
 const Planilla = lazy(() => import("./pages/hr/Planilla"));
 const MiPago = lazy(() => import("./pages/hr/MiPago"));
+const HojaDeHoras = lazy(() => import("./pages/hr/HojaDeHoras"));
+const ReportesHoras = lazy(() => import("./pages/hr/ReportesHoras"));
+const Ausencias = lazy(() => import("./pages/hr/Ausencias"));
 const CasoArgos = lazy(() => import("./pages/argos/CasoArgos"));
 const ResumenArgos = lazy(() => import("./pages/argos/ResumenArgos"));
 const HRExpediente = lazy(() => import("./pages/hr/HRExpediente"));
@@ -546,7 +549,9 @@ const App = () => (
                 <Route path="/hr/directorio" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeDirectory /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/empleado/nuevo" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeNew /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/empleado/:id" element={<PermissionRoute module="HR" submodule="Empleados Activos"><HRLayout><EmployeeProfile /></HRLayout></PermissionRoute>} />
-                <Route path="/hr/ausencias" element={<PermissionRoute module="HR" submodule="Vacaciones"><HRLayout><HRAbsences /></HRLayout></PermissionRoute>} />
+                {/* Ausencias (09/12/2026): cada quien pide la suya; la pantalla vieja queda en /hr/ausencias-anterior. */}
+                <Route path="/hr/ausencias" element={<HRLayout><Ausencias /></HRLayout>} />
+                <Route path="/hr/ausencias-anterior" element={<PermissionRoute module="HR" submodule="Vacaciones"><HRLayout><HRAbsences /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/incidentes" element={<PermissionRoute module="HR" submodule="Incidentes"><HRLayout><HRIncidents /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/incidentes/nuevo" element={<PermissionRoute module="HR" submodule="Incidentes"><HRLayout><HRIncidentNew /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/candidatos" element={<PermissionRoute module="HR" submodule="Candidatos"><HRLayout><HRApplicants /></HRLayout></PermissionRoute>} />
@@ -581,6 +586,9 @@ const App = () => (
                 <Route path="/hr/planilla" element={<HRLayout><Planilla /></HRLayout>} />
                 {/* Mi pago (08/12/2026): solo lo propio; Dueño o N:planilla.mia. */}
                 <Route path="/hr/mi-pago" element={<HRLayout><MiPago /></HRLayout>} />
+                <Route path="/hr/hojas" element={<HRLayout><HojaDeHoras /></HRLayout>} />
+                <Route path="/hr/mi-hoja" element={<HRLayout><HojaDeHoras /></HRLayout>} />
+                <Route path="/hr/reportes-horas" element={<HRLayout><ReportesHoras /></HRLayout>} />
                 <Route path="/hr/horarios-equipo" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HorariosEquipo /></HRLayout></PermissionRoute>} />
                 <Route path="/hr/expediente/:userId" element={<PermissionRoute module="HR" submodule="Monitor IA" argos><HRLayout><HRExpediente /></HRLayout></PermissionRoute>} />
                 {/* La vista en vivo de una persona (Alvaro, 11/11): a donde llevan los avisos

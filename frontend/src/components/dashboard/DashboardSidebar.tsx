@@ -241,6 +241,10 @@ const DashboardSidebar = () => {
             { title: t("nav.hr.teamBreaks"), url: "/hr/pausas-del-equipo", visible: puedePausasEquipo },
             { title: t("nav.hr.planilla"), url: "/hr/planilla", visible: puedePlanilla },
             { title: t("nav.hr.miPago"), url: "/hr/mi-pago", visible: puedeMiPago },
+            // Hoja de horas (09/12/2026): cada quien ve la suya; quien gestiona ve además a su equipo.
+            { title: t("nav.hr.hojaHoras"), url: "/hr/hojas", visible: true },
+            // Reportes de horas (09/12/2026): cada quien ve lo suyo; quien gestiona, a su equipo.
+            { title: t("nav.hr.reportesHoras"), url: "/hr/reportes-horas", visible: true },
             { title: t("nav.hr.overtime"), url: "/hr/horarios/horas-extras", submodule: "Horas Extra" },
             { title: t("nav.hr.hoursBank"), url: "/hr/horarios/banco-horas", submodule: "Banco de Horas" },
           ],
@@ -249,6 +253,8 @@ const DashboardSidebar = () => {
           label: t("nav.hr.absences"),
           key: "ausencias",
           items: [
+            // Ausencias (09/12/2026): pedir, aprobar y saldo. Visible para todos.
+            { title: t("nav.hr.absences"), url: "/hr/ausencias", visible: true },
             { title: t("nav.hr.vacations"), url: "/hr/vacaciones", submodule: "Vacaciones" },
             { title: t("nav.hr.leave"), url: "/hr/permisos", submodule: "Permisos" },
           ],

@@ -62,6 +62,89 @@ export async function verificarLink(raw: unknown, secreto: string): Promise<stri
   return igualesSeguro(esperada, m[2]) ? conGuiones(m[1]) : null;
 }
 
+// ── LINK CORTO (Alvaro, 09/12/2026) ─────────────────────────────────────────
+// «Que no sea grandote, un montón de números y letras sin sentido.» Lo que se
+// comparte ahora es /unirse/abc-defg-hjk: diez letras en tres grupos, como un
+// link de Google Meet. Los links largos ya enviados (id.firma) siguen abriendo.
+//
+// El código corto NO se guarda: sale del id del link y del secreto del servidor
+// (igual que la firma larga), así que la base sigue sin poder armar links.
+// Para abrirlo, la edge calcula el código de los links recientes y compara.
+//
+// ¿Se puede adivinar? 20 letras ^ 10 = 10 billones de combinaciones (el código
+// viejo de 6 letras tenía 900 millones), y cada IP tiene pocos intentos cada
+// 10 minutos. Sin vocales: nunca forma una palabra, ni buena ni mala; y sin la
+// «l», que se confunde con la «i» y con el 1.
+export const LETRAS_DEL_LINK = "bcdfghjkmnpqrstvwxyz";
+const LARGO_CORTO = 10;
+const CORTO = new RegExp(`^[${LETRAS_DEL_LINK}]{${LARGO_CORTO}}$`);
+
+async function hmacBytes(secreto: string, texto: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(texto)));
+}
+
+/** Las diez letras de un link, sin guiones. */
+async function letrasDelLink(id: string, secreto: string): Promise<string> {
+  const h = sinGuiones(id);
+  const n = LETRAS_DEL_LINK.length;
+  const tope = 256 - (256 % n); // se descartan los bytes que darían letras más probables que otras
+  let letras = "";
+  for (let vuelta = 0; letras.length < LARGO_CORTO; vuelta++) {
+    for (const b of await hmacBytes(secreto, `meet-link-corto:${vuelta}:${h}`)) {
+      if (b < tope) letras += LETRAS_DEL_LINK[b % n];
+      if (letras.length === LARGO_CORTO) break;
+    }
+  }
+  return letras;
+}
+
+/** abcdfghjkm → abc-dfgh-jkm */
+const conGuionesCorto = (l: string) => `${l.slice(0, 3)}-${l.slice(3, 7)}-${l.slice(7)}`;
+
+/** El link corto que se comparte para una fila de meet_invite_links. */
+export async function firmarLinkCorto(id: string, secreto: string): Promise<string> {
+  if (!UUID.test(id)) throw new Error("id de link inválido");
+  if (!secreto) throw new Error("falta el secreto de los links");
+  return conGuionesCorto(await letrasDelLink(id, secreto));
+}
+
+/** Lo que la gente escribe o pega, llevado a diez letras: sin guiones, espacios
+ *  ni mayúsculas. null si no tiene forma de link corto. */
+export function letrasDeLinkCorto(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const l = raw.trim().toLowerCase().replace(/[\s\-–—_.]+/g, "");
+  return CORTO.test(l) ? l : null;
+}
+
+/** ¿Tiene forma de link de invitado, largo o corto? (Para no molestar al
+ *  servidor con algo que seguro no lo es.) */
+export function tieneFormaDeLink(raw: unknown): boolean {
+  return typeof raw === "string" && (LINK.test(raw.trim()) || letrasDeLinkCorto(raw) !== null);
+}
+
+/** El id de la fila para un link largo O corto; null si no abre nada.
+ *  `recientes` trae los ids entre los que se busca un link corto (los links
+ *  recientes de la tabla): solo se llama si hace falta. */
+export async function resolverLink(
+  raw: unknown,
+  secreto: string,
+  recientes: () => Promise<string[]>,
+): Promise<string | null> {
+  if (!secreto) return null;
+  const largo = await verificarLink(raw, secreto);
+  if (largo) return largo;
+  const letras = letrasDeLinkCorto(raw);
+  if (!letras) return null;
+  let hallado: string | null = null;
+  // Se recorren todos, sin cortar al primero: el tiempo no dice cuál acertó.
+  for (const id of await recientes()) {
+    if (!UUID.test(id)) continue;
+    if (igualesSeguro(await letrasDelLink(id, secreto), letras) && !hallado) hallado = id.toLowerCase();
+  }
+  return hallado;
+}
+
 const HORA = 60 * 60 * 1000;
 const DIA = 24 * HORA;
 

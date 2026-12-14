@@ -1,4 +1,5 @@
 import { formatUI } from "@/lib/formatoHora";
+import { traducir } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format, isToday, isThisYear } from "date-fns";
@@ -29,6 +30,8 @@ import {
   Search,
   Send,
   Signature,
+  SlidersHorizontal,
+  Filter,
   ShieldAlert,
   Trash2,
   X,
@@ -107,6 +110,14 @@ import TraduccionDelCorreo from "@/components/correo/TraduccionDelCorreo";
 import CompartirEnChatDialog from "@/components/correo/CompartirEnChatDialog";
 import { BotonNoLeidosPrimero, BotonPanelDeLectura, RotuloDeSeccion } from "@/components/correo/OpcionesDeVista";
 import { usePreferenciasCorreo } from "@/hooks/usePreferenciasCorreo";
+import { useConteoPestanas, useReglasCorreo, type ReglaEditable } from "@/hooks/useReglasCorreo";
+import {
+  CARPETAS_PESTANA, PRINCIPAL, correoDelRemitente, pestanasDeRecibidos, type Pestana,
+} from "@/lib/correo/pestanas";
+import PestanasDeRecibidos from "@/components/correo/reglas/PestanasDeRecibidos";
+import ReglaDialog from "@/components/correo/reglas/ReglaDialog";
+import CarpetasPropias from "@/components/correo/reglas/CarpetasPropias";
+import ReglasDialog from "@/components/correo/reglas/ReglasDialog";
 import {
   agruparPorCarpeta, borradorDeReenvio, borradorDeRespuesta, desdeAqui, NO_SE_SUELTA, paraSoltarEnCarpeta,
 } from "@/lib/correo/accionesDelMensaje";
@@ -191,13 +202,23 @@ function iconoCarpeta(f: string): LucideIcon {
   return CARPETAS[f]?.icono ?? Mail;
 }
 
-/** Fecha corta para la lista: hora si es hoy, día y mes si es de este año. */
+/** La fecha de cada fila de la lista (Alvaro, 09/12/2026: «está la fecha, falta
+ *  la hora, y hace cuántos minutos entró»):
+ *   · hace menos de una hora → «hace 12 min»;
+ *   · hoy → la hora y hace cuántas horas: «14:05 · hace 3 h»;
+ *   · antes → el día CON su hora: «8 dic, 14:05». */
 function fechaCorta(iso: string, formatoUi: Formato): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  if (isToday(d)) return formatUI(d, "HH:mm");
-  if (isThisYear(d)) return format(d, "d MMM", { locale: formatoUi.fechas });
-  return format(d, "d MMM yy", { locale: formatoUi.fechas });
+  const min = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (min >= 0 && min < 1) return traducir("mail.ago.now");
+  if (min >= 1 && min < 60) return traducir("mail.ago.min", { n: min });
+  if (isToday(d)) {
+    const hora = formatUI(d, "HH:mm");
+    return min >= 60 ? `${hora} · ${traducir("mail.ago.hours", { n: Math.floor(min / 60) })}` : hora;
+  }
+  if (isThisYear(d)) return formatUI(d, "d MMM, HH:mm", { locale: formatoUi.fechas });
+  return formatUI(d, "d MMM yy, HH:mm", { locale: formatoUi.fechas });
 }
 
 /** La fecha entera, para el globito al pasar el mouse: «sáb 28 nov 2026, 14:05». */
@@ -329,6 +350,8 @@ export default function CorreoPage() {
     setEtiquetaVista(null);
     setSel(null);
     setCarpeta(f);
+    // «Recibidos» en la columna es Principal; las demás secciones tienen su fila.
+    setPestana(PRINCIPAL);
   };
   const [firmaAbierta, setFirmaAbierta] = useState(false);
   const firma = useMailSignature();
@@ -346,7 +369,7 @@ export default function CorreoPage() {
   // en Gmail. No es una carpeta del servidor: nada de IMAP para ella.
   const enProgramados = carpeta === CARPETA_PROGRAMADOS;
   const programadosQ = useCorreosProgramados(hayBuzon);
-  const listaCarpetas = conProgramados(carpetas.data ?? [], programadosQ.data?.length ?? 0, enProgramados);
+  const listaCarpetasCruda = conProgramados(carpetas.data ?? [], programadosQ.data?.length ?? 0, enProgramados);
   // La página de la carpeta, como Gmail: «1–50 de 186» con ‹ ›. Grace no
   // podía llegar a sus correos 51 al 126 (28/09).
   const [pagina, setPagina] = useState(0);
@@ -359,8 +382,53 @@ export default function CorreoPage() {
   const modoNoLeidos = prefs.noLeidosPrimero && carpeta === "INBOX" && !etiquetaVista && !enBusqueda;
   // En ese modo la página trae solo los LEÍDOS («Todo lo demás») y los no
   // leídos vienen de TODA la carpeta: uno sin leer de la página 3 va arriba.
-  const lista = useMailMessages(carpeta, hayBuzon && !enProgramados, pagina, modoNoLeidos);
-  const noLeidosQ = useMailNoLeidos(carpeta, hayBuzon && modoNoLeidos);
+  // RECIBIDOS EN PESTAÑAS, como Gmail (Alvaro, 08/12/2026): Principal, Avisos de
+  // Maven, las carpetas que el proveedor ya separa y las pestañas propias que
+  // crean las reglas de la persona. Sin la migración (conteo null) o con la
+  // preferencia apagada, Recibidos se ve entero, como siempre.
+  // «hace 12 min» en la lista: la pantalla se repinta sola cada minuto.
+  const [, setMinuto] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setMinuto((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const [pestana, setPestana] = useState<string>(PRINCIPAL);
+  const [gestionandoReglas, setGestionandoReglas] = useState(false);
+  const [reglaDesde, setReglaDesde] = useState<Partial<ReglaEditable> | null>(null);
+  const conteoPestanas = useConteoPestanas(hayBuzon && prefs.pestanas);
+  const reglasQ = useReglasCorreo();
+  const hayPestanas = prefs.pestanas && conteoPestanas.data != null;
+  const pestanas = useMemo(
+    () => (hayPestanas
+      ? pestanasDeRecibidos(conteoPestanas.data ?? [], (reglasQ.data ?? []).map((r) => r.categoria), carpetas.data ?? [])
+      : []),
+    [hayPestanas, conteoPestanas.data, reglasQ.data, carpetas.data],
+  );
+  const pestanasPropias = useMemo(() => pestanas.filter((p) => p.tipo === "propia").map((p) => p.nombre ?? ""), [pestanas]);
+  const esCarpetaPestana = (CARPETAS_PESTANA as readonly string[]).includes(carpeta);
+  const seVenPestanas = hayPestanas && !etiquetaVista && !enBusqueda && (carpeta === "INBOX" || esCarpetaPestana);
+  // Una pestaña propia que ya no existe (se borró su regla y quedó vacía) → Principal.
+  useEffect(() => {
+    if (hayPestanas && !pestanas.some((p) => p.clave === pestana)) setPestana(PRINCIPAL);
+  }, [hayPestanas, pestanas, pestana]);
+  const pestanaDeLista = hayPestanas && carpeta === "INBOX" ? pestana : undefined;
+  // Mirando «Avisos de Maven» o una carpeta propia, «Recibidos» no es la fila elegida.
+  const enOtraSeccion = hayPestanas && carpeta === "INBOX" && pestana !== PRINCIPAL;
+  const elegirPestana = (p: Pestana) => {
+    setPagina(0);
+    setSeleccion(new Set());
+    if (p.tipo === "carpeta" && p.carpeta) { irACarpeta(p.carpeta); return; }
+    if (carpeta !== "INBOX") irACarpeta("INBOX"); else setSel(null);
+    setPestana(p.clave);
+  };
+  // El número de Recibidos en la columna es el de Principal: lo automático no cuenta.
+  const listaCarpetas = hayPestanas
+    ? listaCarpetasCruda.map((c) => (c.folder === "INBOX"
+      ? { ...c, unread: conteoPestanas.data?.find((x) => x.categoria === PRINCIPAL)?.noLeidos ?? 0 }
+      : c))
+    : listaCarpetasCruda;
+  const lista = useMailMessages(carpeta, hayBuzon && !enProgramados, pagina, modoNoLeidos, pestanaDeLista);
+  const noLeidosQ = useMailNoLeidos(carpeta, hayBuzon && modoNoLeidos, pestanaDeLista);
   const totalCarpeta = lista.data?.total;
   const resultados = useMailSearch(carpeta, queryActiva, hayBuzon && !enProgramados);
   // ⚠️ La carpeta del correo ABIERTO, que no siempre es la seleccionada: en la
@@ -1310,7 +1378,7 @@ export default function CorreoPage() {
           {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
           <button
             type="button"
-            className={cn(BOTON_CABECERA, "hidden lg:inline-flex")}
+            className={cn(BOTON_CABECERA, "hidden min-[860px]:inline-flex")}
             onClick={alternarCarpetas}
             aria-label={carpetasAbiertas ? t("mail.hideFolders") : t("mail.showFolders")}
             aria-expanded={carpetasAbiertas}
@@ -1325,6 +1393,15 @@ export default function CorreoPage() {
             onCambiar={(lectura) => prefs.cambiar({ lectura })}
             className={cn(BOTON_CABECERA, "hidden md:inline-flex")}
           />
+          <button
+            type="button"
+            className={BOTON_CABECERA}
+            onClick={() => setGestionandoReglas(true)}
+            aria-label={t("mail.rules.title")}
+            title={t("mail.rules.title")}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
           <button
             type="button"
             className={BOTON_CABECERA}
@@ -1361,7 +1438,7 @@ export default function CorreoPage() {
       <div className="vidrio flex min-h-0 flex-1 overflow-hidden max-sm:-mx-3 max-sm:!rounded-none max-sm:!border-x-0 max-sm:!border-b-0 max-sm:!bg-none max-sm:!shadow-none max-sm:![backdrop-filter:none]">
         {/* Carpetas: columna en escritorio grande. */}
         <nav className={cn(
-          "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 lg:block",
+          "hidden shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200 min-[860px]:block",
           LINEA,
           carpetasAbiertas ? "w-56" : "w-[60px]",
         )}>
@@ -1382,7 +1459,7 @@ export default function CorreoPage() {
           {listaCarpetas.map(({ folder: f, unread }) => {
             const Icono = iconoCarpeta(f);
             // Mirando una etiqueta, ninguna carpeta se marca: la vista es UNA sola.
-            const activa = !etiquetaVista && f === carpeta;
+            const activa = !etiquetaVista && f === carpeta && !(enOtraSeccion && f === "INBOX");
             // Arrastrando correos: soltarlos acá es «Mover a» esta carpeta.
             const recibe = recibeArrastre(f);
             return (
@@ -1440,6 +1517,19 @@ export default function CorreoPage() {
             );
           })}
 
+          {/* ── Mis carpetas ──────────────────────────────────────────────
+              Las secciones de Recibidos (Avisos de Maven y las que crea cada
+              persona con sus reglas), donde Gmail pone las carpetas. */}
+          {hayPestanas && (
+            <CarpetasPropias
+              abierta={carpetasAbiertas}
+              carpetas={pestanas.filter((p) => p.tipo === "maven" || p.tipo === "propia")}
+              activa={!etiquetaVista && carpeta === "INBOX" ? pestana : null}
+              onAbrir={elegirPestana}
+              onNueva={() => setReglaDesde({})}
+            />
+          )}
+
           {/* ── Etiquetas ─────────────────────────────────────────────────
               Debajo de las carpetas, como en Gmail. Una etiqueta NO es una
               carpeta: cruza todas, así que un correo etiquetado y después
@@ -1487,7 +1577,7 @@ export default function CorreoPage() {
               <button
                 type="button"
                 data-testid="selector-carpeta"
-                className="inline-flex h-9 max-w-[65%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/60 bg-background/40 pl-3 pr-2.5 text-xs font-medium transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.06] lg:hidden"
+                className="inline-flex h-9 max-w-[65%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/60 bg-background/40 pl-3 pr-2.5 text-xs font-medium transition-colors hover:bg-foreground/[0.05] data-[state=open]:bg-foreground/[0.06] min-[860px]:hidden"
                 title={vistaActual.nombre}
                 aria-label={`${t("mail.folders")}: ${vistaActual.nombre}`}
               >
@@ -1503,7 +1593,7 @@ export default function CorreoPage() {
               <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t("mail.folders")}</DropdownMenuLabel>
               {(carpetas.data ? listaCarpetas : [{ folder: carpeta, unread: 0 }]).map(({ folder: f, unread }) => {
                 const Icono = iconoCarpeta(f);
-                const activa = !etiquetaVista && f === carpeta;
+                const activa = !etiquetaVista && f === carpeta && !(enOtraSeccion && f === "INBOX");
                 return (
                   <DropdownMenuItem key={f} onSelect={() => irACarpeta(f)} className={cn("gap-2.5", activa && "bg-primary/10 font-medium")}>
                     <Icono className={cn("h-4 w-4", activa ? "text-primary" : "text-muted-foreground")} />
@@ -1574,6 +1664,14 @@ export default function CorreoPage() {
           </label>
           </div>
 
+          {seVenPestanas && (
+            <PestanasDeRecibidos
+              pestanas={pestanas}
+              activa={carpeta === "INBOX" ? pestana : `carpeta:${carpeta}`}
+              onCambiar={elegirPestana}
+            />
+          )}
+
           {/* [&_[data-radix-scroll-area-viewport]>div]: Radix envuelve el
               contenido en un div display:table; min-width:100% que crece más
               que el viewport y SE COME EL BORDE DERECHO (aquí, las horas de
@@ -1630,6 +1728,15 @@ export default function CorreoPage() {
                       <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <AccionBarra icono={Archive} etiqueta={t("mail.act.archive")} onClick={() => ejecutarMasiva("archive", items)} disabled={carpeta === "Archive"} />
                       <AccionBarra icono={ShieldAlert} etiqueta={t("mail.act.markSpam")} onClick={() => ejecutarMasiva("spam", items)} disabled={carpeta === "Correo no deseado"} />
+                      {/* «Filtrar mensajes como estos», de Gmail: una regla con el remitente del primero. */}
+                      <AccionBarra
+                        icono={Filter}
+                        etiqueta={t("mail.rules.fromThis")}
+                        onClick={() => {
+                          const primero = items.find((m) => seleccion.has(claveDe(m)));
+                          if (primero) setReglaDesde({ de: correoDelRemitente(primero.from) });
+                        }}
+                      />
                       <AccionBarra icono={Trash2} etiqueta={carpeta === "Papelera" ? t("mail.deleteForever") : t("common.delete")} onClick={() => ejecutarMasiva("delete", items)} />
                       <span className="mx-1 h-4 w-px bg-border/70" aria-hidden />
                       <DropdownMenu>
@@ -2232,6 +2339,17 @@ export default function CorreoPage() {
       )}
       {gestionandoEtiquetas && (
         <EtiquetasDialog abierto onCerrar={() => setGestionandoEtiquetas(false)} />
+      )}
+      {gestionandoReglas && (
+        <ReglasDialog
+          pestanasPrendidas={prefs.pestanas}
+          onPestanas={(v) => { setPagina(0); prefs.cambiar({ pestanas: v }); }}
+          pestanasPropias={pestanasPropias}
+          onCerrar={() => setGestionandoReglas(false)}
+        />
+      )}
+      {reglaDesde && (
+        <ReglaDialog inicial={reglaDesde} pestanasPropias={pestanasPropias} onCerrar={() => setReglaDesde(null)} />
       )}
       {/* Montado SOLO abierto: lee la lista de conversaciones del Messenger. */}
       {compartiendo && (

@@ -73,7 +73,7 @@ serve(async (req) => {
   // auth propia = el runId del payload debe coincidir con el guardado.
   if (reqUrl.searchParams.get("cb") === "1") return await callback(req, reqUrl);
 
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
   const body = await req.json().catch(() => ({})) as {
     genero?: string; nicho?: string; hashtags?: string[]; cantidad?: number; dias?: number;
     reply_group_id?: string; requested_by?: string; tenant_id?: string;

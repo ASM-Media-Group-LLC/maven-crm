@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { agruparResumen, armarResumen } from "./resumen.ts";
 import {
   agruparPorLink, llaveDeModelo, nivelesPorAvisar, ordenarPorLoQueFalta, REARME_PCT, resumenDelDisco, type RaizDelNas,
   TAMANO_PARTE, tamanoLegible, textoDelAviso, tocaMuestra, tocaPedirJuntar,
@@ -412,53 +413,53 @@ async function avisarCampana(admin: Admin, notis: Noti[]): Promise<number> {
   return avisos;
 }
 
-/** Avisa por correo (1 por carpeta + quién) a todos los del Drive full que entró
- *  contenido nuevo. Reusa send-notification-email (resuelve correos con los ids).
- *  Recibe la tanda YA reclamada (reclamarAvisos). */
-async function avisarContenidoNuevo(admin: Admin, notis: Noti[]): Promise<number> {
-  if (!notis.length) return 0;
+/** EL CORREO ES UN RESUMEN AL DÍA (Alvaro, 08/12/2026): antes salía uno por
+ *  cada subida y llenaba la bandeja. Lo dispara su propio cron con
+ *  `{ "resumen": true }`. Toma lo que aterrizó y todavía no salió en un resumen
+ *  (correo_resumen_at null), lo reclama con una marca de hora (dos corridas a
+ *  la vez no mandan dos correos) y manda UNO a todos los del Drive completo.
+ *  Si el envío falla, suelta la marca: sale en el resumen siguiente. */
+async function enviarResumenDelDia(admin: Admin): Promise<{ archivos: number; carpetas: number; enviado: boolean }> {
+  const marca = new Date().toISOString();
+  const { data: reclamados, error } = await admin.from("drive_aportes")
+    .update({ correo_resumen_at: marca })
+    .eq("en_nas", true).eq("avisado", true).is("correo_resumen_at", null)
+    .select("token, item_id, quien");
+  if (error) throw new Error(error.message);
+  let filas = (reclamados ?? []) as Array<{ token: string; item_id: string | null; quien: string | null }>;
+  if (!filas.length) return { archivos: 0, carpetas: 0, enviado: false };
 
-  // Destinatarios: todos los del Drive full.
+  // Los links de prueba no le avisan a nadie (igual que la campana).
+  const tokens = [...new Set(filas.map((f) => f.token))];
+  const deprueba = new Set<string>();
+  for (let i = 0; i < tokens.length; i += 100) {
+    const { data } = await admin.from("drive_upload_links").select("token").in("token", tokens.slice(i, i + 100)).eq("prueba", true);
+    for (const r of (data ?? []) as Array<{ token: string }>) deprueba.add(r.token);
+  }
+  filas = filas.filter((f) => !deprueba.has(f.token));
+  if (!filas.length) return { archivos: 0, carpetas: 0, enviado: false };
+
+  const idsCarpeta = [...new Set(filas.map((f) => f.item_id).filter(Boolean))] as string[];
+  const nombres = new Map<string, string>();
+  for (let i = 0; i < idsCarpeta.length; i += 100) {
+    const { data } = await admin.from("drive_items").select("id, nombre").in("id", idsCarpeta.slice(i, i + 100));
+    for (const c of (data ?? []) as Array<{ id: string; nombre: string }>) nombres.set(c.id, c.nombre);
+  }
+  const carpetas = agruparResumen(filas.map((f) => ({ carpeta: f.item_id, quien: f.quien })), nombres);
+
+  const soltar = () => admin.from("drive_aportes").update({ correo_resumen_at: null }).eq("correo_resumen_at", marca).then(() => {}, () => {});
   const { data: dest } = await admin.rpc("drive_acceso_total_ids");
   const ids = ((dest ?? []) as Array<string | { drive_acceso_total_ids?: string }>)
     .map((x) => (typeof x === "string" ? x : x.drive_acceso_total_ids)).filter(Boolean) as string[];
-  if (!ids.length) return 0;
+  if (!ids.length) return { archivos: filas.length, carpetas: carpetas.length, enviado: false };
 
-  // Agrupar por carpeta + quién subió.
-  const grupos = new Map<string, { carpeta: string | null; quien: string; archivos: string[] }>();
-  for (const n of notis) {
-    const quien = (n.quien ?? "").trim() || "Alguien";
-    const key = `${n.carpeta ?? ""}|${quien}`;
-    const g = grupos.get(key) ?? { carpeta: n.carpeta, quien, archivos: [] };
-    g.archivos.push(n.nombre);
-    grupos.set(key, g);
-  }
-
-  let enviados = 0;
-  for (const g of grupos.values()) {
-    let carpetaNombre = "una carpeta";
-    if (g.carpeta) {
-      const { data: c } = await admin.from("drive_items").select("nombre").eq("id", g.carpeta).maybeSingle();
-      if (c?.nombre) carpetaNombre = c.nombre;
-    }
-    const n = g.archivos.length;
-    const lista = g.archivos.slice(0, 20).map((a) => `<li style="margin:2px 0">${escapar(a)}</li>`).join("");
-    const mas = n > 20 ? `<li style="margin:2px 0;color:#888">y ${n - 20} más…</li>` : "";
-    const subject = `Nuevo contenido en «${carpetaNombre}» — ${n} archivo${n === 1 ? "" : "s"}`;
-    const html =
-      `<div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;line-height:1.5">` +
-      `<h2 style="margin:0 0 8px">📥 Llegó contenido nuevo al Drive</h2>` +
-      `<p><b>${escapar(g.quien)}</b> subió <b>${n}</b> archivo${n === 1 ? "" : "s"} a <b>${escapar(carpetaNombre)}</b>.</p>` +
-      `<ul style="margin:8px 0 12px;padding-left:20px">${lista}${mas}</ul>` +
-      `<p><a href="${APP_URL}/oficina/drive" style="display:inline-block;background:#7c5cff;color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px;font-weight:600">Abrir el Drive</a></p>` +
-      `</div>`;
-    const { error } = await admin.functions.invoke("send-notification-email", {
-      headers: { Authorization: `Bearer ${SERVICE_KEY}` },
-      body: { to: [], subject, html, tag: "drive-aporte", also_include_user_ids: ids },
-    });
-    if (!error) enviados++;
-  }
-  return enviados;
+  const { subject, html } = armarResumen(carpetas, APP_URL);
+  const { error: errEnvio } = await admin.functions.invoke("send-notification-email", {
+    headers: { Authorization: `Bearer ${SERVICE_KEY}` },
+    body: { to: [], subject, html, tag: "drive-resumen", also_include_user_ids: ids },
+  });
+  if (errEnvio) { await soltar(); throw new Error(errEnvio.message); }
+  return { archivos: filas.length, carpetas: carpetas.length, enviado: true };
 }
 
 /** ESPACIO DEL NAS (Alvaro, 10/11): una muestra por hora en nas_espacio (el
@@ -530,6 +531,16 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  // El resumen del día: lo pide su propio cron y no toca el paso de aportes.
+  const cuerpo = await req.json().catch(() => ({})) as { resumen?: boolean };
+  if (cuerpo?.resumen === true) {
+    try {
+      return json({ ok: true, resumen: await enviarResumenDelDia(admin) });
+    } catch (e) {
+      return json({ ok: false, error: `resumen: ${(e as Error).message}` }, 500);
+    }
+  }
+
   const { count: pendientes } = await admin.from("drive_aportes")
     .select("id", { count: "exact", head: true }).eq("en_nas", false);
   const pend = pendientes ?? 0;
@@ -571,15 +582,14 @@ Deno.serve(async (req: Request) => {
     tocados++;
   }
 
-  // Avisos de lo que aterrizó: se reclama la tanda una vez y de ahí salen el
-  // correo (Drive full) y la campana (quien mandó el link + chatters de la modelo).
-  let avisos = 0;
+  // Avisos de lo que aterrizó: se reclama la tanda una vez y de ahí sale la
+  // campana (quien mandó el link + chatters de la modelo). El correo ya no sale
+  // acá: va en el resumen del día (enviarResumenDelDia).
   let campana = 0;
   let ganados: Noti[] = [];
   try { ganados = await reclamarAvisos(admin, notis); } catch (e) { errores.push(`reclamar: ${(e as Error).message}`); }
   try { ganados = await sinLosDePrueba(admin, ganados); } catch (e) { errores.push(`prueba: ${(e as Error).message}`); }
-  try { avisos = await avisarContenidoNuevo(admin, ganados); } catch (e) { errores.push(`aviso: ${(e as Error).message}`); }
   try { campana = await avisarCampana(admin, ganados); } catch (e) { errores.push(`campana: ${(e as Error).message}`); }
 
-  return json({ ok: true, pendientes: pend, tocados, avisos, campana, errores: errores.slice(0, 5) });
+  return json({ ok: true, pendientes: pend, tocados, campana, errores: errores.slice(0, 5) });
 });

@@ -21,7 +21,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { agenciaDePersona, agenciaDeReunion, agenciaDeSala } from "../_shared/livekit-agencia.ts";
 import {
-  idDeDispositivo, linkSirveParaLaLlamada, nombreDeInvitado, tieneFuncionDeInvitar, TTL_TOKEN_INVITADO_S, verificarLink,
+  idDeDispositivo, linkSirveParaLaLlamada, nombreDeInvitado, tieneFuncionDeInvitar, TTL_TOKEN_INVITADO_S, resolverLink,
   type LlamadaDelLink,
 } from "../_shared/meet-link.ts";
 
@@ -316,7 +316,17 @@ serve(async (req) => {
         return err(req, "Demasiados intentos. Espera unos minutos.", 429, "demasiados_intentos");
       }
 
-      const linkId = await verificarLink(body.link, secretoDeLinks);
+      // Link largo (id.firma, los ya enviados) o corto (abc-defg-hjk). El corto
+      // se busca entre los links de los últimos 30 días: incluye los vencidos y
+      // anulados para poder decir «venció» en vez de «no es válido».
+      const linkId = await resolverLink(body.link, secretoDeLinks, async () => {
+        const desde = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        const { data, error } = await admin.from("meet_invite_links")
+          .select("id").gte("created_at", desde)
+          .order("created_at", { ascending: false }).limit(2000);
+        if (error) throw new Error(error.message);
+        return (data ?? []).map((f: { id: string }) => f.id);
+      });
       const { data: link } = linkId
         ? await admin.from("meet_invite_links").select("*").eq("id", linkId).maybeSingle()
         : { data: null };

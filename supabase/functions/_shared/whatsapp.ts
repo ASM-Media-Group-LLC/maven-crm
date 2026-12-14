@@ -6,6 +6,7 @@
 // IncomingMessage y un adapter por provider que convierte su payload
 // crudo a IncomingMessage.
 
+import { quienLlama } from "./quien-llama.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { pickAllowedOrigin } from "./cors.ts";
 
@@ -337,15 +338,12 @@ export function resolveMimeType(
 }
 
 // ----------------------------------------------------------------------------
-// authorizeCronOrJwt — chequea x-cron-token contra CRON_INTERNAL_TOKEN,
-// o cualquier Bearer JWT decente. Igual que en qa-analyze.
+// authorizeCronOrJwt — X-Cron-Token, llave de servicio o una SESIÓN REAL.
+// Antes aceptaba cualquier "Bearer " de más de 20 caracteres (09/12/2026).
+// Es async: SIEMPRE con await, o deja pasar a todos.
 // ----------------------------------------------------------------------------
-export function authorizeCronOrJwt(req: Request): boolean {
-  const cronToken = req.headers.get("X-Cron-Token");
-  const expected = Deno.env.get("CRON_INTERNAL_TOKEN") ?? "";
-  if (expected && cronToken === expected) return true;
-  const auth = req.headers.get("Authorization") ?? "";
-  return auth.toLowerCase().startsWith("bearer ") && auth.length > 20;
+export async function authorizeCronOrJwt(req: Request): Promise<boolean> {
+  return (await quienLlama(req)).ok;
 }
 
 // ----------------------------------------------------------------------------

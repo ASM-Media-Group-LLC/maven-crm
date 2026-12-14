@@ -84,7 +84,7 @@ async function processOne(sb: any, row: { id: string; media_url: string }): Prom
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const body = await req.json().catch(() => ({})) as { message_id?: string; batch_size?: number };
   const sb = adminClient();

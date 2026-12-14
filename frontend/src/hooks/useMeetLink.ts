@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/conexionSupabase";
-import { idDeDispositivoInvitado, jsonSeguro, mensajeDeError, tokenPorVencer } from "@/lib/invitadoDeAfuera";
+import { idDeDispositivoInvitado, jsonSeguro, mensajeDeError, tieneFormaDeLink, tokenPorVencer } from "@/lib/invitadoDeAfuera";
 
 // Invitado SIN cuenta que entra por LINK DIRECTO (/unirse/<link>): escribe su
 // nombre y entra, sin sala de espera (Alvaro, 17/11/2026). La sala de espera
@@ -37,9 +37,10 @@ function estadoDelError(status: number, code: unknown): EstadoLink {
   return status === 404 || status === 410 ? "invalido" : "error";
 }
 
-/** El link tiene que verse como id.firma antes de molestar al servidor. */
+/** El link tiene que verse como un link de invitado (corto: abc-defg-hjk; o
+ *  largo, los ya enviados: id.firma) antes de molestar al servidor. */
 export function formaDeLink(raw: string): boolean {
-  return /^[0-9a-f]{32}\.[A-Za-z0-9_-]{32}$/.test(raw);
+  return tieneFormaDeLink(raw);
 }
 
 export function useMeetLink(link: string) {

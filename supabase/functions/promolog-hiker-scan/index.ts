@@ -20,7 +20,7 @@ function json(body: unknown, status = 200): Response {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const key = Deno.env.get("HIKER_API_KEY");
   if (!key) return json({ ok: false, error: "HIKER_API_KEY no seteado" }, 500);

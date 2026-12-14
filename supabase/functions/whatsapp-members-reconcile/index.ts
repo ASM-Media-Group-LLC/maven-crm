@@ -21,7 +21,7 @@ const GATEWAY_URL = (Deno.env.get("WHATSAPP_EVOLUTION_URL") ?? "").replace(/\/$/
 const GATEWAY_KEY = Deno.env.get("WHATSAPP_EVOLUTION_API_KEY") ?? "";
 
 serve(async (req) => {
-  if (!authorizeCronOrJwt(req)) {
+  if (!(await authorizeCronOrJwt(req))) {
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
   }
   if (!GATEWAY_URL || !GATEWAY_KEY) return Response.json({ skip: "gateway_no_configurado" });

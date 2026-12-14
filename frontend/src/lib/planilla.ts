@@ -2,7 +2,9 @@
 // de pantalla que no tocan la base: qué período toca, cómo se dicen las horas y el
 // dinero, y qué paso sigue. La base (planilla_*) hace cumplir todo lo demás.
 
-export type Frecuencia = "semanal" | "quincenal" | "mensual";
+export type Frecuencia = "semanal" | "catorcenal" | "quincenal" | "mensual";
+/** Del menos al más espaciado; así se ofrecen en pantalla. */
+export const FRECUENCIAS: Frecuencia[] = ["semanal", "catorcenal", "quincenal", "mensual"];
 export type Estado = "abierta" | "revision" | "aprobada" | "congelada" | "pagada";
 export type TipoSueldo = "hora" | "fijo";
 export type Falta = "sin_sueldo" | "sueldo_empieza_despues" | "dos_monedas";
@@ -11,7 +13,7 @@ export interface Periodo { desde: string; hasta: string }
 
 /** Una parte del total de una persona. La suma de los `valor` ES el total. */
 export interface ParteLinea {
-  que: "horas" | "extra" | "fijo" | "falta_fijo" | "ajuste" | "minimo";
+  que: "horas" | "extra" | "doble" | "feriado_trabajado" | "feriado" | "sobre_limite" | "ausencia" | "ausencia_no_pagada" | "fijo" | "falta_fijo" | "ajuste" | "minimo";
   seg?: number; tarifa?: number; factor?: number; dias?: number; nombre?: string; pct?: number; id?: string; valor: number;
 }
 export interface LineaPlanilla {
@@ -19,10 +21,14 @@ export interface LineaPlanilla {
   tipo: TipoSueldo | null; monto: number | null; moneda: string | null;
   horas_seg: number; dias: number; tardes: number; faltas: number; extra_seg?: number;
   total: number | null; partes: ParteLinea[]; falta: Falta | null;
+  /** Pieza 6: pagado por persona (solo en la foto de un período ya aprobado). */
+  pagada_at?: string | null; pagada_fecha?: string | null; pagada_nota?: string | null;
 }
 export interface PlanillaVista {
   desde: string; hasta: string; estado: Estado; terminado: boolean;
   pagada_fecha: string | null; pagada_nota: string | null;
+  /** Personas a las que ya se les pagaron por horas días de este período. */
+  ya_por_horas?: string[];
   lineas: LineaPlanilla[];
 }
 
@@ -37,15 +43,31 @@ export interface SumaPlanilla {
 export interface TotalMoneda { moneda: string; total: number; personas: number }
 export interface PeriodoPagado {
   desde: string; hasta: string; estado: Estado; pagada_fecha: string | null; pagada_nota: string | null;
-  por: string | null; personas: number; totales: TotalMoneda[];
+  por: string | null; personas: number; pagadas?: number; totales: TotalMoneda[];
 }
 export interface PagoUnico { id: string; user_id?: string; persona?: string; monto: number; moneda: string; fecha: string; nota: string; por?: string | null }
-export interface RegistroPagos { periodos: PeriodoPagado[]; unicos: PagoUnico[] }
+/** Un pago por horas ya anotado (pieza 6). */
+export interface PagoPorHoras {
+  id: string; user_id?: string; persona?: string; desde: string; hasta: string; horas_seg: number;
+  total: number; moneda: string; fecha: string; nota: string | null; por?: string | null; partes?: ParteLinea[];
+}
+export interface RegistroPagos { periodos: PeriodoPagado[]; unicos: PagoUnico[]; por_horas: PagoPorHoras[] }
+/** Lo que se le pagaría por horas a una persona en unas fechas. */
+export interface LineaHoras {
+  user_id: string; nombre: string; monto: number | null; moneda: string | null; horas_seg: number; extra_seg: number | null;
+  total: number; partes: ParteLinea[]; falta: Falta | null; choque: "pago_horas" | "planilla" | null;
+}
+export interface HorasVista { desde: string; hasta: string; terminado: boolean; puedo_pagar: boolean; lineas: LineaHoras[] }
+export interface GrupoFrecuencia { frecuencia: Frecuencia; personas: number; es_empresa: boolean }
+export interface FrecuenciasLista {
+  empresa: Frecuencia; puedo_cambiar: boolean; grupos: GrupoFrecuencia[];
+  personas: Array<{ user_id: string; nombre: string; avatar_url: string | null; frecuencia: Frecuencia }>;
+}
 export interface ReciboMio { desde: string; hasta: string; estado: Estado; pagada_fecha: string | null; pagada_nota: string | null; linea: LineaPlanilla }
 export interface MiPago {
   sueldo: { tipo: TipoSueldo; monto: number; moneda: string; desde: string } | null;
   actual: { desde: string; hasta: string; linea: LineaPlanilla | null };
-  recibos: ReciboMio[]; unicos: PagoUnico[];
+  recibos: ReciboMio[]; unicos: PagoUnico[]; por_horas: PagoPorHoras[]; frecuencia?: Frecuencia;
 }
 
 /** La suma de las partes de una línea, a 2 decimales. */
@@ -55,7 +77,7 @@ export const cuadra = (l: LineaPlanilla) => l.total == null || sumaDePartes(l) =
 
 /** La parte del sueldo fijo (que es AL MES) que toca a un período. Igual que la base. */
 export function cuotaFija(montoMes: number, f: Frecuencia): number {
-  const v = f === "mensual" ? montoMes : f === "quincenal" ? montoMes / 2 : (montoMes * 12) / 52;
+  const v = f === "mensual" ? montoMes : f === "quincenal" ? montoMes / 2 : f === "catorcenal" ? (montoMes * 12) / 26 : (montoMes * 12) / 52;
   return Math.round(v * 100) / 100;
 }
 
@@ -85,12 +107,18 @@ const sumarDias = (f: string, n: number) => {
 };
 
 /** El período de pago en el que cae un día. Semanal: de lunes a domingo. Dos veces al
- *  mes: 1–15 y 16–fin de mes. Mensual: el mes entero. */
+ *  mes: 1–15 y 16–fin de mes. Cada dos semanas: 14 días. Mensual: el mes entero. */
 export function periodoDe(dia: string, frecuencia: Frecuencia): Periodo {
   const [a, m, d] = partes(dia);
   if (frecuencia === "mensual") return { desde: iso(a, m, 1), hasta: iso(a, m, finDeMes(a, m)) };
   if (frecuencia === "quincenal") {
     return d <= 15 ? { desde: iso(a, m, 1), hasta: iso(a, m, 15) } : { desde: iso(a, m, 16), hasta: iso(a, m, finDeMes(a, m)) };
+  }
+  if (frecuencia === "catorcenal") {
+    // Cada dos semanas: 14 días de lunes a domingo, contando desde el lunes 5/01/2026 (igual que la base).
+    const dias = Math.round((Date.UTC(a, m - 1, d) - Date.UTC(2026, 0, 5)) / 86_400_000);
+    const desde14 = sumarDias("2026-01-05", Math.floor(dias / 14) * 14);
+    return { desde: desde14, hasta: sumarDias(desde14, 13) };
   }
   const dow = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7; // lunes = 0
   const desde = sumarDias(dia, -dow);
@@ -192,3 +220,30 @@ export function leerMonto(texto: string): number | null {
   const n = Number(entero + (dec ? "." + dec : ""));
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
+
+/** ¿A quién le falta que le marquen el pago en un período congelado? */
+export const sinPagar = (lineas: LineaPlanilla[]) => lineas.filter((l) => l.total != null && Number(l.total) > 0 && !l.pagada_at);
+
+/** Lo que se puede pagar por horas de una lista: con algo que cobrar, sin choque y con sueldo cargado. */
+export const pagablesPorHoras = (lineas: LineaHoras[]) => lineas.filter((l) => l.choque == null && l.falta == null && Number(l.total) > 0);
+
+// ─── Pieza 7 (09/12/2026): horas extra por reglas con nombre (copiado de Hubstaff) ─
+export type TipoExtra = "dia" | "semana";
+export type EstadoExtra = "activa" | "programada" | "archivada";
+export interface ReglaExtra {
+  id: string; nombre: string; tipo: TipoExtra; desde_h: number; factor: number; empieza: string; archivada_at: string | null;
+  estado: EstadoExtra; alcanza: number;
+  posiciones: Array<{ id: string; nombre: string }>; personas: Array<{ user_id: string; nombre: string }>;
+}
+export interface ExtrasLista {
+  puedo_cambiar: boolean; hoy: string; reglas: ReglaExtra[];
+  posiciones: Array<{ id: string; nombre: string; personas: number }>;
+}
+/** El lunes que viene (si hoy es lunes, el de la semana siguiente): así propone Hubstaff el inicio. */
+export function lunesSiguiente(hoy: string): string {
+  const [a, m, d] = hoy.split("-").map(Number);
+  const dow = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7; // lunes = 0
+  return sumarDias(hoy, 7 - dow);
+}
+/** «44» / «8,5»: un número corto, con coma en español. */
+export const numeroCorto = (n: number, idioma: string) => String(Math.round(Number(n) * 100) / 100).replace(".", idioma === "en" ? "." : ",");

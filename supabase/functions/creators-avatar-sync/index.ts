@@ -42,7 +42,7 @@ async function persistAvatar(sb: any, imageUrl: string, creatorId: string): Prom
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const token = Deno.env.get("APIFY_TOKEN");
   if (!token) return json({ ok: false, error: "APIFY_TOKEN no configurado" }, 500);

@@ -345,7 +345,7 @@ Deno.test("X-Cron-Token: solo el exacto, y nunca sin token configurado", async (
 Deno.test("la edge buzones-por-borrar solo abre con X-Cron-Token y está en config.toml sin verify_jwt", () => {
   const src = Deno.readTextFileSync(new URL("../buzones-por-borrar/index.ts", import.meta.url));
   assert(src.includes('tokenDeCronValido(req.headers.get("X-Cron-Token"), esperado)'));
-  assert(!src.includes("authorizeCronOrJwt"), "nunca authorizeCronOrJwt: acepta cualquier Bearer");
+  assert(!src.includes("authorizeCronOrJwt"), "nunca authorizeCronOrJwt: esta función es solo de cron");
   const toml = Deno.readTextFileSync(new URL("../../config.toml", import.meta.url));
   assert(/\[functions\.buzones-por-borrar\]\s*\nverify_jwt = false/.test(toml));
 });

@@ -90,3 +90,159 @@ describe("la reunión espera al invitado", () => {
     expect(webhook).toContain("equipo.error || invitados.error ||");
   });
 });
+
+// ── LINK CORTO (Alvaro, 09/12/2026) ─────────────────────────────────────────
+// «Que no sea grandote, un montón de números y letras sin sentido… que sea
+// fácil entrar.» Lo que se comparte es /unirse/abc-defg-hjk.
+import {
+  firmarLinkCorto, letrasDeLinkCorto, resolverLink, tieneFormaDeLink as formaEnServidor, LETRAS_DEL_LINK,
+} from "../../../../supabase/functions/_shared/meet-link";
+import { tieneFormaDeLink as formaEnPantalla } from "@/lib/invitadoDeAfuera";
+import { parseJoinInput } from "@/lib/meetJoinInput";
+import meetRoom from "../../../../supabase/functions/meet-room/index.ts?raw";
+import meetGuest from "../../../../supabase/functions/meet-guest/index.ts?raw";
+
+const OTRO = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+const TERCERO = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+const recientes = (ids: string[]) => async () => ids;
+
+describe("link corto: cómo se ve", () => {
+  it("son diez letras en tres grupos, sin números, vocales ni «l»", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    expect(link).toMatch(/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+    expect(link).not.toMatch(/[aeioul0-9]/);
+    expect(link.length).toBe(12);
+    for (const letra of link.replace(/-/g, "")) expect(LETRAS_DEL_LINK).toContain(letra);
+  });
+
+  it("el mismo link siempre da el mismo texto, y links distintos dan textos distintos", async () => {
+    expect(await firmarLinkCorto(ID, SECRETO)).toBe(await firmarLinkCorto(ID, SECRETO));
+    expect(await firmarLinkCorto(ID, SECRETO)).not.toBe(await firmarLinkCorto(OTRO, SECRETO));
+    expect(await firmarLinkCorto(ID, SECRETO)).not.toBe(await firmarLinkCorto(ID, "otro-secreto"));
+  });
+
+  it("es mucho más corto que el de antes", async () => {
+    expect((await firmarLinkCorto(ID, SECRETO)).length).toBeLessThan((await firmarLink(ID, SECRETO)).length / 5);
+  });
+});
+
+describe("link corto: todas las formas de entrar", () => {
+  it("abre tal cual se copió", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    expect(await resolverLink(link, SECRETO, recientes([OTRO, ID, TERCERO]))).toBe(ID);
+  });
+
+  it("abre escrito a mano: mayúsculas, espacios, sin guiones, con puntos", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    const letras = link.replace(/-/g, "");
+    const formas = [
+      link.toUpperCase(),
+      letras,
+      letras.toUpperCase(),
+      link.replace(/-/g, " "),
+      `  ${link}  `,
+      link.replace(/-/g, "."),
+      link.replace(/-/g, "–"),
+      `${letras.slice(0, 5)} ${letras.slice(5)}`,
+    ];
+    for (const f of formas) {
+      expect(formaEnPantalla(f), f).toBe(true);
+      expect(await resolverLink(f, SECRETO, recientes([ID])), f).toBe(ID);
+    }
+  });
+
+  it("los links largos que ya se mandaron siguen abriendo, sin buscar en la lista", async () => {
+    const largo = await firmarLink(ID, SECRETO);
+    let busco = false;
+    expect(await resolverLink(largo, SECRETO, async () => { busco = true; return []; })).toBe(ID);
+    expect(busco).toBe(false);
+  });
+
+  it("un link corto de una reunión que no está en la lista no abre nada", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    expect(await resolverLink(link, SECRETO, recientes([OTRO, TERCERO]))).toBeNull();
+    expect(await resolverLink(link, SECRETO, recientes([]))).toBeNull();
+  });
+
+  it("con una letra cambiada, o con otro secreto, no abre nada", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    const cambiada = (link[0] === "b" ? "c" : "b") + link.slice(1);
+    expect(await resolverLink(cambiada, SECRETO, recientes([ID]))).toBeNull();
+    expect(await resolverLink(link, "otro-secreto", recientes([ID]))).toBeNull();
+    expect(await resolverLink(link, "", recientes([ID]))).toBeNull();
+  });
+
+  it("lo que no tiene forma de link ni se busca", async () => {
+    let busco = false;
+    const lista = async () => { busco = true; return [ID]; };
+    for (const malo of ["", "ABC234", "meet_abc", "abc-defg-hij", "bcd-fghj-km", "bcd-fghj-kmnp", "bcd-fgh1-kmn", null, 123, undefined]) {
+      expect(await resolverLink(malo, SECRETO, lista), String(malo)).toBeNull();
+      expect(letrasDeLinkCorto(malo)).toBeNull();
+    }
+    expect(busco).toBe(false);
+  });
+
+  it("un id raro en la lista no rompe la búsqueda", async () => {
+    const link = await firmarLinkCorto(ID, SECRETO);
+    expect(await resolverLink(link, SECRETO, recientes(["no-es-un-id", "", ID]))).toBe(ID);
+  });
+
+  it("la pantalla y el servidor reconocen exactamente lo mismo", async () => {
+    const corto = await firmarLinkCorto(ID, SECRETO);
+    const largo = await firmarLink(ID, SECRETO);
+    const casos = [corto, corto.toUpperCase(), corto.replace(/-/g, ""), largo, "", "ABC234", "abc-defg-hij", "meet_ab12", `${corto}x`, corto.slice(1)];
+    for (const c of casos) expect(formaEnPantalla(c), c).toBe(formaEnServidor(c));
+    expect(formaDeLink(corto)).toBe(true);
+    expect(formaDeLink(largo)).toBe(true);
+  });
+});
+
+describe("link corto: pegarlo en «Entrar con un link o un código»", () => {
+  it("el link completo, con o sin https, y con cosas detrás", async () => {
+    const corto = await firmarLinkCorto(ID, SECRETO);
+    for (const pegado of [
+      `https://app.maven-ai.me/unirse/${corto}`,
+      `app.maven-ai.me/unirse/${corto}`,
+      `/unirse/${corto}`,
+      `https://app.maven-ai.me/unirse/${corto}?desde=whatsapp`,
+      `Te espero aquí: https://app.maven-ai.me/unirse/${corto}`,
+      `https://app.maven-ai.me/unirse/${await firmarLink(ID, SECRETO)}`,
+    ]) {
+      expect(parseJoinInput(pegado).enlace, pegado).toBeTruthy();
+    }
+  });
+
+  it("solo las letras también sirven, y no se confunden con el código de 6", async () => {
+    const corto = await firmarLinkCorto(ID, SECRETO);
+    expect(parseJoinInput(corto)).toEqual({ enlace: corto });
+    expect(parseJoinInput(corto.toUpperCase().replace(/-/g, " "))).toEqual({ enlace: corto });
+    expect(parseJoinInput("ABC234").enlace).toBeUndefined();
+    expect(parseJoinInput("ABC234").code).toBeTruthy();
+    expect(parseJoinInput("/call/meet_ab12cd34ef56").livekitRoom).toBe("meet_ab12cd34ef56");
+  });
+
+  it("un /unirse/ con basura no se toma por link", () => {
+    expect(parseJoinInput("https://app.maven-ai.me/unirse/hola")).toEqual({});
+  });
+});
+
+describe("link corto: lo que reparte y lo que abre el servidor", () => {
+  it("meet-room reparte solo el link corto", () => {
+    expect(meetRoom).toContain("firmarLinkCorto(");
+    expect(meetRoom).not.toMatch(/await firmarLink\(/);
+  });
+
+  it("meet-guest abre largos y cortos, y el corto lo busca también entre vencidos y anulados", () => {
+    expect(meetGuest).toContain("resolverLink(body.link, secretoDeLinks");
+    const bloque = meetGuest.slice(meetGuest.indexOf("resolverLink(body.link"), meetGuest.indexOf("resolverLink(body.link") + 600);
+    expect(bloque).toContain('.gte("created_at", desde)');
+    expect(bloque).not.toContain("revoked_at");
+    expect(bloque).not.toContain("expires_at");
+  });
+
+  it("un intento fallido sigue contando para el tope por IP", () => {
+    const desde = meetGuest.indexOf("resolverLink(body.link");
+    const trozo = meetGuest.slice(desde, desde + 1400);
+    expect(trozo).toContain('insert({ ip_hash: ipHash, ok: false })');
+  });
+});

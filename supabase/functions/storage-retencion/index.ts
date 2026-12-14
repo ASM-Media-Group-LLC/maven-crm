@@ -69,7 +69,7 @@ async function borrarEnLotes(db: any, bucket: string, rutas: string[]): Promise<
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) return json({ error: "no autorizado" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ error: "no autorizado" }, 401);
 
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   const limite = Math.min(Number(body.limite) || LIMITE_DEFAULT, 5000);

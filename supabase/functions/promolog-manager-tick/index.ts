@@ -216,7 +216,7 @@ function compose(rows: GrowthRow[], silentRows: SilentRow[], lorenaPhone: string
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: whatsappCors });
-  if (!authorizeCronOrJwt(req)) return json({ ok: false, error: "unauthorized" }, 401);
+  if (!(await authorizeCronOrJwt(req))) return json({ ok: false, error: "unauthorized" }, 401);
 
   const body = await req.json().catch(() => ({})) as {
     dry_run?: boolean;

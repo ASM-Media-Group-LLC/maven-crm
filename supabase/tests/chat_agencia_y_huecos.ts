@@ -330,6 +330,16 @@ const NO_TOCAN_EL_MESSENGER: Record<string, string> = {
   "20261128032503_argos_nudges_frases.sql":
     "Argos: lo que dijo cada aviso (argos_nudges.frases) y quién no tiene Cowork. Usa argos_nudges y el reloj de " +
     "Cowork, que este fixture no trae; no toca nada del Messenger.",
+  "20261209080000_hoja_de_horas.sql":
+    "Hoja de horas (planilla): solo avisa a la persona por notifications cuando le corrigen o le deciden un pedido de tiempo; usa la planilla, es_dueno, puede_vigilar_a y horas_dia, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, hoja_de_horas.ts.",
+  "20261209100000_ausencias.sql":
+    "Ausencias (planilla): solo avisa a la persona por notifications cuando le ponen o le deciden una ausencia; usa la planilla, la hoja de horas, turno_del_dia y los tipos de horario, que estos fixtures no traen; no toca nada del Messenger. Se prueba en su propio banco, ausencias.ts.",
+  "20261209140000_planilla_periodo_pago_moneda.sql":
+    "planilla pieza 6: funciones de la planilla que estas pruebas de Messenger no cargan",
+  "20261209160000_horarios_rol_por_posicion.sql":
+    "horarios por rol: usa es_dueno/tiene_funcion, que estas pruebas de Messenger no cargan",
+  "20261209170000_planilla_horas_extra_por_grupo.sql":
+    "planilla pieza 7: usa tablas de planilla y Posiciones que estas pruebas de Messenger no cargan",
   "20261129023603_tipos_de_horario.sql":
     "Tipos de horario (Fijo, elige entre varios, full flexible): solo avisa a la persona por notifications cuando se " +
     "decide su día. Usa posiciones_borrador, turno_marcas y el pago de Argos, que este fixture no trae; no toca nada del Messenger.",

@@ -15,13 +15,26 @@ export interface ArgosContexto {
   descripcion: string;
   esTrabajo: string;
   fueraDeLugar: string;
+  /** La alerta Alta va solo a los jefes con turno marcado (si ninguno, a todos). */
+  soloJefesEnTurno: boolean;
+  /** A quién va la alerta Alta de alguien sin jefe directo. */
+  sinJefe: SinJefe;
   updatedAt: string | null;
+}
+
+/** Cada empresa decide a quién le avisa Argos (argos_contexto.aviso_*). */
+export type SinJefe = "rrhh" | "admins" | "nadie";
+export const SIN_JEFE: readonly SinJefe[] = ["rrhh", "admins", "nadie"];
+export function leerSinJefe(v: unknown): SinJefe {
+  return v === "admins" || v === "nadie" ? v : "rrhh";
 }
 
 export interface ContextoEditable {
   descripcion: string;
   esTrabajo: string;
   fueraDeLugar: string;
+  soloJefesEnTurno: boolean;
+  sinJefe: SinJefe;
 }
 
 export function useArgosContexto() {
@@ -34,7 +47,7 @@ export function useArgosContexto() {
       // La RLS ya limita a la empresa del usuario: una sola fila (o ninguna).
       const { data, error } = await sinTipar
         .from("argos_contexto")
-        .select("tenant_id, descripcion, es_trabajo, fuera_de_lugar, updated_at")
+        .select("*")
         .limit(1)
         .maybeSingle();
       // PostgREST: error ≠ vacío. Si falló, propagamos; nunca mostramos "sin contexto" ante un fallo.
@@ -45,6 +58,8 @@ export function useArgosContexto() {
         descripcion: (data.descripcion as string) ?? "",
         esTrabajo: (data.es_trabajo as string) ?? "",
         fueraDeLugar: (data.fuera_de_lugar as string) ?? "",
+        soloJefesEnTurno: data.aviso_solo_jefes_en_turno === true,
+        sinJefe: leerSinJefe(data.aviso_sin_jefe),
         updatedAt: (data.updated_at as string) ?? null,
       };
     },
@@ -65,6 +80,8 @@ export function useArgosContexto() {
         descripcion: c.descripcion.trim(),
         es_trabajo: c.esTrabajo.trim(),
         fuera_de_lugar: c.fueraDeLugar.trim(),
+        aviso_solo_jefes_en_turno: c.soloJefesEnTurno,
+        aviso_sin_jefe: c.sinJefe,
         updated_at: new Date().toISOString(),
         updated_by: u.user?.id ?? null,
       };

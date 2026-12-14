@@ -47,7 +47,7 @@ function Contenido() {
   const mio = useMiPago(true);
   if (mio.isLoading) return <CargandoAjuste />;
   if (mio.isError || !mio.data) return <FalloAjuste texto={t("hr.miPago.error")} boton={t("hr.casos.reintentar")} onReintentar={() => void mio.refetch()} />;
-  const { sueldo, actual, recibos, unicos } = mio.data;
+  const { sueldo, actual, recibos, unicos, por_horas } = mio.data;
   const l = actual.linea;
   const periodo = etiquetaPeriodo(actual, language);
   const casillas: Casilla[] = [
@@ -67,7 +67,7 @@ function Contenido() {
         <p className="text-xs text-muted-foreground">{t("hr.miPago.enVivo")}</p>
       </Tramo>
       <Tramo titulo={t("hr.miPago.recibos")}>
-        {recibos.length === 0 && unicos.length === 0 ? <VacioArgos>{t("hr.miPago.sinRecibos")}</VacioArgos> : (
+        {recibos.length === 0 && unicos.length === 0 && por_horas.length === 0 ? <VacioArgos>{t("hr.miPago.sinRecibos")}</VacioArgos> : (
           <ul className={cn(PANEL, FILAS)}>
             {recibos.map((r) => (
               <li key={r.desde} className="flex min-h-[52px] items-center gap-4 px-4 py-2.5 text-sm">
@@ -81,6 +81,15 @@ function Contenido() {
                 </button>
                 <Monto valor={dinero(Number(r.linea.total), r.linea.moneda ?? "", language)} tono={r.estado === "pagada" ? PASTILLA.trabajo : PASTILLA.neutro}
                   abajo={r.estado === "pagada" && r.pagada_fecha ? t("hr.planilla.pagadaEl", { d: etiquetaDia(r.pagada_fecha, language) }) : t("hr.planilla.p.porPagar")} />
+              </li>
+            ))}
+            {por_horas.map((h) => (
+              <li key={h.id} className="flex min-h-[52px] items-center gap-4 px-4 py-2.5 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{etiquetaDia(h.desde, language)} – {etiquetaDia(h.hasta, language, true)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t("hr.planilla.h.pagoPorHoras")} · {horasHumanas(h.horas_seg)}{h.nota ? ` · ${h.nota}` : ""}</span>
+                </span>
+                <Monto valor={dinero(Number(h.total), h.moneda, language)} abajo={t("hr.planilla.pagadaEl", { d: etiquetaDia(h.fecha, language) })} tono={PASTILLA.trabajo} />
               </li>
             ))}
             {unicos.map((u) => (

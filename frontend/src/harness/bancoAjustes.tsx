@@ -20,6 +20,9 @@ import NotificacionesSettings from "@/pages/ajustes/NotificacionesSettings";
 import PausasEquipo from "@/pages/hr/PausasEquipo";
 import Planilla from "@/pages/hr/Planilla";
 import MiPago from "@/pages/hr/MiPago";
+import HojaDeHoras from "@/pages/hr/HojaDeHoras";
+import ReportesHoras from "@/pages/hr/ReportesHoras";
+import Ausencias from "@/pages/hr/Ausencias";
 
 const ahora = Date.now();
 const hace = (min: number) => new Date(ahora - min * 60_000).toISOString();
@@ -51,7 +54,37 @@ const POSICIONES: Posicion[] = PUESTOS.map((p, i) => ({
 }));
 POSICIONES.unshift({ id: "p0", nombre: "Dueño", descripcion: "Todo el acceso.", activa: true, acceso_total: true, todas_creadoras: true, checks: {}, alcances: {}, orden: -1, updated_at: "2026-11-28T10:00:00Z", protegida: true, asignable: false });
 
+
+// Reportes de horas (09/12/2026): ?ver=ajustes&p=reportes — gente y horas inventadas.
+function reporteDeMuestra() {
+  const gente = [
+    { user_id: "u1", nombre: "Lucía Ferrer", tipo: "hora", monto: 4.5, moneda: "USD" },
+    { user_id: "u2", nombre: "Mateo Rivas", tipo: "hora", monto: 18000, moneda: "COP" },
+    { user_id: "u3", nombre: "Paula Ibáñez", tipo: "fijo", monto: 900, moneda: "USD" },
+    { user_id: "u4", nombre: "Tomás Quintero", tipo: "hora", monto: 5, moneda: "USD" },
+  ];
+  const dias: Array<Record<string, unknown>> = [];
+  const horas = [[8, 8.5, 7.75, 9, 8], [6, 8, 8, 0, 7.5], [8, 8, 8, 8, 8], [9.5, 8, 0, 8, 10]];
+  gente.forEach((g, i) => horas[i].forEach((h, d) => {
+    if (!h) return;
+    const seg = Math.round(h * 3600), extra = g.tipo === "hora" ? Math.max(0, seg - 8 * 3600) : 0;
+    const dia = `2026-12-0${d + 1}`;
+    dias.push({
+      user_id: g.user_id, dia, seg, extra_seg: extra, a_mano_seg: i === 1 && d === 1 ? 1800 : 0,
+      estado: i === 3 && d === 0 ? "tarde" : "a_tiempo", entrada: `${dia}T13:0${i}:00Z`, salida: `${dia}T22:1${d}:00Z`,
+      trabajo_seg: seg, pausa_seg: 2700, descuento_seg: 0, tarde_min: i === 3 && d === 0 ? 12 : 0,
+      tarifa: g.tipo === "hora" ? g.monto : null, moneda: g.tipo === "hora" ? g.moneda : null,
+      valor: g.tipo === "hora" ? Math.round(((seg - extra) / 3600 * g.monto + extra / 3600 * g.monto * 1.5) * 100) / 100 : null,
+    });
+  }));
+  return { desde: "2026-12-01", hasta: "2026-12-07", gestor: true, extra: { modo: "dia", desde_h: 8, factor: 1.5 }, personas: gente, dias };
+}
+
 const RPC: Record<string, unknown> = {
+  reportes_inicio: { puedo_enviar: true, frecuencia: "quincenal", programados: [
+    { id: "r1", reporte: "totales", nombre: "Horas de la semana para pagar", correos: ["pagos@empresa.com", "rrhh@empresa.com"], mensaje: "", formato: "csv", rango: "semana_pasada", frecuencia: "semanal", dia_semana: 1, dia_mes: 1, hora: 8, uids: null, activo: true, proxima_at: "2026-12-14T13:00:00Z", ultimo_at: "2026-12-07T13:00:04Z", ultimo_error: null, por: "Alvaro René" },
+  ] },
+  reporte_horas: reporteDeMuestra(),
   mis_funciones_posicion: { uid: "yo", aplica: true, total: true, bloqueada: false, checks: {} },
   puedo_configurar_empresa: true,
   puedo_cambiar_pausas_equipo: true,
@@ -70,6 +103,17 @@ const RPC: Record<string, unknown> = {
     { id: "h1", funcion: "planilla", nivel: "dueno", si: true, created_at: "2026-12-08T15:00:00Z", por: "Alvaro René" },
     { id: "h0", funcion: "mi_pago", nivel: "dueno", si: true, created_at: "2026-12-08T15:00:00Z", por: "Alvaro René" },
   ],
+  // Hoja de horas (09/12/2026): ?ver=ajustes&p=hoja — datos inventados.
+  hoja_ajustes_empresa: {"aprobacion": true, "tiempo_a_mano": "pedir", "motivo_obligatorio": true, "frecuencia": "quincenal", "puedo_ajustar": true, "motivos": ["Olvidé marcar la entrada", "Olvidé marcar la salida", "Reunión fuera de Maven", "Trabajo sin conexión", "Falla de internet o de la computadora", "Corrección de un error", "Otro"], "periodo": {"desde": "2026-12-01", "hasta": "2026-12-15"}},
+  hoja_ver: {"gestiono": true, "config": {"aprobacion": true, "tiempo_a_mano": "pedir", "motivo_obligatorio": true}, "dias": [{"dia": "2026-12-01", "estado": "a_tiempo", "horario_inicio": "2026-12-01T08:00:00-05:00", "horario_fin": "2026-12-01T16:00:00-05:00", "entrada": "2026-12-01T08:02:00-05:00", "salida": "2026-12-01T16:01:00-05:00", "trabajo_seg": 25200, "pausa_seg": 1800, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 27000, "ajuste_seg": 0, "total_seg": 27000, "bloqueado": false, "ajustes": []}, {"dia": "2026-12-02", "estado": "tarde", "horario_inicio": "2026-12-02T08:00:00-05:00", "horario_fin": "2026-12-02T16:00:00-05:00", "entrada": "2026-12-02T08:24:00-05:00", "salida": "2026-12-02T16:03:00-05:00", "trabajo_seg": 24000, "pausa_seg": 1800, "descuento_seg": 0, "tarde_min": 24, "guardado_seg": 25800, "ajuste_seg": 0, "total_seg": 25800, "bloqueado": false, "ajustes": []}, {"dia": "2026-12-03", "estado": "a_tiempo", "horario_inicio": "2026-12-03T08:00:00-05:00", "horario_fin": "2026-12-03T16:00:00-05:00", "entrada": "2026-12-03T08:00:00-05:00", "salida": "2026-12-03T14:00:00-05:00", "trabajo_seg": 18000, "pausa_seg": 1800, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 19800, "ajuste_seg": 7200, "total_seg": 27000, "bloqueado": false, "ajustes": [{"id": "a1", "segundos": 7200, "desde": "14:00", "hasta": "16:00", "es_pausa": false, "motivo": "Reunión fuera de Maven", "nota": "Visita al cliente", "estado": "aprobado", "pedido_por": "u2", "pedido_por_nombre": "Fabiana Durán", "creado_at": "2026-12-03T15:00:00Z", "decidido_at": "2026-12-03T16:00:00Z", "decidido_nota": null, "decidido_por_nombre": "Fabiana Durán"}]}, {"dia": "2026-12-04", "estado": "a_tiempo", "horario_inicio": "2026-12-04T08:00:00-05:00", "horario_fin": "2026-12-04T16:00:00-05:00", "entrada": "2026-12-04T07:58:00-05:00", "salida": "2026-12-04T16:00:00-05:00", "trabajo_seg": 25200, "pausa_seg": 1800, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 27000, "ajuste_seg": 0, "total_seg": 27000, "bloqueado": false, "ajustes": [{"id": "a2", "segundos": 3600, "desde": "16:00", "hasta": "17:00", "es_pausa": false, "motivo": "Olvidé marcar la salida", "nota": "Seguí hasta las 5", "estado": "pendiente", "pedido_por": "yo", "pedido_por_nombre": "Alvaro René", "creado_at": "2026-12-03T15:00:00Z", "decidido_at": null, "decidido_nota": null, "decidido_por_nombre": null}]}, {"dia": "2026-12-05", "estado": "falto", "horario_inicio": "2026-12-05T08:00:00-05:00", "horario_fin": "2026-12-05T16:00:00-05:00", "entrada": null, "salida": null, "trabajo_seg": 0, "pausa_seg": 0, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 0, "ajuste_seg": 0, "total_seg": 0, "bloqueado": false, "ajustes": []}, {"dia": "2026-12-06", "estado": null, "horario_inicio": null, "horario_fin": null, "entrada": null, "salida": null, "trabajo_seg": 0, "pausa_seg": 0, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 0, "ajuste_seg": 0, "total_seg": 0, "bloqueado": false, "ajustes": []}, {"dia": "2026-12-07", "estado": null, "horario_inicio": null, "horario_fin": null, "entrada": null, "salida": null, "trabajo_seg": 0, "pausa_seg": 0, "descuento_seg": 0, "tarde_min": 0, "guardado_seg": 0, "ajuste_seg": 0, "total_seg": 0, "bloqueado": false, "ajustes": []}, {"dia": "2026-12-08", "estado": "a_tiempo", "horario_inicio": "2026-12-08T08:00:00-05:00", "horario_fin": "2026-12-08T16:00:00-05:00", "entrada": "2026-12-08T08:01:00-05:00", "salida": "2026-12-08T16:10:00-05:00", "trabajo_seg": 25800, "pausa_seg": 1800, "descuento_seg": 600, "tarde_min": 0, "guardado_seg": 27600, "ajuste_seg": 0, "total_seg": 27600, "bloqueado": false, "ajustes": []}], "hojas": []},
+  hojas_bandeja: [{"user_id": "u2", "nombre": "Lucía Ferrer", "avatar_url": null, "horas_seg": 134400, "a_mano_seg": 7200, "dias": 5, "tardes": 1, "faltas": 1, "pendientes": 1, "hoja": null}, {"user_id": "u3", "nombre": "Tomás Rincón", "avatar_url": null, "horas_seg": 158400, "a_mano_seg": 0, "dias": 6, "tardes": 0, "faltas": 0, "pendientes": 0, "hoja": {"estado": "enviada", "enviada_at": "2026-12-08T20:00:00Z", "nota": null}}, {"user_id": "u4", "nombre": "Paula Mejía", "avatar_url": null, "horas_seg": 151200, "a_mano_seg": -1800, "dias": 6, "tardes": 2, "faltas": 0, "pendientes": 0, "hoja": {"estado": "aprobada", "enviada_at": "2026-12-08T20:00:00Z", "nota": null}}],
+  // Topes, hora doble y feriados (09/12/2026) — datos inventados.
+  planilla_reglas_mas: {"doble_desde_h": 10, "doble_factor": 2, "feriado_factor": 1.5, "limite_accion": "avisar", "puedo_reglas": true, "limite_empresa": {"semana_h": 44, "dia_h": null}, "limites": [{"user_id": "u3", "nombre": "Tomás Rincón", "avatar_url": null, "semana_h": 30, "dia_h": 6}], "feriados": [{"id": "f3", "dia": "2026-12-08", "nombre": "Día de la empresa", "cada_ano": false, "pagado": false, "horas": 0}, {"id": "f1", "dia": "2026-01-01", "nombre": "Año Nuevo", "cada_ano": true, "pagado": true, "horas": 8}, {"id": "f2", "dia": "2026-12-25", "nombre": "Navidad", "cada_ano": true, "pagado": true, "horas": 8}]},
+  planilla_limites_pasados: [{"user_id": "u2", "nombre": "Lucía Ferrer", "avatar_url": null, "que": "semana", "dia": "2026-11-30", "horas_seg": 172800, "limite_seg": 158400}, {"user_id": "u3", "nombre": "Tomás Rincón", "avatar_url": null, "que": "dia", "dia": "2026-12-03", "horas_seg": 27000, "limite_seg": 21600}],
+  // Ausencias (09/12/2026): ?ver=ajustes&p=ausencias — datos inventados.
+  ausencias_ajustes: {"puedo_gestionar": true, "tengo_equipo": true, "tipos": [{"id": "t1", "nombre": "Vacaciones", "pagada": true, "dias_ano": 15, "activo": true}, {"id": "t2", "nombre": "Incapacidad médica", "pagada": true, "dias_ano": null, "activo": true}, {"id": "t3", "nombre": "Permiso personal", "pagada": false, "dias_ano": null, "activo": true}, {"id": "t4", "nombre": "Licencia", "pagada": true, "dias_ano": null, "activo": false}]},
+  ausencias_saldo: [{"tipo_id": "t1", "nombre": "Vacaciones", "pagada": true, "dias_ano": 15, "usados": 6, "pendientes": 3}, {"tipo_id": "t2", "nombre": "Incapacidad médica", "pagada": true, "dias_ano": null, "usados": 2, "pendientes": 0}, {"tipo_id": "t3", "nombre": "Permiso personal", "pagada": false, "dias_ano": null, "usados": 1, "pendientes": 0}],
+  ausencias_lista: [{"id": "a1", "user_id": "yo", "nombre": "Alvaro René", "avatar_url": null, "tipo_id": "t1", "tipo": "Vacaciones", "pagada": true, "desde": "2026-12-21", "hasta": "2026-12-23", "completo": true, "horas_dia": 8, "dias": 3, "nota": "Viaje de fin de año", "estado": "pendiente", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": true, "puedo_decidir": true}, {"id": "a2", "user_id": "u2", "nombre": "Lucía Ferrer", "avatar_url": null, "tipo_id": "t1", "tipo": "Vacaciones", "pagada": true, "desde": "2026-12-28", "hasta": "2026-12-31", "completo": true, "horas_dia": 8, "dias": 4, "nota": null, "estado": "pendiente", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": false, "puedo_decidir": true}, {"id": "a3", "user_id": "u3", "nombre": "Tomás Rincón", "avatar_url": null, "tipo_id": "t1", "tipo": "Permiso personal", "pagada": false, "desde": "2026-12-11", "hasta": "2026-12-11", "completo": false, "horas_dia": 4, "dias": 1, "nota": "Cita médica", "estado": "pendiente", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": false, "puedo_decidir": true}, {"id": "a4", "user_id": "yo", "nombre": "Alvaro René", "avatar_url": null, "tipo_id": "t1", "tipo": "Vacaciones", "pagada": true, "desde": "2026-07-06", "hasta": "2026-07-11", "completo": true, "horas_dia": 8, "dias": 6, "nota": null, "estado": "aprobada", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": true, "puedo_decidir": true}, {"id": "a5", "user_id": "u4", "nombre": "Paula Mejía", "avatar_url": null, "tipo_id": "t1", "tipo": "Incapacidad médica", "pagada": true, "desde": "2026-11-17", "hasta": "2026-11-18", "completo": true, "horas_dia": 8, "dias": 2, "nota": null, "estado": "aprobada", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": false, "puedo_decidir": true}, {"id": "a6", "user_id": "u2", "nombre": "Lucía Ferrer", "avatar_url": null, "tipo_id": "t1", "tipo": "Permiso personal", "pagada": false, "desde": "2026-10-09", "hasta": "2026-10-09", "completo": true, "horas_dia": 8, "dias": 1, "nota": null, "estado": "negada", "creado_at": "2026-12-01T15:00:00Z", "decidida_nota": null, "decidida_por_nombre": null, "es_mia": false, "puedo_decidir": true}],
   planilla_puedo: true,
   planilla_mia_puedo: true,
   planilla_ajustes: [{ frecuencia: "quincenal", dias_revision: 2, moneda: "USD", puedo_gestionar: true, puedo_aprobar: true, extra_modo: "dia", extra_desde_h: 8, extra_factor: 1.5, fijo_descuenta_falta: false }],
@@ -85,6 +129,36 @@ const RPC: Record<string, unknown> = {
       { user_id: "p5", nombre: "Valeria Ríos", tipo: null, monto: null, moneda: null, horas_seg: 38 * 3600, extra_seg: 0, dias: 5, tardes: 0, faltas: 1, total: null, partes: [], falta: "sin_sueldo" },
     ],
   },
+  // Pieza 7 (09/12/2026): horas extra por grupo, como las tiene Kash en Hubstaff.
+  planilla_extras_lista: {
+    puedo_cambiar: true, hoy: "2026-12-09",
+    reglas: [
+      { id: "x1", nombre: "Grupo 44 horas", tipo: "semana", desde_h: 44, factor: 2, empieza: "2026-11-02", archivada_at: null, estado: "activa", alcanza: 6,
+        posiciones: [{ id: "po1", nombre: "Soporte" }], personas: [{ user_id: "p2", nombre: "Andrés Rojas" }] },
+      { id: "x2", nombre: "Grupo 45 horas", tipo: "semana", desde_h: 45, factor: 1, empieza: "2026-11-02", archivada_at: null, estado: "activa", alcanza: 1,
+        posiciones: [], personas: [{ user_id: "p4", nombre: "Julián Vega" }] },
+      { id: "x3", nombre: "Más de 9 al día", tipo: "dia", desde_h: 9, factor: 1.5, empieza: "2026-12-14", archivada_at: null, estado: "programada", alcanza: 1,
+        posiciones: [], personas: [{ user_id: "p1", nombre: "Laura Méndez" }] },
+      { id: "x4", nombre: "Grupo 48 horas", tipo: "semana", desde_h: 48, factor: 0.5, empieza: "2026-09-07", archivada_at: "2026-11-30T15:00:00Z", estado: "archivada", alcanza: 0,
+        posiciones: [], personas: [] },
+    ],
+    posiciones: [{ id: "po1", nombre: "Soporte", personas: 5 }, { id: "po2", nombre: "Diseño", personas: 2 }, { id: "po3", nombre: "Bodega", personas: 3 }],
+  },
+  // Pieza 6 (09/12/2026): período por persona y pagar por horas.
+  planilla_frecuencias_lista: {
+    empresa: "quincenal", puedo_cambiar: true,
+    grupos: [{ frecuencia: "quincenal", personas: 4, es_empresa: true }, { frecuencia: "semanal", personas: 1, es_empresa: false }],
+    personas: [{ user_id: "p2", nombre: "Andrés Rojas", avatar_url: null, frecuencia: "semanal" }],
+  },
+  planilla_horas_ver: {
+    desde: "2026-11-30", hasta: "2026-12-06", terminado: true, puedo_pagar: true,
+    lineas: [
+      { user_id: "p1", nombre: "Laura Méndez", monto: 4.5, moneda: "USD", horas_seg: 41 * 3600, extra_seg: 3600, total: 186.75, falta: null, choque: null,
+        partes: [{ que: "horas", seg: 40 * 3600, tarifa: 4.5, valor: 180 }, { que: "extra", seg: 3600, tarifa: 4.5, factor: 1.5, valor: 6.75 }] },
+      { user_id: "p2", nombre: "Andrés Rojas", monto: 4, moneda: "USD", horas_seg: 38 * 3600, extra_seg: 0, total: 152, falta: null, choque: null, partes: [{ que: "horas", seg: 38 * 3600, tarifa: 4, valor: 152 }] },
+      { user_id: "p6", nombre: "Mateo Salas", monto: 5, moneda: "USD", horas_seg: 20 * 3600, extra_seg: 0, total: 100, falta: null, choque: "pago_horas", partes: [{ que: "horas", seg: 20 * 3600, tarifa: 5, valor: 100 }] },
+    ],
+  },
   planilla_sumas_lista: [
     { id: "a1", user_id: "p1", persona: "Laura Méndez", nombre: "Bono de puntualidad", signo: "suma", como: "monto", monto: 20, cuando: "cada", desde: "2026-11-01", hasta: null, creado_at: "2026-10-30T15:00:00Z", por: "Alvaro René" },
     { id: "a2", user_id: "p2", persona: "Andrés Rojas", nombre: "Bono de fin de año", signo: "suma", como: "monto", monto: 50, cuando: "una", desde: "2026-12-20", hasta: null, creado_at: "2026-12-01T15:00:00Z", por: "Alvaro René" },
@@ -94,6 +168,9 @@ const RPC: Record<string, unknown> = {
     periodos: [
       { desde: "2026-11-16", hasta: "2026-11-30", estado: "congelada", pagada_fecha: null, pagada_nota: null, por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 412.5, personas: 2 }] },
       { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", por: "Alvaro René", personas: 4, totales: [{ moneda: "COP", total: 3900000, personas: 2 }, { moneda: "USD", total: 398, personas: 2 }] },
+    ],
+    por_horas: [
+      { id: "h1", user_id: "p6", persona: "Mateo Salas", desde: "2026-11-30", hasta: "2026-12-06", horas_seg: 20 * 3600, total: 100, moneda: "USD", fecha: "2026-12-07", nota: "Semana de apoyo", por: "Alvaro René" },
     ],
     unicos: [
       { id: "u1", user_id: "p1", persona: "Laura Méndez", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre", por: "Alvaro René" },
@@ -109,6 +186,7 @@ const RPC: Record<string, unknown> = {
       { desde: "2026-11-01", hasta: "2026-11-15", estado: "pagada", pagada_fecha: "2026-11-17", pagada_nota: "Transferencia del banco", linea: { user_id: "yo", nombre: "Laura Méndez", tipo: "hora", monto: 4.5, moneda: "USD", horas_seg: 84 * 3600, extra_seg: 0, dias: 11, tardes: 1, faltas: 0, total: 398, falta: null, partes: [{ que: "horas", seg: 84 * 3600, tarifa: 4.5, valor: 378 }, { que: "ajuste", id: "a1", nombre: "Bono de puntualidad", valor: 20 }] } },
     ],
     unicos: [{ id: "u1", monto: 30, moneda: "USD", fecha: "2026-12-02", nota: "Bono por meta de noviembre" }],
+    por_horas: [{ id: "h9", desde: "2026-10-26", hasta: "2026-10-31", horas_seg: 40 * 3600, total: 180, moneda: "USD", fecha: "2026-11-02", nota: "Semana de apoyo" }],
   },
   planilla_sueldos_lista: [
     { user_id: "p1", nombre: "Laura Méndez", avatar_url: null, posicion: "Soporte", tipo: "hora", monto: 4.5, moneda: "USD", desde: "2026-09-01", soy_yo: false, historial: [
@@ -238,7 +316,12 @@ function prepararAjustes() {
     return b;
   };
   s.rpc = (fn: string) => {
-    const d = RPC[fn];
+    let d = RPC[fn];
+    // &estado=congelada: la planilla ya aprobada, con una persona pagada (pieza 6).
+    if (fn === "planilla_ver" && new URLSearchParams(location.search).get("estado") === "congelada") {
+      const v = d as { lineas: Array<Record<string, unknown>> };
+      d = { ...v, estado: "congelada", terminado: true, lineas: v.lineas.map((l, i) => (i === 0 ? { ...l, pagada_at: "2026-12-17T15:00:00Z", pagada_fecha: "2026-12-17", pagada_nota: "Transferencia del banco" } : l)) };
+    }
     const b = constructor(Array.isArray(d) ? d : d === undefined ? [] : [d]);
     b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => Promise.resolve({ data: d === undefined ? null : d, error: null }).then(ok, mal);
     return b;
@@ -289,6 +372,9 @@ export default function BancoAjustes({ pagina, tab }: { pagina: string | null; t
               {p === "pausas-equipo" && <div className="flex-1 overflow-y-auto"><PausasEquipo /></div>}
               {p === "planilla" && <div className="flex-1 overflow-y-auto"><Planilla /></div>}
               {p === "mi-pago" && <div className="flex-1 overflow-y-auto"><MiPago /></div>}
+              {p === "hoja" && <div className="flex-1 overflow-y-auto"><HojaDeHoras /></div>}
+              {p === "reportes" && <div className="flex-1 overflow-y-auto"><ReportesHoras /></div>}
+              {p === "ausencias" && <div className="flex-1 overflow-y-auto"><Ausencias /></div>}
             </div>
           </MemoryRouter>
         </TooltipProvider>

@@ -36,6 +36,10 @@ export const ALLOWED_ORIGINS = [
   // (18/11/2026: «Salas en vivo» decía «No se pudo leer» solo por esto).
   "http://localhost:8081",
   "http://127.0.0.1:8081",
+  // La vista de prueba que mira el dueño corre en 8089 (09/12/2026: una imagen
+  // pegada en un correo se veía rota ahí, porque mail-fetch le negaba la bajada).
+  "http://localhost:8089",
+  "http://127.0.0.1:8089",
   "http://localhost:4173", // Vite preview
   // El preview por IP: pwa.ts no registra el service worker cuando el host es
   // "localhost", así que para probar push en local el build se abre en
