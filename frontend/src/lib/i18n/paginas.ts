@@ -263,7 +263,7 @@ export const paginas = {
   "meet.entrada.sub": { es: "¿Cómo quieres entrar?", en: "How do you want to join?" },
   "meet.entrada.app": { es: "Abrir en la app de Maven", en: "Open in the Maven app" },
   "meet.entrada.navegador": { es: "Entrar desde el navegador", en: "Join from the browser" },
-  "meet.entrada.recordar": { es: "Recordar mi elección", en: "Remember my choice" },
+  "meet.entrada.recordar": { es: "Abrir siempre en la app", en: "Always open in the app" },
   "meet.entrada.noTengo": { es: "No tengo la app: descargarla", en: "I don't have the app: download it" },
   "meet.entrada.abriendo": { es: "Abriendo la app de Maven…", en: "Opening the Maven app…" },
   "meet.entrada.noSeAbrio": { es: "¿No se abrió? Entrar desde el navegador", en: "Didn't open? Join from the browser" },
