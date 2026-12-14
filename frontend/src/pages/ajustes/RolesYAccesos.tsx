@@ -20,7 +20,7 @@ import { useFuncionesEmpresa } from "@/hooks/useFuncionesEmpresa";
 import { casillaVale } from "@/lib/funcionesEmpresa";
 import { FichaPersona, HistorialAccesos, PersonasAccesos, casillasCambiadas } from "@/components/roles/FichaPersonaAccesos";
 import { TienenNoTienen } from "@/components/roles/TienenNoTienen";
-import { useExigenciasPorPuesto, usePosicionesModoDeTrabajo } from "@/hooks/useExigencias";
+import { useExigenciasPorPuesto, usePosicionesCapturasSueltas, usePosicionesModoDeTrabajo } from "@/hooks/useExigencias";
 import { ConstructorPosiciones, type PestanaConstructor } from "@/pages/ajustes/Posiciones";
 import { useMisExigencias } from "@/hooks/useExigencias";
 import { InterruptoresDeLaPersona, usePersonasConInterruptores } from "@/components/ajustes/InterruptoresDeLaPersona";
@@ -501,14 +501,17 @@ function useQuienes(datos: DatosGuia | null): (o: Opcion) => Quienes | null {
   // Lo que el puesto le pide a su gente (cámara, pantalla…) vive en otra tabla.
   const exig = useExigenciasPorPuesto();
   const modo = usePosicionesModoDeTrabajo();
+  const sueltas = usePosicionesCapturasSueltas();
   return (o) => {
     if (o.fuente.tipo === "check") return quienesLaTienen(o, datos, t);
     const campo = o.fuente.campo;
     const puestos = exig.data?.puestos;
-    if (!puestos || !["pide_camara", "pide_pantalla", "debe_cowork", "solo_navegador"].includes(campo)) return null;
+    if (!puestos || !["pide_camara", "pide_pantalla", "debe_cowork", "solo_navegador", "capturas_sueltas"].includes(campo)) return null;
     if ((campo === "debe_cowork" || campo === "solo_navegador") && !modo.data) return null;
+    if (campo === "capturas_sueltas" && !sueltas.data) return null;
     const con = puestos.filter((p) => campo === "pide_camara" ? p.pide_camara : campo === "pide_pantalla" ? p.pide_pantalla
-      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false : !!modo.data?.[p.id]?.soloNavegador);
+      : campo === "debe_cowork" ? modo.data?.[p.id]?.debeCowork !== false
+      : campo === "capturas_sueltas" ? !!sueltas.data?.[p.id] : !!modo.data?.[p.id]?.soloNavegador);
     return etiquetaDeQuienes(con.map((p) => p.nombre), puestos.length, t);
   };
 }

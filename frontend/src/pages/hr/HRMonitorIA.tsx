@@ -17,6 +17,9 @@ import { Switch } from "@/components/ui/switch";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMonitorConfig } from "@/hooks/useMonitorConfig";
+import { useCapturasSueltasCada, useGuardarCapturasSueltasCada } from "@/hooks/useCapturasSueltasCada";
+import { CADA_MIN_DEFECTO, CADA_MIN_OPCIONES } from "@/lib/pantallazosSueltos";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DondeEstaPanel } from "@/components/hr/DondeEstaPanel";
 import { PestanasPersona, TONO_CHIP } from "@/components/hr/PiezasPersona";
 import { CabezaBloque, EnPestanaDeArgos, MarcoArgos } from "@/components/hr/PiezasArgos";
@@ -74,6 +77,10 @@ function PanelAjustes({ t }: { t: Tr }) {
   const [avisar, setAvisar] = useState(true);
   const [avisarCaptura, setAvisarCaptura] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const sueltasCada = useCapturasSueltasCada(true);
+  const guardarSueltas = useGuardarCapturasSueltasCada();
+  const [cadaMin, setCadaMin] = useState(CADA_MIN_DEFECTO);
+  useEffect(() => { if (sueltasCada.data) setCadaMin(sueltasCada.data); }, [sueltasCada.data]);
 
   useEffect(() => {
     if (!config) return;
@@ -95,6 +102,7 @@ function PanelAjustes({ t }: { t: Tr }) {
         updated_at: new Date().toISOString(),
       }).eq("id", 1);
       if (error) throw error;
+      if (cadaMin !== sueltasCada.data) await guardarSueltas.mutateAsync(cadaMin);
       toast({ title: t("hr.monia.guardado") });
     } catch (err) {
       toast({ title: t("hr.monia.errorGuardar"), description: mensajeAmigable(err), variant: "destructive" });
@@ -131,6 +139,20 @@ function PanelAjustes({ t }: { t: Tr }) {
               onChange={(ev) => setIntervalo(Number(ev.target.value))}
               className="h-8 w-24 shrink-0 rounded-full text-center tabular-nums"
             />
+          </div>
+          <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <div className="min-w-0">
+              <Label htmlFor="monia-sueltas" className="text-sm font-medium">{t("hr.monia.cfg.sueltasCada")}</Label>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{t("hr.monia.cfg.sueltasCadaHint")}</p>
+            </div>
+            <Select value={String(cadaMin)} onValueChange={(v) => setCadaMin(Number(v))}>
+              <SelectTrigger id="monia-sueltas" className="h-8 w-24 shrink-0 rounded-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {CADA_MIN_OPCIONES.map((n) => (
+                  <SelectItem key={n} value={String(n)}>{t("hr.monia.cfg.sueltasMin", { n })}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>

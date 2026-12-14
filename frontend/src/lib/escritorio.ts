@@ -39,6 +39,8 @@ export type MavenEscritorio = {
   alCambiarMiniaturaLlamada?: (cb: (estado: EstadoMiniaturaLlamada) => void) => () => void;
   alCambiarFlotante: (cb: (flotando: boolean) => void) => () => void;
   inactividad: () => Promise<number | null>;
+  /** Una foto de cada pantalla (JPEG base64) para los pantallazos sueltos. Apps desde el 09/12/2026. */
+  pantallazo?: (ancho?: number) => Promise<{ imagenes?: string[]; error?: "permiso" | "vacio" | "fallo" } | null>;
   alUsoDeApps: (cb: (lote: TramoDeApp[]) => void) => () => void;
   /** Un link maven:// pidió abrir esta ruta (versiones de la app desde el 17/11/2026). */
   alAbrirRuta?: (cb: (ruta: string) => void) => () => void;

@@ -93,6 +93,7 @@ const ESCRITA: Record<string, Ayuda> = {
   "Cowork|*": a("suSala", "sala", "tranquila", "todos"),
   "Cowork|Crear sesión": a("suSala", "entrar", "tranquila", "todos", ["Cowork|*"]),
   "campo:debe_cowork": a("suSala", "escudo"),
+  "campo:capturas_sueltas": a("sePide", "pantalla"),
   "N:cowork.abrir": a("anfitrion", "llave", "cuidado", "supervisores", ["Cowork|*"]),
   "N:cowork.miembros": a("anfitrion", "grupo", "cuidado", "supervisores", ["N:cowork.abrir"]),
   "N:cowork.verpantallas": a("anfitrion", "pantalla", "delicada", "rrhh", ["Cowork|*"]),
