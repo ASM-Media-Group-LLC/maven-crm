@@ -86,10 +86,23 @@ describe("qué se le dice a la persona", () => {
     expect(motivoDeFalloAlCompartir(aborto)).toBeNull();
   });
 
-  it("un error de verdad sí se cuenta", () => {
+  it("un error de verdad sí se cuenta, pero nunca con el texto en inglés del navegador", () => {
     conGetDisplayMedia(true); conPuntero(false);
-    const roto = Object.assign(new Error("el codec explotó"), { name: "InvalidStateError" });
-    expect(motivoDeFalloAlCompartir(roto)).toBe("el codec explotó");
+    const roto = Object.assign(new Error("Invalid state"), { name: "InvalidStateError" });
+    const m = motivoDeFalloAlCompartir(roto);
+    expect(m).toContain("No se pudo compartir la pantalla");
+    expect(m).not.toContain("Invalid state");
+  });
+
+  // Erick (11/12/2026): «Could not start video source» le salía en inglés y sin
+  // decirle qué hacer.
+  it("si el sistema no deja tomar la pantalla, explica qué hacer en su idioma", () => {
+    conGetDisplayMedia(true); conPuntero(false);
+    const bloqueada = Object.assign(new Error("Could not start video source"), { name: "NotReadableError" });
+    const m = motivoDeFalloAlCompartir(bloqueada);
+    expect(m).toContain("Reinicia el computador");
+    expect(m).not.toContain("Could not start");
+    expect(motivoDeFalloAlCompartir({ name: "TrackStartError" })).toBe(m);
   });
 
   it("y si no trae mensaje, algo se dice igual", () => {

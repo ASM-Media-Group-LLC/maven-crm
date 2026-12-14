@@ -226,3 +226,24 @@ export const sinPagar = (lineas: LineaPlanilla[]) => lineas.filter((l) => l.tota
 
 /** Lo que se puede pagar por horas de una lista: con algo que cobrar, sin choque y con sueldo cargado. */
 export const pagablesPorHoras = (lineas: LineaHoras[]) => lineas.filter((l) => l.choque == null && l.falta == null && Number(l.total) > 0);
+
+// ─── Pieza 7 (09/12/2026): horas extra por reglas con nombre (copiado de Hubstaff) ─
+export type TipoExtra = "dia" | "semana";
+export type EstadoExtra = "activa" | "programada" | "archivada";
+export interface ReglaExtra {
+  id: string; nombre: string; tipo: TipoExtra; desde_h: number; factor: number; empieza: string; archivada_at: string | null;
+  estado: EstadoExtra; alcanza: number;
+  posiciones: Array<{ id: string; nombre: string }>; personas: Array<{ user_id: string; nombre: string }>;
+}
+export interface ExtrasLista {
+  puedo_cambiar: boolean; hoy: string; reglas: ReglaExtra[];
+  posiciones: Array<{ id: string; nombre: string; personas: number }>;
+}
+/** El lunes que viene (si hoy es lunes, el de la semana siguiente): así propone Hubstaff el inicio. */
+export function lunesSiguiente(hoy: string): string {
+  const [a, m, d] = hoy.split("-").map(Number);
+  const dow = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7; // lunes = 0
+  return sumarDias(hoy, 7 - dow);
+}
+/** «44» / «8,5»: un número corto, con coma en español. */
+export const numeroCorto = (n: number, idioma: string) => String(Math.round(Number(n) * 100) / 100).replace(".", idioma === "en" ? "." : ",");
