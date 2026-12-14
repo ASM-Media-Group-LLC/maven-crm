@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FORZADO_INICIAL, MINUTOS_PARA_APAGAR, siguienteForzado } from "@/lib/equipoForzado";
-import { ofreceEntrada } from "@/pages/meet/EntradaComoZoom";
+import { modoDeEntrada, ofreceEntrada } from "@/pages/meet/EntradaComoZoom";
 
 // Modo liviano por trabas (30/11/2026) y la entrada a una reunión como Zoom.
 const bien = { lag_ms: 40, trabas: 0 };
@@ -35,5 +35,11 @@ describe("entrada a la reunión como Zoom", () => {
     expect(ofreceEntrada({ ua: mac, enApp: true, tactil: false })).toBe(false);
     expect(ofreceEntrada({ ua: mac, enApp: false, tactil: true })).toBe(false);
     expect(ofreceEntrada({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile", enApp: false, tactil: false })).toBe(false);
+  });
+  it("14/12/2026: siempre pregunta; un «navegador» guardado de antes ya no manda callado al navegador", () => {
+    expect(modoDeEntrada({ ofrece: true, pref: null })).toBe("elegir");
+    expect(modoDeEntrada({ ofrece: true, pref: "nunca" })).toBe("elegir");
+    expect(modoDeEntrada({ ofrece: true, pref: "siempre" })).toBe("abriendo");
+    expect(modoDeEntrada({ ofrece: false, pref: "siempre" })).toBe("navegador");
   });
 });
