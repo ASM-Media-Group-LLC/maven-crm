@@ -14,6 +14,8 @@ import { usePersistentCall, CallOutlet } from "@/components/PersistentCallProvid
 import type { useCoworkSession } from "@/hooks/useCoworkSession";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { useCoworkMediaPresence, salirDePresencia } from "@/hooks/useCoworkMediaPresence";
+import { ENTRADA_INICIAL, MIRAR_ENTRADA_MS, mirarEntrada } from "@/lib/vigiaDeEntrada";
+import { salaConectadaAqui } from "@/lib/llamadaActiva";
 import { iniciarLatido, actualizarLatido, detenerLatido, suscribirReloj, leerReloj, alQuedarSinSala } from "@/lib/coworkLatido";
 import type { ConexionSala } from "@/lib/coworkTiempoRegla";
 import RelojCowork from "./RelojCowork";
@@ -248,6 +250,11 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   const [breakStartedAt, setBreakStartedAt] = useState<number | null>(null);
   // `conexionSala` es obligatoria en el tipo (y null hasta el primer aviso de la
   // sala): así el latido no puede salir sin decidir qué dice sobre la conexión.
+  // Tiene sala y no logra entrar (lib/vigiaDeEntrada.ts): mientras dure, al reloj
+  // va «desconectada» (falla de conexión) y no «cámara apagada».
+  const [sinEntrar, setSinEntrar] = useState(false);
+  const sinEntrarRef = useRef(false);
+  const [vueltaDeEntrada, setVueltaDeEntrada] = useState(0);
   const lastMediaRef = useRef<{ micOn: boolean; camOn: boolean; screenShareOn: boolean; conexionSala: ConexionSala | null }>({
     micOn: false, camOn: false, screenShareOn: false, conexionSala: null,
   });
@@ -616,10 +623,12 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
       // Guardamos el último estado de media para poder re-publicarlo junto con la
       // pausa: presence reemplaza el payload entero en cada track().
       lastMediaRef.current = state;
+      if (state.conexionSala !== null && sinEntrarRef.current) { sinEntrarRef.current = false; setSinEntrar(false); }
+      const conexionParaElReloj = state.conexionSala ?? (sinEntrarRef.current ? "desconectada" : null);
       // La conexión va en el MISMO latido que la cámara: con la sala caída los
       // dos cambian juntos, y el servidor tiene que ver los dos para no anotar
       // "sin cámara" de paso.
-      actualizarLatido({ camOn: state.camOn, screenShareOn: state.screenShareOn, conexionSala: state.conexionSala });
+      actualizarLatido({ camOn: state.camOn, screenShareOn: state.screenShareOn, conexionSala: conexionParaElReloj });
       trackMediaState({
         ...state,
         onBreak: !!breakStartedAt, breakStartedAt, breakKind, banoConsumidoSeg: banoConsumido,
@@ -720,6 +729,10 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   }, [cowork.session?.id]);
 
   useEffect(() => {
+    // Una asignación nueva manda, también si es la MISMA sala de la que salió:
+    // antes solo se soltaba «ya me salí» al cambiar de sala, y quien salía y
+    // volvía quedaba con el reloj andando y sin llamada (16/12/2026).
+    if (myAssignment?.room_id && !prevRoomIdRef.current) setManuallyLeft(false);
     if (myAssignment?.room_id && prevRoomIdRef.current && myAssignment.room_id !== prevRoomIdRef.current) {
       setManuallyLeft(false);
       // Lo movió el anfitrión («Mover a otra sala», 17/11/2026): entra solo a la
@@ -862,7 +875,9 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
     const previo = estadoPrevioRef.current;
     estadoPrevioRef.current = null;
     startCall({
-      key: `cowork-room-${connectedLkRoom}`,
+      // Con la vuelta: si hubo que reintentar la entrada, la llamada se monta de
+      // cero (una conexión colgada no se destraba sola).
+      key: `cowork-room-${connectedLkRoom}${vueltaDeEntrada ? `-v${vueltaDeEntrada}` : ""}`,
       roomName: connectedLkRoom,
       displayName,
       callDisplayName: myRoom?.name,
@@ -888,7 +903,56 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
       leaveIcon: LogOut,
     });
   }, [connectedLkRoom, oneOnOneRoom, meetRoom, displayName, myRoom?.name, startCall,
-      getToken, handleLeaveRoom, handleMediaStateChange, handleFaceStateChange, exigeCamara, exigePantalla]);
+      getToken, handleLeaveRoom, handleMediaStateChange, handleFaceStateChange, exigeCamara, exigePantalla, vueltaDeEntrada]);
+
+  // ── El vigía de la entrada (16/12/2026, lib/vigiaDeEntrada.ts) ────────────
+  // Con sala asignada y sin estar adentro, vuelve a entrar solo: relee las salas
+  // y monta la llamada de cero. Queda anotado en llamada_cortes en qué paso iba.
+  const debeEstarEnSala = !!myAssignment?.room_id && pestanaPrincipal === true
+    && !manuallyLeft && !oneOnOneRoom && !meetRoom;
+  const entradaRef = useRef(ENTRADA_INICIAL);
+  const salaDeLaLlamadaRef = useRef<string | null>(null);
+  salaDeLaLlamadaRef.current = connectedLkRoom;
+  const volverAEntrar = useCallback((intento: number) => {
+    const paso = !myRoom?.livekit_room_name ? "sala_sin_cargar" : !connectedLkRoom ? "sin_llamada" : "llamada_sin_conectar";
+    type InsertaCorte = (tabla: "llamada_cortes") => {
+      insert: (fila: { sala: string | null; fase: string; motivo: string; contexto: Record<string, unknown> }) => PromiseLike<unknown>;
+    };
+    void Promise.resolve((supabase.from as unknown as InsertaCorte)("llamada_cortes").insert({
+      sala: myRoom?.livekit_room_name ?? null, fase: "cowork_sin_entrar", motivo: paso,
+      contexto: { intento, vis: document.visibilityState, en_linea: navigator.onLine },
+    })).catch(() => { /* anotar jamás rompe la entrada */ });
+    cowork.refetch(true);
+    if (!myRoom?.livekit_room_name) return;
+    setConnectedLkRoom(myRoom.livekit_room_name);
+    setVueltaDeEntrada((n) => n + 1);
+  }, [myRoom?.livekit_room_name, connectedLkRoom, cowork.refetch]);
+  const volverAEntrarRef = useRef(volverAEntrar);
+  volverAEntrarRef.current = volverAEntrar;
+  useEffect(() => {
+    // Lo que se sabía era de antes (otra sala, un meet, una 1:1): se espera el
+    // aviso de ESTA llamada, que se repite cada 10 s.
+    lastMediaRef.current = { ...lastMediaRef.current, conexionSala: null };
+    entradaRef.current = ENTRADA_INICIAL;
+    const mirar = () => {
+      // Si la sala está conectada de verdad manda eso: un aviso que no llegó no
+      // puede reiniciarle la llamada a quien está adentro.
+      const conexion = salaConectadaAqui(salaDeLaLlamadaRef.current) ? "conectada" : lastMediaRef.current.conexionSala;
+      const { reintentar, sinEntrar: fuera, memoria } = mirarEntrada(
+        { debeEstar: debeEstarEnSala, conexion }, entradaRef.current, Date.now());
+      entradaRef.current = memoria;
+      if (fuera !== sinEntrarRef.current) {
+        sinEntrarRef.current = fuera;
+        setSinEntrar(fuera);
+        if (fuera) actualizarLatido({ conexionSala: "desconectada" });
+      }
+      if (reintentar) volverAEntrarRef.current(memoria.intentos);
+    };
+    mirar();
+    if (!debeEstarEnSala) return;
+    const id = window.setInterval(mirar, MIRAR_ENTRADA_MS);
+    return () => window.clearInterval(id);
+  }, [debeEstarEnSala, myAssignment?.room_id]);
 
   if (pestanaPrincipal === false) {
     return (
@@ -1247,6 +1311,14 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
           ve sin tapar a nadie. */}
       {supervisoresEnPausa.length > 0 && (
         <SupervisorEnPausa supervisores={supervisoresEnPausa} className="mx-3 mt-2 shrink-0 md:mx-4" />
+      )}
+
+      {sinEntrar && (
+        <div role="alert" className="shrink-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-3 py-2.5 bg-warning/15 text-foreground text-sm font-medium text-center">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-warning motion-reduce:animate-none" aria-hidden />
+          <span>{t("cowork.participant.sinEntrarTitulo")}</span>
+          <span className="font-normal opacity-80">{t("cowork.participant.sinEntrarDetalle")}</span>
+        </div>
       )}
 
       {/* Video area */}

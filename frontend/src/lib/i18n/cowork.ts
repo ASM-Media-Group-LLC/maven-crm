@@ -452,6 +452,8 @@ export const cowork = {
   "cowork.silencioTotal.otro": { es: "En silencio total: no oye la sala", en: "On full silence: not hearing the room" },
   "cowork.participant.leaveAndBack": { es: "Salir y volver al dashboard", en: "Leave and go back to the dashboard" },
   "cowork.participant.movedByHost": { es: "Tu supervisor te pasó a {room}", en: "Your supervisor moved you to {room}" },
+  "cowork.participant.sinEntrarTitulo": { es: "Todavía no entras a tu sala", en: "You're not in your room yet" },
+  "cowork.participant.sinEntrarDetalle": { es: "Maven lo sigue intentando solo. Este rato no se anota como cámara apagada, sino como falla de conexión.", en: "Maven keeps trying on its own. This time is logged as a connection problem, not as camera off." },
   "cowork.participant.otherTabTitle": { es: "Cowork ya está abierto en otra pestaña", en: "Cowork is already open in another tab" },
   "cowork.participant.otherTabDesc": {
     es: "Tu cámara, tu pantalla y tu reloj siguen en la otra. Si esta pestaña también entrara, el supervisor te vería sin cámara y te llegarían alertas que no son.",
