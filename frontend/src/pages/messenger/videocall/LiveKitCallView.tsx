@@ -600,11 +600,15 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // la vista sigue puesta. No es una salida: se vuelve a entrar (la cámara y el
   // micrófono vuelven apagados, con su aviso, como tras una caída).
   const salioRef = useRef(false);
-  useEffect(() => { salioRef.current = false; }, [roomName]);
+  const estuvoAdentroRef = useRef(false);
+  useEffect(() => { salioRef.current = false; estuvoAdentroRef.current = false; }, [roomName]);
+  useEffect(() => { if (lk.connectionState === ConnectionState.Connected) estuvoAdentroRef.current = true; }, [lk.connectionState, roomName]);
   useEffect(() => {
     if (lk.connectionState !== ConnectionState.Disconnected || lk.razonDeSalida !== DisconnectReason.CLIENT_INITIATED) return;
     const id = window.setTimeout(() => {
-      if (salioRef.current) return;
+      // Solo si estaba ADENTRO. Entrando por primera vez, o volviendo de una
+      // caída, ya hay quien reintenta con esperas cada vez más largas.
+      if (salioRef.current || volviendoDeCaidaRef.current || !estuvoAdentroRef.current) return;
       console.warn("[LiveKit] la llamada se colgó sin que nadie saliera; vuelvo a entrar");
       volviendoDeCaidaRef.current = true;
       setReintentoManual((n) => n + 1);

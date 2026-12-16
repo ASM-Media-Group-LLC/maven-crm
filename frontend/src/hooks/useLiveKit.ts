@@ -1343,6 +1343,14 @@ export function useLiveKit() {
       try {
         await disposeBackgroundProcessor();
         await room.localParticipant.setCameraEnabled(false);
+        // De cero de verdad (16/12/2026): con la cámara ya publicada, LiveKit solo
+        // la «desmutea» y repite el pedido de antes —misma cámara, misma medida—,
+        // sin mirar lo que se le pasa acá. Sin publicación, la pide de nuevo.
+        const vieja = room.localParticipant.getTrackPublication?.(Track.Source.Camera)?.track;
+        if (vieja) {
+          try { await withTimeout(Promise.resolve(room.localParticipant.unpublishTrack(vieja, true)), 2_000, "cam-soltar"); }
+          catch { /* se pide igual */ }
+        }
         await wait(80);
         await room.localParticipant.setCameraEnabled(true, getVideoConstraint(undefined, useBackgroundSafeProfile), PUBLICACION_DE_CAMARA);
         const isReady = await waitForCameraPublication(room, [100, 200, 400]);
@@ -2107,8 +2115,11 @@ export function useLiveKit() {
         });
       });
       room.on(RoomEvent.TrackUnmuted, debouncedRefresh);
+      // Las cámaras que publicó ESTA sala: al cortarse hay que soltarlas a mano.
+      const camarasDeEstaSala = new Set<{ stop: () => void }>();
       room.on(RoomEvent.LocalTrackPublished, (publication) => {
         if (publication?.source === Track.Source.Microphone) vigilarMicro(room);
+        if (publication?.source === Track.Source.Camera && publication.track) camarasDeEstaSala.add(publication.track);
         // La cámara recién publicada (o republicada tras una reconexión, con un
         // emisor nuevo) sale con el perfil que le toca según lo último que se
         // sabe del internet de subida (lib/perfilDeCamara.ts).
@@ -2292,11 +2303,23 @@ export function useLiveKit() {
         } catch {}
       });
 
-      room.on(RoomEvent.Disconnected, (razon) => {
+      room.on(RoomEvent.Disconnected, (razonDeLiveKit) => {
+        // LA CÁMARA SE SUELTA SIEMPRE (16/12/2026). Con `stopLocalTrackOnUnpublish:
+        // false` LiveKit no la apaga cuando el corte viene de afuera (se cayó la
+        // red, la sala la tomó la app): quedaba prendida y sin dueño, y en Windows
+        // el otro programa —o la misma app al volver— la encontraba «ocupada».
+        for (const camara of camarasDeEstaSala) { try { camara.stop(); } catch { /* ya estaba suelta */ } }
+        camarasDeEstaSala.clear();
         // ⚠️ Solo la sala VIGENTE. El Disconnected de una sala vieja llega tarde
         // (después de que el reintento ya empezó) y pisaba el estado de la nueva:
         // dejaba la razón CLIENT_INITIATED y el reloj volvía a "sin cámara".
         if (roomRef.current !== room) return;
+        // UN INTENTO DE VOLVER QUE FALLA NO ES UNA SALIDA (16/12/2026). LiveKit lo
+        // avisa como CLIENT_INITIATED, igual que si la persona colgara, y el reloj
+        // saltaba de «sin conexión» a «sin cámara» en cada intento (40 min así el
+        // 15/12). Quien sale de verdad suelta roomRef antes y no llega hasta acá.
+        const falloElReintento = razonDeLiveKit === DisconnectReason.CLIENT_INITIATED && reentradasRef.current > 0;
+        const razon = falloElReintento ? undefined : razonDeLiveKit;
         // Nos la tomaron desde otro lado: se anota desde dónde (la app, otra
         // ventana, otra pestaña) y que ESTA la soltó, para que ni una recarga la
         // haga volver sola (lib/sesionDuplicada.ts). No hay re-entrada:
@@ -2324,7 +2347,8 @@ export function useLiveKit() {
         const durmio = fueUnaCaida(razon) ? vigiaDelSueno().durmioHacePoco() : null;
         // Con identidad duplicada va también desde dónde se soltó y quién la
         // tiene: así llamada_cortes dice cuántas son app ↔ navegador.
-        anotarCorte(fueUnaCaida(razon) ? "caida" : "salida", room.name, razon,
+        // (El reintento fallido es la MISMA caída: no se anota otra vez.)
+        if (!falloElReintento) anotarCorte(fueUnaCaida(razon) ? "caida" : "salida", room.name, razon,
           quien ? { cliente: escritorio() ? "app" : "navegador", quien } : undefined);
         pararMuestreoRef.current?.();
         if (!fueUnaCaida(razon)) borrarLlamadaEnCurso();
