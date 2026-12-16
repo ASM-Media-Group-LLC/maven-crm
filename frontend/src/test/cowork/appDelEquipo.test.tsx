@@ -1,3 +1,4 @@
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 
@@ -184,7 +185,7 @@ describe("el Hub: «Con la app» y quién falta", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(<ResumenAppDelEquipo uids={["caro"]} mediaStates={estados} nombreDe={(u) => nombres[u]} avatares={{}} onEscribir={() => {}} />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "cowork.host.app.copiarGuia" })); });
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/app`);
+    expect(writeText).toHaveBeenCalledWith(`${getPublicBaseUrl()}/app`);
     expect(avisos.ok).toContain("cowork.host.app.guiaCopiada");
   });
 

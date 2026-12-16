@@ -8,10 +8,25 @@
 
 ## Qué es y cómo está hecha
 
-- `movil/` es una **cáscara nativa** (Capacitor 9, proyecto Xcode en `movil/ios/App`) que abre
-  `https://app.maven-ai.me/login`, igual que la app de computador (`desktop/`). Todo cambio en la
-  web llega solo a la app, **sin volver a mandarla a Apple**. Solo hay que mandar una versión
-  nueva cuando cambia algo nativo (permisos, ícono, avisos, plugins).
+> **16/12/2026 — cambió la forma de hacerla.** Apple la rechazó el 15/12 (guía **2.5.19**,
+> funciones ocultas): la app abría toda la web y la ficha no nombraba el resto de módulos.
+> Desde ahora el iPhone lleva **su propia versión, dentro de la app y solo con lo suyo**.
+
+- `movil/` es la app nativa (Capacitor 9, Xcode en `movil/ios/App`). Sus pantallas viajan
+  **adentro** (`movil/www`, que se arma y no se guarda en el repo): ya no abre app.maven-ai.me.
+- Trae: inicio, Messenger y llamadas, Meet, Cowork, calendario, correo, notificaciones y ajustes.
+  Los demás módulos **no están escondidos: no vienen**. La lista es `frontend/src/appIphone/App.tsx`.
+- **Un cambio en esas pantallas llega al iPhone solo con una versión nueva en Apple.** La web y la
+  app de computador siguen igual que siempre. Los cambios del servidor sí llegan solos.
+- **Cada pantalla o función nueva en el iPhone va también en la ficha y en las notas a Apple.**
+- Armarla: `cd movil && npm run sync` (arma el paquete, revisa que no lleve módulos de la web y lo
+  pasa a Xcode). Si la revisión falla, no se sube.
+- Cómo se separa: `vite.iphone.config.ts`, `scripts/iphone/` (`reemplazos.json` cambia piezas
+  compartidas por las de `appIphone/sin/`; `verificarPaquete.mjs` es la guarda) y
+  `EN_IPHONE` (`lib/enIphone.ts`) para lo que se quita al compilar.
+- **Cowork dice siempre que la administración puede ver y oír la sala** (`AvisoSalaVisible`) y lo
+  repite en las reglas que se aceptan al entrar: desde el computador un administrador o supervisor
+  puede mirar una sala sin salir en la lista. No quitar (guías 2.5.14 y 2.5.19).
 - Lo nativo que suma (y por lo que Apple no la rechaza como «solo una web», guía 4.2):
   - **Avisos por APNs** (mensajes, llamadas entrantes con prioridad alta, Cowork…), aunque la
     app esté cerrada. Mismo filtro de destinatarios que los avisos web.
@@ -46,11 +61,11 @@
 ### Probarla en la Mac
 
 ```bash
-cd movil && npm install && npx cap sync ios && npx cap open ios
+cd movil && npm install && npm run sync && npx cap open ios
 ```
 
-En Xcode: elegir un iPhone del simulador y ▶︎. Para apuntar a un servidor local, cambiar
-`server.url` solo en `ios/App/App/capacitor.config.json` (se regenera con `cap sync`).
+En Xcode: elegir un iPhone del simulador y ▶︎. El servidor acepta a la app por su origen
+`capacitor://localhost` (`supabase/functions/_shared/cors.ts`).
 
 ## Lo que falta y quién lo hace
 
@@ -93,7 +108,7 @@ Sin esto la app funciona, pero no le llegan avisos con la app cerrada.
 - **Category:** Business (secundaria: Productivity)
 - **Price:** Free · **Availability:** todos los países
 - **Promotional text:** One secure workspace for your team: messaging, calls, meetings, a
-  virtual office and time tracking — wherever you are.
+  virtual office, calendar and email — wherever you are.
 - **Description:**
 
   > Maven is the workspace your company runs on. Sign in with the account your organization
@@ -101,15 +116,19 @@ Sin esto la app funciona, pero no le llegan avisos con la app cerrada.
   >
   > • Team messaging — direct and group chats, photos, files and voice messages.
   > • Calls and meetings — high-quality voice and video calls and scheduled meetings.
-  > • Virtual office — join your team's rooms and see who is available.
-  > • Time tracking — clock in, take breaks and clock out in a tap.
+  > • Virtual office (Cowork) — join your team's rooms and see who is available or on a break.
+  >   Supervisors can open rooms, invite people and send notices. While you are in a room, your
+  >   company's administrators and supervisors can see and hear it; the app always shows this.
   > • Calendar and email — your company calendar and inbox in one place.
   > • Notifications — never miss a message, call or meeting.
+  >
+  > The iPhone app includes the features listed above. Other Maven modules your company may use are
+  > available only on the web and desktop, not in this app.
   >
   > Your company's administrators manage accounts, permissions and settings. Maven requires an
   > account provided by your organization.
 
-- **Keywords (100):** team chat,video meetings,virtual office,time clock,workplace,business,calendar,email
+- **Keywords (100):** team chat,video meetings,virtual office,coworking,workplace,business,calendar,email
 - **Support URL:** https://maven-ai.me · **Marketing URL:** https://maven-ai.me
 - **Privacy Policy URL:** https://app.maven-ai.me/privacidad
   (⚠️ hoy esa página está solo en español y no menciona la app: conviene una versión en inglés
@@ -127,7 +146,7 @@ Sin esto la app funciona, pero no le llegan avisos con la app cerrada.
 | Contact Info | Name, Email Address, Phone Number |
 | User Content | Messages (emails or texts), Photos or Videos, Audio Data, Other User Content |
 | Identifiers | User ID, Device ID (token de avisos) |
-| Usage Data | Product Interaction (presencia y turno) |
+| Usage Data | Product Interaction (presencia y pausas) |
 
 Nada de ubicación, salud, finanzas, contactos del teléfono ni publicidad.
 
@@ -145,7 +164,7 @@ contraseñas). En **App Review Information** van el correo y la contraseña, y e
 > Maven is a business workspace. Accounts are created by each organization's administrators,
 > so there is no public sign-up in the app. Use the demo account provided. To report or block:
 > open any message → ⋯ → Report message / Block, or open a direct chat → ⋯. To delete the
-> account: Settings → My account → Delete my account. Push notifications are used for messages
+> account: Settings → Delete my account. Push notifications are used for messages
 > and incoming calls.
 
 ### 8. Antes de mandar a revisión (Claude)
@@ -158,8 +177,8 @@ contraseñas). En **App Review Information** van el correo y la contraseña, y e
 
 ## Riesgos conocidos
 
-- **Guía 4.2 (solo una web):** mitigado con avisos nativos, links universales, permisos y la
-  pantalla sin conexión. Si Apple insiste, el siguiente paso es «Compartir a Maven» desde
+- **Guía 4.2 (solo una web):** mitigado con las pantallas dentro de la app, avisos nativos, links
+  universales y permisos. Si Apple insiste, el siguiente paso es «Compartir a Maven» desde
   Fotos/Archivos (extensión para compartir).
 - **Llamadas con la app cerrada:** suenan como aviso urgente, no como llamada de teléfono
   (CallKit/PushKit queda para una versión siguiente).

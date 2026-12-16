@@ -46,3 +46,8 @@ infra/*/.env
 /.guarda-tsc.json
 frontend/public/_ogf/
 frontend/public/_propuestas-og.html
+
+# El paquete de la app de iPhone: lo arma scripts/iphone/construir.mjs
+/movil/www/
+/scripts/iphone/.inventario.json
+/scripts/iphone/.prefijos.json

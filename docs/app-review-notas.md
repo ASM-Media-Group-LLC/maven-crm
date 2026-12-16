@@ -1,32 +1,53 @@
-Maven: Team Workspace is a workplace communication app for companies of any industry and size (similar in purpose to Slack or Microsoft Teams). It is free and publicly available: any organization can request its workspace at https://app.maven-ai.me ("Request a demo" on the sign-in screen) and invite its employees, who then sign in on iPhone with the account their company created for them.
+# Textos para Apple (borrador del 16/12/2026, build 2)
 
-1. SCREEN RECORDING
-The recording is attached to our reply in App Review. It starts at app launch and shows: sign in, the rules of use, the dashboard, Messenger (sending a message), reporting a user, blocking a user, Cowork (virtual office), the account deletion screen (Settings > My account > Delete my account) and sign out.
+Nada de esto se ha mandado. Antes de enviarlo lo aprueba Alvaro, y la build 2 ya tiene que estar subida.
 
-2. PURPOSE AND AUDIENCE
-Audience: employees of companies that use Maven (offices, agencies, remote and hybrid teams).
-Problem it solves: teams spread between home and office lose track of each other. Maven gives them one place for chat, voice/video calls, a virtual office (Cowork) to see who is available and the team calendar.
-Value: employees stay connected from their phone with the same workspace they use on their computer.
+## 1. Respuesta al rechazo (guía 2.5.19)
 
-3. HOW TO ACCESS (demo account)
+Hello, and thank you for the review.
+
+You were right. The previous build was a native shell that loaded our full web platform, so it could reach modules that our App Store description did not mention. We have corrected this in version 1.0 (build 2).
+
+What was in the web platform and not described: sales and lead management, shared customer inboxes, contacts, modules for managing content creators and the staff who chat on their behalf, staff evaluation, human resources and attendance, finance, and file storage.
+
+What changed in build 2:
+- The app no longer loads our website. Its screens are bundled inside the app.
+- The modules above are not hidden or switched off: they were removed from the app. They remain available only on the web and desktop versions of Maven, for companies that use them.
+- The iPhone app contains only: home, Messenger (chat, voice and video calls), Meet, Cowork (virtual office), calendar, email, notifications and account settings.
+- The App Store description now lists these features and says that other modules are not in this app.
+
+We also want to be clear about Cowork. A company's administrators and supervisors can see and hear a Cowork room from the desktop version, including without being shown in the list of people. The iPhone app now states this in the guidelines each person accepts before using the app, and in a notice that stays visible at the top of the screen while they are in a room. On desktop, a company can also set up camera and screen checks during work time; the iPhone app does not perform those checks.
+
+The demo account and steps are in the App Review notes. We are happy to answer any question.
+
+## 2. Notas de revisión
+
+Maven: Team Workspace is a workplace communication app for companies (similar in purpose to Slack or Microsoft Teams). It is free. An organization requests its workspace at https://app.maven-ai.me and its administrators create the accounts, so the app has sign in only: no sign-up and no purchases.
+
+WHAT IS IN THE APP
+Home, Messenger (chat, voice and video calls), Meet, Cowork (virtual office), calendar, email, notifications, settings. The screens are bundled in the app; it does not load our website. Our web and desktop versions have more modules (sales and leads, shared inboxes, contacts, content creator management, staff evaluation, human resources, finance, file storage). They are not in the iPhone app.
+
+HOW TO ACCESS (demo account)
 Email: alvarostephan+appreview@gmail.com
-Password: (the one already in the Sign-In Information field)
-This account belongs to "Northwind Demo", a sample company with sample coworkers (Maya Chen, Sam Patel) and sample chats. No setup is needed.
-- Messenger: open the chat with Maya Chen and send a message. Open the chat header menu (⋮) to "Report Maya Chen" or "Block Maya Chen" (blocking can be undone from the same menu).
-- Cowork: tap Cowork to enter the "Northwind HQ" virtual office.
-- Calendar: open the menu > Office > Calendar.
-- Delete account: tap your name at the bottom of the menu > Settings > My account > "Delete my account" at the bottom of the page (it deletes the account; please do not confirm on the demo account so other reviewers can still use it, or tell us and we will restore it).
-Accounts are created by each company's administrator, so the app has sign in only (no sign-up inside the app) and no purchases.
+Password: in the Sign-In Information field.
+It belongs to "Northwind Demo", a sample company with sample coworkers (Maya Chen, Sam Patel) and sample chats.
+- Messenger: open the chat with Maya Chen and send a message. The chat header menu (⋮) has Report and Block (blocking can be undone there).
+- Cowork: open the menu > Cowork to enter the "Northwind HQ" virtual office.
+- Meet, Calendar and Mail: open the menu. Mail shows messages only if the company has connected a mailbox.
+- Delete account: open the menu > Settings > "Delete my account" at the bottom. Please do not confirm it on the demo account, or tell us and we will restore it.
 
-4. EXTERNAL SERVICES
-- Supabase: database, authentication and file storage.
-- LiveKit: real-time voice and video calls.
-- Apple Push Notification service: notifications.
-- Zoho Mail (optional, only if a company connects its own mailbox).
-No AI services, payment processors or third-party data providers are used in the app.
+COWORK, CAMERA AND MICROPHONE
+Cowork is a virtual office with live audio and video rooms. Supervisors can open rooms, invite people, see who is present or on a break, and send notices. Administrators and supervisors can see and hear a room from the desktop version, including without being shown in the list of people. The app says so in the guidelines accepted at first sign in and in a notice always visible in the room. Calls and meetings can be recorded by people with permission; everyone in the call sees a recording indicator.
 
-5. REGIONAL DIFFERENCES
-The app works the same in all regions where it is available. The interface is in English and adapts to the device language (Spanish, German, French, Italian, Portuguese).
+EXTERNAL SERVICES
+Supabase (database, sign in, files), LiveKit (voice and video), Apple Push Notification service, and Zoho Mail (only if a company connects its mailbox).
 
-6. REGULATED INDUSTRY
-Not applicable. Maven is general workplace software and does not operate in a regulated industry or use protected third-party content.
+REGIONS AND INDUSTRY
+The app works the same everywhere and is available in English, Spanish, German, French, Italian and Portuguese. It is general workplace software.
+
+## 3. Antes de enviarlo
+
+- Grabar el video con la build 2 (el anterior muestra la versión vieja).
+- Probar con la cuenta demo en un iPhone: entrar, una llamada, Cowork y un aviso.
+- Cambiar en la tienda la descripción, el texto promocional y las palabras clave (`docs/app-iphone.md`, punto 4).
+- Alvaro decide si se agrega a la política de privacidad pública lo de Cowork (hoy no lo dice).

@@ -1,4 +1,4 @@
-import { TODAS_LAS_CLAVES } from "./catalogo";
+import { ENTRADA_DEL_MODULO, TODAS_LAS_CLAVES } from "./catalogo";
 
 export interface FuncionesPosicion {
   uid: string;
@@ -19,8 +19,7 @@ const claves = new Set(TODAS_LAS_CLAVES);
 export function alcancePosicion(estado: FuncionesPosicion | undefined, modulo: string): "all" | "subordinates" | "self" | null {
   if (estado?.bloqueada) return "self";
   if (!estado?.aplica) return null;
-  const entrada: Record<string,string> = { "Cowork": "Cowork|*", "Scouter Assist": "Scouter Assist|Mis Tareas", "LeadGen": "LeadGen|Lista", "Promolog": "Promolog|Promos", "CRM": "Contactos|Contactos" };
-  const clave = entrada[modulo] ?? `${modulo}|*`;
+  const clave = ENTRADA_DEL_MODULO[modulo] ?? `${modulo}|*`;
   if (decisionPosicion(estado,clave) !== true) return "self";
   const alcance = estado.alcances?.[clave];
   return alcance === "all" || alcance === "subordinates" ? alcance : "self";

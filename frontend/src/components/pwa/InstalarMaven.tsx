@@ -1,3 +1,4 @@
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useState } from "react";
 import { Check, ChevronDown, Copy, Download, Share, Smartphone, SquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export default function InstalarMaven({
 
   const copiarEnlace = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/dashboard`);
+      await navigator.clipboard.writeText(`${getPublicBaseUrl()}/dashboard`);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     } catch {

@@ -20,7 +20,7 @@ export default function AvisoChatter({ nombreDe, etiqueta, onCerrar, t, classNam
   return (
     <div
       role="alert"
-      data-testid="aviso-chatter"
+      data-testid="aviso-supervisor"
       className={cn(
         "absolute left-1/2 top-4 z-50 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2",
         "overflow-hidden rounded-2xl border border-amber-400/60 bg-slate-900/95 shadow-2xl ring-1 ring-amber-400/30 backdrop-blur",

@@ -1,0 +1,6 @@
+{
+  "VITE_PUBLIC_URL": "https://app.maven-ai.me",
+  "VITE_PUERTA_EDIFICIO": "1",
+  "VITE_EDIFICIO_URL": "https://ezeigddgkaemxpshghmu.supabase.co",
+  "VITE_EDIFICIO_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV6ZWlnZGRna2FlbXhwc2hnaG11Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTQ0NzQsImV4cCI6MjExMDM3MDQ3NH0.W_K--35WPKB61zlSKJzwO71iL4ztiYndc3sVMjHLX1o"
+}

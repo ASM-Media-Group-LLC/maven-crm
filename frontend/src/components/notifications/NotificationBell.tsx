@@ -11,6 +11,7 @@ import { resolveDeepLink } from "@/lib/notificationHelpers";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { EN_IPHONE } from "@/lib/enIphone";
 import NotificationItem from "./NotificationItem";
 import { esDeArgos, esDeRrhh, sinLeer } from "./PiezasAviso";
 import { BOTON_TOPBAR } from "@/components/dashboard/topbarStyles";
@@ -35,8 +36,10 @@ import { PendientesEnCampana, usePendientesDeGestion } from "@/components/hr/Pen
 type Filtro = "todas" | "argos" | "rrhh" | "menciones";
 
 const FILTROS: Array<{ k: Filtro; etq: TranslationKey; es: (n: Notification) => boolean }> = [
-  { k: "argos", etq: "shared.notif.filtro.argos", es: esDeArgos },
-  { k: "rrhh", etq: "shared.notif.filtro.rrhh", es: esDeRrhh },
+  ...(EN_IPHONE ? [] : [
+    { k: "argos" as const, etq: "shared.notif.filtro.argos" as const, es: esDeArgos },
+    { k: "rrhh" as const, etq: "shared.notif.filtro.rrhh" as const, es: esDeRrhh },
+  ]),
   // Que te nombren con @ (el trigger la marca con su tipo propio).
   { k: "menciones", etq: "shared.notif.filtro.menciones", es: (n) => n.type === TIPO_MENCION },
 ];

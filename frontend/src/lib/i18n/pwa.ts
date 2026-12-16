@@ -2,7 +2,7 @@
 //
 // Las claves de este archivo empiezan con uno de sus prefijos (los fija
 // test/i18n/diccionarioPorModulo.test.ts). Ver lib/i18n.ts.
-export const PREFIJOS_PWA = ["pwa.", "push."] as const;
+export const PREFIJOS_PWA = ["pwa.", "push.", "iphone."] as const;
 
 export const pwa = {
   // PWA: instalar Maven en el teléfono y avisos push en este dispositivo
@@ -102,6 +102,18 @@ export const pwa = {
   "push.dispositivo.ayudaEmergenteAndroid": { es: "¿El aviso solo aparece al bajar la barra de notificaciones y no como ventana emergente? Es un ajuste de Android: Ajustes → Notificaciones → Maven (o Chrome → Notificaciones de sitios) → activa «Emergente» o «Mostrar en pantalla».", en: "Does the alert only show when you pull down the notification shade, not as a pop-up? It's an Android setting: Settings → Notifications → Maven (or Chrome → Site notifications) → turn on “Pop on screen”." },
   "push.dispositivo.exito": { es: "Avisos activados en este dispositivo", en: "Alerts turned on for this device" },
   "push.dispositivo.error": { es: "No se pudo activar. Intenta de nuevo.", en: "Couldn't turn it on. Try again." },
+  // La app de iPhone (appIphone/, 16/12/2026)
+  "iphone.hola": { es: "Hola, {name}", en: "Hi, {name}" },
+  "iphone.hoy": { es: "Tu día", en: "Your day" },
+  "iphone.sinEventos": { es: "No tienes eventos hoy", en: "You have no events today" },
+  "iphone.agendaFallo": { es: "No se pudo leer tu agenda. Toca para reintentar", en: "Your calendar could not be loaded. Tap to retry" },
+  "iphone.todoElDia": { es: "Todo el día", en: "All day" },
+  "iphone.sinConexion": { es: "No pudimos cargar tus datos. Revisa tu conexión; tu sesión sigue abierta.", en: "We could not load your data. Check your connection; you are still signed in." },
+  "iphone.reintentar": { es: "Reintentar", en: "Try again" },
+  "iphone.avisos": { es: "Notificaciones", en: "Notifications" },
+  // Apple (2.5.14 y 2.5.19): quien usa Cowork sabe siempre que la administración puede verlo y oírlo.
+  "iphone.coworkVisible": { es: "La administración de tu empresa puede ver y oír esta sala", en: "Your company's administrators can see and hear this room" },
+  "iphone.coworkVisibleRegla": { es: "Cowork es una oficina virtual: mientras estás en una sala, la administración y tus supervisores pueden ver y oír lo que compartes, aunque no aparezcan en la lista de personas.", en: "Cowork is a virtual office: while you are in a room, your company's administrators and your supervisors can see and hear what you share, even if they are not shown in the list of people." },
   "pwa.app.soloEnComputadora": { es: "Disponible en la computadora", en: "Available on desktop" },
   "pwa.reglas.titulo": { es: "Reglas de uso", en: "Community guidelines" },
   "pwa.reglas.intro": { es: "Maven es el espacio de trabajo de tu empresa. Para seguir, aceptas estas reglas:", en: "Maven is your company's workspace. To continue, you agree to these guidelines:" },

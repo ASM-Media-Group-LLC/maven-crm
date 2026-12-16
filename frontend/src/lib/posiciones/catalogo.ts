@@ -1427,3 +1427,6 @@ export const CATALOGO_POSICIONES: SeccionCatalogo[] = [
 export const TODAS_LAS_CLAVES: string[] = CATALOGO_POSICIONES.flatMap((s) =>
   s.grupos.flatMap((g) => g.filas.flatMap((f) => f.funciones.map((fn) => fn.clave))),
 );
+
+/** La función que abre cada módulo, cuando no es `Módulo|*`. */
+export const ENTRADA_DEL_MODULO: Record<string, string> = { "Cowork": "Cowork|*", "Scouter Assist": "Scouter Assist|Mis Tareas", "LeadGen": "LeadGen|Lista", "Promolog": "Promolog|Promos", "CRM": "Contactos|Contactos" };

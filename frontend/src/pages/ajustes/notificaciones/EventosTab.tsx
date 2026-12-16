@@ -1,3 +1,4 @@
+import { EN_IPHONE } from "@/lib/enIphone";
 import { Link } from "react-router-dom";
 import { CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -26,7 +27,7 @@ const CANALES: { canal: CanalDeAviso; label: TranslationKey; icon: typeof Bell; 
 // El nombre del módulo se GUARDA en notification_preferences.module (es dato y
 // no cambia); aquí solo se elige cómo se muestra. Uno que no esté en el mapa se
 // muestra tal cual (los nombres propios: Messenger, Cowork, Closers).
-const NOMBRE_DEL_MODULO: Record<string, TranslationKey> = {
+const NOMBRE_DEL_MODULO: Record<string, TranslationKey> = EN_IPHONE ? { Correo: "settings.notif.ev.mod.mail" } : {
   Correo: "settings.notif.ev.mod.mail",
   Bandeja: "settings.notif.ev.mod.inbox",
   Evaluador: "settings.notif.ev.mod.evaluator",
