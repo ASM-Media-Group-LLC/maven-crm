@@ -131,12 +131,16 @@ describe("A · un solo link: /unirse", () => {
 });
 
 describe("D · la entrada: navegador primero", () => {
-  it("«Recordar mi elección» arranca desmarcado y el botón grande es el navegador", () => {
+  it("«Abrir siempre en la app» arranca desmarcado y, sin sesión, el botón grande es el navegador", () => {
     expect(ENTRADA).toContain("useState(false)");
     const navegador = ENTRADA.indexOf('data-testid="entrada-navegador"');
     const app = ENTRADA.indexOf('data-testid="entrada-app"');
     expect(navegador).toBeGreaterThan(0);
     expect(navegador).toBeLessThan(app);
+    expect(ENTRADA).toContain("{conSesion ? [botonApp, botonNavegador] : [botonNavegador, botonApp]}");
+  });
+  it("14/12/2026: elegir el navegador ya no se queda guardado (siempre se vuelve a preguntar)", () => {
+    expect(ENTRADA).not.toContain('guardarPreferencia("nunca")');
   });
 });
 
