@@ -8,7 +8,7 @@
 // traduce el error del navegador a una causa que la persona entiende, y se
 // decide cuándo el vigilante la vuelve a pedir sola.
 
-export type CausaFalloCamara = "ocupada" | "permiso" | "sin_camara" | "otro";
+export type CausaFalloCamara = "ocupada" | "permiso" | "sin_camara" | "sin_imagen" | "otro";
 
 /** El error de getUserMedia (o de LiveKit) → la causa. */
 export function causaDeFalloDeCamara(err: unknown): CausaFalloCamara {

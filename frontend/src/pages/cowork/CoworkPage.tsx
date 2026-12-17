@@ -16,6 +16,7 @@ import CoworkCreateDialog from "./CoworkCreateDialog";
 import CoworkAccesosDialog from "./CoworkAccesosDialog";
 import CoworkSolicitud from "./CoworkSolicitud";
 import CoworkLobby from "./CoworkLobby";
+import { AvisoSalaVisible } from "./AvisoSalaVisible";
 import CoworkHostDashboard from "./CoworkHostDashboard";
 import CoworkParticipantView from "./CoworkParticipantView";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import {
 import { normalizeRoomCode, isCompleteRoomCode, ROOM_CODE_LENGTH } from "@/lib/coworkRoomCode";
 import { Plus, Users2, ArrowRight, KeyRound, Loader2, VenetianMask, LogOut, History, MoreHorizontal, Power } from "lucide-react";
 import CoworkIncognitoView from "./CoworkIncognitoView";
+import { EN_IPHONE } from "@/lib/enIphone";
 import { BloqueoSoloApp, useCoworkSoloApp } from "@/components/CoworkSoloApp";
 import { toast } from "sonner";
 import { useFormato } from "@/hooks/useFormato";
@@ -590,7 +592,7 @@ function CoworkPorSesion() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-48" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                        {isAdmin && (
+                        {!EN_IPHONE && isAdmin && (
                           <DropdownMenuItem onClick={() => setSearchParams({ session: s.id, spy: "1" })}>
                             <VenetianMask className="mr-2 h-4 w-4" /> {t("cowork.page.incognito")}
                           </DropdownMenuItem>
@@ -652,7 +654,7 @@ function CoworkPorSesion() {
                     <p className="text-xs text-muted-foreground">{s.rooms.length === 1 ? t("cowork.page.oneRoomIdle") : t("cowork.page.roomsIdle", { n: s.rooms.length })}</p>
                   )
                 ) : null}
-                {s.incognito.length > 0 && (
+                {!EN_IPHONE && s.incognito.length > 0 && (
                   <p className="truncate text-[11px] text-primary" title={t("cowork.page.adminsOnly")}>🕶 {s.incognito.join(", ")}</p>
                 )}
 
@@ -759,7 +761,7 @@ function CoworkPorSesion() {
   // Modo incógnito (solo admin): va ANTES de los checks de membresía/lobby a
   // propósito — la gracia es observar SIN ser miembro. Con ?spy=1 y sin rol
   // admin se cae al flujo normal (y el edge rechazaría los tokens igual).
-  if (searchParams.get("spy") === "1" && isAdmin) {
+  if (!EN_IPHONE && searchParams.get("spy") === "1" && isAdmin) {
     return (
       <CoworkIncognitoView
         sessionId={sessionId}
@@ -814,11 +816,11 @@ function CoworkPorSesion() {
 
   // Host view
   if (cowork.isHost) {
-    return <CoworkHostDashboard cowork={cowork} userId={userId!} />;
+    return <><AvisoSalaVisible /><CoworkHostDashboard cowork={cowork} userId={userId!} /></>;
   }
 
   // Participant view
-  return <CoworkParticipantView cowork={cowork} userId={userId!} />;
+  return <><AvisoSalaVisible /><CoworkParticipantView cowork={cowork} userId={userId!} /></>;
 }
 
 // Shown briefly while we redirect participants out of an ended Cowork session

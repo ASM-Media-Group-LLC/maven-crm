@@ -1,3 +1,4 @@
+import { EN_IPHONE } from "@/lib/enIphone";
 import { useEffect, useState } from "react";
 import { esAppNativa } from "@/lib/appNativa";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -239,7 +240,7 @@ const Login = () => {
               probar Maven pide una demo desde la portada. */}
           {/* En la app de iPhone solo se entra con la cuenta que da la empresa
               (Alvaro, 01/12/2026): la demo y el registro viven en la web. */}
-          {!esAppNativa() && (
+          {!EN_IPHONE && !esAppNativa() && (
             <Link to="/#demo" className="inline-flex min-h-11 items-center justify-center px-2 text-center text-white/40 hover:text-white hover:underline">
               {t("auth.pideDemo")}
             </Link>

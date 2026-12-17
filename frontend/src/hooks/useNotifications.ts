@@ -7,6 +7,8 @@ import { useNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { useNotificationSettings } from "@/hooks/useNotificationSettings";
 import { playNotificationSound } from "@/hooks/useBrowserNotifications";
 
+import { avisoVaAqui } from "@/lib/avisosDeAqui";
+import { EN_IPHONE } from "@/lib/enIphone";
 import { useCanalQueRevive } from "./useCanalQueRevive";
 export interface Notification {
   id: string;
@@ -125,6 +127,7 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
             // Ajustes → Eventos → "En Maven" apagado para este tipo: la fila se
             // guarda igual (de ella salen el push y el correo), pero acá ni se
             // muestra ni suena.
+            if (!avisoVaAqui(n)) return;
             if (n.type && !isCanalActivoRef.current(n.type, "in_app")) return;
             if (sonidoRef.current.sonar && !sonidoRef.current.noMolestar) playNotificationSound();
           }
@@ -138,6 +141,7 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
   const filteredNotifications = (query.data ?? []).filter((n) => {
     // Exclude orphaned notifications (no user_id and no role_target)
     if (!n.user_id && !n.role_target) return false;
+    if (!avisoVaAqui(n)) return false;
     // Permission filter
     if (n.required_permission_module && !canAccess(n.required_permission_module, n.required_permission_submodule ?? undefined)) {
       return false;
@@ -164,10 +168,13 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
 
   const markAllAsRead = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
+      let q = supabase
         .from("notifications")
         .update({ is_read: true, status: "read" } as any)
         .in("status", ["new"]);
+      // En el iPhone solo los que se ven: los de otras áreas siguen sin leer en la web.
+      if (EN_IPHONE) q = q.in("id", filteredNotifications.map((n) => n.id));
+      const { error } = await q;
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
@@ -186,10 +193,12 @@ export function useNotifications(options: UseNotificationsOptions = {}) {
 
   const archiveAll = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
+      let q = supabase
         .from("notifications")
         .update({ status: "archived" } as any)
         .in("status", ["new", "read"]);
+      if (EN_IPHONE) q = q.in("id", filteredNotifications.map((n) => n.id));
+      const { error } = await q;
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),

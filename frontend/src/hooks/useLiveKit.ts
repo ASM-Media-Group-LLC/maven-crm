@@ -5,6 +5,7 @@ import {
   RoomEvent,
   Track,
   LocalAudioTrack,
+  LocalVideoTrack,
   ConnectionState,
   DisconnectReason,
   Participant,
@@ -72,8 +73,9 @@ import { anotarVoz } from "@/lib/vozPropia";
 import { esIdentidadDeInvitado, jsonSeguro, mensajeDeError } from "@/lib/invitadoDeAfuera";
 import {
   REINTENTOS_ANTES_DE_AVISAR, VIGILANTE_CAMARA_INICIAL, VIGILAR_CAMARA_MS, causaDeFalloDeCamara, decidirRepararCamara,
-  type CausaFalloCamara, type EstadoVigilanteCamara,
+  REINTENTO_LENTO_MS, type CausaFalloCamara, type EstadoVigilanteCamara,
 } from "@/lib/falloDeCamara";
+import { SOSPECHAS_ANTES_DE_PROBAR, cuadrosEnviados, cuadrosQuietos, daImagen } from "@/lib/imagenDeCamara";
 
 // La recarga a mitad de llamada se revisa UNA vez por página (al primer connect,
 // cuando ya hay sesión para anotarla). Ver saludDeLlamada.ts.
@@ -389,7 +391,7 @@ const ROOM_OPTIONS: RoomOptions = {
   },
   // NO desconectar al pasar la pestaña a segundo plano / congelarse (cambiar de ventana o app):
   // esto tiraba a los participantes cuando se iban a hacer otra cosa. El cierre REAL de la
-  // pestaña ya lo maneja el beforeunload de LiveKitCallView y el pagehide de CoworkParticipantView;
+  // pestaña ya lo maneja el pagehide de LiveKitCallView y el pagehide de CoworkParticipantView;
   // ante un corte de red, la reconnectPolicy de abajo reconecta de forma transparente.
   disconnectOnPageLeave: false,
   // Reconnection resilience — Google Meet reconnects transparently
@@ -495,6 +497,8 @@ export function useLiveKit() {
   // CÁMARA QUE SE CAE O NO PRENDE (19/11/2026, lib/falloDeCamara.ts): la causa
   // para el cartel, si la persona la quiere prendida, y el vigilante.
   const [falloDeCamara, setFalloDeCamara] = useState<CausaFalloCamara | null>(null);
+  const falloDeCamaraRef = useRef<CausaFalloCamara | null>(null);
+  falloDeCamaraRef.current = falloDeCamara;
   const quiereCamaraRef = useRef(false);
   const vigilanteCamaraRef = useRef<EstadoVigilanteCamara>(VIGILANTE_CAMARA_INICIAL);
   const ultimoErrorCamaraRef = useRef<unknown>(null);
@@ -1339,6 +1343,14 @@ export function useLiveKit() {
       try {
         await disposeBackgroundProcessor();
         await room.localParticipant.setCameraEnabled(false);
+        // De cero de verdad (16/12/2026): con la cámara ya publicada, LiveKit solo
+        // la «desmutea» y repite el pedido de antes —misma cámara, misma medida—,
+        // sin mirar lo que se le pasa acá. Sin publicación, la pide de nuevo.
+        const vieja = room.localParticipant.getTrackPublication?.(Track.Source.Camera)?.track;
+        if (vieja) {
+          try { await withTimeout(Promise.resolve(room.localParticipant.unpublishTrack(vieja, true)), 2_000, "cam-soltar"); }
+          catch { /* se pide igual */ }
+        }
         await wait(80);
         await room.localParticipant.setCameraEnabled(true, getVideoConstraint(undefined, useBackgroundSafeProfile), PUBLICACION_DE_CAMARA);
         const isReady = await waitForCameraPublication(room, [100, 200, 400]);
@@ -1915,7 +1927,9 @@ export function useLiveKit() {
       let tokenData: { token: string; url: string } | null = null;
       for (let ronda = 0; tokenData === null; ronda++) {
         try {
-          tokenData = await pedirToken();
+          // Con límite (16/12/2026): un pedido que nunca contesta dejaba la entrada
+          // trabada para siempre, sin error y sin reintento.
+          tokenData = await withTimeout(pedirToken(), 15_000, "token");
         } catch (e) {
           if (ronda >= esperasToken.length || !vigente()) throw e;
           await new Promise((r) => setTimeout(r, esperasToken[ronda]));
@@ -2101,8 +2115,11 @@ export function useLiveKit() {
         });
       });
       room.on(RoomEvent.TrackUnmuted, debouncedRefresh);
+      // Las cámaras que publicó ESTA sala: al cortarse hay que soltarlas a mano.
+      const camarasDeEstaSala = new Set<{ stop: () => void }>();
       room.on(RoomEvent.LocalTrackPublished, (publication) => {
         if (publication?.source === Track.Source.Microphone) vigilarMicro(room);
+        if (publication?.source === Track.Source.Camera && publication.track) camarasDeEstaSala.add(publication.track);
         // La cámara recién publicada (o republicada tras una reconexión, con un
         // emisor nuevo) sale con el perfil que le toca según lo último que se
         // sabe del internet de subida (lib/perfilDeCamara.ts).
@@ -2286,11 +2303,23 @@ export function useLiveKit() {
         } catch {}
       });
 
-      room.on(RoomEvent.Disconnected, (razon) => {
+      room.on(RoomEvent.Disconnected, (razonDeLiveKit) => {
+        // LA CÁMARA SE SUELTA SIEMPRE (16/12/2026). Con `stopLocalTrackOnUnpublish:
+        // false` LiveKit no la apaga cuando el corte viene de afuera (se cayó la
+        // red, la sala la tomó la app): quedaba prendida y sin dueño, y en Windows
+        // el otro programa —o la misma app al volver— la encontraba «ocupada».
+        for (const camara of camarasDeEstaSala) { try { camara.stop(); } catch { /* ya estaba suelta */ } }
+        camarasDeEstaSala.clear();
         // ⚠️ Solo la sala VIGENTE. El Disconnected de una sala vieja llega tarde
         // (después de que el reintento ya empezó) y pisaba el estado de la nueva:
         // dejaba la razón CLIENT_INITIATED y el reloj volvía a "sin cámara".
         if (roomRef.current !== room) return;
+        // UN INTENTO DE VOLVER QUE FALLA NO ES UNA SALIDA (16/12/2026). LiveKit lo
+        // avisa como CLIENT_INITIATED, igual que si la persona colgara, y el reloj
+        // saltaba de «sin conexión» a «sin cámara» en cada intento (40 min así el
+        // 15/12). Quien sale de verdad suelta roomRef antes y no llega hasta acá.
+        const falloElReintento = razonDeLiveKit === DisconnectReason.CLIENT_INITIATED && reentradasRef.current > 0;
+        const razon = falloElReintento ? undefined : razonDeLiveKit;
         // Nos la tomaron desde otro lado: se anota desde dónde (la app, otra
         // ventana, otra pestaña) y que ESTA la soltó, para que ni una recarga la
         // haga volver sola (lib/sesionDuplicada.ts). No hay re-entrada:
@@ -2318,7 +2347,8 @@ export function useLiveKit() {
         const durmio = fueUnaCaida(razon) ? vigiaDelSueno().durmioHacePoco() : null;
         // Con identidad duplicada va también desde dónde se soltó y quién la
         // tiene: así llamada_cortes dice cuántas son app ↔ navegador.
-        anotarCorte(fueUnaCaida(razon) ? "caida" : "salida", room.name, razon,
+        // (El reintento fallido es la MISMA caída: no se anota otra vez.)
+        if (!falloElReintento) anotarCorte(fueUnaCaida(razon) ? "caida" : "salida", room.name, razon,
           quien ? { cliente: escritorio() ? "app" : "navegador", quien } : undefined);
         pararMuestreoRef.current?.();
         if (!fueUnaCaida(razon)) borrarLlamadaEnCurso();
@@ -3064,6 +3094,62 @@ export function useLiveKit() {
   // Si no hay caso, el cartel dice por qué. Lo que la persona apagó (o la
   // pausa, o el momento privado) no se toca: eso pasa por toggleCam.
   const reparandoCamaraRef = useRef(false);
+
+  // PRENDIDA PERO SIN IMAGEN (16/12/2026, lib/imagenDeCamara.ts). La pista está
+  // viva y publicada, pero no llega un solo cuadro: recuadro negro sin aviso.
+  // Primero se saca el fondo (si es lo que se trabó, la cámara sola se ve); si la
+  // cámara tampoco da imagen, se dice y se reinicia, cada 30 s como mucho.
+  const imagenRef = useRef<{ cuadros: number | null; sospechas: number; ultimoArreglo: number }>({ cuadros: null, sospechas: 0, ultimoArreglo: 0 });
+  const revisarImagen = useCallback(async (room: Room, cruda: MediaStreamTrack) => {
+    const m = imagenRef.current;
+    const bien = () => { m.sospechas = 0; setFalloDeCamara((f) => (f ? null : f)); };
+    // Escondida, el navegador frena los videos: ahí no se puede probar nada.
+    if (camToggleInFlightRef.current || reparandoCamaraRef.current || document.visibilityState !== "visible") {
+      m.cuadros = null; m.sospechas = 0;
+      return;
+    }
+    const pista = getLocalCameraTrack(room) as LocalVideoTrack | null;
+    if (!pista) return;
+    const cuadros = await cuadrosEnviados(pista.sender);
+    const quieta = cruda.muted || cuadrosQuietos(m.cuadros, cuadros);
+    m.cuadros = cuadros;
+    if (!quieta) { bien(); return; }
+    if (++m.sospechas < SOSPECHAS_ANTES_DE_PROBAR) return;
+    reparandoCamaraRef.current = true;
+    try {
+      const sigue = () => roomRef.current === room && getLocalCameraTrack(room) === pista
+        && hasActiveCameraPublication(room) && !camToggleInFlightRef.current;
+      if (await daImagen(pista.mediaStreamTrack)) { if (sigue()) bien(); return; }
+      if (!sigue() || document.visibilityState !== "visible") return;
+      if (Date.now() - m.ultimoArreglo < REINTENTO_LENTO_MS) return;
+      m.ultimoArreglo = Date.now();
+      falloCamaraParaSaludRef.current = "sin_imagen";
+      const conFondo = !!bgProcessorRef.current;
+      console.warn("[LiveKit] la cámara está prendida pero no da imagen; la reinicio", { conFondo, muted: cruda.muted });
+      camToggleInFlightRef.current = true;
+      try {
+        if (conFondo) {
+          // El fondo no vuelve solo en esta llamada: sería trabarse otra vez.
+          skipAutoBackgroundRestoreRef.current = true;
+          try { await withTimeout(Promise.resolve(pista.stopProcessor?.()), 1500, "bg-stop-sin-imagen"); } catch { /* sigue abajo */ }
+          await disposeBackgroundProcessor();
+          setFondoCorregido("none");
+          if (await daImagen(pista.mediaStreamTrack)) { refreshParticipants(); bien(); return; }
+        }
+        setFalloDeCamara("sin_imagen");
+        await withTimeout(pista.restartTrack(getVideoConstraint(preferredDevicesRef.current.videoDeviceId)), 10_000, "cam-restart");
+        if (await daImagen(pista.mediaStreamTrack)) { refreshParticipants(); bien(); }
+      } finally {
+        camToggleInFlightRef.current = false;
+      }
+    } catch (err) {
+      console.warn("[LiveKit] no pude reiniciar la cámara sin imagen:", err);
+    } finally {
+      m.cuadros = null;
+      reparandoCamaraRef.current = false;
+    }
+  }, [getLocalCameraTrack, hasActiveCameraPublication, disposeBackgroundProcessor, refreshParticipants]);
+
   useEffect(() => {
     const tic = async () => {
       const room = roomRef.current;
@@ -3076,9 +3162,10 @@ export function useLiveKit() {
       const caida = !activa || !cruda || cruda.readyState !== "live";
       if (!caida) {
         vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
-        setFalloDeCamara((f) => (f ? null : f));
+        await revisarImagen(room, cruda);
         return;
       }
+      imagenRef.current = { cuadros: null, sospechas: 0, ultimoArreglo: 0 };
       const { reparar, memoria } = decidirRepararCamara(
         { conectado, quiere: quiereCamaraRef.current, ocupado: camToggleInFlightRef.current || reparandoCamaraRef.current, caida },
         vigilanteCamaraRef.current,
@@ -3108,14 +3195,28 @@ export function useLiveKit() {
     };
     const id = window.setInterval(() => { void tic(); }, VIGILAR_CAMARA_MS);
     return () => window.clearInterval(id);
-  }, [hasActiveCameraPublication, getLocalCameraTrack, enableCameraWithRecovery, refreshParticipants]);
+  }, [hasActiveCameraPublication, getLocalCameraTrack, enableCameraWithRecovery, refreshParticipants, revisarImagen]);
 
   /** El botón «Reintentar» del cartel: borra la cuenta y la pide ya. */
   const reintentarCamara = useCallback(async () => {
     vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
     const room = roomRef.current;
     if (!room || camToggleInFlightRef.current) return;
-    if (hasActiveCameraPublication(room)) { setFalloDeCamara(null); return; }
+    if (hasActiveCameraPublication(room)) {
+      // Prendida sin imagen: se reinicia ya, sin esperar al próximo intento.
+      const pista = falloDeCamaraRef.current === "sin_imagen" ? getLocalCameraTrack(room) as LocalVideoTrack | null : null;
+      if (!pista) { setFalloDeCamara(null); return; }
+      camToggleInFlightRef.current = true;
+      try {
+        await withTimeout(pista.restartTrack(getVideoConstraint(preferredDevicesRef.current.videoDeviceId)), 10_000, "cam-restart");
+        if (await daImagen(pista.mediaStreamTrack)) { setFalloDeCamara(null); refreshParticipants(); }
+      } catch (err) {
+        console.warn("[LiveKit] no pude reiniciar la cámara:", err);
+      } finally {
+        camToggleInFlightRef.current = false;
+      }
+      return;
+    }
     quiereCamaraRef.current = true;
     camToggleInFlightRef.current = true;
     try {
@@ -3125,7 +3226,7 @@ export function useLiveKit() {
     } finally {
       camToggleInFlightRef.current = false;
     }
-  }, [hasActiveCameraPublication, enableCameraWithRecovery, refreshParticipants]);
+  }, [hasActiveCameraPublication, getLocalCameraTrack, enableCameraWithRecovery, refreshParticipants]);
 
   // ── Screen share (using ref to avoid stale closure) ───────────
   const isScreenSharingRef = useRef(isScreenSharing);

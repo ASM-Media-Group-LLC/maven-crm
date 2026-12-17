@@ -637,6 +637,8 @@ export const messenger = {
   "messenger.callView.camaraFallo.ocupadaDetalle": { es: "Cierra Zoom, WhatsApp, Teams u otra pestaña o ventana de Maven, y toca Reintentar.", en: "Close Zoom, WhatsApp, Teams or any other Maven tab or window, then tap Retry." },
   "messenger.callView.camaraFallo.permisoTitulo": { es: "Maven no tiene permiso para tu cámara", en: "Maven doesn't have permission for your camera" },
   "messenger.callView.camaraFallo.permisoDetalle": { es: "Dale permiso en el candado de la barra de direcciones o en la privacidad del sistema, y toca Reintentar.", en: "Allow it from the lock in the address bar or in your system privacy settings, then tap Retry." },
+  "messenger.callView.camaraFallo.sinImagenTitulo": { es: "Tu cámara está prendida pero no da imagen", en: "Your camera is on but there's no picture" },
+  "messenger.callView.camaraFallo.sinImagenDetalle": { es: "La estamos reiniciando. Si sigue así, cierra otros programas que usen la cámara o desconéctala y vuelve a conectarla.", en: "We're restarting it. If it stays like this, close other apps using the camera, or unplug it and plug it back in." },
   "messenger.callView.camaraFallo.sinCamaraTitulo": { es: "No encontramos tu cámara", en: "We can't find your camera" },
   "messenger.callView.camaraFallo.sinCamaraDetalle": { es: "Revisa que esté conectada y toca Reintentar.", en: "Check that it's connected, then tap Retry." },
   "messenger.callView.camaraFallo.otroTitulo": { es: "Tu cámara no arrancó", en: "Your camera didn't start" },

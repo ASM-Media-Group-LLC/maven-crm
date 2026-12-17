@@ -24,6 +24,9 @@ export const ALLOWED_ORIGINS = [
   "https://app.maven-ai.me",
   "https://www.maven-ai.me",
   "https://maven-ai.me",
+  // La app de iPhone (16/12/2026): Maven viaja dentro de la app y sus páginas salen de
+  // este origen fijo de Capacitor, no de app.maven-ai.me.
+  "capacitor://localhost",
   "http://localhost:5173", // Vite dev (puerto por defecto de Vite)
   // El dev server de Maven corre en 8080 (ver .claude/launch.json y el PORT del
   // vite.config). Sin este origen, desde el dev local las edge functions

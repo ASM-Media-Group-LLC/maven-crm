@@ -56,6 +56,11 @@ export function hayLlamadaActiva(): boolean {
   return false;
 }
 
+/** ¿Esta página está conectada a esa sala ahora mismo? */
+export function salaConectadaAqui(sala: string | null): boolean {
+  return !!sala && salasConectadas.has(sala);
+}
+
 /** Para tests. */
 export function olvidarLlamadasActivas(): void {
   salasConectadas.clear();

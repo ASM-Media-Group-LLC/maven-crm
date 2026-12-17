@@ -2,9 +2,10 @@
   "name": "maven-iphone",
   "private": true,
   "version": "1.0.0",
-  "description": "App de iPhone de Maven: una cáscara nativa (Capacitor) que abre app.maven-ai.me con avisos, cámara, micrófono y links nativos.",
+  "description": "App de iPhone de Maven: Messenger, llamadas, Meet, Cowork, calendario y correo dentro de la app (Capacitor), con avisos, cámara, micrófono y links nativos.",
   "scripts": {
-    "sync": "cap sync ios",
+    "construir": "node ../scripts/iphone/construir.mjs",
+    "sync": "npm run construir && cap sync ios",
     "abrir": "cap open ios",
     "icono": "python3 scripts/genera-icono.py"
   },

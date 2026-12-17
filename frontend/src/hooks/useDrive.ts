@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { bajarSinSalir } from "@/lib/bajarSinSalir";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { describeFunctionError } from "@/hooks/useMailConnection";
@@ -557,7 +558,7 @@ export async function abrirArchivo(id: string, descargar: boolean): Promise<void
   try {
     const { url } = await llamar<{ url: string }>("abrir", { id, descargar });
     if (pestana) pestana.location.href = url;
-    else window.location.href = url; // Content-Disposition: attachment → no navega
+    else bajarSinSalir(url); // Content-Disposition: attachment → no navega
   } catch (e) {
     pestana?.close();
     throw e;
