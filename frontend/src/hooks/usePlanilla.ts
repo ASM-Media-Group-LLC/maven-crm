@@ -72,7 +72,10 @@ export function useAvanzarPlanilla() {
       });
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["planilla-ver"] }); },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["planilla-ver"] });
+      void qc.invalidateQueries({ queryKey: ["hoja-ver"] });
+    },
   });
 }
 

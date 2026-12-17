@@ -18,6 +18,8 @@ export const navegacion = {
   "nav.ops.quality": { es: "Chatters y calidad", en: "Chatters & quality" },
   "sidebar.resources": { es: "Recursos", en: "Resources" },
 
+  "nav.volverAlDashboard": { es: "Volver al Dashboard", en: "Back to Dashboard" },
+
   // Sidebar items - Menu
   "nav.dashboard": { es: "Dashboard", en: "Dashboard" },
   "nav.contacts": { es: "Contactos", en: "Contacts" },

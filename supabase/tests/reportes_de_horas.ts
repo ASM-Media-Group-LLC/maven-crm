@@ -209,6 +209,61 @@ cola = await q(`select * from reportes_por_enviar()`);
 check(cola.length === 1 && cola[0].puede === false, "6. si quien lo creó pierde «Planilla», se marca que ya no puede");
 check((await falla(`select reporte_horas_de('${T}', '${OTRA}', '2026-11-01', '2026-11-15', null, false)`)).includes("acceso"), "6. alguien de otra empresa no arma el reporte de esta");
 
+// ── 8. La extra por grupo (20261215120000): lo mismo que la planilla ──
+const mig = (f: string) => Deno.readTextFileSync(new URL(`../migrations/${f}`, import.meta.url));
+await db.exec(`alter table public.posiciones_borrador add column if not exists orden int not null default 0`);
+// Lo que pide la migración de ausencias, mínimo (nadie tiene turno ni ausencias aquí).
+await db.exec(`
+create table if not exists public.horario_vacio (inicio timestamptz, fin timestamptz);
+create function public.tipo_horario_de(_uid uuid) returns table(tipo text, horas_max_dia integer) language sql stable as $$ select null::text, null::int where false $$;
+create function public.turno_del_dia_fijo(_uid uuid, _dia date) returns table(inicio timestamptz, fin timestamptz) language sql stable as $$ select inicio, fin from public.horario_vacio $$;
+create function public.horario_opciones_ventanas(_uid uuid, _dia date) returns table(opcion_id uuid, nombre text, inicio timestamptz, fin timestamptz) language sql stable as $$ select null::uuid, 'x', now(), now() where false $$;
+create or replace function public.turno_del_dia(_uid uuid, _dia date)
+returns table(inicio timestamptz, fin timestamptz) language plpgsql stable security definer set search_path to 'public' as $f$
+#variable_conflict use_column
+begin
+  if _uid is null or _dia is null then return; end if;
+  return query select x.inicio, x.fin from public.turno_del_dia_fijo(_uid, _dia) x;
+end $f$;`);
+await db.exec(mig("20261209100000_ausencias.sql"));
+await db.exec(mig("20261209140000_planilla_periodo_pago_moneda.sql"));
+await db.exec(mig("20261209170000_planilla_horas_extra_por_grupo.sql"));
+await como(DUENO);
+await db.exec(`update horas_hojas_config set aprobacion = false`);
+const RANGOS: [string, string][] = [["2026-11-01", "2026-11-15"], ["2026-11-04", "2026-11-06"], ["2026-10-26", "2026-11-30"]];
+const REGLAS: [string, number, number][] = [["no", 8, 1.5], ["dia", 8, 1.5], ["dia", 9, 2], ["semana", 40, 1.5], ["semana", 44, 2]];
+const foto = async () => {
+  const x: string[] = [];
+  for (const g of REGLAS) {
+    await q(`select planilla_reglas_poner('${g[0]}', ${g[1]}, ${g[2]}, false)`);
+    for (const [a, b] of RANGOS) for (const u of [DUENO, RH, JEFA, HORA]) { await como(u); x.push(JSON.stringify(await rep(a, b))); }
+    await como(DUENO);
+  }
+  return x;
+};
+const antes8 = await foto();
+await db.exec(mig("20261215120000_reportes_extra_por_grupo.sql"));
+await db.exec(mig("20261215120000_reportes_extra_por_grupo.sql"));
+const despues8 = await foto();
+check(antes8.length === 60 && antes8.every((x, i) => x === despues8[i]), "8. sin grupos, los 60 reportes salen idénticos a los de antes");
+const cuadra = async (que: string) => {
+  for (const [a, b] of RANGOS.slice(0, 2)) {
+    const d = de(await rep(a, b), HORA);
+    const pl = (await q(`select * from planilla_calcular('${T}', '${a}', '${b}') where user_id = '${HORA}'`))[0];
+    check(sum(d, "seg") === pl.horas_seg && sum(d, "extra_seg") === pl.extra_seg && Math.abs(sum(d, "valor") - Number(pl.total)) < 0.02,
+      `8. ${que}, ${a} a ${b}: mismas horas, extra y total que la planilla (${pl.extra_seg / 3600} h extra, ${pl.total})`);
+  }
+};
+await q(`select planilla_reglas_poner('dia', 8, 1.5, false)`);
+const porEmpresa = sum(de(await rep("2026-11-01", "2026-11-15"), HORA), "extra_seg");
+await q(`select planilla_extra_poner(null, 'Grupo 44 h', 'semana', 44, 2, '2026-11-02', '{}', array['${HORA}']::uuid[])`);
+const porGrupo = sum(de(await rep("2026-11-01", "2026-11-15"), HORA), "extra_seg");
+check(porGrupo > 0 && porGrupo !== porEmpresa, `8. el grupo manda sobre la empresa (${porEmpresa / 3600} h → ${porGrupo / 3600} h)`);
+await cuadra("grupo semanal ×2");
+await q(`select planilla_extra_poner(null, 'Más de 9 al día', 'dia', 9, 1.5, '2026-11-02', '{}', array['${HORA}']::uuid[])`);
+await cuadra("grupo por día y por semana a la vez");
+check(de(await rep("2026-11-01", "2026-11-15"), FIJO).every((d: { extra_seg: number }) => d.extra_seg === 0), "8. el sueldo fijo sigue sin extra");
+
 // ── 7. Permisos de las funciones ──
 const puede = async (rol: string, f: string) => (await q(`select has_function_privilege('${rol}', '${f}', 'execute') p`))[0].p;
 check(!(await puede("authenticated", "reporte_horas_de(uuid, uuid, date, date, uuid[], boolean)")) && !(await puede("anon", "reporte_horas(date, date, uuid[])")),

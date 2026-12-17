@@ -183,3 +183,13 @@ ensayo en un Postgres vacío (molde + al día + estas, una por una) y, con «apl
 solo las que el edificio todavía no tiene, cada una en su transacción y anotada en
 `supabase_migrations.schema_migrations`. El candado (`guarda-kash.sh solo_edificio`)
 corre antes de cada paso.
+
+## Planilla (15/12/2026)
+
+`20261215121000_planilla_dueno_plataforma.sql`: el dueño de la plataforma abre la planilla de la agencia que
+tiene en foco. No cambia `es_dueno()`. Banco: `infra/edificio/tests/planilla_dueno.ts`. Aplicada el 15/12 con el OK
+de Alvaro. Si una migración de Kash redefine `planilla_puedo`, volver a correrla.
+
+`20261216100000_planilla_dueno_cliente.sql`: además, el Dueño de cada cliente (`organizacion_admins.principal`) abre la
+planilla de su empresa. Es la última versión de `planilla_puedo` del edificio: es la que se vuelve a correr. Aplicada el
+16/12 con el OK de Alvaro.

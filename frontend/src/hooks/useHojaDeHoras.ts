@@ -25,6 +25,8 @@ export interface DiaDeHoja {
   horario_inicio: string | null; horario_fin: string | null; entrada: string | null; salida: string | null;
   trabajo_seg: number; pausa_seg: number; descuento_seg: number; tarde_min: number;
   guardado_seg: number; ajuste_seg: number; total_seg: number; bloqueado: boolean; ajustes: AjusteDeTiempo[];
+  /** En qué va la planilla de ese día para esa persona. Solo le llega a quien gestiona. */
+  planilla?: "aprobada" | "congelada" | "pagada" | null;
 }
 export interface HojaEnviada { desde: string; hasta: string; estado: EstadoHoja; enviada_at: string; decidida_at: string | null; nota: string | null; decidida_por_nombre: string | null }
 export interface HojaDeHoras { gestiono: boolean; config: ConfigHoja; dias: DiaDeHoja[]; hojas: HojaEnviada[] }

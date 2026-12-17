@@ -95,6 +95,10 @@ export function valorDeParte(p: ParteLinea, moneda: string, idioma: string): str
   return v < 0 ? `−${base}` : `+${base}`;
 }
 
+/** En escritorio, la burbuja de Mensajes (56 px, abajo a la derecha) tapaba «Guardar» si
+ *  quedaba en la última fila: este hueco deja subirlo. En el teléfono ya lo pone Page. */
+export const HuecoBurbuja = () => <div aria-hidden className="h-16 max-sm:hidden" />;
+
 /** El desglose de una línea: cada parte y, abajo, el total (que es su suma). */
 export function PartesDeLinea({ l, vacio }: { l: LineaPlanilla; vacio?: ReactNode }) {
   const { t, language } = useLanguage();

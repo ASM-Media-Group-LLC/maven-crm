@@ -278,6 +278,62 @@ for (const fn of ["planilla_horas_lineas(uuid, date, date)", "planilla_frecuenci
   check((await q(`select has_function_privilege('authenticated', 'public.${fn}', 'execute') p`))[0].p === false, `10. ${fn.split("(")[0]} es solo interna`);
 }
 
+// ── 11. Reabrir, la gente con 0 horas y el aviso de días ya pagados (20261217120000) ──
+await db.exec("reset role");
+const MIG7 = Deno.readTextFileSync(new URL("../migrations/20261217120000_planilla_reabrir_y_avisos.sql", import.meta.url));
+await como(DUENO);
+// deno-lint-ignore no-explicit-any
+const bandeja = async (): Promise<any[]> => (await q(`select hojas_bandeja('2026-12-01', '2026-12-15') j`))[0].j;
+check((await bandeja()).length === 0, "11. antes: quien tiene 0 horas no salía en la bandeja");
+const reglaAntes = JSON.stringify(await ver("2026-10-16", "2026-10-31"));
+try { await db.exec(MIG7); await db.exec(MIG7); check(true, "11. la migración carga, y dos veces seguidas"); }
+catch (e) { console.error(e); Deno.exit(1); }
+const reglaDespues = await ver("2026-10-16", "2026-10-31");
+check(reglaDespues.puedo_reabrir === false, "11. una planilla abierta no se puede reabrir");
+delete reglaDespues.puedo_reabrir;
+check(igual(JSON.parse(reglaAntes), reglaDespues), "11. la planilla de otro período da exactamente lo mismo");
+const gente = await bandeja();
+check(gente.length === 7 && gente.every((g) => g.horas_seg === 0) && !gente.some((g) => g.user_id === OTRA), "11. ahora sale toda la gente de la empresa, con 0 horas, y nadie de otra");
+await como(JEFA);
+check((await bandeja()).map((g) => g.user_id).join() === HORA, "11. la jefa sigue viendo solo a su gente");
+await como(HORA);
+check((await bandeja()).length === 0, "11. quien no tiene equipo sigue sin bandeja");
+// deno-lint-ignore no-explicit-any
+const diaDe = async (u: string, d: string): Promise<any> => (await q(`select hoja_ver('${u}', '${d}', '${d}') j`))[0].j.dias[0];
+check((await diaDe(HORA, "2026-11-02")).planilla === null, "11. la propia persona no recibe si ya le pagaron (eso es de «Mi pago»)");
+await como(JEFA);
+check((await diaDe(HORA, "2026-11-02")).planilla === "pagada", "11. quien gestiona ve que ese día ya se pagó");
+check((await diaDe(HORA, "2026-10-28")).planilla === "pagada", "11. también si se pagó por horas");
+check((await diaDe(HORA, "2026-12-02")).planilla === null, "11. un día sin planilla no avisa nada");
+await como(DUENO);
+v = await ver("2026-11-01", "2026-11-15");
+check(v.estado === "pagada" && v.puedo_reabrir === false, "11. una pagada no se puede reabrir");
+check((await falla(`select planilla_avanzar('2026-11-01', '2026-11-15', 'abierta')`)).includes("no se puede dar"), "11. y la base lo niega");
+for (const u of [HORA, MIXTO, NADA]) await q(`select planilla_linea_pagar('2026-11-01', '2026-11-15', '${u}', false)`);
+check((await falla(`select planilla_avanzar('2026-11-01', '2026-11-15', 'abierta')`)).includes("Quita esos pagos"), "11. con una sola persona pagada tampoco");
+check((await diaDe(HORA, "2026-11-02")).planilla === "congelada" && (await diaDe(FIJO, "2026-11-02")).planilla === "pagada", "11. el aviso es por persona");
+await q(`select planilla_linea_pagar('2026-11-01', '2026-11-15', '${FIJO}', false)`);
+v = await ver("2026-11-01", "2026-11-15");
+check(v.estado === "congelada" && v.puedo_reabrir === true, "11. sin nadie pagado, sí se puede");
+const totalFoto = Number(de(v, HORA).total);
+await como(RH);
+check((await ver("2026-11-01", "2026-11-15")).puedo_reabrir === false, "11. a quien solo gestiona no se le ofrece");
+check((await falla(`select planilla_avanzar('2026-11-01', '2026-11-15', 'abierta')`)).includes("No tienes la opción de reabrir"), "11. y la base lo niega");
+await q(`select hoja_ajuste_poner('${HORA}', '2026-11-02', -3600, 'Otro')`);
+check(Number(de(await ver("2026-11-01", "2026-11-15"), HORA).total) === totalFoto, "11. corregir un día congelado no mueve la planilla");
+await como(DUENO);
+await q(`select planilla_avanzar('2026-11-01', '2026-11-15', 'abierta')`);
+v = await ver("2026-11-01", "2026-11-15");
+check(v.estado === "abierta" && Number(de(v, HORA).total) === totalFoto - 10, "11. reabierta: vuelve a calcular con la corrección (1 h menos)");
+check((await diaDe(HORA, "2026-11-02")).planilla === null, "11. y el día deja de avisar");
+const anot = (await q(`select * from planilla_periodos where desde = '2026-11-01' and hasta = '2026-11-15'`))[0];
+check(anot.reabierta_por === DUENO && anot.reabierta_at !== null && anot.aprobada_por === null, "11. queda anotado quién la reabrió");
+await q(`select planilla_avanzar('2026-11-01', '2026-11-15', 'revision')`);
+await q(`select planilla_avanzar('2026-11-01', '2026-11-15', 'aprobada')`);
+v = await ver("2026-11-01", "2026-11-15");
+check(v.estado === "aprobada" && Number(de(v, HORA).total) === totalFoto - 10, "11. y se aprueba otra vez con lo corregido");
+check((await q(`select has_function_privilege('authenticated', 'public.hoja_dia_en_planilla(uuid, uuid, date)', 'execute') p`))[0].p === false, "11. la pregunta interna queda cerrada a la app");
+
 for (const m of ok) console.log("  ✓ " + m);
 for (const m of mal) console.log("  ✗ " + m);
 console.log(`\n${ok.length} bien, ${mal.length} mal`);

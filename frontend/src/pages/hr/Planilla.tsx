@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CAMPO_AJUSTE, CargandoAjuste, FalloAjuste, SELECTOR_AJUSTE } from "@/components/ajustes/PiezasAjustes";
 import { BOTON_ICONO, FranjaNumeros, Pildora, PUNTO_LEYENDA, VacioArgos, type Casilla } from "@/components/hr/PiezasArgos";
 import { AvanceFila, PASTILLA } from "@/components/hr/PiezasShift";
-import { BOTON, Chip, Fila, FILAS, MONEDAS, PagoCorto, PANEL, PartesDeLinea, textoDeParte, valorDeParte } from "@/components/hr/PiezasPlanilla";
+import { BOTON, Chip, Fila, FILAS, HuecoBurbuja, MONEDAS, PagoCorto, PANEL, PartesDeLinea, textoDeParte, valorDeParte } from "@/components/hr/PiezasPlanilla";
 import VistaReglas from "@/pages/hr/planilla/Reglas";
 import VistaPagos from "@/pages/hr/planilla/Pagos";
 import { CadaCuantoPersona, ElegirGrupo, PagadoPersona } from "@/pages/hr/planilla/PorHoras";
@@ -65,6 +65,7 @@ export default function Planilla() {
           {vista === "pagos" && <VistaPagos ajustes={ajustes.data} />}
         </div>
       )}
+      <HuecoBurbuja />
     </Page>
   );
 }
@@ -77,9 +78,13 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
   // Pieza 6: si a alguien se le paga con otra frecuencia, la planilla se ve por grupos.
   const [frec, setFrec] = useState<Frecuencia>(ajustes.frecuencia);
   const grupos = useFrecuencias(true).data?.grupos ?? [];
-  const cambiarGrupo = (f: Frecuencia) => { setFrec(f); setPeriodo(periodoDe(hoyBogota(), f)); setPagando(false); setAbierta(null); };
+  const cambiarGrupo = (f: Frecuencia) => { setFrec(f); setPeriodo(periodoDe(hoyBogota(), f)); cerrarPaneles(); setAbierta(null); };
   const [abierta, setAbierta] = useState<string | null>(null);
   const [pagando, setPagando] = useState(false);
+  // Aprobar guarda la foto y reabrir la borra: los dos se confirman, en otro lugar de la
+  // pantalla que el botón (un doble clic en «Enviar a revisión» ya no aprueba).
+  const [confirmando, setConfirmando] = useState<"aprobada" | "abierta" | null>(null);
+  const cerrarPaneles = () => { setPagando(false); setConfirmando(null); };
   const [fecha, setFecha] = useState(hoyBogota());
   const [nota, setNota] = useState("");
   const planilla = usePlanilla(periodo);
@@ -88,7 +93,7 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
   const v = planilla.data;
 
   const dar = (a: Estado, extra?: { fecha: string; nota: string }) => avanzar.mutate({ periodo, a, ...extra }, {
-    onSuccess: () => { setPagando(false); toast({ title: t(`hr.planilla.hecho.${a}` as TranslationKey) }); },
+    onSuccess: () => { cerrarPaneles(); toast({ title: t(`hr.planilla.hecho.${a}` as TranslationKey) }); },
     onError: (e) => toast({ title: t("hr.planilla.noSePudo"), description: mensajeAmigable(e), variant: "destructive" }),
   });
   const sig = v ? siguientePaso(v.estado) : null;
@@ -137,9 +142,9 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
       {/* Una sola línea: período a la izquierda; estado y el paso siguiente a la derecha. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
-          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.anterior")} title={t("hr.planilla.anterior")} onClick={() => { setPeriodo(periodoAnterior(periodo, frec)); setPagando(false); }}><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.anterior")} title={t("hr.planilla.anterior")} onClick={() => { setPeriodo(periodoAnterior(periodo, frec)); cerrarPaneles(); }}><ChevronLeft className="h-4 w-4" /></button>
           <span className="px-1.5 text-base font-semibold tabular-nums">{etiquetaPeriodo(periodo, language)}</span>
-          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} title={t("hr.planilla.siguiente")} onClick={() => { setPeriodo(periodoSiguiente(periodo, frec)); setPagando(false); }}><ChevronRight className="h-4 w-4" /></button>
+          <button type="button" className={BOTON_ICONO} aria-label={t("hr.planilla.siguiente")} title={t("hr.planilla.siguiente")} onClick={() => { setPeriodo(periodoSiguiente(periodo, frec)); cerrarPaneles(); }}><ChevronRight className="h-4 w-4" /></button>
         </div>
         <ElegirGrupo grupos={grupos} valor={frec} onCambio={cambiarGrupo} />
         {v && (
@@ -159,9 +164,17 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
               {v.estado === "revision" && (
                 <Button variant="ghost" size="sm" className={BOTON} disabled={avanzar.isPending} onClick={() => dar("abierta")}><Undo2 className="mr-1.5 h-3.5 w-3.5" />{t("hr.planilla.devolver")}</Button>
               )}
+              {v.puedo_reabrir && (
+                <Button variant="ghost" size="sm" className={BOTON} disabled={avanzar.isPending} onClick={() => { setPagando(false); setConfirmando("abierta"); }}><Undo2 className="mr-1.5 h-3.5 w-3.5" />{t("hr.planilla.reabrir")}</Button>
+              )}
               {sig && (
-                <Button size="sm" className={BOTON} disabled={freno != null || avanzar.isPending}
-                  onClick={() => (sig.conFecha ? setPagando(true) : dar(sig.a))}>
+                <Button size="sm" className={BOTON} disabled={freno != null || avanzar.isPending || confirmando === "aprobada"}
+                  onClick={() => {
+                    setConfirmando(null);
+                    if (sig.conFecha) setPagando(true);
+                    else if (sig.a === "aprobada") setConfirmando("aprobada");
+                    else dar(sig.a);
+                  }}>
                   {avanzar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t(`hr.planilla.dar.${sig.a}` as TranslationKey)}
                 </Button>
               )}
@@ -170,6 +183,22 @@ function VistaPeriodo({ ajustes, irASueldos }: { ajustes: AjustesPlanilla; irASu
         )}
       </div>
       {v && freno && <p className="-mt-2 text-xs text-muted-foreground">{t(`hr.planilla.freno.${freno}` as TranslationKey, { n: frenan.length })}</p>}
+
+      {v && ((confirmando === "aprobada" && v.estado === "revision") || (confirmando === "abierta" && v.puedo_reabrir)) && (
+        <div className={cn(PANEL, "flex flex-wrap items-center gap-3 p-4")} role="group" aria-label={t(confirmando === "aprobada" ? "hr.planilla.confirmaAprobar" : "hr.planilla.confirmaReabrir")}>
+          <div className="min-w-[16rem] flex-1">
+            <div className="text-sm font-semibold">{t(confirmando === "aprobada" ? "hr.planilla.confirmaAprobar" : "hr.planilla.confirmaReabrir")}</div>
+            {confirmando === "aprobada" && totales.length > 0 && (
+              <p className="mt-0.5 text-sm tabular-nums">{totales.map((x) => `${dinero(x.total, x.moneda, language)} · ${t("hr.planilla.personas", { n: x.personas })}`).join("  ·  ")}</p>
+            )}
+            <p className="mt-0.5 text-xs text-muted-foreground">{t(confirmando === "aprobada" ? "hr.planilla.confirmaAprobarNota" : "hr.planilla.confirmaReabrirNota")}</p>
+          </div>
+          <Button variant="ghost" size="sm" className={BOTON} onClick={() => setConfirmando(null)}>{t("common.cancel")}</Button>
+          <Button size="sm" className={BOTON} disabled={avanzar.isPending} onClick={() => dar(confirmando === "aprobada" ? "aprobada" : "abierta")}>
+            {avanzar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t(confirmando === "aprobada" ? "hr.planilla.dar.aprobada" : "hr.planilla.reabrir")}
+          </Button>
+        </div>
+      )}
 
       {pagando && v?.estado === "congelada" && (
         <div className={cn(PANEL, "flex flex-col gap-3 p-4")}>

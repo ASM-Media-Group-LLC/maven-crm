@@ -79,6 +79,1714 @@
   "t": "Preencha todos os campos.",
   "en": "Please fill in all the fields."
  },
+ "common.add": {
+  "t": "Adicionar",
+  "en": "Add"
+ },
+ "common.cancel": {
+  "t": "Cancelar",
+  "en": "Cancel"
+ },
+ "common.save": {
+  "t": "Salvar",
+  "en": "Save"
+ },
+ "hr.aus.nDias": {
+  "t": "{n} dias",
+  "en": "{n} days"
+ },
+ "hr.aus.unDia": {
+  "t": "1 dia",
+  "en": "1 day"
+ },
+ "hr.casos.reintentar": {
+  "t": "Tentar de novo",
+  "en": "Retry"
+ },
+ "hr.hoja.a.aprobado": {
+  "t": "Conta",
+  "en": "Counts"
+ },
+ "hr.hoja.a.negado": {
+  "t": "Negado",
+  "en": "Denied"
+ },
+ "hr.hoja.a.pendiente": {
+  "t": "Por decidir",
+  "en": "Pending"
+ },
+ "hr.hoja.agregar": {
+  "t": "Adicionar tempo",
+  "en": "Add time"
+ },
+ "hr.hoja.aj.aMano": {
+  "t": "Tempo manual",
+  "en": "Manual time"
+ },
+ "hr.hoja.aj.aMano.libre": {
+  "t": "A pessoa adiciona e conta na hora",
+  "en": "People add it and it counts right away"
+ },
+ "hr.hoja.aj.aMano.libre.d": {
+  "t": "Fica registrado quem adicionou e por quê, sem esperar ninguém.",
+  "en": "Who added it and why is recorded, with no approval."
+ },
+ "hr.hoja.aj.aMano.no": {
+  "t": "Não é permitido",
+  "en": "Not allowed"
+ },
+ "hr.hoja.aj.aMano.no.d": {
+  "t": "Só quem gerencia pode corrigir horas.",
+  "en": "Only managers can correct hours."
+ },
+ "hr.hoja.aj.aMano.pedir": {
+  "t": "A pessoa pede e alguém decide",
+  "en": "People request it and someone decides"
+ },
+ "hr.hoja.aj.aMano.pedir.d": {
+  "t": "O pedido só conta quando o gestor ou o RH aprova.",
+  "en": "The request doesn't count until a manager or HR approves it."
+ },
+ "hr.hoja.aj.aprobacion": {
+  "t": "Aprovação de planilhas",
+  "en": "Timesheet approval"
+ },
+ "hr.hoja.aj.aprobacion.no": {
+  "t": "Não são enviadas",
+  "en": "Not submitted"
+ },
+ "hr.hoja.aj.aprobacion.no.d": {
+  "t": "As horas são pagas como a Maven as conta, com suas correções.",
+  "en": "Hours are paid as Maven counts them, with corrections."
+ },
+ "hr.hoja.aj.aprobacion.si": {
+  "t": "Cada pessoa envia sua planilha e seu gestor aprova",
+  "en": "Each person submits their timesheet and their manager approves it"
+ },
+ "hr.hoja.aj.aprobacion.si.d": {
+  "t": "Ao terminar o período, a pessoa envia sua planilha. Só as planilhas aprovadas são pagas.",
+  "en": "When the period ends the person submits their timesheet. Only approved timesheets are paid."
+ },
+ "hr.hoja.aj.motivos": {
+  "t": "Motivos",
+  "en": "Reasons"
+ },
+ "hr.hoja.aj.motivosNota": {
+  "t": "Um motivo por linha. É a lista que as pessoas veem ao pedir ou corrigir tempo.",
+  "en": "One reason per line. This is the list people see when requesting or correcting time."
+ },
+ "hr.hoja.aj.obligatorio": {
+  "t": "O motivo é obrigatório",
+  "en": "A reason is required"
+ },
+ "hr.hoja.aMano": {
+  "t": "Manual",
+  "en": "Manual"
+ },
+ "hr.hoja.aManoCorto": {
+  "t": "manual",
+  "en": "manual"
+ },
+ "hr.hoja.aprobadaOk": {
+  "t": "Planilha aprovada",
+  "en": "Timesheet approved"
+ },
+ "hr.hoja.aprobadaPor": {
+  "t": "Aprovada por {q}. Não pode mais ser alterada.",
+  "en": "Approved by {q}. It can no longer be changed."
+ },
+ "hr.hoja.aprobar": {
+  "t": "Aprovar",
+  "en": "Approve"
+ },
+ "hr.hoja.b.conHoras": {
+  "t": "com horas",
+  "en": "with hours"
+ },
+ "hr.hoja.b.delPeriodo": {
+  "t": "do período",
+  "en": "this period"
+ },
+ "hr.hoja.b.nadaPorDecidir": {
+  "t": "Não há nada por decidir.",
+  "en": "Nothing to decide."
+ },
+ "hr.hoja.b.nadie": {
+  "t": "Você não tem pessoas na sua equipe.",
+  "en": "You have no people on your team."
+ },
+ "hr.hoja.b.pedidosYHojas": {
+  "t": "pedidos e planilhas",
+  "en": "requests and timesheets"
+ },
+ "hr.hoja.b.personas": {
+  "t": "Pessoas",
+  "en": "People"
+ },
+ "hr.hoja.b.porDecidir": {
+  "t": "Por decidir",
+  "en": "To decide"
+ },
+ "hr.hoja.b.sinHoras": {
+  "t": "Sem horas",
+  "en": "No hours"
+ },
+ "hr.hoja.b.tardes": {
+  "t": "Atrasos: {n}",
+  "en": "Late: {n}"
+ },
+ "hr.hoja.b.todas": {
+  "t": "Todas",
+  "en": "All"
+ },
+ "hr.hoja.b.todosConHoras": {
+  "t": "Todas as pessoas têm horas neste período.",
+  "en": "Everyone has hours in this period."
+ },
+ "hr.hoja.bloqueado": {
+  "t": "A planilha deste período foi enviada ou aprovada. Para mudar algo, é preciso devolvê-la.",
+  "en": "This period's timesheet is submitted or approved. Return it to change anything."
+ },
+ "hr.hoja.cancelar": {
+  "t": "Cancelar",
+  "en": "Cancel"
+ },
+ "hr.hoja.corregir": {
+  "t": "Corrigir tempo",
+  "en": "Correct time"
+ },
+ "hr.hoja.d.aMano": {
+  "t": "Manual",
+  "en": "Manual"
+ },
+ "hr.hoja.d.descuento": {
+  "t": "Desconto",
+  "en": "Deducted"
+ },
+ "hr.hoja.d.maven": {
+  "t": "Contado pela Maven",
+  "en": "Counted by Maven"
+ },
+ "hr.hoja.d.pausas": {
+  "t": "Pausas",
+  "en": "Breaks"
+ },
+ "hr.hoja.devolver": {
+  "t": "Devolver",
+  "en": "Return"
+ },
+ "hr.hoja.devueltaCon": {
+  "t": "Devolvida para você: {n}",
+  "en": "Returned: {n}"
+ },
+ "hr.hoja.devueltaOk": {
+  "t": "Planilha devolvida",
+  "en": "Timesheet returned"
+ },
+ "hr.hoja.diaPorDia": {
+  "t": "Dia a dia",
+  "en": "Day by day"
+ },
+ "hr.hoja.e.abierta": {
+  "t": "Não enviada",
+  "en": "Not submitted"
+ },
+ "hr.hoja.e.aprobada": {
+  "t": "Aprovada",
+  "en": "Approved"
+ },
+ "hr.hoja.e.enviada": {
+  "t": "Enviada",
+  "en": "Submitted"
+ },
+ "hr.hoja.e.negada": {
+  "t": "Devolvida",
+  "en": "Returned"
+ },
+ "hr.hoja.enviadaOk": {
+  "t": "Planilha enviada",
+  "en": "Timesheet submitted"
+ },
+ "hr.hoja.enviar": {
+  "t": "Enviar planilha",
+  "en": "Submit timesheet"
+ },
+ "hr.hoja.enviarPedido": {
+  "t": "Enviar pedido",
+  "en": "Send request"
+ },
+ "hr.hoja.error": {
+  "t": "Não foi possível carregar a planilha de horas.",
+  "en": "Couldn't load the timesheet."
+ },
+ "hr.hoja.esperaAprobacion": {
+  "t": "Aguarda a aprovação do seu gestor.",
+  "en": "Waiting for your manager's approval."
+ },
+ "hr.hoja.esperaTuDecision": {
+  "t": "Aguarda sua decisão.",
+  "en": "Waiting for your decision."
+ },
+ "hr.hoja.f.cuanto": {
+  "t": "Ou quanto tempo",
+  "en": "Or how long"
+ },
+ "hr.hoja.f.desde": {
+  "t": "Das",
+  "en": "From"
+ },
+ "hr.hoja.f.elige": {
+  "t": "Escolha um motivo",
+  "en": "Pick a reason"
+ },
+ "hr.hoja.f.hasta": {
+  "t": "Até",
+  "en": "To"
+ },
+ "hr.hoja.f.motivo": {
+  "t": "Motivo",
+  "en": "Reason"
+ },
+ "hr.hoja.f.nota": {
+  "t": "Observação (opcional)",
+  "en": "Note (optional)"
+ },
+ "hr.hoja.falto": {
+  "t": "Faltou",
+  "en": "Absent"
+ },
+ "hr.hoja.guardado": {
+  "t": "Salvo",
+  "en": "Saved"
+ },
+ "hr.hoja.guardar": {
+  "t": "Salvar",
+  "en": "Save"
+ },
+ "hr.hoja.guardarIgual": {
+  "t": "Salvar mesmo assim",
+  "en": "Save anyway"
+ },
+ "hr.hoja.listaParaEnviar": {
+  "t": "O período terminou: revise e envie.",
+  "en": "The period ended: review it and submit it."
+ },
+ "hr.hoja.loDecideTuJefe": {
+  "t": "Quem decide é seu gestor ou o RH.",
+  "en": "Your manager or HR decides."
+ },
+ "hr.hoja.loDecidio": {
+  "t": "decidido por {q}",
+  "en": "decided by {q}"
+ },
+ "hr.hoja.loPuso": {
+  "t": "Registrado por {q}",
+  "en": "Added by {q}"
+ },
+ "hr.hoja.negar": {
+  "t": "Negar",
+  "en": "Deny"
+ },
+ "hr.hoja.noSePermite": {
+  "t": "Sua empresa não permite adicionar tempo à mão. Fale com seu gestor.",
+  "en": "Your company doesn't allow manual time. Talk to your manager."
+ },
+ "hr.hoja.noVino": {
+  "t": "Não marcou entrada",
+  "en": "No clock-in"
+ },
+ "hr.hoja.pedidoEnviado": {
+  "t": "Pedido enviado",
+  "en": "Request sent"
+ },
+ "hr.hoja.pedir": {
+  "t": "Pedir tempo",
+  "en": "Request time"
+ },
+ "hr.hoja.pendiente1": {
+  "t": "{n} pedido por decidir",
+  "en": "{n} request pending"
+ },
+ "hr.hoja.pendientesN": {
+  "t": "{n} pedidos por decidir",
+  "en": "{n} requests pending"
+ },
+ "hr.hoja.pie": {
+  "t": "As horas de cada dia são contadas pela Maven e não são apagadas. O que se soma ou se desconta à mão fica separado e sempre deixa registro.",
+  "en": "Each day's hours are counted by Maven and never deleted. Manual additions and deductions are kept separately and always leave a trail."
+ },
+ "hr.hoja.porDecidir": {
+  "t": "Por decidir",
+  "en": "Pending"
+ },
+ "hr.hoja.porQueDevuelves": {
+  "t": "O que precisa ser corrigido (a pessoa vê)",
+  "en": "What needs fixing (the person sees this)"
+ },
+ "hr.hoja.quitar": {
+  "t": "Remover",
+  "en": "Remove"
+ },
+ "hr.hoja.restaDeMas": {
+  "t": "Não é possível descontar mais tempo do que a pessoa tem nesse dia.",
+  "en": "You can't deduct more time than the day has."
+ },
+ "hr.hoja.restar": {
+  "t": "Descontar tempo",
+  "en": "Deduct time"
+ },
+ "hr.hoja.retirar": {
+  "t": "Retirar envio",
+  "en": "Withdraw"
+ },
+ "hr.hoja.seEnviaAlTerminar": {
+  "t": "É enviada quando o período termina.",
+  "en": "It's submitted once the period ends."
+ },
+ "hr.hoja.sinEnviar": {
+  "t": "A pessoa ainda não enviou.",
+  "en": "Not submitted yet."
+ },
+ "hr.hoja.sinHorario": {
+  "t": "Sem horário",
+  "en": "No schedule"
+ },
+ "hr.hoja.sinHoras": {
+  "t": "Não há horas neste período.",
+  "en": "No hours in this period."
+ },
+ "hr.hoja.sinMarcas": {
+  "t": "Sem marcações",
+  "en": "No clock-ins"
+ },
+ "hr.hoja.sinMotivo": {
+  "t": "Sem motivo",
+  "en": "No reason"
+ },
+ "hr.hoja.soloAMano": {
+  "t": "Só tempo manual",
+  "en": "Manual time only"
+ },
+ "hr.hoja.soloConHoras": {
+  "t": "Só dias com algo",
+  "en": "Only days with activity"
+ },
+ "hr.hoja.sub": {
+  "t": "Suas horas do período, dia a dia. O que é adicionado ou corrigido à mão fica registrado com quem fez e por quê.",
+  "en": "Your hours for the period, day by day. Anything added or corrected by hand is recorded with who and why."
+ },
+ "hr.hoja.sumar": {
+  "t": "Somar tempo",
+  "en": "Add time"
+ },
+ "hr.hoja.tarde": {
+  "t": "Atraso de {n} min",
+  "en": "{n} min late"
+ },
+ "hr.hoja.titulo": {
+  "t": "Planilha de horas",
+  "en": "Timesheet"
+ },
+ "hr.hoja.total": {
+  "t": "Horas",
+  "en": "Hours"
+ },
+ "hr.hoja.v.ajustes": {
+  "t": "Configurações",
+  "en": "Settings"
+ },
+ "hr.hoja.v.equipo": {
+  "t": "Minha equipe",
+  "en": "My team"
+ },
+ "hr.hoja.v.mia": {
+  "t": "Minha planilha",
+  "en": "My timesheet"
+ },
+ "hr.hoja.verTodos": {
+  "t": "Ver todos os dias",
+  "en": "Show every day"
+ },
+ "hr.hoja.yaAprobado": {
+  "t": "Este dia já está em uma folha aprovada. Se você corrigir, a mudança só conta se essa folha for reaberta.",
+  "en": "This day is already in an approved payroll. If you correct it, the change only counts if that payroll is reopened."
+ },
+ "hr.hoja.yaPagado": {
+  "t": "Este dia já foi pago. Se você corrigir, esse pagamento não muda: a diferença precisa ser somada ou descontada em outro período.",
+  "en": "This day has already been paid. If you correct it, that payment does not change: add or deduct the difference in another period."
+ },
+ "hr.miPago.enVivo": {
+  "t": "É uma conta ao vivo com os dias já fechados; o valor final é o do recibo, quando a folha for aprovada.",
+  "en": "This is a live figure from days already closed; the final amount is the one on the pay slip, once payroll is approved."
+ },
+ "hr.miPago.error": {
+  "t": "Não foi possível carregar seu pagamento.",
+  "en": "Couldn't load your pay."
+ },
+ "hr.miPago.estePeriodo": {
+  "t": "Este período · {p}",
+  "en": "This period · {p}"
+ },
+ "hr.miPago.llevas": {
+  "t": "Você já ganhou",
+  "en": "Earned so far"
+ },
+ "hr.miPago.pie": {
+  "t": "Se algo não bater, fale com o RH. As horas só são marcadas no computador.",
+  "en": "If something looks off, talk to HR. Hours are only clocked on the computer."
+ },
+ "hr.miPago.recibos": {
+  "t": "Meus recibos",
+  "en": "My pay slips"
+ },
+ "hr.miPago.sinPermiso": {
+  "t": "Seu cargo não tem «Ver o próprio pagamento» ativado.",
+  "en": "Your position doesn't have “See their own pay” turned on."
+ },
+ "hr.miPago.sinRecibos": {
+  "t": "Você ainda não tem recibos.",
+  "en": "You don't have pay slips yet."
+ },
+ "hr.miPago.sinSueldo": {
+  "t": "Você ainda não tem salário cadastrado. Suas horas são guardadas do mesmo jeito.",
+  "en": "You don't have pay set yet. Your hours are still kept."
+ },
+ "hr.miPago.sub": {
+  "t": "O que você já ganhou neste período e seus recibos.",
+  "en": "What you've earned this period and your pay slips."
+ },
+ "hr.miPago.titulo": {
+  "t": "Meu pagamento",
+  "en": "My pay"
+ },
+ "hr.pausasEq.sinPosicion": {
+  "t": "Sem cargo",
+  "en": "No position"
+ },
+ "hr.planilla.anterior": {
+  "t": "Período anterior",
+  "en": "Previous period"
+ },
+ "hr.planilla.anteriorSueldo": {
+  "t": "Anterior",
+  "en": "Earlier"
+ },
+ "hr.planilla.bajarRecibo": {
+  "t": "Baixar recibo",
+  "en": "Download pay slip"
+ },
+ "hr.planilla.buscarPersona": {
+  "t": "Buscar pessoa",
+  "en": "Search people"
+ },
+ "hr.planilla.cambiarSueldo": {
+  "t": "Mudar salário",
+  "en": "Change pay"
+ },
+ "hr.planilla.cierra": {
+  "t": "Fecha em {a} · revisão até {b}",
+  "en": "Closes {a} · review until {b}"
+ },
+ "hr.planilla.col.detalle": {
+  "t": "Detalhe",
+  "en": "Breakdown"
+ },
+ "hr.planilla.col.extra": {
+  "t": "Extra",
+  "en": "Overtime"
+ },
+ "hr.planilla.col.faltas": {
+  "t": "Faltas",
+  "en": "Absences"
+ },
+ "hr.planilla.col.persona": {
+  "t": "Pessoa",
+  "en": "Person"
+ },
+ "hr.planilla.col.sueldo": {
+  "t": "Salário",
+  "en": "Pay"
+ },
+ "hr.planilla.col.tardes": {
+  "t": "Atrasos",
+  "en": "Late days"
+ },
+ "hr.planilla.confirmaAprobar": {
+  "t": "Aprovar esta folha?",
+  "en": "Approve this payroll?"
+ },
+ "hr.planilla.confirmaAprobarNota": {
+  "t": "Os valores ficam salvos e não mudam mais, mesmo que as horas ou os salários mudem. Pode ser reaberta enquanto não houver pagamentos marcados.",
+  "en": "Amounts are saved and no longer change even if hours or pay change. It can be reopened as long as no payments are marked."
+ },
+ "hr.planilla.confirmaReabrir": {
+  "t": "Reabrir esta folha?",
+  "en": "Reopen this payroll?"
+ },
+ "hr.planilla.confirmaReabrirNota": {
+  "t": "Os valores são recalculados com as horas e os salários atuais, e é preciso revisar e aprovar a folha de novo.",
+  "en": "Amounts are recalculated with current hours and pay, and it must be reviewed and approved again."
+ },
+ "hr.planilla.cuantoHora": {
+  "t": "Valor por hora",
+  "en": "Amount per hour"
+ },
+ "hr.planilla.cuantoMes": {
+  "t": "Valor por mês",
+  "en": "Amount per month"
+ },
+ "hr.planilla.dar.aprobada": {
+  "t": "Aprovar",
+  "en": "Approve"
+ },
+ "hr.planilla.dar.congelada": {
+  "t": "Congelar",
+  "en": "Lock"
+ },
+ "hr.planilla.dar.pagada": {
+  "t": "Marcar como paga",
+  "en": "Mark as paid"
+ },
+ "hr.planilla.dar.revision": {
+  "t": "Enviar para revisão",
+  "en": "Send for review"
+ },
+ "hr.planilla.deN": {
+  "t": "de {n} pessoas",
+  "en": "of {n} people"
+ },
+ "hr.planilla.devolver": {
+  "t": "Voltar para aberta",
+  "en": "Send back to open"
+ },
+ "hr.planilla.dia": {
+  "t": "{n} dia",
+  "en": "{n} day"
+ },
+ "hr.planilla.dias": {
+  "t": "{n} dias",
+  "en": "{n} days"
+ },
+ "hr.planilla.elegidas": {
+  "t": "{n} escolhidas",
+  "en": "{n} selected"
+ },
+ "hr.planilla.error": {
+  "t": "Não foi possível carregar a folha de pagamento.",
+  "en": "Couldn't load payroll."
+ },
+ "hr.planilla.errorSueldos": {
+  "t": "Não foi possível carregar os salários.",
+  "en": "Couldn't load pay."
+ },
+ "hr.planilla.estado.abierta": {
+  "t": "Aberta",
+  "en": "Open"
+ },
+ "hr.planilla.estado.aprobada": {
+  "t": "Aprovada",
+  "en": "Approved"
+ },
+ "hr.planilla.estado.congelada": {
+  "t": "Congelada",
+  "en": "Locked"
+ },
+ "hr.planilla.estado.pagada": {
+  "t": "Paga",
+  "en": "Paid"
+ },
+ "hr.planilla.estado.revision": {
+  "t": "Em revisão",
+  "en": "In review"
+ },
+ "hr.planilla.excel": {
+  "t": "Baixar Excel",
+  "en": "Download Excel"
+ },
+ "hr.planilla.extraChip": {
+  "t": "{h} extra",
+  "en": "{h} overtime"
+ },
+ "hr.planilla.f.dos_monedas": {
+  "t": "Duas moedas no período",
+  "en": "Two currencies in the period"
+ },
+ "hr.planilla.f.sin_sueldo": {
+  "t": "Falta o salário",
+  "en": "Pay missing"
+ },
+ "hr.planilla.f.sueldo_empieza_despues": {
+  "t": "O salário começa depois",
+  "en": "Pay starts later"
+ },
+ "hr.planilla.falta": {
+  "t": "{n} falta",
+  "en": "{n} absence"
+ },
+ "hr.planilla.faltanDatos": {
+  "t": "Faltam dados",
+  "en": "Missing info"
+ },
+ "hr.planilla.faltas": {
+  "t": "{n} faltas",
+  "en": "{n} absences"
+ },
+ "hr.planilla.fechaPago": {
+  "t": "Data do pagamento",
+  "en": "Payment date"
+ },
+ "hr.planilla.fijo": {
+  "t": "Fixo · {m} por mês",
+  "en": "Fixed · {m} a month"
+ },
+ "hr.planilla.fl.dos_monedas": {
+  "t": "Mudou de moeda no meio do período. Deixe uma só moeda para este período.",
+  "en": "Currency changed mid-period. Keep a single currency for this period."
+ },
+ "hr.planilla.fl.sin_sueldo": {
+  "t": "Ainda não tem salário. Suas horas são guardadas do mesmo jeito, mas não aparece valor.",
+  "en": "No pay set yet. Their hours are kept, but no amount is shown."
+ },
+ "hr.planilla.fl.sueldo_empieza_despues": {
+  "t": "Trabalhou em dias anteriores à data de início do salário. Cadastre o salário que tinha nesses dias.",
+  "en": "They worked days before their pay's start date. Set the pay they had on those days."
+ },
+ "hr.planilla.frec.catorcenal": {
+  "t": "A cada duas semanas",
+  "en": "Every two weeks"
+ },
+ "hr.planilla.frec.mensual": {
+  "t": "Uma vez por mês",
+  "en": "Monthly"
+ },
+ "hr.planilla.frec.quincenal": {
+  "t": "Duas vezes por mês",
+  "en": "Twice a month"
+ },
+ "hr.planilla.frec.semanal": {
+  "t": "Toda semana",
+  "en": "Weekly"
+ },
+ "hr.planilla.freno.faltanSueldos": {
+  "t": "Para aprovar, falta cadastrar o salário de {n} pessoa(s) com horas.",
+  "en": "To approve, {n} person(s) with hours still need their pay set."
+ },
+ "hr.planilla.freno.noTermina": {
+  "t": "Pode ser aprovada quando o período terminar.",
+  "en": "It can be approved once the period ends."
+ },
+ "hr.planilla.freno.permiso": {
+  "t": "Esta etapa é feita por quem aprova a folha.",
+  "en": "This step is done by whoever approves payroll."
+ },
+ "hr.planilla.h.anotar": {
+  "t": "Registrar como pago",
+  "en": "Record as paid"
+ },
+ "hr.planilla.h.cadaCuantoPersona": {
+  "t": "Frequência de pagamento",
+  "en": "How often this person is paid"
+ },
+ "hr.planilla.h.cadaCuantoQue": {
+  "t": "Vale para todos. Em Salários é possível definir outra para uma pessoa.",
+  "en": "Applies to everyone. In Salaries you can set a different one per person."
+ },
+ "hr.planilla.h.comoEmpresa": {
+  "t": "Igual à empresa ({f})",
+  "en": "Same as the company ({f})"
+ },
+ "hr.planilla.h.desde": {
+  "t": "De",
+  "en": "From"
+ },
+ "hr.planilla.h.excepcion": {
+  "t": "Diferente da empresa",
+  "en": "Different from the company"
+ },
+ "hr.planilla.h.frecGuardada": {
+  "t": "Pronto: mudou a frequência de pagamento de {n}",
+  "en": "Done: {n}'s pay period changed"
+ },
+ "hr.planilla.h.grupo": {
+  "t": "Grupo de pagamento",
+  "en": "Pay group"
+ },
+ "hr.planilla.h.hasta": {
+  "t": "Até",
+  "en": "To"
+ },
+ "hr.planilla.h.marcarPagado": {
+  "t": "Marcar como pago",
+  "en": "Mark as paid"
+ },
+ "hr.planilla.h.monedaEmpresa": {
+  "t": "Moeda da empresa",
+  "en": "Company currency"
+ },
+ "hr.planilla.h.monedaEmpresaQue": {
+  "t": "A que já vem escolhida ao cadastrar um salário ou um pagamento. Cada pessoa pode ter a sua.",
+  "en": "Preselected when adding a salary or payment. Each person can have their own."
+ },
+ "hr.planilla.h.nadie": {
+  "t": "Ninguém que recebe por hora trabalhou nessas datas.",
+  "en": "No hourly staff worked on those dates."
+ },
+ "hr.planilla.h.ninguna": {
+  "t": "Desmarcar todas",
+  "en": "Clear all"
+ },
+ "hr.planilla.h.nota": {
+  "t": "A Maven não movimenta dinheiro: só registra que essas horas já foram pagas, para não serem pagas duas vezes.",
+  "en": "Maven does not move money: it only records that those hours were paid, so they are not paid twice."
+ },
+ "hr.planilla.h.noTermina": {
+  "t": "Só se pagam dias que já terminaram. Escolha datas até ontem.",
+  "en": "Only finished days can be paid. Choose dates up to yesterday."
+ },
+ "hr.planilla.h.pagadas": {
+  "t": "Pagamento de {n} registrado",
+  "en": "Payment recorded for {n}"
+ },
+ "hr.planilla.h.pagado": {
+  "t": "Pago",
+  "en": "Paid"
+ },
+ "hr.planilla.h.pagoBorrado": {
+  "t": "Pagamento removido",
+  "en": "Payment removed"
+ },
+ "hr.planilla.h.pagoMarcado": {
+  "t": "Pagamento de {n} registrado",
+  "en": "{n}'s payment was recorded"
+ },
+ "hr.planilla.h.pagoPorHoras": {
+  "t": "Pagamento por horas",
+  "en": "Pay for hours"
+ },
+ "hr.planilla.h.pagoQuitado": {
+  "t": "O pagamento de {n} foi desmarcado",
+  "en": "{n} is no longer marked as paid"
+ },
+ "hr.planilla.h.porPagar": {
+  "t": "A pagar",
+  "en": "To pay"
+ },
+ "hr.planilla.h.que": {
+  "t": "Para pagar fora do período: escolha as datas e as pessoas. Entra o trabalho de quem recebe por hora, com horas extras, feriados e ausências pagas. Os bônus e descontos de cada período ficam na folha.",
+  "en": "To pay outside the period: choose the dates and people. It includes hours worked by hourly staff, with overtime, holidays and paid time off. Recurring bonuses and deductions go in payroll."
+ },
+ "hr.planilla.h.quitarPagado": {
+  "t": "Desfazer pago",
+  "en": "Unmark as paid"
+ },
+ "hr.planilla.h.quitarPago": {
+  "t": "Remover este pagamento",
+  "en": "Remove this payment"
+ },
+ "hr.planilla.h.rangoMal": {
+  "t": "Revise as datas: a de início vem antes da de fim.",
+  "en": "Check the dates: the start must come before the end."
+ },
+ "hr.planilla.h.soloAprueba": {
+  "t": "Só quem aprova a folha pode registrar o pagamento.",
+  "en": "Only someone who approves payroll can record the payment."
+ },
+ "hr.planilla.h.titulo": {
+  "t": "Pagar por horas",
+  "en": "Pay for hours"
+ },
+ "hr.planilla.h.todas": {
+  "t": "Escolher todas",
+  "en": "Select all"
+ },
+ "hr.planilla.h.unaPersona": {
+  "t": "1 pessoa",
+  "en": "1 person"
+ },
+ "hr.planilla.h.vanPagadas": {
+  "t": "{a} de {b} pagas",
+  "en": "{a} of {b} paid"
+ },
+ "hr.planilla.h.yaEnPlanilla": {
+  "t": "Já está em uma folha aprovada",
+  "en": "Already in an approved payroll"
+ },
+ "hr.planilla.h.yaPorHoras": {
+  "t": "Já recebeu por horas",
+  "en": "Already paid by hours"
+ },
+ "hr.planilla.hecho.abierta": {
+  "t": "A folha voltou para aberta",
+  "en": "Payroll is open again"
+ },
+ "hr.planilla.hecho.aprobada": {
+  "t": "Folha aprovada",
+  "en": "Payroll approved"
+ },
+ "hr.planilla.hecho.congelada": {
+  "t": "Folha congelada",
+  "en": "Payroll locked"
+ },
+ "hr.planilla.hecho.pagada": {
+  "t": "Folha marcada como paga",
+  "en": "Payroll marked as paid"
+ },
+ "hr.planilla.hecho.revision": {
+  "t": "Folha enviada para revisão",
+  "en": "Payroll sent for review"
+ },
+ "hr.planilla.horas": {
+  "t": "Horas",
+  "en": "Hours"
+ },
+ "hr.planilla.irSueldos": {
+  "t": "Ir para Salários",
+  "en": "Go to Pay"
+ },
+ "hr.planilla.lista": {
+  "t": "Pronta",
+  "en": "Ready"
+ },
+ "hr.planilla.listas": {
+  "t": "Prontas para a folha",
+  "en": "Ready for payroll"
+ },
+ "hr.planilla.loPuso": {
+  "t": "definido por {q}",
+  "en": "set by {q}"
+ },
+ "hr.planilla.m.alPasar": {
+  "t": "Quando alguém passa do limite",
+  "en": "When someone goes over their limit"
+ },
+ "hr.planilla.m.avisar": {
+  "t": "É pago mesmo assim e o RH vê aqui",
+  "en": "Still paid, and HR sees it here"
+ },
+ "hr.planilla.m.cadaAno": {
+  "t": "Todo ano",
+  "en": "Every year"
+ },
+ "hr.planilla.m.doble": {
+  "t": "Hora em dobro e feriados trabalhados",
+  "en": "Double time and worked holidays"
+ },
+ "hr.planilla.m.dobleDesde": {
+  "t": "Hora em dobro: o que passar destas horas no dia",
+  "en": "Double time: anything past these hours in a day"
+ },
+ "hr.planilla.m.dobleDesdeQue": {
+  "t": "Deixe vazio se não houver hora em dobro. Só se aplica com a extra por dia.",
+  "en": "Leave empty for no double time. Only applies with daily overtime."
+ },
+ "hr.planilla.m.dobleFactor": {
+  "t": "A hora em dobro é paga a",
+  "en": "Double time is paid"
+ },
+ "hr.planilla.m.eligePersona": {
+  "t": "Escolha a pessoa",
+  "en": "Choose the person"
+ },
+ "hr.planilla.m.error": {
+  "t": "Não foi possível carregar os limites e feriados.",
+  "en": "Couldn't load limits and holidays."
+ },
+ "hr.planilla.m.fecha": {
+  "t": "Data",
+  "en": "Date"
+ },
+ "hr.planilla.m.feriadoEj": {
+  "t": "Natal",
+  "en": "Christmas"
+ },
+ "hr.planilla.m.feriadoFactor": {
+  "t": "Trabalhar em feriado é pago a",
+  "en": "Working on a holiday is paid"
+ },
+ "hr.planilla.m.feriadoNombre": {
+  "t": "Nome",
+  "en": "Name"
+ },
+ "hr.planilla.m.feriadoNota": {
+  "t": "O feriado pago soma suas horas a quem recebe por hora. Com salário fixo, faltar em feriado não conta como falta.",
+  "en": "A paid holiday adds its hours to hourly pay. On a fixed salary, missing a holiday isn't an absence."
+ },
+ "hr.planilla.m.feriadoNuevo": {
+  "t": "Adicionar feriado",
+  "en": "Add holiday"
+ },
+ "hr.planilla.m.feriados": {
+  "t": "Feriados",
+  "en": "Holidays"
+ },
+ "hr.planilla.m.horas": {
+  "t": "horas",
+  "en": "hours"
+ },
+ "hr.planilla.m.horasPagadas": {
+  "t": "Horas que são pagas",
+  "en": "Paid hours"
+ },
+ "hr.planilla.m.nadiePaso": {
+  "t": "Ninguém passou do limite nos últimos 30 dias.",
+  "en": "Nobody went over their limit in the last 30 days."
+ },
+ "hr.planilla.m.noPagado": {
+  "t": "Não é pago",
+  "en": "Not paid"
+ },
+ "hr.planilla.m.noPagar": {
+  "t": "O que passa do limite não é pago",
+  "en": "Time over the limit isn't paid"
+ },
+ "hr.planilla.m.pagado": {
+  "t": "É pago",
+  "en": "Paid"
+ },
+ "hr.planilla.m.pagadoH": {
+  "t": "São pagas {h}",
+  "en": "{h} paid"
+ },
+ "hr.planilla.m.pasaron": {
+  "t": "Passaram do limite nos últimos 30 dias",
+  "en": "Went over their limit in the last 30 days"
+ },
+ "hr.planilla.m.pasoCuanto": {
+  "t": "{h} de {l}",
+  "en": "{h} of {l}"
+ },
+ "hr.planilla.m.pasoSemana": {
+  "t": "Semana de {d}",
+  "en": "Week of {d}"
+ },
+ "hr.planilla.m.porDia": {
+  "t": "por dia",
+  "en": "per day"
+ },
+ "hr.planilla.m.porSemana": {
+  "t": "por semana",
+  "en": "per week"
+ },
+ "hr.planilla.m.quitarFeriado": {
+  "t": "Remover o feriado",
+  "en": "Remove the holiday"
+ },
+ "hr.planilla.m.quitarTope": {
+  "t": "Remover o limite",
+  "en": "Remove the limit"
+ },
+ "hr.planilla.m.sinFeriados": {
+  "t": "Ainda não há feriados. Adicione os do seu país ou os da sua empresa.",
+  "en": "No holidays yet. Add your country's or your company's."
+ },
+ "hr.planilla.m.sinTope": {
+  "t": "sem limite",
+  "en": "no limit"
+ },
+ "hr.planilla.m.topeDe": {
+  "t": "{s} por semana · {d} por dia",
+  "en": "{s} per week · {d} per day"
+ },
+ "hr.planilla.m.topeEmpresa": {
+  "t": "Toda a empresa",
+  "en": "Whole company"
+ },
+ "hr.planilla.m.topeNota": {
+  "t": "O limite não para o relógio de ninguém: só decide o que entra na folha. Se uma pessoa tem seu próprio limite, vale o dela.",
+  "en": "The limit never stops anyone's clock: it only decides what reaches payroll. A person's own limit wins over the company's."
+ },
+ "hr.planilla.m.topePersona": {
+  "t": "Limite para uma pessoa",
+  "en": "Limit for one person"
+ },
+ "hr.planilla.m.topes": {
+  "t": "Limite de horas",
+  "en": "Hours limit"
+ },
+ "hr.planilla.m.veces": {
+  "t": "× o valor da hora",
+  "en": "× the rate"
+ },
+ "hr.planilla.moneda": {
+  "t": "Moeda",
+  "en": "Currency"
+ },
+ "hr.planilla.nadie": {
+  "t": "Ninguém tem horas nem salário neste período.",
+  "en": "Nobody has hours or pay in this period."
+ },
+ "hr.planilla.nadieBusca": {
+  "t": "Ninguém com esse nome.",
+  "en": "Nobody with that name."
+ },
+ "hr.planilla.noEntra": {
+  "t": "Não aparece valor na folha até ter salário",
+  "en": "No amount on payroll until pay is set"
+ },
+ "hr.planilla.noSeBajo": {
+  "t": "Não foi possível baixar",
+  "en": "Couldn't download"
+ },
+ "hr.planilla.noSePudo": {
+  "t": "Não foi possível salvar",
+  "en": "Couldn't save"
+ },
+ "hr.planilla.nota": {
+  "t": "Observação",
+  "en": "Note"
+ },
+ "hr.planilla.notaEj": {
+  "t": "Aumento combinado",
+  "en": "Agreed raise"
+ },
+ "hr.planilla.notaPago": {
+  "t": "Observação",
+  "en": "Note"
+ },
+ "hr.planilla.notaPagoEj": {
+  "t": "Transferência bancária",
+  "en": "Bank transfer"
+ },
+ "hr.planilla.nuevoSueldo": {
+  "t": "Novo salário de {n}",
+  "en": "New pay for {n}"
+ },
+ "hr.planilla.nuevoSueldoNota": {
+  "t": "O salário anterior não é apagado: continua valendo para os dias antes da data.",
+  "en": "Earlier pay isn't deleted: it still applies to days before the date."
+ },
+ "hr.planilla.p.anotado": {
+  "t": "Registrado",
+  "en": "Recorded"
+ },
+ "hr.planilla.p.anotados": {
+  "t": "registrados",
+  "en": "recorded"
+ },
+ "hr.planilla.p.anotar": {
+  "t": "Registrar pagamento",
+  "en": "Record payment"
+ },
+ "hr.planilla.p.error": {
+  "t": "Não foi possível carregar o registro de pagamentos.",
+  "en": "Couldn't load the payment log."
+ },
+ "hr.planilla.p.loAnoto": {
+  "t": "registrado por {q}",
+  "en": "recorded by {q}"
+ },
+ "hr.planilla.p.loMarco": {
+  "t": "marcado por {q}",
+  "en": "marked by {q}"
+ },
+ "hr.planilla.p.montoPersona": {
+  "t": "Valor por pessoa",
+  "en": "Amount per person"
+ },
+ "hr.planilla.p.nota": {
+  "t": "A Maven não movimenta dinheiro: só registra o que foi pago.",
+  "en": "Maven never moves money: it only records what was paid."
+ },
+ "hr.planilla.p.notaUnico": {
+  "t": "Observação (a pessoa vê)",
+  "en": "Note (the person sees it)"
+ },
+ "hr.planilla.p.notaUnicoEj": {
+  "t": "Bônus pela meta de dezembro",
+  "en": "December target bonus"
+ },
+ "hr.planilla.p.pagados": {
+  "t": "Pagos",
+  "en": "Paid"
+ },
+ "hr.planilla.p.pagoUnico": {
+  "t": "Pagamento avulso",
+  "en": "One-off payment"
+ },
+ "hr.planilla.p.periodos": {
+  "t": "períodos",
+  "en": "periods"
+ },
+ "hr.planilla.p.porPagar": {
+  "t": "a pagar",
+  "en": "to be paid"
+ },
+ "hr.planilla.p.registro": {
+  "t": "Registro de pagamentos",
+  "en": "Payment log"
+ },
+ "hr.planilla.p.sinMarcar": {
+  "t": "Sem marcar como pago",
+  "en": "Not marked as paid"
+ },
+ "hr.planilla.p.unico": {
+  "t": "Pagamento avulso",
+  "en": "One-off payment"
+ },
+ "hr.planilla.p.unicoGuardado": {
+  "t": "Pagamento registrado para {n} pessoa(s)",
+  "en": "Payment recorded for {n} person(s)"
+ },
+ "hr.planilla.p.unicoNota": {
+  "t": "Para um bônus, diárias ou um reembolso que não depende das horas. A Maven registra; o dinheiro é enviado por fora. A pessoa vê a observação.",
+  "en": "For a bonus, travel allowance or refund that doesn't depend on hours. Maven records it; the money is sent outside Maven. The person sees the note."
+ },
+ "hr.planilla.p.unicos": {
+  "t": "Pagamentos avulsos",
+  "en": "One-off payments"
+ },
+ "hr.planilla.p.vacio": {
+  "t": "Ainda não há folhas aprovadas nem pagamentos avulsos.",
+  "en": "No approved payrolls or one-off payments yet."
+ },
+ "hr.planilla.pagadaEl": {
+  "t": "Paga em {d}",
+  "en": "Paid on {d}"
+ },
+ "hr.planilla.pagarNota": {
+  "t": "A Maven não movimenta dinheiro: só registra que já foi pago.",
+  "en": "Maven never moves money: it only records that it was paid."
+ },
+ "hr.planilla.paraQuien": {
+  "t": "Para quem",
+  "en": "For whom"
+ },
+ "hr.planilla.parteAusencia": {
+  "t": "{n}: {d} · {h} × {m}",
+  "en": "{n}: {d} · {h} × {m}"
+ },
+ "hr.planilla.parteAusenciaNoPagada": {
+  "t": "Ausência não paga: {d}",
+  "en": "Unpaid time off: {d}"
+ },
+ "hr.planilla.parteDoble": {
+  "t": "{h} em dobro × {m} × {f}",
+  "en": "{h} double time × {m} × {f}"
+ },
+ "hr.planilla.parteExtra": {
+  "t": "{h} extra × {m} × {f}",
+  "en": "{h} overtime × {m} × {f}"
+ },
+ "hr.planilla.parteFalta": {
+  "t": "{n} falta (um dia a menos)",
+  "en": "{n} absence (one day less)"
+ },
+ "hr.planilla.parteFaltas": {
+  "t": "{n} faltas (um dia a menos cada)",
+  "en": "{n} absences (one day less each)"
+ },
+ "hr.planilla.parteFeriado": {
+  "t": "Feriado: {n} · {h} × {m}",
+  "en": "Holiday: {n} · {h} × {m}"
+ },
+ "hr.planilla.parteFeriadoTrabajado": {
+  "t": "{h} em feriado × {m} × {f}",
+  "en": "{h} on a holiday × {m} × {f}"
+ },
+ "hr.planilla.parteFijo": {
+  "t": "Salário fixo, a parte deste período",
+  "en": "Fixed pay, this period's share"
+ },
+ "hr.planilla.parteHoras": {
+  "t": "{h} × {m}",
+  "en": "{h} × {m}"
+ },
+ "hr.planilla.parteMinimo": {
+  "t": "O desconto não fica abaixo de zero",
+  "en": "Deductions can't go below zero"
+ },
+ "hr.planilla.parteSobreTope": {
+  "t": "{h} acima do limite (não são pagas)",
+  "en": "{h} over the limit (not paid)"
+ },
+ "hr.planilla.paso": {
+  "t": "etapa {a} de {b}",
+  "en": "step {a} of {b}"
+ },
+ "hr.planilla.pdf": {
+  "t": "Baixar PDF",
+  "en": "Download PDF"
+ },
+ "hr.planilla.personas": {
+  "t": "{n} pessoas",
+  "en": "{n} people"
+ },
+ "hr.planilla.personasCorto": {
+  "t": "pessoas",
+  "en": "people"
+ },
+ "hr.planilla.pie": {
+  "t": "As horas são as que a Maven já conta no turno. Uma folha aprovada não muda mais, mesmo que depois mude um salário.",
+  "en": "Hours are the ones Maven already counts on shift. An approved payroll no longer changes even if pay changes later."
+ },
+ "hr.planilla.pieSueldos": {
+  "t": "Os valores só são vistos por quem tem a folha de pagamento em seu cargo. O salário anterior nunca é apagado: fica no histórico.",
+  "en": "Amounts are only visible to people whose position includes payroll. Earlier pay is never deleted: it stays in the history."
+ },
+ "hr.planilla.ponerSueldo": {
+  "t": "Definir salário",
+  "en": "Set pay"
+ },
+ "hr.planilla.porHora": {
+  "t": "Por hora · {m}",
+  "en": "Hourly · {m}"
+ },
+ "hr.planilla.r.alAprobar": {
+  "t": "Ao aprovar",
+  "en": "On approval"
+ },
+ "hr.planilla.r.alAprobarQue": {
+  "t": "Os valores ficam salvos: o que mudar depois não altera o que foi aprovado.",
+  "en": "A snapshot is saved: later changes don't alter what was approved."
+ },
+ "hr.planilla.r.cadaCuanto": {
+  "t": "Frequência de pagamento",
+  "en": "How often people are paid"
+ },
+ "hr.planilla.r.cierre": {
+  "t": "Fechamento e pagamento",
+  "en": "Closing and pay"
+ },
+ "hr.planilla.r.descFalta": {
+  "t": "Salário fixo: uma falta desconta um dia",
+  "en": "Fixed pay: an absence deducts one day"
+ },
+ "hr.planilla.r.descFaltaQue": {
+  "t": "Um dia é o salário do mês dividido por 30.",
+  "en": "One day is the monthly pay divided by 30."
+ },
+ "hr.planilla.r.diasRevision": {
+  "t": "Dias para revisar depois do fechamento",
+  "en": "Days to review after closing"
+ },
+ "hr.planilla.r.extra": {
+  "t": "Horas extras e faltas",
+  "en": "Overtime and absences"
+ },
+ "hr.planilla.r.extraDia": {
+  "t": "São contadas por dia",
+  "en": "Counted per day"
+ },
+ "hr.planilla.r.extraModo": {
+  "t": "Horas extras",
+  "en": "Overtime"
+ },
+ "hr.planilla.r.extraNo": {
+  "t": "Não são pagas à parte",
+  "en": "Not paid separately"
+ },
+ "hr.planilla.r.extraNota": {
+  "t": "A extra só se aplica a quem recebe por hora. Mudar uma regra não altera as folhas já aprovadas.",
+  "en": "Overtime only applies to hourly pay. Changing a rule doesn't alter payrolls already approved."
+ },
+ "hr.planilla.r.extraSemana": {
+  "t": "São contadas por semana",
+  "en": "Counted per week"
+ },
+ "hr.planilla.r.horas": {
+  "t": "horas",
+  "en": "hours"
+ },
+ "hr.planilla.r.pasaDia": {
+  "t": "É extra o que passar de (por dia)",
+  "en": "Overtime is anything over (per day)"
+ },
+ "hr.planilla.r.pasaSemana": {
+  "t": "É extra o que passar de (por semana, de segunda a domingo)",
+  "en": "Overtime is anything over (per week, Monday to Sunday)"
+ },
+ "hr.planilla.r.sePaga": {
+  "t": "A hora extra é paga a",
+  "en": "Each overtime hour pays"
+ },
+ "hr.planilla.r.veces": {
+  "t": "vezes o valor da hora",
+  "en": "times their hourly rate"
+ },
+ "hr.planilla.reabrir": {
+  "t": "Reabrir",
+  "en": "Reopen"
+ },
+ "hr.planilla.recibo": {
+  "t": "Recibo de pagamento",
+  "en": "Pay slip"
+ },
+ "hr.planilla.reciboPie": {
+  "t": "A Maven registra o que se paga; o dinheiro é enviado por fora. As horas são as que a Maven contou no turno.",
+  "en": "Maven records what is paid; the money is sent outside Maven. Hours are the ones Maven counted on shift."
+ },
+ "hr.planilla.reglasGuardadas": {
+  "t": "Regras salvas",
+  "en": "Rules saved"
+ },
+ "hr.planilla.reglasSoloAprueba": {
+  "t": "As regras são alteradas por quem aprova a folha. Você pode adicionar e remover bônus e descontos.",
+  "en": "Rules are changed by whoever approves payroll. You can add and remove bonuses and deductions."
+ },
+ "hr.planilla.s.c.cada": {
+  "t": "A cada período",
+  "en": "Every period"
+ },
+ "hr.planilla.s.c.primera_mes": {
+  "t": "A primeira do mês",
+  "en": "First of the month"
+ },
+ "hr.planilla.s.c.una": {
+  "t": "Uma vez",
+  "en": "Once"
+ },
+ "hr.planilla.s.como": {
+  "t": "Aplica-se como",
+  "en": "Applied as"
+ },
+ "hr.planilla.s.cuando": {
+  "t": "Quando",
+  "en": "When"
+ },
+ "hr.planilla.s.cuanto": {
+  "t": "Valor por pessoa",
+  "en": "Amount per person"
+ },
+ "hr.planilla.s.cuantoPct": {
+  "t": "Porcentagem do que ganhou",
+  "en": "Percentage of earnings"
+ },
+ "hr.planilla.s.ejResta": {
+  "t": "Empréstimo",
+  "en": "Loan"
+ },
+ "hr.planilla.s.ejSuma": {
+  "t": "Bônus de pontualidade",
+  "en": "Punctuality bonus"
+ },
+ "hr.planilla.s.error": {
+  "t": "Não foi possível carregar os acréscimos e descontos.",
+  "en": "Couldn't load additions and deductions."
+ },
+ "hr.planilla.s.fecha": {
+  "t": "Data",
+  "en": "Date"
+ },
+ "hr.planilla.s.guardado": {
+  "t": "Salvo para {n} pessoa(s)",
+  "en": "Saved for {n} person(s)"
+ },
+ "hr.planilla.s.hasta": {
+  "t": "até {d}",
+  "en": "until {d}"
+ },
+ "hr.planilla.s.montoFijo": {
+  "t": "Valor fixo",
+  "en": "Fixed amount"
+ },
+ "hr.planilla.s.nombre": {
+  "t": "Nome",
+  "en": "Name"
+ },
+ "hr.planilla.s.nota": {
+  "t": "Primeiro se aplicam os valores fixos e depois as porcentagens sobre o que sobra. Um desconto nunca deixa a pessoa abaixo de zero.",
+  "en": "Fixed amounts apply first, then percentages on what remains. A deduction never takes a person below zero."
+ },
+ "hr.planilla.s.nuevo": {
+  "t": "Novo acréscimo ou desconto",
+  "en": "New addition or deduction"
+ },
+ "hr.planilla.s.nuevoNota": {
+  "t": "O valor segue a moeda do salário de cada pessoa. Só entra se a pessoa teve horas ou tem salário fixo nesse período.",
+  "en": "The amount is in each person's pay currency. It only applies if the person had hours or has fixed pay in that period."
+ },
+ "hr.planilla.s.porcentaje": {
+  "t": "Porcentagem",
+  "en": "Percentage"
+ },
+ "hr.planilla.s.queHace": {
+  "t": "O que faz",
+  "en": "What it does"
+ },
+ "hr.planilla.s.quitado": {
+  "t": "Removido. O que já foi aprovado não muda.",
+  "en": "Removed. What was already approved doesn't change."
+ },
+ "hr.planilla.s.quitar": {
+  "t": "Remover",
+  "en": "Remove"
+ },
+ "hr.planilla.s.resta": {
+  "t": "Desconta",
+  "en": "Deducts"
+ },
+ "hr.planilla.s.suma": {
+  "t": "Soma",
+  "en": "Adds"
+ },
+ "hr.planilla.s.termina": {
+  "t": "Termina (opcional)",
+  "en": "Ends (optional)"
+ },
+ "hr.planilla.s.titulo": {
+  "t": "Acréscimos e descontos",
+  "en": "Additions and deductions"
+ },
+ "hr.planilla.s.unaEl": {
+  "t": "Uma vez · {d}",
+  "en": "Once · {d}"
+ },
+ "hr.planilla.s.vacio": {
+  "t": "Ainda não há bônus nem descontos.",
+  "en": "No bonuses or deductions yet."
+ },
+ "hr.planilla.siguiente": {
+  "t": "Próximo período",
+  "en": "Next period"
+ },
+ "hr.planilla.sinHistorial": {
+  "t": "Ainda não tem salário cadastrado.",
+  "en": "No pay set yet."
+ },
+ "hr.planilla.sinHoras": {
+  "t": "Não tem horas neste período.",
+  "en": "No hours in this period."
+ },
+ "hr.planilla.sinPermiso": {
+  "t": "Só o dono e quem tem a folha de pagamento em seu cargo podem vê-la.",
+  "en": "Only the owner and people whose position includes payroll can see it."
+ },
+ "hr.planilla.sinSueldo": {
+  "t": "Sem salário cadastrado",
+  "en": "No pay set"
+ },
+ "hr.planilla.sinSueldoCorto": {
+  "t": "sem salário",
+  "en": "no pay set"
+ },
+ "hr.planilla.sub": {
+  "t": "O que se paga a cada pessoa por período, com as horas que a Maven já conta.",
+  "en": "What each person is paid per period, from the hours Maven already counts."
+ },
+ "hr.planilla.sueldoGuardado": {
+  "t": "Salário de {n} salvo",
+  "en": "Pay for {n} saved"
+ },
+ "hr.planilla.tarde": {
+  "t": "{n} atraso",
+  "en": "{n} late"
+ },
+ "hr.planilla.tardes": {
+  "t": "{n} atrasos",
+  "en": "{n} late"
+ },
+ "hr.planilla.tipo.fijo": {
+  "t": "Salário fixo",
+  "en": "Fixed pay"
+ },
+ "hr.planilla.tipo.hora": {
+  "t": "Por hora",
+  "en": "Hourly"
+ },
+ "hr.planilla.tipoPago": {
+  "t": "Tipo de pagamento",
+  "en": "Pay type"
+ },
+ "hr.planilla.titulo": {
+  "t": "Folha de pagamento",
+  "en": "Payroll"
+ },
+ "hr.planilla.todosListos": {
+  "t": "Todas as pessoas têm o salário cadastrado.",
+  "en": "Everyone has their pay set."
+ },
+ "hr.planilla.total": {
+  "t": "Total {m}",
+  "en": "Total {m}"
+ },
+ "hr.planilla.totalFila": {
+  "t": "Total",
+  "en": "Total"
+ },
+ "hr.planilla.tu": {
+  "t": "você",
+  "en": "you"
+ },
+ "hr.planilla.ultimo": {
+  "t": "Atual",
+  "en": "Latest"
+ },
+ "hr.planilla.v.pagos": {
+  "t": "Pagamentos",
+  "en": "Payments"
+ },
+ "hr.planilla.v.periodo": {
+  "t": "Período",
+  "en": "Period"
+ },
+ "hr.planilla.v.reglas": {
+  "t": "Regras",
+  "en": "Rules"
+ },
+ "hr.planilla.v.sueldos": {
+  "t": "Salários",
+  "en": "Pay"
+ },
+ "hr.planilla.valeDesde": {
+  "t": "desde {d}",
+  "en": "from {d}"
+ },
+ "hr.planilla.valeDesdeCampo": {
+  "t": "Vale a partir de",
+  "en": "Effective from"
+ },
+ "hr.planilla.x.archivada": {
+  "t": "«{n}» arquivada: deixa de valer a partir de hoje",
+  "en": "“{n}” archived: it stops applying today"
+ },
+ "hr.planilla.x.archivar": {
+  "t": "Arquivar",
+  "en": "Archive"
+ },
+ "hr.planilla.x.desde": {
+  "t": "desde {d}",
+  "en": "from {d}"
+ },
+ "hr.planilla.x.e.activa": {
+  "t": "Ativa",
+  "en": "Active"
+ },
+ "hr.planilla.x.e.archivada": {
+  "t": "Arquivada",
+  "en": "Archived"
+ },
+ "hr.planilla.x.e.programada": {
+  "t": "Programada",
+  "en": "Scheduled"
+ },
+ "hr.planilla.x.empieza": {
+  "t": "Vale a partir de",
+  "en": "Starts on"
+ },
+ "hr.planilla.x.error": {
+  "t": "Não foi possível ler as regras de horas extras.",
+  "en": "Couldn't load the overtime rules."
+ },
+ "hr.planilla.x.f.activa": {
+  "t": "Ativas",
+  "en": "Active"
+ },
+ "hr.planilla.x.f.archivada": {
+  "t": "Arquivadas",
+  "en": "Archived"
+ },
+ "hr.planilla.x.f.programada": {
+  "t": "Programadas",
+  "en": "Scheduled"
+ },
+ "hr.planilla.x.f.todas": {
+  "t": "Todas",
+  "en": "All"
+ },
+ "hr.planilla.x.guardada": {
+  "t": "Regra «{n}» salva",
+  "en": "Rule “{n}” saved"
+ },
+ "hr.planilla.x.nombre": {
+  "t": "Nome",
+  "en": "Name"
+ },
+ "hr.planilla.x.nombreEj": {
+  "t": "Ex.: Grupo 44 horas",
+  "en": "e.g. 44-hour group"
+ },
+ "hr.planilla.x.nueva": {
+  "t": "Nova regra",
+  "en": "New rule"
+ },
+ "hr.planilla.x.personaManda": {
+  "t": "Se uma pessoa está aqui e seu cargo está em outra regra do mesmo tipo, vale a da pessoa.",
+  "en": "If a person is here and their Position is in another rule of the same type, the person's rule wins."
+ },
+ "hr.planilla.x.personas": {
+  "t": "Pessoas",
+  "en": "People"
+ },
+ "hr.planilla.x.porDia": {
+  "t": "Por dia",
+  "en": "Daily"
+ },
+ "hr.planilla.x.porSemana": {
+  "t": "Por semana",
+  "en": "Weekly"
+ },
+ "hr.planilla.x.posiciones": {
+  "t": "Cargos",
+  "en": "Positions"
+ },
+ "hr.planilla.x.que": {
+  "t": "Regras com nome, cada uma com suas pessoas. Quem não está em nenhuma segue a regra da empresa acima. Se alguém tem uma por dia e outra por semana, primeiro conta a do dia: uma hora nunca é paga como extra duas vezes.",
+  "en": "Named rules, each with its own people. Anyone not in a rule keeps the company rule above. If someone has a daily and a weekly rule, the daily one counts first: an hour is never paid as overtime twice."
+ },
+ "hr.planilla.x.restaurada": {
+  "t": "«{n}» volta a valer",
+  "en": "“{n}” applies again"
+ },
+ "hr.planilla.x.restaurar": {
+  "t": "Tirar do arquivo",
+  "en": "Restore"
+ },
+ "hr.planilla.x.resumenDia": {
+  "t": "Depois de {h} h por dia → ×{f}",
+  "en": "After {h} h a day → ×{f}"
+ },
+ "hr.planilla.x.resumenSemana": {
+  "t": "Depois de {h} h por semana → ×{f}",
+  "en": "After {h} h a week → ×{f}"
+ },
+ "hr.planilla.x.semanaQue": {
+  "t": "a semana vai de segunda a domingo",
+  "en": "weeks run Monday to Sunday"
+ },
+ "hr.planilla.x.sinGente": {
+  "t": "Sem ninguém",
+  "en": "Nobody"
+ },
+ "hr.planilla.x.sinPosiciones": {
+  "t": "A empresa não tem cargos ativos.",
+  "en": "The company has no active Positions."
+ },
+ "hr.planilla.x.tipo": {
+  "t": "Conta-se",
+  "en": "Counted"
+ },
+ "hr.planilla.x.titulo": {
+  "t": "Horas extras por grupo",
+  "en": "Overtime by group"
+ },
+ "hr.planilla.x.vacio": {
+  "t": "Ainda não há regras por grupo: todos usam a regra da empresa.",
+  "en": "No group rules yet: everyone uses the company rule."
+ },
+ "hr.planilla.x.vacioFiltro": {
+  "t": "Não há regras aqui.",
+  "en": "No rules here."
+ },
+ "hr.planilla.x.yaEn": {
+  "t": "já em «{r}»",
+  "en": "already in “{r}”"
+ },
+ "hr.volverAlDashboard": {
+  "t": "Voltar ao Painel de RH",
+  "en": "Back to HR Dashboard"
+ },
+ "messenger.dock.mensajes": {
+  "t": "Mensagens",
+  "en": "Messages"
+ },
+ "messenger.dock.mensajesArrastrame": {
+  "t": "Mensagens — arraste para me mover",
+  "en": "Messages — drag me to move me"
+ },
+ "nav.volverAlDashboard": {
+  "t": "Voltar ao Painel",
+  "en": "Back to Dashboard"
+ },
  "portada.cierre.bajada": {
   "t": "Peça sua demo, monte suas salas e deixe o Maven fazer o resto.",
   "en": "Request your demo, set up your rooms and let Maven do the rest."
