@@ -308,7 +308,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // muestra un botón.
   const antesDePausaRef = useRef<{ mic: boolean; cam: boolean; pantalla: boolean } | null>(null);
   const [pantallaPendiente, setPantallaPendiente] = useState<null | "pausa">(null);
-  // ⚠️ VOLVIENDO DE UNA CAÍDA SE ENTRA CON CÁMARA Y MICRÓFONO APAGADOS. Se probó
+  // ⚠️ VOLVIENDO DE UNA CAÍDA EL MICRÓFONO ENTRA APAGADO. La cámara vuelve sola si
+  // estaba prendida y el corte fue corto (Alvaro, 17/12/2026: volvían sin darse
+  // cuenta de que había quedado apagada y perdían tiempo; ver `camaraAlVolver`).
+  // El micrófono no: se probó
   // restaurarlos "como estaban" y cada combinación terminaba con el micrófono
   // abierto sin que la persona lo pidiera: una pausa marcada a mitad del
   // intento, alguien que la había silenciado, un F5 que arranca creyendo que
@@ -319,6 +322,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   const volviendoDeCaidaRef = useRef(caidaEnCurso(roomName));
   // Si el intento EN CURSO entró apagado: solo entonces se avisa "quedaron apagados".
   const intentoApagadoRef = useRef(false);
+  // «Reconectar» tocado a mano: ¿la cámara estaba prendida al cortarse?
+  const volverConCamaraRef = useRef(false);
   const lkRef = useRef(lk);
   lkRef.current = lk;
   useEffect(() => suscribirOrdenesDePausa((orden) => {
@@ -347,17 +352,28 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
       return;
     }
     if (orden === "apagar") {
-      if (!conSala) { antesDePausaRef.current = null; setPantallaPendiente(null); return; }
+      // La cámara iba a volver sola de un corte: en pausa no se prende, y queda
+      // anotada para cuando termine la pausa.
+      const porVolver = l.camaraAlVolver?.(false) === true || volverConCamaraRef.current;
+      volverConCamaraRef.current = false;
+      if (!conSala) {
+        antesDePausaRef.current = porVolver ? { mic: false, cam: true, pantalla: false } : null;
+        setPantallaPendiente(null);
+        return;
+      }
       const mic = micReal();
-      antesDePausaRef.current = { mic, cam: l.isCamOn, pantalla: l.isScreenSharing };
+      antesDePausaRef.current = { mic, cam: l.isCamOn || porVolver, pantalla: l.isScreenSharing };
       if (l.isScreenSharing) void l.toggleScreenShare();
-      if (l.isCamOn) void l.toggleCam();
+      // Si todavía estaba volviendo, la apaga useLiveKit al terminar de entrar.
+      if (l.isCamOn && !porVolver) void l.toggleCam();
       if (mic) void l.toggleMic();
       setPantallaPendiente(null);
       return;
     }
     const antes = antesDePausaRef.current;
     antesDePausaRef.current = null;
+    // Volvió de la pausa con la sala todavía caída: la cámara vuelve con la sala.
+    if (antes?.cam && !conSala) l.camaraAlVolver?.(true);
     if (!antes || !conSala) return;
     if (antes.cam && !l.isCamOn) void l.toggleCam();
     if (antes.mic && !micReal()) void l.toggleMic();
@@ -523,7 +539,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
 
     // Volviendo de una caída: todo apagado (ver volviendoDeCaidaRef).
     const deCaida = volviendoDeCaidaRef.current;
-    intentoApagadoRef.current = deCaida;
+    intentoApagadoRef.current = deCaida && !volverConCamaraRef.current;
     // Se lee UNA vez por corrida del efecto: los reintentos de abajo (los de la
     // conexión inicial) siguen siendo el mismo pedido de la persona.
     const tomarLaSala = tomarLaSalaRef.current;
@@ -533,7 +549,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         await lk.connect(roomName, displayNameRef.current, isAdmin, {
           tomarLaSala,
           initialMicOn: deCaida ? false : initialMicOn,
-          initialCamOn: deCaida ? false : initialCamOn,
+          initialCamOn: deCaida ? volverConCamaraRef.current : initialCamOn,
+          volviendo: deCaida,
           audioDeviceId: initialAudioDeviceId,
           videoDeviceId: initialVideoDeviceId,
           audioOutputDeviceId: initialAudioOutputDeviceId,
@@ -921,6 +938,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     setYaEstuvoConectada(true);
     olvidarCaida(roomName);
     volviendoDeCaidaRef.current = false;
+    volverConCamaraRef.current = false;
     if (intentoApagadoRef.current) { intentoApagadoRef.current = false; setVolvioDeCaida(true); }
   }, [lk.connectionState, roomName]);
   const conexionDeLaSala = conexionDeSala(lk.connectionState, lk.razonDeSalida, yaEstuvoConectada);
@@ -1525,7 +1543,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
               <span>{t(lk.equipoDormido ? "messenger.callView.equipoDormido" : "messenger.callView.salaCaida")}</span>
               <button
                 type="button"
-                onClick={() => setReintentoManual((n) => n + 1)}
+                onClick={() => {
+                  volverConCamaraRef.current = lk.camaraAlVolver?.() === true && !estaEnPausa();
+                  setReintentoManual((n) => n + 1);
+                }}
                 className="rounded-full bg-warning px-3 py-1 text-warning-foreground font-semibold hover:bg-warning/90"
               >
                 {t("messenger.callView.reconectarAhora")}

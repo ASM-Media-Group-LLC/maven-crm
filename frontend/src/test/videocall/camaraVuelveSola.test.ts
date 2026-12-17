@@ -1,0 +1,203 @@
+// LA CÁMARA VUELVE SOLA TRAS UN CORTE (Alvaro, 17/12/2026).
+//
+// Maven volvía a meter a la persona en la sala, pero con la cámara apagada: si no
+// se daba cuenta, perdía tiempo. Vuelve sola SOLO si la tenía prendida y el corte
+// fue corto; nunca en pausa. Y el micrófono no se abre si estaba callado.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+
+const salas: Array<Record<string, any>> = [];
+const red = { caida: false };
+const camara = { falla: false, alPedir: null as null | (() => void) };
+
+vi.mock("livekit-client", async (importOriginal) => {
+  const real = await importOriginal<typeof import("livekit-client")>();
+  class Room {
+    name = ""; state = "disconnected"; manejadores: Record<string, Array<(...a: any[]) => void>> = {};
+    remoteParticipants = new Map(); canPlaybackAudio = true;
+    localParticipant: any;
+    constructor() {
+      const pubs = new Map<string, any>();
+      const lp: any = {
+        identity: "yo", name: "Yo", sid: "s", metadata: "{}", isSpeaking: false,
+        isMicrophoneEnabled: false, isCameraEnabled: false, connectionQuality: 3,
+        audioTrackPublications: new Map(), videoTrackPublications: pubs, trackPublications: pubs,
+        permissions: { canPublish: true, canSubscribe: true }, on: vi.fn(), off: vi.fn(),
+        getTrackPublication: (f: string) => (f === "camera" ? pubs.get("cam") : undefined),
+        setMicrophoneEnabled: vi.fn(async (si: boolean) => { lp.isMicrophoneEnabled = si; }),
+        setCameraEnabled: vi.fn(async (si: boolean) => {
+          if (!si) { pubs.delete("cam"); lp.isCameraEnabled = false; return; }
+          camara.alPedir?.();
+          if (camara.falla) throw Object.assign(new Error("Could not start video source"), { name: "NotReadableError" });
+          const mst = { readyState: "live", enabled: true, muted: false, getSettings: () => ({}) };
+          pubs.set("cam", { source: "camera", isMuted: false, trackSid: "v", track: { stop: vi.fn(), mediaStreamTrack: mst, isMuted: false } });
+          lp.isCameraEnabled = true;
+        }),
+        unpublishTrack: vi.fn(async () => { pubs.delete("cam"); }),
+      };
+      this.localParticipant = lp;
+      salas.push(this as any);
+    }
+    on(e: string, f: any) { (this.manejadores[e] ??= []).push(f); return this; }
+    once(e: string, f: any) { return this.on(e, f); }
+    off() { return this; }
+    emitir(e: string, ...a: any[]) { for (const f of this.manejadores[e] ?? []) f(...a); }
+    connect = vi.fn(async () => {
+      if (red.caida) { this.emitir("disconnected", real.DisconnectReason.CLIENT_INITIATED); throw new Error("sin red"); }
+      this.state = "connected";
+    });
+    disconnect = vi.fn(async () => { this.state = "disconnected"; });
+    startAudio = vi.fn(async () => undefined);
+    switchActiveDevice = vi.fn(async () => true);
+  }
+  return { ...real, Room };
+});
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    functions: { invoke: vi.fn(async () => ({ data: { token: "t", url: "wss://x" }, error: null })) },
+    from: () => ({ insert: async () => ({ error: null }) }),
+    auth: { getSession: async () => ({ data: { session: null } }) },
+  },
+}));
+
+// El vigía de verdad mide el tiempo con un reloj propio que los relojes falsos cortan.
+const sueno = { ms: 0 };
+vi.mock("@/lib/equipoDormido", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/equipoDormido")>()),
+  vigiaDelSueno: () => ({ durmioHacePoco: () => (sueno.ms ? { ms: sueno.ms } : null), parar: () => {} }),
+}));
+
+import { DisconnectReason } from "livekit-client";
+import { useLiveKit } from "@/hooks/useLiveKit";
+import { camaraAlVolverDe, LA_CAMARA_VUELVE_HASTA_MS } from "@/lib/conexionSala";
+
+const pasar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const entrar = async (mic = false, cam = false) => {
+  const h = renderHook(() => useLiveKit());
+  await act(async () => {
+    const p = h.result.current.connect("cowork_x", "Yo", false, { initialMicOn: mic, initialCamOn: cam });
+    await vi.advanceTimersByTimeAsync(3_000); await p;
+  });
+  return h;
+};
+type Llamada = Awaited<ReturnType<typeof entrar>>;
+const tocarCamara = (h: Llamada) => act(async () => { const p = h.result.current.toggleCam(); await vi.advanceTimersByTimeAsync(3_000); await p; });
+const cortar = () => act(() => { const s = salas[salas.length - 1]; s.state = "disconnected"; s.emitir("disconnected", DisconnectReason.SIGNAL_CLOSE); });
+const ultima = () => salas[salas.length - 1].localParticipant;
+
+beforeEach(() => {
+  vi.useFakeTimers(); salas.length = 0; red.caida = false; sueno.ms = 0; camara.falla = false; camara.alPedir = null;
+  sessionStorage.clear(); localStorage.clear();
+});
+afterEach(() => { vi.useRealTimers(); });
+
+describe("volver de un corte", () => {
+  it("⚠️ la cámara que estaba prendida vuelve sola, aunque tarde varios intentos", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    red.caida = true; cortar();
+    await pasar(15_000);
+    red.caida = false;
+    await pasar(40_000);
+    expect(salas.length).toBeGreaterThan(2);
+    expect(ultima().isCameraEnabled).toBe(true);
+    expect(h.result.current.isCamOn).toBe(true);
+    h.unmount();
+  });
+
+  it("⚠️ la que la persona apagó NO se prende, ni habiendo entrado con cámara", async () => {
+    const h = await entrar(false, true);
+    expect(ultima().isCameraEnabled).toBe(true);
+    await tocarCamara(h);
+    expect(ultima().isCameraEnabled).toBe(false);
+    cortar(); await pasar(10_000);
+    expect(salas).toHaveLength(2);
+    expect(ultima().isCameraEnabled).toBe(false);
+    h.unmount();
+  });
+
+  it("⚠️ tras un corte largo no se prende sola", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    red.caida = true; cortar();
+    await pasar(LA_CAMARA_VUELVE_HASTA_MS + 1_000);
+    red.caida = false;
+    await pasar(60_000);
+    expect(ultima().setCameraEnabled).toHaveBeenCalled(); // volvió a entrar
+    expect(ultima().isCameraEnabled).toBe(false);
+    h.unmount();
+  });
+
+  it("⚠️ si marcó una pausa durante el corte, no se prende", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    cortar();
+    expect(h.result.current.camaraAlVolver(false)).toBe(true);
+    await pasar(10_000);
+    expect(salas).toHaveLength(2);
+    expect(ultima().isCameraEnabled).toBe(false);
+    h.unmount();
+  });
+
+  it("⚠️ si marcó la pausa justo mientras prendía, queda apagada", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    cortar();
+    camara.alPedir = () => { h.result.current.camaraAlVolver(false); };
+    await pasar(10_000);
+    expect(ultima().isCameraEnabled).toBe(false);
+    h.unmount();
+  });
+
+  it("si no prende a la primera, lo dice y el vigilante insiste", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    camara.falla = true; cortar();
+    await pasar(6_000);
+    expect(h.result.current.falloDeCamara).not.toBeNull();
+    camara.falla = false;
+    await pasar(60_000);
+    expect(ultima().isCameraEnabled).toBe(true);
+    h.unmount();
+  });
+
+  it("⚠️ el micrófono callado no se abre, aunque haya entrado con él abierto", async () => {
+    const h = await entrar(true);
+    await act(async () => { await h.result.current.toggleMic(); await vi.advanceTimersByTimeAsync(1_000); });
+    expect(h.result.current.isMicOn).toBe(false);
+    cortar(); await pasar(10_000);
+    expect(salas).toHaveLength(2);
+    expect(ultima().setMicrophoneEnabled).not.toHaveBeenCalledWith(true, undefined);
+    h.unmount();
+  });
+
+  it("⚠️ con el equipo dormido no se prende nada hasta que la persona vuelve", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    sueno.ms = 90_000; cortar();
+    await pasar(60_000);
+    expect(salas).toHaveLength(1);
+    sueno.ms = 0;
+    act(() => { window.dispatchEvent(new Event("keydown")); });
+    await pasar(5_000);
+    expect(salas).toHaveLength(2);
+    expect(ultima().isCameraEnabled).toBe(true);
+    h.unmount();
+  });
+
+  it("salir a propósito no deja nada pendiente", async () => {
+    const h = await entrar();
+    await tocarCamara(h);
+    cortar();
+    act(() => { h.result.current.disconnect(); });
+    expect(h.result.current.camaraAlVolver()).toBe(false);
+    h.unmount();
+  });
+});
+
+it("el tope se mide desde el corte", () => {
+  const v = { camara: true, micro: false, desde: 1_000 };
+  expect(camaraAlVolverDe(v, 1_000 + LA_CAMARA_VUELVE_HASTA_MS - 1)).toBe(true);
+  expect(camaraAlVolverDe(v, 1_000 + LA_CAMARA_VUELVE_HASTA_MS)).toBe(false);
+  expect(camaraAlVolverDe(null, 0)).toBe(false);
+});
