@@ -110,3 +110,15 @@ export function marcarCaida(sala: string): void {
 export function olvidarCaida(sala: string): void {
   try { sessionStorage.removeItem(clave(sala)); } catch { /* sin almacenamiento */ }
 }
+
+/** CÓMO SE VUELVE DE UN CORTE (Alvaro, 17/12/2026): la cámara vuelve sola si la
+ *  persona la tenía prendida. Pasado este rato ya no: una laptop que recupera el
+ *  wifi horas después no le prende la cámara a nadie. */
+export const LA_CAMARA_VUELVE_HASTA_MS = 10 * 60_000;
+
+/** Lo que había al cortarse. `camara` se apaga si en el medio marcó una pausa. */
+export interface VueltaDeCaida { camara: boolean; micro: boolean; desde: number }
+
+export function camaraAlVolverDe(v: VueltaDeCaida | null, ahora: number): boolean {
+  return !!v && v.camara && ahora - v.desde < LA_CAMARA_VUELVE_HASTA_MS;
+}

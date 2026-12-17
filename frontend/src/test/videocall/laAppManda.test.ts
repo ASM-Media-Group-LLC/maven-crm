@@ -162,7 +162,7 @@ describe("4. guardas del fuente", () => {
 
   it("useLiveKit: la re-entrada automática nunca entra «a propósito»", () => {
     const s = leer("hooks/useLiveKit.ts");
-    expect(s).toContain("ultimaConexionRef.current = { roomName, participantName, isAdmin, options: { ...options, tomarLaSala: false } }");
+    expect(s).toContain("ultimaConexionRef.current = { roomName, participantName, isAdmin, options: { ...options, tomarLaSala: false, volviendo: false } }");
   });
 
   it("la vista: solo el botón del cartel pide tomarLaSala, y salir a propósito borra la marca", () => {

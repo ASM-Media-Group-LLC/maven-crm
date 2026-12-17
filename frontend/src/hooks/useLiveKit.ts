@@ -22,7 +22,7 @@ import {
 import { escritorio } from "@/lib/escritorio";
 import { pausarVideoConAppEscondida } from "@/lib/videoEscondido";
 import { MEDIR_REGIONES_CADA, medirRegiones } from "@/lib/pingRegiones";
-import { ESPERA_SIN_FIN_MS, esperaDeReentrada, fueUnaCaida, MAX_REENTRADAS } from "@/lib/conexionSala";
+import { camaraAlVolverDe, ESPERA_SIN_FIN_MS, esperaDeReentrada, fueUnaCaida, MAX_REENTRADAS, type VueltaDeCaida } from "@/lib/conexionSala";
 import { faseSegunSueno, vigiaDelSueno } from "@/lib/equipoDormido";
 import { DEBIL_INICIAL, MIRAR_DEBIL_CADA_MS, llamadaCaida, siguienteDebil } from "@/lib/internetDebil";
 import { registrarCorteParaElAviso } from "@/lib/caidasSeguidas";
@@ -174,6 +174,10 @@ export interface ConnectOptions {
    *  haya soltado la sala a otro lado (lib/sesionDuplicada.ts, salaSoltada).
    *  Sin esto, una pestaña que soltó la sala no la vuelve a tomar sola. */
   tomarLaSala?: boolean;
+  /** Se vuelve de un corte: `initialCamOn` dice si la cámara estaba prendida. Si
+   *  no prende a la primera, el vigilante insiste; y una pausa marcada mientras
+   *  se entra la cancela (`camaraAlVolver`). */
+  volviendo?: boolean;
 }
 
 function getDeviceConstraint(deviceId?: string) {
@@ -500,6 +504,10 @@ export function useLiveKit() {
   const falloDeCamaraRef = useRef<CausaFalloCamara | null>(null);
   falloDeCamaraRef.current = falloDeCamara;
   const quiereCamaraRef = useRef(false);
+  // Cómo estaban cámara y micrófono al cortarse la sala, hasta terminar de volver.
+  const vueltaRef = useRef<VueltaDeCaida | null>(null);
+  const isMicOnRef = useRef(isMicOn);
+  isMicOnRef.current = isMicOn;
   const vigilanteCamaraRef = useRef<EstadoVigilanteCamara>(VIGILANTE_CAMARA_INICIAL);
   const ultimoErrorCamaraRef = useRef<unknown>(null);
   const falloCamaraParaSaludRef = useRef<CausaFalloCamara | null>(null);
@@ -1815,6 +1823,8 @@ export function useLiveKit() {
       return;
     }
     connectingRef.current = true;
+    if (!options.volviendo) vueltaRef.current = null;
+    else vueltaRef.current ??= { camara: options.initialCamOn === true, micro: options.initialMicOn === true, desde: Date.now() };
     // Para que la pestaña a la que esta le quite la sala sepa que fue otra
     // pestaña de este navegador y no la app (lib/sesionDuplicada.ts).
     anotarQueEntro(roomName);
@@ -1831,7 +1841,7 @@ export function useLiveKit() {
     // ANTES de que el equipo se duerma para darse cuenta al despertar.
     vigiaDelSueno();
     // Sin `tomarLaSala`: una re-entrada AUTOMÁTICA nunca entra «a propósito».
-    ultimaConexionRef.current = { roomName, participantName, isAdmin, options: { ...options, tomarLaSala: false } };
+    ultimaConexionRef.current = { roomName, participantName, isAdmin, options: { ...options, tomarLaSala: false, volviendo: false } };
     telemetriaRef.current = options.telemetria ?? null;
     const intento = ++intentoRef.current;
     const vigente = () => intento === intentoRef.current;
@@ -2345,6 +2355,16 @@ export function useLiveKit() {
         setActiveSpeaker(null);
         // Se mira ANTES de anotar: anotarCorte también lo consulta (la fase).
         const durmio = fueUnaCaida(razon) ? vigiaDelSueno().durmioHacePoco() : null;
+        // Qué tenía prendido, para volver igual. Si se corta otra vez antes de
+        // terminar de volver, vale lo que faltaba prender.
+        if (!fueUnaCaida(razon)) vueltaRef.current = null;
+        else if (!falloElReintento) {
+          vueltaRef.current = {
+            camara: quiereCamaraRef.current || vueltaRef.current?.camara === true,
+            micro: isMicOnRef.current,
+            desde: Date.now(),
+          };
+        }
         // Con identidad duplicada va también desde dónde se soltó y quién la
         // tiene: así llamada_cortes dice cuántas son app ↔ navegador.
         // (El reintento fallido es la MISMA caída: no se anota otra vez.)
@@ -2382,7 +2402,7 @@ export function useLiveKit() {
       console.info("[LiveKit] Remote participants already in room:", room.remoteParticipants.size);
 
       const shouldEnableMic = options.initialMicOn ?? true;
-      const shouldEnableCam = options.initialCamOn ?? true;
+      const vuelta = options.volviendo ? vueltaRef.current : null;
 
       await room.localParticipant.setMicrophoneEnabled(false);
       await room.localParticipant.setCameraEnabled(false);
@@ -2440,6 +2460,8 @@ export function useLiveKit() {
       }
       refrescarEstadoNC();
 
+      // Se mira ACÁ y no al empezar: pudo marcar una pausa mientras se entraba.
+      const shouldEnableCam = (options.initialCamOn ?? true) && (!vuelta || vuelta.camara);
       if (shouldEnableCam) {
         const shouldGateVideoUntilBackground = backgroundEffectRef.current !== "none" && !skipAutoBackgroundRestoreRef.current;
         if (shouldGateVideoUntilBackground) {
@@ -2464,7 +2486,22 @@ export function useLiveKit() {
           holdLocalVideoUntilBackgroundRef.current = false;
           refreshParticipants();
         }
+
+        // Ya la tiene prendida: desde acá cuenta para el vigilante y para volver de un corte.
+        if (!vuelta && cameraEnabled && vigente()) quiereCamaraRef.current = true;
+        if (vuelta && vigente() && vueltaRef.current === vuelta) {
+          if (!vuelta.camara) {
+            // Marcó la pausa justo mientras la cámara prendía: se apaga.
+            quiereCamaraRef.current = false;
+            await room.localParticipant.setCameraEnabled(false);
+          } else {
+            // La tenía prendida: si no prendió, se le dice y el vigilante insiste.
+            quiereCamaraRef.current = true;
+            if (!cameraEnabled) setFalloDeCamara(causaDeFalloDeCamara(ultimoErrorCamaraRef.current));
+          }
+        }
       }
+      if (vueltaRef.current === vuelta) vueltaRef.current = null;
 
       // Aggressively start audio context and ensure all audio elements play
       kickAudioPlayback(room);
@@ -2503,6 +2540,15 @@ export function useLiveKit() {
   // Debajo de connect porque lo usa; por ref para que el handler de
   // Disconnected (que nace dentro de cada connect) vea siempre la versión
   // vigente sin sumar dependencias al useCallback gigante de arriba.
+  //
+  // Se vuelve como se estaba (Alvaro, 17/12/2026): la cámara, si la tenía
+  // prendida y el corte fue corto; el micrófono NUNCA se abre si estaba callado.
+  const opcionesDeVuelta = (o: ConnectOptions): ConnectOptions => ({
+    ...o,
+    volviendo: true,
+    initialCamOn: camaraAlVolverDe(vueltaRef.current, Date.now()),
+    initialMicOn: (o.initialMicOn ?? true) && (vueltaRef.current?.micro ?? false),
+  });
   programarReentradaRef.current = (razon?: DisconnectReason | null) => {
     const datos = ultimaConexionRef.current;
     if (!datos) return; // salió a propósito: no hay a dónde volver
@@ -2533,7 +2579,7 @@ export function useLiveKit() {
         return;
       }
       soltarEsperaDeRed(esperaDeRedRef);
-      const entrando = connect(d.roomName, d.participantName, d.isAdmin, d.options);
+      const entrando = connect(d.roomName, d.participantName, d.isAdmin, opcionesDeVuelta(d.options));
       const intentoDeReentrada = intentoRef.current;
       entrando.catch(() => {
         // Cambiar de llamada o salir invalida esta promesa. Su error tardío no
@@ -2570,7 +2616,7 @@ export function useLiveKit() {
       setEquipoDormido(false);
       const d = ultimaConexionRef.current;
       if (!d) return;
-      const entrando = connect(d.roomName, d.participantName, d.isAdmin, d.options);
+      const entrando = connect(d.roomName, d.participantName, d.isAdmin, opcionesDeVuelta(d.options));
       const intentoDeReentrada = intentoRef.current;
       entrando.catch(() => {
         // Cambiar de llamada o salir invalida esta promesa. Su error tardío no
@@ -2593,6 +2639,7 @@ export function useLiveKit() {
   // ── Disconnect ─────────────────────────────────────────────────
   const disconnect = useCallback(() => {
     quiereCamaraRef.current = false;
+    vueltaRef.current = null;
     vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
     // Salir a propósito también apaga la re-entrada automática.
     if (reentradaTimerRef.current != null) {
@@ -3086,6 +3133,15 @@ export function useLiveKit() {
       camToggleInFlightRef.current = false;
     }
   }, [refreshParticipants, hasActiveCameraPublication, enableCameraWithRecovery, getLocalCameraTrack, disposeBackgroundProcessor, applyBackgroundBeforeLocalVideoVisible, scheduleDeferredBackgroundReapply]);
+
+  /** ¿La cámara va a volver sola al terminar este corte? Con un valor, además lo
+   *  cambia: la pausa la cancela y volver de la pausa la pide otra vez. */
+  const camaraAlVolver = useCallback((cambiar?: boolean): boolean => {
+    const v = vueltaRef.current;
+    const iba = camaraAlVolverDe(v, Date.now());
+    if (v && cambiar !== undefined) v.camara = cambiar;
+    return iba;
+  }, []);
 
   // ── El vigilante de la cámara (19/11/2026, lib/falloDeCamara.ts) ──────────
   // Si la persona la tenía prendida y se cae sola (otro programa la tomó, el
@@ -3729,6 +3785,7 @@ export function useLiveKit() {
     toggleMic,
     micQuerido,
     toggleCam,
+    camaraAlVolver,
     toggleScreenShare,
     ultimoFalloDePantalla,
     setExigirPantallaCompleta,

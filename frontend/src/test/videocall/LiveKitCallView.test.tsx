@@ -675,7 +675,33 @@ describe("LiveKitCallView", () => {
       expect(screen.queryByText(CARTEL)).not.toBeInTheDocument();
     });
 
-    it("⚠️ vuelve con cámara y micrófono APAGADOS, aunque estuvieran prendidos", () => {
+    // 17/12/2026 (Alvaro): la cámara vuelve sola si estaba prendida y el corte
+    // fue corto (lo decide useLiveKit, `camaraAlVolver`). El micrófono, no.
+    it("⚠️ «Reconectar» vuelve con la cámara que estaba prendida, y el micrófono apagado", () => {
+      lkState = conectadoCon({ isCamOn: true });
+      const { rerender } = render(<LiveKitCallView {...defaultProps} />);
+      lkState = cayo({ camaraAlVolver: () => true });
+      rerender(<LiveKitCallView {...defaultProps} />);
+      fireEvent.click(screen.getByText("Reconectar"));
+      expect(ultimo(llamadasAConnect())?.[3]).toMatchObject({ initialMicOn: false, initialCamOn: true, volviendo: true });
+    });
+
+    it("⚠️ una pausa durante el corte cancela la cámara, y al volver de la pausa se prende", () => {
+      const toggleCam = vi.fn(); const camaraAlVolver = vi.fn(() => true);
+      lkState = conectadoCon({ isCamOn: true, toggleCam });
+      const { rerender } = render(<LiveKitCallView {...defaultProps} />);
+      lkState = cayo({ isCamOn: true, toggleCam, camaraAlVolver });
+      rerender(<LiveKitCallView {...defaultProps} />);
+      act(() => { pedirApagarPorPausa(); });
+      expect(camaraAlVolver).toHaveBeenLastCalledWith(false);
+      lkState = conectadoCon({ isCamOn: false, toggleCam, camaraAlVolver: vi.fn(() => false) });
+      rerender(<LiveKitCallView {...defaultProps} />);
+      expect(toggleCam).not.toHaveBeenCalled(); // en pausa, nada
+      act(() => { pedirReanudarTrasPausa(); });
+      expect(toggleCam).toHaveBeenCalledTimes(1);
+    });
+
+    it("⚠️ si no hay cámara que devolver (apagada o corte largo), vuelve con todo APAGADO", () => {
       // Restaurarlos "como estaban" terminaba con el micrófono abierto sin que
       // nadie lo pidiera (pausa a mitad del intento, silenciada por otro, F5).
       // Se entra apagado, como se entra a Cowork: la persona acaba de tocar Reconectar.
