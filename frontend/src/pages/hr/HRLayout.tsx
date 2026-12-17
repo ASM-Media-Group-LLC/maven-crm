@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/hooks/useLanguage";
 
 // Wrapper para todas las páginas hijas de Recursos Humanos.
 // Si la ruta NO es /hr (la página raíz), agregamos un botón "Volver"
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 const HRLayout = ({ children }: { children: React.ReactNode }) => {
   const { pathname, state } = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const isRoot = pathname === "/hr" || pathname === "/hr/";
   const navState = state as { fromDashboard?: boolean; fromHR?: boolean } | null;
   const universalBarActive = !!navState?.fromDashboard || !!navState?.fromHR;
@@ -40,7 +42,7 @@ const HRLayout = ({ children }: { children: React.ReactNode }) => {
             onClick={() => navigate("/hr")}
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver al Dashboard HR
+            {t("hr.volverAlDashboard")}
           </Button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/hooks/useLanguage";
 
 // Barra flotante que aparece arriba cuando el usuario llegó a una
 // página desde otro dashboard (Dashboard principal o HR). Soporta dos
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 const BackToDashboardBar = () => {
   const { pathname, state } = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const s = state as { fromDashboard?: boolean; fromHR?: boolean } | null;
 
   // Destinos PRIMARIOS del sidebar (tienen su propio botón en el riel): no son
@@ -24,7 +26,7 @@ const BackToDashboardBar = () => {
   if (!s?.fromDashboard && !s?.fromHR) return null;
 
   const target = s.fromHR ? "/hr" : "/dashboard";
-  const label = s.fromHR ? "Volver al Dashboard HR" : "Volver al Dashboard";
+  const label = t(s.fromHR ? "hr.volverAlDashboard" : "nav.volverAlDashboard");
 
   return (
     <div className="shrink-0 px-6 pt-3 bg-background">

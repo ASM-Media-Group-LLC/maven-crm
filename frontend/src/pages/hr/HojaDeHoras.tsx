@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ClipboardList, Loader2, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Loader2, Plus, Send, Trash2, TriangleAlert, Undo2, X } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CAMPO_AJUSTE, CargandoAjuste, FalloAjuste, SELECTOR_AJUSTE } from "@/components/ajustes/PiezasAjustes";
 import { BOTON_ICONO, FranjaNumeros, Pildora, VacioArgos, type Casilla } from "@/components/hr/PiezasArgos";
 import { AvanceFila, PASTILLA } from "@/components/hr/PiezasShift";
-import { BOTON, Chip, Fila, FILAS, PANEL, Tramo } from "@/components/hr/PiezasPlanilla";
+import { BOTON, Chip, Fila, FILAS, HuecoBurbuja, PANEL, Tramo } from "@/components/hr/PiezasPlanilla";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useToast } from "@/hooks/use-toast";
@@ -84,6 +84,7 @@ export default function HojaDeHoras() {
           {vista === "ajustes" && <VistaAjustes ajustes={ajustes.data} />}
         </div>
       )}
+      <HuecoBurbuja />
     </Page>
   );
 }
@@ -95,7 +96,7 @@ function VistaHoja({ uid, periodo, ajustes, soyYo }: { uid: string; periodo: Per
   const hoja = useHoja(uid, periodo);
   const enviar = useEnviarHoja(); const retirar = useRetirarHoja(); const decidir = useDecidirHoja();
   const [abierto, setAbierto] = useState<string | null>(null);
-  const [todos, setTodos] = useState(false);
+  const [elegiTodos, setTodos] = useState<boolean | null>(null);
   const [nota, setNota] = useState("");
   const [devolviendo, setDevolviendo] = useState(false);
   const fallo = (e: unknown) => toast({ title: t("hr.planilla.noSePudo"), description: mensajeAmigable(e), variant: "destructive" });
@@ -110,6 +111,8 @@ function VistaHoja({ uid, periodo, ajustes, soyYo }: { uid: string; periodo: Per
   const hoy = hoyBogota();
   const terminado = periodoTerminado(periodo, hoy);
   const yaPasaron = h.dias.filter((d) => !esFuturo(d.dia, hoy));
+  // Sin nada en el período, a quien gestiona se le abren todos los días: viene a agregar.
+  const todos = elegiTodos ?? (gestiono && !yaPasaron.some(diaConAlgo));
   const dias = yaPasaron.filter((d) => todos || diaConAlgo(d));
   const hayOcultos = todos || yaPasaron.length !== dias.length;
   const casillas: Casilla[] = [
@@ -202,6 +205,7 @@ function DetalleDia({ d, uid, ajustes, gestiono, soyYo, t }: { d: DiaDeHoja; uid
         <Dato etq={t("hr.hoja.d.descuento")} valor={horasHumanas(d.descuento_seg)} />
         <Dato etq={t("hr.hoja.d.aMano")} valor={d.ajuste_seg === 0 ? "—" : `${d.ajuste_seg < 0 ? "−" : "+"}${horasHumanas(Math.abs(d.ajuste_seg))}`} />
       </dl>
+      {d.planilla ? <p className="flex items-start gap-2 text-xs" role="note"><TriangleAlert className={"mt-px h-3.5 w-3.5 shrink-0 text-destructive"} />{t(d.planilla === "pagada" ? "hr.hoja.yaPagado" : "hr.hoja.yaAprobado")}</p> : null}
       {d.ajustes.length > 0 && (
         <ul className="flex flex-col divide-y divide-border/40">
           {d.ajustes.map((a) => <FilaAjuste key={a.id} a={a} t={t} bloqueado={d.bloqueado}
@@ -294,7 +298,7 @@ function FormularioTiempo({ d, uid, ajustes, gestiono, t, onCerrar }: { d: DiaDe
       {resta && seg != null && seg > d.total_seg && <p className="text-xs text-destructive">{t("hr.hoja.restaDeMas")}</p>}
       <div className="flex items-center gap-2">
         <Button size="sm" className={BOTON} disabled={!ok || poner.isPending} onClick={guardar}>
-          {poner.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}{t(gestiono ? "hr.hoja.guardar" : ajustes.tiempo_a_mano === "pedir" ? "hr.hoja.enviarPedido" : "hr.hoja.guardar")}
+          {poner.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}{t(d.planilla ? "hr.hoja.guardarIgual" : gestiono ? "hr.hoja.guardar" : ajustes.tiempo_a_mano === "pedir" ? "hr.hoja.enviarPedido" : "hr.hoja.guardar")}
         </Button>
         <Button size="sm" variant="ghost" className={BOTON} onClick={onCerrar}>{t("hr.hoja.cancelar")}</Button>
         {!gestiono && ajustes.tiempo_a_mano === "pedir" && <span className="text-xs text-muted-foreground">{t("hr.hoja.loDecideTuJefe")}</span>}
@@ -308,22 +312,25 @@ function VistaEquipo({ periodo, ajustes }: { periodo: Periodo; ajustes: AjustesH
   const { t } = useLanguage();
   const bandeja = useBandejaHojas(periodo);
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState<"todas" | "porDecidir">("todas");
+  const [filtro, setFiltro] = useState<"todas" | "porDecidir" | "sinHoras">("todas");
   if (bandeja.isLoading) return <CargandoAjuste />;
   if (bandeja.isError || !bandeja.data) return <FalloAjuste texto={t("hr.hoja.error")} boton={t("hr.casos.reintentar")} onReintentar={() => void bandeja.refetch()} />;
   const porDecidir = bandeja.data.filter((f) => f.pendientes > 0 || f.hoja?.estado === "enviada");
-  const filas = filtro === "porDecidir" ? porDecidir : bandeja.data;
+  // Con 0 horas también salen: si no, no habría dónde agregarles tiempo a mano.
+  const sinHoras = bandeja.data.filter((f) => f.horas_seg <= 0);
+  const filas = filtro === "porDecidir" ? porDecidir : filtro === "sinHoras" ? sinHoras : bandeja.data;
   const casillas: Casilla[] = [
-    { k: "gente", etq: t("hr.hoja.b.personas"), valor: String(bandeja.data.length), sub: t("hr.hoja.b.conHoras") },
+    { k: "gente", etq: t("hr.hoja.b.personas"), valor: String(bandeja.data.length - sinHoras.length), sub: t("hr.hoja.b.conHoras") },
     { k: "horas", etq: t("hr.hoja.total"), valor: horasHumanas(bandeja.data.reduce((s, f) => s + f.horas_seg, 0)), sub: t("hr.hoja.b.delPeriodo") },
     { k: "pend", etq: t("hr.hoja.b.porDecidir"), valor: String(porDecidir.length), sub: t("hr.hoja.b.pedidosYHojas") },
   ];
   return (
     <div className="flex flex-col gap-4">
       <FranjaNumeros etiqueta={t("hr.hoja.v.equipo")} casillas={casillas} />
-      <Pildora<"todas" | "porDecidir"> etiqueta={t("hr.hoja.v.equipo")} valor={filtro} onCambio={setFiltro}
-        fichas={[{ k: "todas", etq: t("hr.hoja.b.todas"), n: bandeja.data.length }, { k: "porDecidir", etq: t("hr.hoja.b.porDecidir"), n: porDecidir.length }]} />
-      {filas.length === 0 ? <VacioArgos>{t(filtro === "porDecidir" ? "hr.hoja.b.nadaPorDecidir" : "hr.hoja.b.nadie")}</VacioArgos> : (
+      <Pildora<"todas" | "porDecidir" | "sinHoras"> etiqueta={t("hr.hoja.v.equipo")} valor={filtro} onCambio={setFiltro}
+        fichas={[{ k: "todas", etq: t("hr.hoja.b.todas"), n: bandeja.data.length }, { k: "porDecidir", etq: t("hr.hoja.b.porDecidir"), n: porDecidir.length },
+          { k: "sinHoras", etq: t("hr.hoja.b.sinHoras"), n: sinHoras.length }]} />
+      {filas.length === 0 ? <VacioArgos>{t(filtro === "porDecidir" ? "hr.hoja.b.nadaPorDecidir" : filtro === "sinHoras" ? "hr.hoja.b.todosConHoras" : "hr.hoja.b.nadie")}</VacioArgos> : (
         <div className={cn(PANEL, FILAS)}>
           {filas.map((f) => (
             <div key={f.user_id}>

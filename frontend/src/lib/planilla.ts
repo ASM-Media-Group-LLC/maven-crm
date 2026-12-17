@@ -29,6 +29,9 @@ export interface PlanillaVista {
   pagada_fecha: string | null; pagada_nota: string | null;
   /** Personas a las que ya se les pagaron por horas días de este período. */
   ya_por_horas?: string[];
+  /** Aprobada o congelada y sin nadie pagado: quien aprueba la puede reabrir. Si la base
+   *  todavía no lo dice (no tiene la pieza), no se ofrece. */
+  puedo_reabrir?: boolean;
   lineas: LineaPlanilla[];
 }
 
