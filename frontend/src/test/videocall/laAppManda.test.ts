@@ -141,7 +141,7 @@ describe("4. guardas del fuente", () => {
 
   it("useLiveKit: al ser sacada anota la sala soltada y quién la tiene, y lo manda a llamada_cortes", () => {
     const s = leer("hooks/useLiveKit.ts");
-    const handler = s.slice(s.indexOf("room.on(RoomEvent.Disconnected, (razon)"), s.indexOf("// ── Connect & publish tracks"));
+    const handler = s.slice(s.indexOf("room.on(RoomEvent.Disconnected, (razonDeLiveKit)"), s.indexOf("// ── Connect & publish tracks"));
     expect(handler).toMatch(/quienTieneLaSala\(\{ soyLaApp: escritorio\(\) !== null, otraPestanaEntro: otraPestanaEntroA\(room\.name\) \}\)/);
     expect(handler).toContain("anotarSalaSoltada(room.name, quien)");
     expect(handler).toMatch(/cliente: escritorio\(\) \? "app" : "navegador", quien/);

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { llamarDrive, useInvalidarDrive } from "@/hooks/useDrive";
+import { bajarSinSalir } from "@/lib/bajarSinSalir";
 
 // Drive: las VERSIONES de un archivo, como «Administrar versiones» de Google
 // (Jhon, 03/10: «las versiones ya se guardan, pero no hay forma de verlas»).
@@ -69,7 +70,7 @@ export function useVersionesDrive(itemId: string | null) {
 /** Baja una versión (la edge firma el permiso del NAS con el nombre del archivo). */
 export async function bajarVersion(versionId: string): Promise<void> {
   const { url } = await llamarDrive<{ url: string }>("abrir_version", { version: versionId });
-  window.location.href = url; // Content-Disposition: attachment → no navega
+  bajarSinSalir(url); // Content-Disposition: attachment → no navega
 }
 
 /** Vuelve a dejar vigente una versión vieja. La de hoy no se pierde: queda en

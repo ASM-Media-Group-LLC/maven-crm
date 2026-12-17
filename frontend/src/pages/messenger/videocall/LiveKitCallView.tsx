@@ -2,7 +2,7 @@ import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useMiniaturaNavegador } from "@/components/LlamadaEnVentanaFlotante";
 import { useState, useEffect, useCallback, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
 import { useEnTurno } from "@/lib/turnoActivo";
-import { ConnectionState, CriticalTimers, RoomEvent, Track, VideoQuality } from "livekit-client";
+import { ConnectionState, CriticalTimers, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
 import { useLiveKit } from "@/hooks/useLiveKit";
 import CallTopBar from "./CallTopBar";
 import CallControls from "./CallControls";
@@ -223,6 +223,7 @@ const TEXTO_FALLO_CAMARA = {
   ocupada: { titulo: "messenger.callView.camaraFallo.ocupadaTitulo", detalle: "messenger.callView.camaraFallo.ocupadaDetalle" },
   permiso: { titulo: "messenger.callView.camaraFallo.permisoTitulo", detalle: "messenger.callView.camaraFallo.permisoDetalle" },
   sin_camara: { titulo: "messenger.callView.camaraFallo.sinCamaraTitulo", detalle: "messenger.callView.camaraFallo.sinCamaraDetalle" },
+  sin_imagen: { titulo: "messenger.callView.camaraFallo.sinImagenTitulo", detalle: "messenger.callView.camaraFallo.sinImagenDetalle" },
   otro: { titulo: "messenger.callView.camaraFallo.otroTitulo", detalle: "messenger.callView.camaraFallo.otroDetalle" },
 } as const;
 
@@ -587,10 +588,34 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   }, [lk.connectionState]);
 
   useEffect(() => {
+    // `pagehide` y NO `beforeunload` (16/12/2026): el navegador lanza
+    // `beforeunload` también al BAJAR un archivo o abrir un enlace a otra app
+    // (mailto:, maven://), y ahí la página no se va. Bajar algo del Drive colgaba
+    // la llamada en silencio, y el reloj de Cowork seguía como «cámara apagada».
     const h = () => { lk.disconnect(); };
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
+    window.addEventListener("pagehide", h);
+    return () => window.removeEventListener("pagehide", h);
   }, [lk.disconnect]);
+
+  // RED DE SEGURIDAD: la llamada se colgó desde acá, pero nadie tocó «Salir» y
+  // la vista sigue puesta. No es una salida: se vuelve a entrar (la cámara y el
+  // micrófono vuelven apagados, con su aviso, como tras una caída).
+  const salioRef = useRef(false);
+  const estuvoAdentroRef = useRef(false);
+  useEffect(() => { salioRef.current = false; estuvoAdentroRef.current = false; }, [roomName]);
+  useEffect(() => { if (lk.connectionState === ConnectionState.Connected) estuvoAdentroRef.current = true; }, [lk.connectionState, roomName]);
+  useEffect(() => {
+    if (lk.connectionState !== ConnectionState.Disconnected || lk.razonDeSalida !== DisconnectReason.CLIENT_INITIATED) return;
+    const id = window.setTimeout(() => {
+      // Solo si estaba ADENTRO. Entrando por primera vez, o volviendo de una
+      // caída, ya hay quien reintenta con esperas cada vez más largas.
+      if (salioRef.current || volviendoDeCaidaRef.current || !estuvoAdentroRef.current) return;
+      console.warn("[LiveKit] la llamada se colgó sin que nadie saliera; vuelvo a entrar");
+      volviendoDeCaidaRef.current = true;
+      setReintentoManual((n) => n + 1);
+    }, 3_000);
+    return () => window.clearTimeout(id);
+  }, [lk.connectionState, lk.razonDeSalida]);
 
   const handleLeave = useCallback(() => {
     // Si ESTA persona está grabando, no se va sin parar: la grabación se
@@ -608,6 +633,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     // Salir a propósito: la próxima vez que entre aquí, entra (no queda el
     // «la tiene otro lado» de un corte anterior).
     olvidarSalaSoltada(roomName);
+    salioRef.current = true;
     lk.disconnect(); onLeave(); if (!suppressLeaveToast) toast.info(t("messenger.callView.llamadaFinalizada"));
   }, [lk.disconnect, onLeave, suppressLeaveToast, roomName, t]);
 
