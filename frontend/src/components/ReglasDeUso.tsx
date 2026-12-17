@@ -1,3 +1,4 @@
+import { EN_IPHONE } from "@/lib/enIphone";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -9,7 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 // de usarla, que no hay tolerancia para contenido ofensivo ni personas abusivas (guía
 // 1.2). Se muestra UNA vez por persona en la app de iPhone; en la web no molesta. Sin
 // aceptar no se usa la app: la otra salida es cerrar la sesión.
-export const claveReglas = (userId: string) => `maven.reglasDeUso.v1.${userId}`;
+// En la app de iPhone las reglas cuentan además quién puede ver Cowork (16/12/2026): v2,
+// para que también la lea quien ya había aceptado las anteriores.
+export const claveReglas = (userId: string) => `maven.reglasDeUso.${EN_IPHONE ? "v2" : "v1"}.${userId}`;
 const EULA_APPLE = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 
 export function ReglasDeUso() {
@@ -40,11 +43,12 @@ export function ReglasDeUso() {
           <li>{t("pwa.reglas.respeto")}</li>
           <li>{t("pwa.reglas.derechos")}</li>
           <li>{t("pwa.reglas.reportar")}</li>
+          {EN_IPHONE && <li>{t("iphone.coworkVisibleRegla")}</li>}
         </ul>
         <p className="text-sm text-muted-foreground">{t("pwa.reglas.tolerancia")}</p>
         <p className="text-xs text-muted-foreground">
           {t("pwa.reglas.aceptasTambien")}{" "}
-          <a className="underline" href="/privacy">{t("pwa.reglas.privacidad")}</a>
+          <a className="underline" href={EN_IPHONE ? "https://app.maven-ai.me/privacy" : "/privacy"}>{t("pwa.reglas.privacidad")}</a>
           {" · "}
           <a className="underline" href={EULA_APPLE} target="_blank" rel="noreferrer">{t("pwa.reglas.terminos")}</a>
         </p>

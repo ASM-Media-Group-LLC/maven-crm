@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Loader2, Heart, Check, Mail, PenLine, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EN_IPHONE } from "@/lib/enIphone";
 import { NAV_CATALOG } from "@/lib/navCatalog";
 import {
   KARMA_ORDER, KarmaStarKey, KarmaProfile,
@@ -256,7 +257,7 @@ function CardBody({ data, onSend, sending, onEscribirCorreo, onMensaje }: { data
             <div className="grid grid-cols-2 gap-2.5">
               <Stat label={t("messenger.karma.enviados")} value={data.admin.msgs_sent_30d} sub={t("messenger.karma.ultimos30")} />
               <Stat label={t("messenger.karma.recibidos")} value={data.admin.msgs_recv_30d} sub={t("messenger.karma.ultimos30")} />
-              <div className="col-span-2 bg-muted/40 border border-border rounded-2xl p-3">
+              {!EN_IPHONE && <div className="col-span-2 bg-muted/40 border border-border rounded-2xl p-3">
                 <div className="text-[10.5px] text-muted-foreground font-semibold">{t("messenger.karma.productividadHubstaff")}</div>
                 {data.admin.hub_activity_30d != null ? (
                   <>
@@ -273,7 +274,7 @@ function CardBody({ data, onSend, sending, onEscribirCorreo, onMensaje }: { data
                 ) : (
                   <div className="text-[11px] text-muted-foreground/70 mt-1.5">{t("messenger.karma.sinHubstaff")}</div>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
         )}

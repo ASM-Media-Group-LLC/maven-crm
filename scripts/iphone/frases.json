@@ -1,0 +1,98 @@
+{
+  "settings.densityDesc": {
+    "es": "Menos espacio entre filas: más conversaciones por pantalla.",
+    "en": "Tighter rows: more conversations per screen.",
+    "de": "Engere Zeilen: mehr Unterhaltungen pro Bildschirm.",
+    "fr": "Lignes plus serrées : plus de conversations par écran.",
+    "it": "Righe più compatte: più conversazioni per schermata.",
+    "pt": "Linhas mais compactas: mais conversas por tela."
+  },
+  "messenger.difusion.guardarComoPh": {
+    "es": "Ej.: Equipo de la noche",
+    "en": "E.g. Night team",
+    "de": "Z. B. Nachtteam",
+    "fr": "Ex. : équipe de nuit",
+    "it": "Es.: team notturno",
+    "pt": "Ex.: equipe da noite"
+  },
+  "messenger.contacto.bloqueado": {
+    "es": "Para sumar a otra persona a la llamada, pídeselo a tu supervisor",
+    "en": "To add someone else to the call, ask your supervisor",
+    "de": "Um jemanden zum Anruf hinzuzufügen, frag deinen Supervisor",
+    "fr": "Pour ajouter quelqu'un à l'appel, demande à ton superviseur",
+    "it": "Per aggiungere qualcuno alla chiamata, chiedi al tuo supervisore",
+    "pt": "Para adicionar alguém à chamada, peça ao seu supervisor"
+  },
+  "cowork.supPause.chattersWillSee": {
+    "es": "Tu equipo verá que estás en pausa",
+    "en": "Your team will see that you're paused",
+    "de": "Dein Team sieht, dass du pausierst",
+    "fr": "Ton équipe verra que tu es en pause",
+    "it": "Il tuo team vedrà che sei in pausa",
+    "pt": "Sua equipe verá que você está em pausa"
+  },
+  "cowork.rules.presetsHint": {
+    "es": "Estándar es lo que Cowork hace hoy con el equipo. Personalizado abre las cuatro reglas para ajustarlas una por una.",
+    "en": "Standard is what Cowork does with the team today. Custom opens the four rules so you can adjust them one by one.",
+    "de": "Standard ist das, was Cowork heute mit dem Team macht. Individuell öffnet die vier Regeln zum einzelnen Anpassen.",
+    "fr": "Standard correspond à ce que Cowork fait aujourd'hui avec l'équipe. Personnalisé ouvre les quatre règles pour les régler une par une.",
+    "it": "Standard è ciò che Cowork fa oggi con il team. Personalizzato apre le quattro regole per regolarle una per una.",
+    "pt": "Padrão é o que o Cowork faz hoje com a equipe. Personalizado abre as quatro regras para ajustar uma por uma."
+  },
+  "cowork.privado.ayuda": {
+    "es": "Apaga cámara, micrófono y pantalla. Gasta de tus minutos de gracia ({n} min).",
+    "en": "Turns off camera, mic and screen. It uses your grace minutes ({n} min).",
+    "de": "Schaltet Kamera, Mikrofon und Bildschirm aus. Verbraucht deine Kulanzminuten ({n} Min.).",
+    "fr": "Coupe la caméra, le micro et l'écran. Utilise tes minutes de grâce ({n} min).",
+    "it": "Spegne videocamera, microfono e schermo. Usa i tuoi minuti di tolleranza ({n} min).",
+    "pt": "Desliga câmera, microfone e tela. Usa seus minutos de tolerância ({n} min)."
+  },
+  "cowork.silencioTotal.ayuda": {
+    "es": "No oyes la sala ni los sonidos de mensajes y se apaga tu micrófono. Las llamadas directas sí suenan.",
+    "en": "You stop hearing the room and message sounds, and your mic turns off. Direct calls still ring.",
+    "de": "Du hörst den Raum und Nachrichtentöne nicht mehr und dein Mikrofon geht aus. Direkte Anrufe klingeln weiter.",
+    "fr": "Tu n'entends plus la salle ni les sons des messages, et ton micro se coupe. Les appels directs sonnent toujours.",
+    "it": "Non senti più la stanza né i suoni dei messaggi e il microfono si spegne. Le chiamate dirette squillano ancora.",
+    "pt": "Você deixa de ouvir a sala e os sons de mensagens, e seu microfone desliga. As chamadas diretas ainda tocam."
+  },
+  "cowork.host.renamePlaceholder": {
+    "es": "Ej: Equipo de la mañana",
+    "en": "e.g. Morning team",
+    "de": "z. B. Frühteam",
+    "fr": "ex. : équipe du matin",
+    "it": "es.: team del mattino",
+    "pt": "ex.: equipe da manhã"
+  },
+  "cowork.avisar.enviarQue": {
+    "es": "le llega a la persona",
+    "en": "sent to the person",
+    "de": "an die Person gesendet",
+    "fr": "envoyé à la personne",
+    "it": "inviato alla persona",
+    "pt": "enviado à pessoa"
+  },
+  "cowork.sesionVencida.desc": {
+    "es": "La llamada sigue, pero tu sesión de Maven venció. Vuelve a entrar para arreglarlo.",
+    "en": "The call is still on, but your Maven session expired. Sign in again to fix it.",
+    "de": "Der Anruf läuft weiter, aber deine Maven-Sitzung ist abgelaufen. Melde dich erneut an.",
+    "fr": "L'appel continue, mais ta session Maven a expiré. Reconnecte-toi pour corriger cela.",
+    "it": "La chiamata continua, ma la tua sessione Maven è scaduta. Accedi di nuovo per risolvere.",
+    "pt": "A chamada continua, mas sua sessão do Maven expirou. Entre de novo para resolver."
+  },
+  "iphone.coworkVisible": {
+    "es": "La administración de tu empresa puede ver y oír esta sala",
+    "en": "Your company's administrators can see and hear this room",
+    "de": "Die Administratoren deines Unternehmens können diesen Raum sehen und hören",
+    "fr": "Les administrateurs de ton entreprise peuvent voir et entendre cette salle",
+    "it": "Gli amministratori della tua azienda possono vedere e ascoltare questa stanza",
+    "pt": "Os administradores da sua empresa podem ver e ouvir esta sala"
+  },
+  "iphone.coworkVisibleRegla": {
+    "es": "Cowork es una oficina virtual: mientras estás en una sala, la administración y tus supervisores pueden ver y oír lo que compartes, aunque no aparezcan en la lista de personas.",
+    "en": "Cowork is a virtual office: while you are in a room, your company's administrators and your supervisors can see and hear what you share, even if they are not shown in the list of people.",
+    "de": "Cowork ist ein virtuelles Büro: Solange du in einem Raum bist, können die Administratoren deines Unternehmens und deine Vorgesetzten sehen und hören, was du teilst, auch wenn sie nicht in der Personenliste erscheinen.",
+    "fr": "Cowork est un bureau virtuel : tant que tu es dans une salle, les administrateurs de ton entreprise et tes superviseurs peuvent voir et entendre ce que tu partages, même s'ils n'apparaissent pas dans la liste des personnes.",
+    "it": "Cowork è un ufficio virtuale: mentre sei in una stanza, gli amministratori della tua azienda e i tuoi supervisori possono vedere e ascoltare ciò che condividi, anche se non compaiono nell'elenco delle persone.",
+    "pt": "O Cowork é um escritório virtual: enquanto você está em uma sala, os administradores da sua empresa e seus supervisores podem ver e ouvir o que você compartilha, mesmo que não apareçam na lista de pessoas."
+  }
+}

@@ -6,6 +6,7 @@ import type { Notification } from "@/hooks/useNotifications";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { EN_IPHONE } from "@/lib/enIphone";
 import { getModuleIcon, getTypeIcon } from "@/lib/notificationHelpers";
 import { AvisoCasoArgos, esAvisoDeCaso } from "./AvisoCasoArgos";
 import { FILA_AVISO, IconoAviso, META_AVISO, PuntoSinLeer, TEXTO_AVISO, esDeArgos, sinLeer, tituloAviso, tonoModulo, useCuando } from "./PiezasAviso";
@@ -14,7 +15,7 @@ import { FILA_AVISO, IconoAviso, META_AVISO, PuntoSinLeer, TEXTO_AVISO, esDeArgo
 // idioma de la app (29/11/2026: antes en español salía el valor crudo, «hr»). Los que
 // no están aquí (messenger, closers, argos…) son nombres propios: se muestran tal
 // cual, con mayúscula inicial.
-const MODULO: Record<string, TranslationKey> = {
+const MODULO: Record<string, TranslationKey> = EN_IPHONE ? { correo: "shared.notif.module.correo" } : {
   creadores: "shared.notif.module.creadores",
   "chatter-evaluator": "shared.notif.module.chatterEvaluator",
   finanzas: "shared.notif.module.finanzas",
@@ -47,7 +48,7 @@ export default function NotificationItem({ notification: n, onClickNotification,
   // La mención (@) tiene su ícono aunque venga del módulo messenger; Argos, su ojo
   // aunque venga con módulo «hr».
   const Icono = n.type === "chat_mention" ? getTypeIcon(n.type)
-    : esDeArgos(n) ? getModuleIcon("argos")
+    : !EN_IPHONE && esDeArgos(n) ? getModuleIcon("argos")
       : n.module_origin ? getModuleIcon(n.module_origin) : getTypeIcon(n.type);
   const isUnread = sinLeer(n);
   const claveModulo = n.module_origin ? MODULO[n.module_origin.toLowerCase()] : undefined;

@@ -1,3 +1,4 @@
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import CoworkAccesosDialog from "./CoworkAccesosDialog";
 import { tiempoHablado } from "@/lib/duracion";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
@@ -1917,7 +1918,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   );
 
   const copiarEnlaceDeSala = (room: CoworkRoom) => {
-    const url = `${window.location.origin}/cowork?session=${cowork.session?.id || ""}&room=${room.id}`;
+    const url = `${getPublicBaseUrl()}/cowork?session=${cowork.session?.id || ""}&room=${room.id}`;
     navigator.clipboard.writeText(url);
     toast.success(t("cowork.host.linkCopied", { room: room.name }));
   };
@@ -2088,7 +2089,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
                     setCopiandoEnlace(true);
                     try {
                       const res = await cowork.getHostCode() as { hostCode: string; expiresAt?: string };
-                      const url = `${window.location.origin}/cowork?session=${cowork.session?.id || ""}&role=host&code=${res.hostCode}`;
+                      const url = `${getPublicBaseUrl()}/cowork?session=${cowork.session?.id || ""}&role=host&code=${res.hostCode}`;
                       await navigator.clipboard.writeText(url);
                       toast.success(t("cowork.host.hostLinkCopied"), {
                         description: t("cowork.host.hostLinkCopiedDesc"),

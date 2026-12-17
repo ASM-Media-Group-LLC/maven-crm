@@ -1,3 +1,4 @@
+import { EN_IPHONE } from "@/lib/enIphone";
 // LA PUERTA (tren de agencias, vagón 2/7 — 19/11/2026): app.maven-ai.me es una sola,
 // pero hay dos bases: Kash (la de siempre, lsagslbkliprespbyhts) y el EDIFICIO
 // (maven-agencias, ezeigddgkaemxpshghmu), donde viven los clientes nuevos.
@@ -163,7 +164,7 @@ export function tokenDelEnlace(hash: string | null | undefined): string | null {
 /** A dónde va el login cuando no hay returnTo: Kash al tablero de siempre; el edificio a
  *  la casa de la plataforma (/plataforma reparte: clientes, /mi-empresa o /dashboard). */
 export function inicioTrasEntrar(destino: Destino): string {
-  return destino === "edificio" ? "/plataforma" : "/dashboard";
+  return destino === "edificio" && !EN_IPHONE ? "/plataforma" : "/dashboard";
 }
 
 /** El entorno real (import.meta.env), en un solo lugar. */

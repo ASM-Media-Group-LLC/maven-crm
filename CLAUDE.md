@@ -26,7 +26,7 @@ Maven es el CRM interno de la agencia: Messenger, Cowork y Meet, Correo (Zoho), 
 - **Cambio grande o riesgoso** (varias áreas, migraciones, autenticación, dinero): rama corta + PR, y auto-merge del monitor o el clic de Alvaro. Agrega una guarda (test) cuando el defecto pueda volver.
 - Si el clasificador de seguridad bloquea el push directo a `main`, cae a PR con auto-merge; no te atasques ahí.
 - Las edge functions las despliega el CI; las migraciones se aplican por el MCP de Supabase (o editor SQL) y se commitean en `supabase/migrations/`.
-- **App de iPhone** (`movil/`, Capacitor): cáscara que abre app.maven-ai.me; los cambios web llegan solos. Solo se manda versión nueva a Apple si cambia algo nativo. Qué entra en la app: `frontend/src/lib/appNativa.ts`. Pasos de la tienda: `docs/app-iphone.md`.
+- **App de iPhone** (`movil/`, Capacitor): lleva sus pantallas adentro y solo las suyas (Messenger, llamadas, Meet, Cowork, calendario, correo); ya no abre app.maven-ai.me. Un cambio en esas pantallas llega al iPhone solo con una versión nueva en Apple, y toda función nueva ahí va también en la ficha de la tienda (Apple la rechazó por funciones ocultas). Lo que entra: `frontend/src/appIphone/App.tsx`; armarla: `npm run sync` en `movil/`. Pasos: `docs/app-iphone.md`.
 - Worktrees (`git worktree add /tmp/wt-tarea -b rama origin/main && ln -s $PWD/node_modules /tmp/wt-tarea/node_modules`): solo cuando hay varias sesiones trabajando a la vez; no son obligatorios.
 
 ## Verificación (proporcional al cambio)

@@ -1,0 +1,21 @@
+{
+  "hooks/useFaceWatch.ts": "appIphone/sin/useFaceWatch.ts",
+  "hooks/useFaceNudge.ts": "appIphone/sin/useFaceNudge.ts",
+  "hooks/useMonitorCamara.ts": "appIphone/sin/useMonitorCamara.ts",
+  "hooks/useArgosEscaleraClip.ts": "appIphone/sin/useArgosEscaleraClip.ts",
+  "hooks/useRegistrarLlamados.ts": "appIphone/sin/useRegistrarLlamados.ts",
+  "hooks/useHubDelSupervisor.ts": "appIphone/sin/useHubDelSupervisor.ts",
+  "pages/messenger/videocall/MonitoreoActivo.tsx": "appIphone/sin/Nada.tsx",
+  "pages/cowork/IndicadorMonitorActivo.tsx": "appIphone/sin/Nada.tsx",
+  "pages/cowork/CoworkIncognitoView.tsx": "appIphone/sin/Nada.tsx",
+  "components/hr/PendientesDeGestion.tsx": "appIphone/sin/Nada.tsx",
+  "components/notifications/AvisoCasoArgos.tsx": "appIphone/sin/Nada.tsx",
+  "lib/navCatalog.ts": "appIphone/sin/navCatalog.ts",
+  "lib/posiciones/catalogo.ts": "appIphone/sin/catalogo.ts",
+  "lib/avisosDeAqui.ts": "appIphone/sin/avisosDeAqui.ts",
+  "lib/notificationHelpers.ts": "appIphone/sin/notificationHelpers.ts",
+  "lib/modulosOcultos.ts": "appIphone/sin/modulosOcultos.ts",
+  "lib/catalogoDeEventos.ts": "appIphone/sin/catalogoDeEventos.ts",
+  "components/notifications/PiezasAviso.tsx": "appIphone/sin/PiezasAviso.tsx",
+  "components/ClariAiFab.tsx": "appIphone/sin/SinAyuda.tsx"
+}

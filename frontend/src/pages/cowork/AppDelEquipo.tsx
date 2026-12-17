@@ -1,3 +1,4 @@
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useState } from "react";
 import { ChevronRight, CircleHelp, Globe, Link2, MessageCircle, MonitorCheck, Smartphone, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -67,7 +68,7 @@ export function ResumenAppDelEquipo({ uids, mediaStates, nombreDe, avatares, onE
 
   const copiarGuia = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${RUTA_GUIA_APP}`);
+      await navigator.clipboard.writeText(`${getPublicBaseUrl()}${RUTA_GUIA_APP}`);
       toast.success(t("cowork.host.app.guiaCopiada"));
     } catch {
       toast.error(t("cowork.host.app.copiarError"));

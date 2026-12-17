@@ -1,3 +1,4 @@
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { useMiniaturaNavegador } from "@/components/LlamadaEnVentanaFlotante";
 import { useState, useEffect, useCallback, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
 import { useEnTurno } from "@/lib/turnoActivo";
@@ -720,7 +721,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     const n = (callDisplayName || roomName).trim();
     if (n) params.set("name", n);
     const qs = params.toString();
-    return `${window.location.origin}/call/${encodeURIComponent(roomName)}${qs ? `?${qs}` : ""}`;
+    return `${getPublicBaseUrl()}/call/${encodeURIComponent(roomName)}${qs ? `?${qs}` : ""}`;
   }, [roomName, callDisplayName, shareLinkProp]);
 
   // Clear pin if participant left
