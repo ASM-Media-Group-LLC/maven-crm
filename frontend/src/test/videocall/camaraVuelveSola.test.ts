@@ -4,7 +4,8 @@
 // se daba cuenta, perdía tiempo. Vuelve sola SOLO si la tenía prendida y el corte
 // fue corto; nunca en pausa. Y el micrófono no se abre si estaba callado.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
 
 const salas: Array<Record<string, any>> = [];
 const red = { caida: false };
@@ -289,8 +290,10 @@ describe("llamada en el teléfono al cambiar de app", () => {
     expect(pista.off).toHaveBeenCalledWith("upstreamPaused", pausa);
     await pasar(10_000);
     const actual = pistaPausada();
-    const reparar = accion as { onClick: () => void };
-    await act(async () => { reparar.onClick(); });
+    if (!accion || typeof accion !== "object" || !("onClick" in accion)) throw new Error("Falta la acción");
+    const boton = render(createElement("button", { onClick: accion.onClick }, "Reparar"));
+    fireEvent.click(boton.getByRole("button", { name: "Reparar" }));
+    boton.unmount();
     expect(actual.restartTrack).not.toHaveBeenCalled();
     h.unmount();
   });
