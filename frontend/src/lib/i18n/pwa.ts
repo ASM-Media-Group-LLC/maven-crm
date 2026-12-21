@@ -111,6 +111,7 @@ export const pwa = {
   "iphone.sinConexion": { es: "No pudimos cargar tus datos. Revisa tu conexión; tu sesión sigue abierta.", en: "We could not load your data. Check your connection; you are still signed in." },
   "iphone.reintentar": { es: "Reintentar", en: "Try again" },
   "iphone.avisos": { es: "Notificaciones", en: "Notifications" },
+  "iphone.enlaceEnLlamada": { es: "Sigues en la llamada. Cuando cuelgues, vuelve a abrir el enlace o consulta tus notificaciones.", en: "You're still on the call. When you hang up, open the link again or check your notifications." },
   // Apple (2.5.14 y 2.5.19): quien usa Cowork sabe siempre que la administración puede verlo y oírlo.
   "iphone.coworkVisible": { es: "La administración de tu empresa puede ver y oír esta sala", en: "Your company's administrators can see and hear this room" },
   "iphone.coworkVisibleRegla": { es: "Cowork es una oficina virtual: mientras estás en una sala, la administración y tus supervisores pueden ver y oír lo que compartes, aunque no aparezcan en la lista de personas.", en: "Cowork is a virtual office: while you are in a room, your company's administrators and your supervisors can see and hear what you share, even if they are not shown in the list of people." },

@@ -43,7 +43,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Maven uses the camera for your video calls, meetings and virtual office, and to send photos to chat.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Maven uses the microphone for your calls, meetings and virtual office, and to record voice messages in chat.</string>
+	<string>Maven uses your microphone for calls, meetings, Cowork and voice messages. During a call, others can hear you while you use another app or lock the screen unless you mute or hang up.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Maven saves images you download from chat to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

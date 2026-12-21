@@ -37,6 +37,8 @@ It belongs to "Northwind Demo", a sample company with sample coworkers (Maya Che
 - Delete account: open the menu > Settings > "Delete my account" at the bottom. Please do not confirm it on the demo account, or tell us and we will restore it.
 
 COWORK, CAMERA AND MICROPHONE
+Maven uses background audio for ongoing calls, meetings and Cowork conversations. Start a call and switch apps or lock the screen to check it. Muting stops outgoing voice and hanging up ends the call. The voice session does not start a new recording or turn on a muted microphone.
+
 Cowork is a virtual office with live audio and video rooms. Supervisors can open rooms, invite people, see who is present or on a break, and send notices. Administrators and supervisors can see and hear a room from the desktop version, including without being shown in the list of people. The app says so in the guidelines accepted at first sign in and in a notice always visible in the room. Calls and meetings can be recorded by people with permission; everyone in the call sees a recording indicator.
 
 EXTERNAL SERVICES

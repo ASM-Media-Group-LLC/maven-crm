@@ -56,6 +56,7 @@ import { textoDePantallaDelHub, pantallasParaMosaico } from "@/lib/hubComoMeet";
 import MosaicoIgual from "./MosaicoIgual";
 import { useLanguage } from "@/hooks/useLanguage";
 import { esTelefono } from "@/lib/telefonoEnLlamada";
+import { usarAudioNativoEnMovil } from "@/lib/noise-suppression-processor";
 import { mantenerPantallaEncendida } from "@/lib/pantallaEncendida";
 
 const DEFAULT_VIEW_SETTINGS: ViewSettings = { layout: "auto", maxTiles: 49, hideNoVideo: false };
@@ -1911,7 +1912,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         currentAudioOutputId={audioOutputId}
         currentVideoInputId={videoInputId}
         onToggleMic={salaCaida ? primeroReconectar : lk.toggleMic}
-        estadoNC={lk.estadoNC}
+        estadoNC={usarAudioNativoEnMovil() ? undefined : lk.estadoNC}
         ncActivada={lk.ncActivada}
         onToggleCancelacionRuido={() => { void lk.toggleCancelacionRuido(); }}
         onToggleCam={salaCaida ? primeroReconectar : lk.toggleCam}
