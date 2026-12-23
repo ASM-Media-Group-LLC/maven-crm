@@ -862,6 +862,15 @@ export const hr = {
 
   // ─── Monitor de cámara por IA (Cowork)
   "hr.monia.title": { es: "Argos — Monitor IA", en: "Argos — AI Monitor" },
+  "hr.movil.buscarActividad": { es: "Buscar persona o actividad", en: "Search people or activity" },
+  "hr.movil.sinResultados": { es: "No hay coincidencias con estos filtros.", en: "No matches for these filters." },
+  "hr.movil.capturas": { es: "{n} con capturas en los últimos 12 min", en: "{n} with snapshots in the last 12 min" },
+  "hr.movil.mas": { es: "Más", en: "More" },
+  "hr.movil.secciones": { es: "Secciones de Argos", en: "Argos sections" },
+  "hr.movil.personas": { es: "Personas", en: "People" },
+  "hr.movil.pantallas": { es: "Pantallas", en: "Screens" },
+  "hr.monia.noConfirmado": { es: "Estado sin confirmar", en: "Status unconfirmed" },
+  "hr.monia.errorPermisos": { es: "No se pudieron consultar los permisos de Argos.", en: "Could not load Argos permissions." },
   "hr.monia.subtitle": { es: "El guardián que nunca duerme · rendimiento del equipo en vivo", en: "The guardian that never sleeps · team performance live" },
   "hr.monia.activo": { es: "Monitor activo", en: "Monitor on" },
   "hr.monia.apagado": { es: "Monitor apagado", en: "Monitor off" },

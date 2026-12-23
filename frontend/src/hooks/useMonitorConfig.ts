@@ -60,6 +60,7 @@ export function useMonitorConfig(habilitado = true) {
 
   return {
     config: query.data ?? null,
+    reintentar: query.refetch,
     cargando: query.isLoading,
     // Un fallo de lectura NO es "apagado": lo tratamos aparte para no apagar el
     // monitor en silencio ante un bache de red (ver useMonitorCamara).

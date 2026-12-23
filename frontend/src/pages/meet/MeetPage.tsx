@@ -95,7 +95,7 @@ export default function MeetPage() {
     const parsed = parseJoinInput(joinInput);
     // El link que se comparte (/unirse/…): se abre su página, que deja entrar
     // con la cuenta de Maven o como invitado.
-    if (parsed.enlace) { abrirLlamada(`/unirse/${encodeURIComponent(parsed.enlace)}`, "call-unirse"); setJoinInput(""); return; }
+    if (parsed.enlace) { setUnirseAbierto(false); abrirLlamada(`/unirse/${encodeURIComponent(parsed.enlace)}`, "call-unirse"); setJoinInput(""); return; }
     if (!parsed.code && !parsed.livekitRoom) return;
     setJoining(true);
     try {
@@ -214,12 +214,12 @@ export default function MeetPage() {
   const menuDe = (room: MeetRoom) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+        <Button variant="ghost" size="icon" className="h-8 w-8 max-md:h-11 max-md:w-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
           title={t("meet.card.menu")} aria-label={t("meet.card.menu")} onClick={frenar} onKeyDown={frenar}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56" onClick={frenar} onKeyDown={frenar}>
+      <DropdownMenuContent align="end" className="w-56 max-md:[&_[role=menuitem]]:min-h-11" onClick={frenar} onKeyDown={frenar}>
         <DropdownMenuItem onClick={() => copyCode(room)}>
           <Copy className="mr-2 h-4 w-4" /> {t("meet.copyCode")}
           <span className="ml-auto font-mono text-[11px] tracking-[0.15em] text-muted-foreground">{room.code}</span>
@@ -252,29 +252,29 @@ export default function MeetPage() {
   const filaAbierta = (room: MeetRoom, cuando: string | null | undefined) => {
     const f = diaDe(cuando);
     return (
-      <div key={room.id} className="flex min-w-0 items-center gap-3 border-b border-border/40 py-2.5 last:border-b-0">
+      <div key={room.id} className="flex min-w-0 items-center gap-3 max-md:gap-1.5 border-b border-border/40 py-2.5 last:border-b-0">
         <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-foreground/[0.06] leading-none" aria-hidden>
           <span className="text-sm font-semibold tabular-nums text-foreground">{f?.dia ?? "·"}</span>
           <span className="mt-0.5 text-[10px] capitalize text-muted-foreground">{f?.mes ?? ""}</span>
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium text-foreground">{room.name}</div>
-          <div className="truncate text-xs text-muted-foreground">
+          <div className="max-md:[overflow-wrap:anywhere] md:truncate text-sm font-medium text-foreground">{room.name}</div>
+          <div className="md:truncate text-xs text-muted-foreground">
             {hora(cuando)} · {room.isHost ? t("meet.rol.anfitrion") : t("meet.rol.invitado")}
           </div>
         </div>
-        <Button size="sm" onClick={() => openCall(room)} className="h-8 shrink-0 rounded-full px-4 text-xs">{t("meet.join")}</Button>
+        <Button size="sm" onClick={() => openCall(room)} className="h-8 max-md:min-h-11 shrink-0 rounded-full px-4 max-md:px-3 text-xs">{t("meet.join")}</Button>
         {menuDe(room)}
       </div>
     );
   };
 
-  const BOTON_GRANDE = "group flex flex-col items-center gap-2.5 rounded-2xl p-3 text-center outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] disabled:opacity-60";
-  const ICONO_GRANDE = "flex h-16 w-16 items-center justify-center rounded-2xl transition-opacity group-hover:opacity-90 [&_svg]:h-7 [&_svg]:w-7";
+  const BOTON_GRANDE = "group flex flex-col items-center gap-2.5 rounded-2xl p-3 max-sm:p-1.5 max-sm:gap-1.5 text-center outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] disabled:opacity-60";
+  const ICONO_GRANDE = "flex h-16 w-16 max-sm:h-12 max-sm:w-12 items-center justify-center rounded-2xl transition-opacity group-hover:opacity-90 [&_svg]:h-7 [&_svg]:w-7";
 
   return (
     <Page className="fondo-glass">
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 pb-24">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 max-sm:gap-5 pb-24">
       <PageHeader
         title="Meet"
         subtitle={t("meet.subtitleZoom")}
@@ -316,11 +316,11 @@ export default function MeetPage() {
       </div>
 
       {canCreate && miSalaAbierta && (
-        <div className="-mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <div className="-mt-4 flex flex-wrap items-center justify-center gap-2 max-sm:mt-0 max-sm:gap-y-0 text-xs text-muted-foreground">
           <span>{t("meet.miSalaCodigo")}</span>
           <span className="font-mono tracking-[0.15em] text-foreground">{miSalaAbierta.code}</span>
           {puedeInvitar && (
-            <button type="button" onClick={() => void copyLink(miSalaAbierta)} className="rounded-full px-2 py-0.5 font-medium text-marca-texto hover:bg-marca/10">
+            <button type="button" onClick={() => void copyLink(miSalaAbierta)} className="rounded-full px-2 py-0.5 max-md:min-h-11 whitespace-nowrap font-medium text-marca-texto hover:bg-marca/10">
               {t("meet.copyLinkShort")}
             </button>
           )}
@@ -359,7 +359,7 @@ export default function MeetPage() {
                 return (
                   <div key={r.id} className="flex min-w-0 items-center gap-3 border-b border-border/30 py-2 last:border-b-0">
                     <span className="w-16 shrink-0 text-xs tabular-nums text-muted-foreground">{hora(r.created_at)}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-foreground">{r.name}</span>
+                    <span className="min-w-0 flex-1 max-md:[overflow-wrap:anywhere] md:truncate text-sm text-foreground">{r.name}</span>
                     <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{r.isHost ? t("meet.rol.anfitrion") : t("meet.rol.invitado")}</span>
                     {dur && <span className="w-16 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{dur}</span>}
                   </div>
@@ -378,8 +378,8 @@ export default function MeetPage() {
 
       {/* «Unirse», como Zoom: una ventanita con el código o el link. */}
       <Dialog open={unirseAbierto} onOpenChange={setUnirseAbierto}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>{t("meet.unirseTitulo")}</DialogTitle></DialogHeader>
+        <DialogContent className="sm:max-w-sm max-sm:w-[calc(100%-1rem)] max-sm:max-h-[90dvh] max-sm:p-4 max-sm:[&_button]:min-h-11">
+          <DialogHeader className="max-sm:min-h-8 max-sm:justify-center max-sm:px-9"><DialogTitle>{t("meet.unirseTitulo")}</DialogTitle></DialogHeader>
           <div className="relative py-1">
             <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -388,10 +388,16 @@ export default function MeetPage() {
               onKeyDown={(e) => e.key === "Enter" && !joinDisabled && void handleJoin()}
               placeholder={t("meet.joinPlaceholder")}
               aria-label={t("meet.joinWith")}
-              className={`h-11 rounded-full pl-10 ${hayCodigo ? "font-mono" : ""}`}
+              autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go"
+              aria-invalid={hayCodigo && !joining && joinDisabled}
+              aria-describedby={hayCodigo && !joining && joinDisabled ? "meet-entrada-invalida" : undefined}
+              className={`h-11 rounded-full pl-10 max-md:text-base ${hayCodigo ? "font-mono" : ""}`}
               autoFocus
             />
           </div>
+          {hayCodigo && !joining && joinDisabled && (
+            <p className="text-sm text-muted-foreground" id="meet-entrada-invalida">{t("meet.revisarEnlace")}</p>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setUnirseAbierto(false)}>{t("common.cancel")}</Button>
             <Button onClick={() => void handleJoin()} disabled={joinDisabled} className="rounded-full px-5">
@@ -403,12 +409,13 @@ export default function MeetPage() {
       </Dialog>
 
       <Dialog open={!!renameTarget} onOpenChange={(v) => { if (!v) setRenameTarget(null); }}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>{t("meet.nameTitle")}</DialogTitle></DialogHeader>
+        <DialogContent className="sm:max-w-sm max-sm:w-[calc(100%-1rem)] max-sm:max-h-[90dvh] max-sm:p-4 max-sm:[&_button]:min-h-11">
+          <DialogHeader className="max-sm:min-h-8 max-sm:justify-center max-sm:px-9"><DialogTitle>{t("meet.nameTitle")}</DialogTitle></DialogHeader>
           <div className="space-y-2 py-1">
             <Label htmlFor="meet-room-name">{t("meet.nameLabel")}</Label>
             <Input
               id="meet-room-name"
+              className="max-sm:h-11 max-sm:text-base"
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value.slice(0, 80))}
               onKeyDown={(e) => { if (e.key === "Enter" && renameValue.trim()) void doRename(); }}

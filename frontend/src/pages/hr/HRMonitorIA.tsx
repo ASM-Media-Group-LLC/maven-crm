@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link, useSearchParams } from "react-router-dom";
-import { Eye, Loader2, FileSpreadsheet, CalendarClock } from "lucide-react";
+import { Eye, Loader2, FileSpreadsheet, CalendarClock, ChevronDown, Check, Users, Monitor, RefreshCw } from "lucide-react";
 import { useHorariosEquipo } from "@/hooks/useHorariosEquipo";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -19,7 +21,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useMonitorConfig } from "@/hooks/useMonitorConfig";
 import { DondeEstaPanel } from "@/components/hr/DondeEstaPanel";
 import { PestanasPersona, TONO_CHIP } from "@/components/hr/PiezasPersona";
-import { CabezaBloque, EnPestanaDeArgos, MarcoArgos } from "@/components/hr/PiezasArgos";
+import { CabezaBloque, EnPestanaDeArgos, MarcoArgos, FalloArgos } from "@/components/hr/PiezasArgos";
 import { mensajeAmigable } from "@/lib/mensajeAmigable";
 import { TurnoTabla } from "@/components/hr/TurnoTabla";
 import { useFuncionesCasos } from "@/hooks/useCasosArgos";
@@ -152,7 +154,7 @@ export default function HRMonitorIA() {
   const { esRh } = useEsRh();
   // HR (Andrea) ve la vista COMPLETA igual que un admin (el historial por turno),
   // aunque su nivel sea agente. La RLS ya filtra que no vea a los admins.
-  const { canFunction } = usePermissions();
+  const { canFunction, hayError: errorPermisos, isLoading: cargandoPermisos, reintentar: recargarPermisos } = usePermissions();
   const { toast } = useToast();
   const vePresencia = canFunction("N:argos.presencia", true);
   const veExpediente = canFunction("N:argos.expediente", true);
@@ -172,7 +174,8 @@ export default function HRMonitorIA() {
       onError: (e) => toast({ title: t("hr.monia.exportError"), description: mensajeAmigable(e), variant: "destructive" }),
     });
   };
-  const { config } = useMonitorConfig(true);
+  const { config, error: errorMonitor, reintentar } = useMonitorConfig(true);
+  const movil = useIsMobile();
 
   // Argos en 3 PESTAÑAS (Alvaro, 08/11): antes eran 5 y se pisaban.
   //   · Ahora  = el piso en vivo: tablero de caras con semáforo + muralla de pantallazos.
@@ -201,18 +204,35 @@ export default function HRMonitorIA() {
   // dónde está el empleado en todo momento»); antes era «El día» (08/11).
   // Desde el 25/11/2026 abre en «Turno» (Alvaro: «echar el chequeo de los empleados»).
   const solicitada: TabArgos = (tabURL && VIEJO_A_NUEVO[tabURL]) || "turno";
-  const tabPermitida = (k: TabArgos) => k === "ajustes" ? ajustaArgos : k === "turno" ? veExpediente || vePresencia : k === "revision" ? true : k === "flexibles" ? revisaFlexibles : vePresencia;
-  const tab: TabArgos = tabPermitida(solicitada) ? solicitada : vePresencia || veExpediente ? "turno" : ajustaArgos ? "ajustes" : "revision";
-  const setTab = (k: TabArgos) => setSearchParams((prev) => { const n = new URLSearchParams(prev); n.set("t", k); return n; }, { replace: true });
-
-  // Revisión de RR. HH. (19/11/2026): la ve quien tenga alguna función de la
-  // revisión en su puesto (o el dueño).
   const funcionesCasos = useFuncionesCasos();
   const veCasos = veRevision(funcionesCasos.data);
+  const secciones: Array<[TabArgos, string]> = [];
+  if (veExpediente || vePresencia) secciones.push(["turno", t("hr.monia.tab.turno")]);
+  if (vePresencia) secciones.push(
+    ["donde", t("hr.monia.tab.donde")], ["ahora", t("hr.monia.tab.ahora")], ["llamadas", t("hr.monia.tab.llamadas")],
+  );
+  if (veCasos) secciones.push(["revision", t("hr.monia.tab.revision")]);
+  if (revisaFlexibles) secciones.push(["flexibles", t("hr.flex.bandeja.tab")]);
+  if (ajustaArgos) secciones.push(["ajustes", t("hr.monia.tab.ajustes")]);
+  // Una URL antigua o una función retirada no debe dejar el monitor en blanco.
+  const tab = secciones.some(([k]) => k === solicitada) ? solicitada : secciones[0]?.[0];
+  const setTab = (k: TabArgos) => setSearchParams((prev) => {
+    const n = new URLSearchParams(prev);
+    n.set("t", k);
+    return n;
+  }, { replace: true });
+  const pantallas = searchParams.get("vista") === "pantallas";
+  const setPantallas = (mostrar: boolean) => setSearchParams((prev) => {
+    const n = new URLSearchParams(prev);
+    if (mostrar) n.set("vista", "pantallas"); else n.delete("vista");
+    return n;
+  }, { replace: true });
 
   // Las otras pestañas bajan en ocio una vez abierta la primera (de a una, con
   // un respiro entre cada una), así al tocarlas ya están.
   useEffect(() => {
+    // En el teléfono solo descargamos la vista elegida, también con datos móviles.
+    if (movil) return;
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
     const pendientes = Object.values(cargarPestanas);
     let cancelado = false;
@@ -226,84 +246,119 @@ export default function HRMonitorIA() {
     const id = typeof w.requestIdleCallback === "function" ? w.requestIdleCallback(siguiente, { timeout: 4_000 }) : undefined;
     if (id === undefined) t = window.setTimeout(siguiente, 1_500);
     return () => { cancelado = true; if (id !== undefined) w.cancelIdleCallback?.(id); window.clearTimeout(t); };
-  }, []);
+  }, [movil]);
 
-  const monitorOff = config ? !config.activo : false;
+  const estado = errorMonitor ? t("hr.monia.noConfirmado") : !config ? t("common.loading")
+    : config.activo ? t("hr.monia.activo") : t("hr.monia.apagado");
+  const indicador = (
+    <span role="status" className={`inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${
+      errorMonitor || !config ? TONO_CHIP.neutro : config.activo ? TONO_CHIP.verde : TONO_CHIP.ambar
+    }`}>
+      <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${errorMonitor || !config ? "bg-muted-foreground" : config.activo ? "bg-success" : "bg-warning"}`} />
+      {estado}
+    </span>
+  );
   const horariosEq = useHorariosEquipo();
+
+  const horarios = (horariosEq.data?.length ?? 0) > 0;
+  const acciones = (
+    <>
+      {horarios && (
+        <Button asChild variant="ghost" className="h-8 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground max-md:h-12 max-md:w-full max-md:justify-start max-md:text-sm">
+          <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" />{t("hr.horEq.abrir")}</Link>
+        </Button>
+      )}
+      {vistaCompleta && (
+        <Button variant="ghost" className="h-8 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground max-md:h-12 max-md:w-full max-md:justify-start max-md:text-sm" onClick={exportarHoras} disabled={exportar.isPending}>
+          {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+          {t("hr.monia.exportarHoras")}
+        </Button>
+      )}
+    </>
+  );
+  const principales = secciones.filter(([k]) => k === "turno" || k === "donde" || k === "ahora");
+  const otras = secciones.filter(([k]) => !principales.some(([id]) => id === k));
+  const secundaria = otras.find(([k]) => k === tab);
+  const mostrarMas = otras.length > 0 || horarios || vistaCompleta;
 
   return (
     <Page className="estilo-plano rojo-amable">
-      {/* LA CABECERA COMO LA DE COWORK (Alvaro, 29/11/2026: «es lo que manda para la
-          plataforma en general»): una sola tarjeta con el ícono redondo, el título grande
-          y el gris debajo, las acciones en píldora y, tras una línea fina, las pestañas en
-          la misma píldora de Shift. Un solo bloque arriba, sin cajas dentro de cajas. */}
+      <div className="max-sm:-mx-1 max-sm:-mt-1 sm:max-md:-mx-3 sm:max-md:-mt-3">
       <section className="w-full">
-        <PageHeader
-          title={t("hr.monia.title")}
-          subtitle={t("hr.monia.subtitle")}
-          icon={<Eye className="h-5 w-5" />}
-          compacto
-          iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
-          actions={
-            // EN EL TELÉFONO (29/11/2026: eran tres círculos sin nombre): una fila de
-            // píldoras chicas con su nombre. Van en un solo bloque para que PageHeader no
-            // las esconda detrás de «⋯» (una sola acción).
-            <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:gap-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
-              {/* Horarios del equipo (19/11/2026): solo si tiene a alguien a cargo. */}
-              {(horariosEq.data?.length ?? 0) > 0 && (
-                <Button asChild variant="ghost" className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground" title={t("hr.horEq.abrir")}>
-                  <Link to="/hr/horarios-equipo"><CalendarClock className="h-4 w-4" />{t("hr.horEq.abrir")}</Link>
-                </Button>
-              )}
-              {vistaCompleta && (
-                <Button variant="ghost" className="h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground" onClick={exportarHoras} disabled={exportar.isPending} title={t("hr.monia.exportarHoras")}>
-                  {exportar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
-                  <span className="sm:hidden">{t("hr.monia.exportarCorto")}</span>
-                  <span className="hidden sm:inline">{t("hr.monia.exportarHoras")}</span>
-                </Button>
-              )}
-              {/* El estado del monitor, como pastilla (verde prendido, ámbar apagado). */}
-              <span
-                role="status"
-                title={monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
-                className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11px] font-medium ${monitorOff ? TONO_CHIP.ambar : TONO_CHIP.verde}`}
-              >
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${monitorOff ? "bg-warning" : "bg-success"}`} aria-hidden />
-                {monitorOff ? t("hr.monia.apagado") : t("hr.monia.activo")}
-              </span>
+        {movil ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight">
+                <Eye aria-hidden className="h-5 w-5 text-muted-foreground" />Argos
+              </h1>
+              {indicador}
             </div>
-          }
-        />
-
-        {/* Las pestañas, tras la línea fina (como «Entrar con el código» en Cowork). */}
-        <div className="mt-4">
-          <PestanasPersona
-            items={([
-              ["turno", t("hr.monia.tab.turno")],
-              ["donde", t("hr.monia.tab.donde")],
-              ["ahora", t("hr.monia.tab.ahora")],
-              ["llamadas", t("hr.monia.tab.llamadas")],
-              ...(veCasos ? [["revision", t("hr.monia.tab.revision")]] : []),
-              ...(revisaFlexibles ? [["flexibles", t("hr.flex.bandeja.tab")]] : []),
-              ...(ajustaArgos ? [["ajustes", t("hr.monia.tab.ajustes")]] : []),
-            ] as Array<[TabArgos, string]>).filter(([k]) => tabPermitida(k))}
-            valor={tab}
-            onCambio={setTab}
-          />
-        </div>
+            <nav aria-label={t("hr.movil.secciones")} className="mt-3 flex items-stretch gap-0.5 rounded-2xl bg-foreground/[0.07] p-0.5 dark:bg-black/30">
+              {principales.map(([k, nombre]) => (
+                <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}
+                  className="min-h-11 min-w-0 flex-1 rounded-[14px] px-1 py-1 text-xs font-medium leading-tight text-muted-foreground [overflow-wrap:anywhere] aria-pressed:bg-foreground/90 aria-pressed:text-background">
+                  {nombre}
+                </button>
+              ))}
+              {mostrarMas && (
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <button type="button" aria-pressed={!!secundaria}
+                      className="inline-flex min-h-11 min-w-0 items-center justify-center gap-0.5 rounded-[14px] px-2 text-xs font-medium text-muted-foreground aria-pressed:bg-foreground/90 aria-pressed:text-background">
+                      {t("hr.movil.mas")}<ChevronDown aria-hidden className="h-3.5 w-3.5" />
+                    </button>
+                  </SheetTrigger>
+                  <SheetContent side="bottom" aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] [&>button:last-child]:right-2 [&>button:last-child]:top-1 [&>button:last-child]:p-3">
+                    <SheetHeader><SheetTitle>{t("hr.movil.secciones")}</SheetTitle></SheetHeader>
+                    <div className="mt-3">
+                      {otras.map(([k, nombre]) => (
+                        <SheetClose key={k} asChild>
+                          <button type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
+                            className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm font-medium aria-pressed:bg-muted">
+                            {nombre}{tab === k && <Check className="h-4 w-4" aria-hidden />}
+                          </button>
+                        </SheetClose>
+                      ))}
+                    </div>
+                    {(horarios || vistaCompleta) && <div className="mt-2 border-t pt-2">{acciones}</div>}
+                  </SheetContent>
+                </Sheet>
+              )}
+            </nav>
+            {secundaria && <h2 className="mt-3 px-1 text-base font-semibold">{secundaria[1]}</h2>}
+          </>
+        ) : (
+          <>
+            <PageHeader title={t("hr.monia.title")} subtitle={t("hr.monia.subtitle")}
+              icon={<Eye className="h-5 w-5" />} compacto
+              iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
+              actions={<div className="flex flex-wrap items-center gap-2">{acciones}{indicador}</div>} />
+            {tab && <div className="mt-4"><PestanasPersona items={secciones} valor={tab} onCambio={setTab} /></div>}
+          </>
+        )}
+        {errorMonitor && <Button type="button" variant="ghost" className="mt-1 min-h-11 gap-2" onClick={() => void reintentar()}>
+          <RefreshCw className="h-4 w-4" />{t("common.retry")}
+        </Button>}
+        {errorPermisos ? <FalloArgos texto={t("hr.monia.errorPermisos")} boton={t("common.retry")} onReintentar={recargarPermisos} /> :
+          funcionesCasos.isError && (!tab || solicitada === "revision") &&
+          <FalloArgos texto={t("hr.monia.errorPermisos")} boton={t("common.retry")} onReintentar={() => void funcionesCasos.refetch()} />}
+        {!tab && !funcionesCasos.isError && !errorPermisos && (
+          funcionesCasos.isLoading || cargandoPermisos ? <CargandoPestana /> :
+            <p className="mt-4 text-sm text-muted-foreground">{t("common.noPermission")}</p>
+        )}
       </section>
 
       <EnPestanaDeArgos.Provider value={true}>
       {/* TURNO — una fila por persona: llegada, comida, baño, avisos y conexión. */}
       {tab === "turno" && (
-        <div className="mt-5">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3">
           <TurnoTabla />
         </div>
       )}
 
       {/* DÓNDE ESTÁ — cada empleado ahora: en Cowork o fuera, qué tiene en pantalla. */}
       {tab === "donde" && (
-        <div className="mt-5">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3">
           <DondeEstaPanel />
         </div>
       )}
@@ -311,9 +366,23 @@ export default function HRMonitorIA() {
       <Suspense fallback={<CargandoPestana />}>
       {/* AHORA — el piso en vivo: tablero de caras con semáforo + muralla de pantallazos. */}
       {tab === "ahora" && (
-        <div className="mt-5 flex flex-col gap-5">
-          <ConectadosAhoraPanel />
-          <PantallazosVivoPanel />
+        <div className="mt-5 max-md:mt-3 max-md:gap-3 flex flex-col gap-5">
+          {movil && (
+            <div className="flex gap-2" role="group" aria-label={t("hr.monia.tab.ahora")}>
+              {([false, true] as const).map((ver) => {
+                const Icono = ver ? Monitor : Users;
+                return (
+                  <button key={String(ver)} type="button" aria-pressed={pantallas === ver} onClick={() => setPantallas(ver)}
+                    className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-border/60 px-2 text-sm font-medium text-muted-foreground aria-pressed:bg-foreground/10 aria-pressed:text-foreground">
+                    <Icono className="h-4 w-4 shrink-0" aria-hidden />
+                    {t(ver ? "hr.movil.pantallas" : "hr.movil.personas")}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {(!movil || !pantallas) && <ConectadosAhoraPanel />}
+          {(!movil || pantallas) && <PantallazosVivoPanel />}
         </div>
       )}
 
@@ -321,7 +390,7 @@ export default function HRMonitorIA() {
       {/* LLAMADAS — a quién se le corta la llamada hoy, por qué, su internet
           medido de verdad y si la cancelación de ruido le corre (13/11/2026). */}
       {tab === "llamadas" && (
-        <div className="mt-5 flex flex-col gap-8">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3 flex flex-col gap-8">
           {/* ESTADO (18/11/2026): todo lo que Argos reporta hoy, uno por uno. */}
           <EstadoPanel />
           {/* ¿Las llamadas mejoran? Solo el dueño (18/11/2026). */}
@@ -334,14 +403,14 @@ export default function HRMonitorIA() {
       {/* REVISIÓN DE RR. HH. — un caso por persona y día: cometió, no cometió o
           justificado, con su frase; y el reporte limpio (19/11/2026). */}
       {tab === "revision" && veCasos && (
-        <div className="mt-5">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3">
           <RevisionCasos />
         </div>
       )}
 
       {/* REVISAR FLEXIBLES — los días raros de quien no es Fijo (28/11/2026). */}
       {tab === "flexibles" && revisaFlexibles && (
-        <div className="mt-5">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3">
           <RevisarFlexibles />
         </div>
       )}
@@ -351,7 +420,7 @@ export default function HRMonitorIA() {
           eventos, ranking) se jubiló: esos números viven en Resumen del día y
           Atención ahora (Alvaro, 02/11). */}
       {tab === "ajustes" && ajustaArgos && (
-        <div className="mt-5 flex flex-col gap-5">
+        <div className="mt-5 max-md:mt-3 max-md:gap-3 flex flex-col gap-5">
           {/* El Centro de control de Argos: voz (Javi), las 15 situaciones y la
               mezcla. Reemplaza el panel viejo del selector de voz para que haya
               un solo lugar, sin confusión con Mario ni la robótica de Jhon. */}
@@ -364,6 +433,7 @@ export default function HRMonitorIA() {
       )}
       </Suspense>
       </EnPestanaDeArgos.Provider>
+      </div>
     </Page>
   );
 }

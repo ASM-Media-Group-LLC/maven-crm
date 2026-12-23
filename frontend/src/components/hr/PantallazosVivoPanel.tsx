@@ -6,6 +6,8 @@ import { horaUI } from "@/lib/formatoHora";
 import { PANEL } from "@/components/hr/PiezasPersona";
 import { BOTON_ICONO, CAMPO_PILDORA, CARGANDO, CabezaBloque, FalloArgos, MarcoArgos, VacioArgos } from "@/components/hr/PiezasArgos";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { VisorCapturaMovil } from "@/components/hr/VisorCapturaMovil";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useCapturasVivo, type PersonaVivo } from "@/hooks/useCapturasVivo";
@@ -30,6 +32,7 @@ function leerModo(): Modo {
 
 export function PantallazosVivoPanel() {
   const { t } = useLanguage();
+  const movil = useIsMobile();
   const navigate = useNavigate();
   const { personas, cargando, error, refrescar } = useCapturasVivo();
   const { semaforoDe } = useSemaforos();
@@ -44,7 +47,14 @@ export function PantallazosVivoPanel() {
     : personas;
 
   const elegir = (m: Modo) => { setModo(m); try { localStorage.setItem(MODO_KEY, m); } catch { /* sin storage */ } };
-  const irA = (userId: string) => navigate(`/hr/expediente/${userId}`, { state: { volverA: "/hr/monitor-ia?t=ahora" } });
+  const irA = (userId: string) => navigate(`/hr/expediente/${userId}`, { state: { volverA: movil ? "/hr/monitor-ia?t=ahora&vista=pantallas" : "/hr/monitor-ia?t=ahora" } });
+  const reintentarCaptura = async () => {
+    const id = verPantallazo?.userId;
+    const resultado = await refrescar();
+    if (!resultado.isSuccess) return;
+    const nueva = resultado.data.find((p) => p.userId === id);
+    if (nueva) setVerPantallazo((actual) => actual?.userId === id ? nueva : actual);
+  };
   // El minuto exacto del pantallazo (no "ahora"): Argos captura cada ~2 min.
   // En la hora que eligió el dueño (AM/PM por defecto), no fija en español (29/11/2026).
   const hace = (iso: string) => horaUI(iso);
@@ -64,7 +74,7 @@ export function PantallazosVivoPanel() {
         derecha={<>
           {/* Filtro por empleado, en la píldora fina del buscador de Shift */}
           {personas.length > 0 && (
-            <div className="relative min-w-[10rem] flex-1 sm:w-48 sm:flex-none">
+            <div className="relative min-w-[10rem] flex-1 max-[390px]:basis-full sm:w-48 sm:flex-none">
               <select
                 value={persona}
                 onChange={(e) => setPersona(e.target.value)}
@@ -80,7 +90,7 @@ export function PantallazosVivoPanel() {
             </div>
           )}
           {/* Selector de vista: la misma píldora de Shift */}
-          <div role="group" aria-label={t("hr.pantallazos.title")} className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
+          <div role="group" aria-label={t("hr.pantallazos.title")} className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30 max-md:h-12 max-md:[&>button]:h-11 max-md:[&>button]:min-w-11 max-md:[&>button]:justify-center max-[390px]:mr-auto">
             {vistas.map((v) => {
               const Icono = v.icon;
               return (
@@ -123,7 +133,14 @@ export function PantallazosVivoPanel() {
         </div>
       )}
 
-      {verPantallazo && (
+      {verPantallazo && (movil ? (
+        <VisorCapturaMovil
+          nombre={verPantallazo.nombre || t("hr.noName")} captura={verPantallazo}
+          actividad={verPantallazo.veredicto} actividadAt={verPantallazo.veredictoAt}
+          cerrar={() => setVerPantallazo(null)} reintentar={() => void reintentarCaptura()}
+          expediente={() => { irA(verPantallazo.userId); setVerPantallazo(null); }}
+        />
+      ) : (
         <VisorVivo
           p={verPantallazo}
           t={t}
@@ -131,7 +148,7 @@ export function PantallazosVivoPanel() {
           onClose={() => setVerPantallazo(null)}
           onExpediente={() => { const id = verPantallazo.userId; setVerPantallazo(null); irA(id); }}
         />
-      )}
+      ))}
     </MarcoArgos>
   );
 }

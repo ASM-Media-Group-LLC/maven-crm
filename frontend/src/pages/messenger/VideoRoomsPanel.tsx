@@ -67,8 +67,10 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
     }
   };
 
+  const parsed = parseJoinInput(joinInput);
+  const entradaValida = !!(parsed.code || parsed.livekitRoom || parsed.enlace);
   const handleJoin = async () => {
-    const parsed = parseJoinInput(joinInput);
+    if (!entradaValida || joining) return;
     // El link que se comparte (/unirse/…): se abre su página, que deja entrar
     // con la cuenta de Maven o como invitado.
     if (parsed.enlace) { abrirLlamada(`/unirse/${encodeURIComponent(parsed.enlace)}`, "call-unirse"); setJoinInput(""); return; }
@@ -133,7 +135,9 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
           <Input
             id="join-link-input"
             placeholder={t("messenger.rooms.codigoOEnlace")}
-            className="h-9 bg-primary/5 border-0 text-xs rounded-full"
+            className="h-9 min-w-0 max-md:h-11 bg-primary/5 border-0 text-xs max-md:text-base rounded-full"
+            aria-label={t("messenger.rooms.codigoOEnlace")}
+            autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go"
             value={joinInput}
             onChange={(e) => setJoinInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleJoin()}
@@ -142,14 +146,15 @@ export default function VideoRoomsPanel({ onClose }: VideoRoomsPanelProps) {
             variant="secondary"
             size="sm"
             onClick={handleJoin}
-            disabled={!joinInput.trim() || joining}
-            className="rounded-full"
+            disabled={!entradaValida || joining}
+            className="rounded-full max-md:h-11"
             title={t("messenger.rooms.entrarConCodigo")}
           >
             {joining ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("messenger.rooms.entrar")}
           </Button>
         </div>
 
+        {joinInput.trim() && !entradaValida && <p className="text-xs text-muted-foreground">{t("meet.revisarEnlace")}</p>}
         <button
           type="button"
           onClick={() => navigate("/meet")}

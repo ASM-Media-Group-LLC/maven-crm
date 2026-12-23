@@ -75,8 +75,8 @@ export function useDondeEsta(habilitado = true) {
     retry: 1,
     queryFn: async () => {
       const { data, error } = await sinTipar.rpc("donde_esta_cada_uno");
-      if (error) throw new Error(error.message);
-      return ordenarFilas(((data ?? []) as FilaDondeEsta[]).map((f) => ({
+      if (error || !Array.isArray(data)) throw new Error(error?.message ?? "donde_esta_cada_uno");
+      return ordenarFilas((data as FilaDondeEsta[]).map((f) => ({
         ...f, fuera_hoy_veces: Number(f.fuera_hoy_veces ?? 0), fuera_hoy_min: Number(f.fuera_hoy_min ?? 0),
       })));
     },
