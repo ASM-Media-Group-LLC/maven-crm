@@ -15,6 +15,7 @@ import { linkParaCompartir, salaAdmiteInvitados } from "@/lib/meetLinkInvitado";
 import { usePuedoInvitarExternos } from "@/hooks/usePuedoInvitarExternos";
 import type { BackgroundEffect } from "./messenger/videocall/BackgroundSelector";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import BotonPantallaCompleta from "./messenger/videocall/BotonPantallaCompleta";
 import { leerFondoGuardado } from "@/lib/fondoDeLlamada";
 import { buscarLlamadaViva, conversacionDeLaSala } from "@/lib/llamadaInvitar";
@@ -155,15 +156,16 @@ export default function VideoCallPage() {
     },
   });
 
-  const { data: profile, isLoading } = useQuery({
+  const { data: profile, isLoading, isError, isPaused, refetch } = useQuery({
     queryKey: ["profile-for-call", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("full_name")
         .eq("id", user.id)
         .single();
+      if (error) throw error;
       return data;
     },
     enabled: !!user?.id,
@@ -229,6 +231,17 @@ export default function VideoCallPage() {
     return (
       <div className="h-dvh flex flex-col bg-background">
         <BloqueoSoloApp lugar="llamadas" />
+      </div>
+    );
+  }
+
+  // Al cambiar de red la consulta puede fallar o quedar pausada. Si ya hay
+  // perfil, una actualización fallida no debe desmontar la llamada en curso.
+  if (!profile && (isError || isPaused)) {
+    return (
+      <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+        <p role="alert" className="text-sm">{t("iphone.sinConexion")}</p>
+        <Button onClick={() => void refetch()}>{t("common.retry")}</Button>
       </div>
     );
   }

@@ -51,8 +51,8 @@ describe("lo que elige la persona se respeta", () => {
   it("al entrar a la llamada se lee la elección guardada", () => {
     expect(livekit).toMatch(/ncUsuarioRef\.current = loadNCPreference\(\);[\s\S]{0,200}const ncDeseado = ncUsuarioRef\.current && supportsNoiseSuppression\(\);/);
   });
-  it("el micro que el supervisor de Cowork reparte también la respeta", () => {
-    expect(cowork).toMatch(/if \(loadNCPreference\(\)\) \{/);
+  it("el micro del supervisor respeta la preferencia y evita el filtro en móviles", () => {
+    expect(cowork).toMatch(/if \(loadNCPreference\(\) && supportsNoiseSuppression\(\)\) \{/);
   });
 });
 

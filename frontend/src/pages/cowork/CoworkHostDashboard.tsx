@@ -1,3 +1,4 @@
+import { esperarParaRecapturar, mantenerAudioMovil } from "@/lib/audioMovil";
 import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import CoworkAccesosDialog from "./CoworkAccesosDialog";
 import { tiempoHablado } from "@/lib/duracion";
@@ -57,7 +58,7 @@ import { useRecepcionAvisos } from "./useRecepcionAvisos";
 import { puedeAvisar as puedeAvisarCowork } from "@/lib/coworkAvisos";
 import { cuentaPausa, clasesPausa, nombreYApellido, nombreCorto } from "@/lib/pausaCowork";
 import { normalizarReglas, reglaDeEstado, sonEstandar, type ReglaAviso } from "@/lib/coworkReglas";
-import { armarCadenaNC, loadNCPreference, type CadenaNC } from "@/lib/noise-suppression-processor";
+import { armarCadenaNC, loadNCPreference, supportsNoiseSuppression, type CadenaNC } from "@/lib/noise-suppression-processor";
 import CoworkReglasDialog from "./CoworkReglasDialog";
 import CoworkPausasDialog from "./CoworkPausasDialog";
 import MeetGrupalDialog from "./MeetGrupalDialog";
@@ -765,6 +766,10 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   const SOBREVIVIO_MS = 60_000;
 
   useEffect(() => {
+    if (micArmed) return mantenerAudioMovil(undefined, () => setRoomMic({}));
+  }, [micArmed]);
+
+  useEffect(() => {
     if (!micArmed) { recapturasMic.current = 0; setMicCaido(null); return; }
     let cancelled = false;
     let track: MediaStreamTrack | null = null;
@@ -780,7 +785,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
       setMicCaido(motivo);
       // Silenciado no es muerto: la fuente puede volver sola y llega `unmute`.
       // Re-tomar acá sería pelearle el micro a otro programa.
-      if (motivo !== "muerto" || renaciendo) return;
+      if (motivo !== "muerto" || renaciendo || esperarParaRecapturar()) return;
       renaciendo = true;
       if (vivoDesde && Date.now() - vivoDesde > SOBREVIVIO_MS) recapturasMic.current = 0;
       if (recapturasMic.current >= MAX_RECAPTURAS_MIC) {
@@ -811,7 +816,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
         // salía cruda a nueve salas mientras la de los chatters iba filtrada.
         // Si la cadena falla, sale la cruda: nunca sin voz.
         let pistaParaRepartir: MediaStreamTrack = track;
-        if (loadNCPreference()) {
+        if (loadNCPreference() && supportsNoiseSuppression()) {
           try {
             cadenaNC = await armarCadenaNC(track);
             if (cancelled) { void cadenaNC.destruir(); cadenaNC = null; track.stop(); return; }

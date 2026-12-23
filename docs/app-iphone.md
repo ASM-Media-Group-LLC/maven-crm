@@ -31,7 +31,9 @@
   - **Avisos por APNs** (mensajes, llamadas entrantes con prioridad alta, Cowork…), aunque la
     app esté cerrada. Mismo filtro de destinatarios que los avisos web.
   - **Cámara y micrófono** para llamadas, Meet y Cowork (LiveKit), con los textos de permiso
-    en inglés y español.
+    en inglés y español. Durante la llamada, AudioLlamadaPlugin configura la sesión de voz
+    de iOS para usar otras aplicaciones o bloquear la pantalla. WebRTC controla la captura.
+    Al colgar la última sala se libera la sesión. El Hub inactivo queda fuera.
   - **Links que abren la app**: `https://app.maven-ai.me/unirse/…`, `/entrar/…`, `/call/…`,
     `/meet`, `/messenger`, `/cowork` y el esquema `maven://` (el mismo de la app de computador).
   - Pantalla propia sin conexión.
@@ -115,7 +117,8 @@ Sin esto la app funciona, pero no le llegan avisos con la app cerrada.
   > provides and stay connected to your team from your iPhone.
   >
   > • Team messaging — direct and group chats, photos, files and voice messages.
-  > • Calls and meetings — high-quality voice and video calls and scheduled meetings.
+  > • Calls and meetings — voice and video calls and scheduled meetings. During a call,
+  >   audio can continue when you switch apps or lock your screen. Mute or hang up to stop sharing your voice.
   > • Virtual office (Cowork) — join your team's rooms and see who is available or on a break.
   >   Supervisors can open rooms, invite people and send notices. While you are in a room, your
   >   company's administrators and supervisors can see and hear it; the app always shows this.
@@ -171,6 +174,17 @@ contraseñas). En **App Review Information** van el correo y la contraseña, y e
 
 - Probar con la cuenta demo en el simulador: entrar, Messenger, llamada, Cowork y turno,
   reportar/bloquear, borrar cuenta (con una persona demo extra).
+- Verificar **audio en dos sentidos en un iPhone físico** con otra persona. Repetir en llamada
+  directa, Meet desde enlace y sala de Cowork. Registrar modelo, iOS, versión y resultado de cada paso.
+  1. Hablar en ambos sentidos durante un minuto usando otra app y otro minuto con la pantalla bloqueada.
+     La otra persona debe confirmar que oye la voz durante todo el intervalo. Volver sin volver a entrar.
+  2. Repetir con el micrófono silenciado. Nadie debe oír la voz, ni al volver ni al cambiar de red.
+  3. Probar con y sin auriculares Bluetooth, desconectarlos durante la llamada y cambiar entre wifi y datos.
+     Comprobar el audio en ambos sentidos, la ruta y la recuperación si se interrumpió la conexión.
+  4. Recibir una llamada del teléfono. Al volver, comprobar desde el otro equipo que el micrófono sigue silenciado
+     hasta tocar «Activar micrófono», incluso si iOS reanuda el audio. Repetir con el micrófono ya apagado.
+     Abrir un aviso de chat durante una reunión y confirmar que la sala sigue activa.
+  5. Colgar y comprobar que el micrófono se libera al salir de la última sala y que no se reactiva al volver a Maven.
 - Revisar que `https://app.maven-ai.me/.well-known/apple-app-site-association` responda JSON.
 - Cargar las llaves de APNs en el **edificio** también y aplicar ahí la migración
   `20261201233000_reportar_y_bloquear` (en Kash ya está aplicada).

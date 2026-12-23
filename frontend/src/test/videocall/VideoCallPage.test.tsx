@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // La página ahora dibuja sus textos con useLanguage: se monta en español, como
 // esperan las aserciones de abajo.
@@ -86,6 +86,23 @@ describe("VideoCallPage", () => {
     const { container } = render(<VideoCallPage />);
     const spinner = container.querySelector(".animate-spin");
     expect(spinner).toBeInTheDocument();
+  });
+
+  it.each(["isError", "isPaused"])("ofrece reintentar si falta el perfil y la consulta está en %s", (estado) => {
+    const refetch = vi.fn();
+    mockUseParams.mockReturnValue({ roomName: "test-room" });
+    mockUseQuery.mockReturnValue({ data: null, isLoading: false, [estado]: true, refetch });
+    render(<VideoCallPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("No pudimos cargar tus datos");
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("conserva la sala si falla una actualización del perfil que ya se había cargado", () => {
+    mockUseParams.mockReturnValue({ roomName: "test-room" });
+    mockUseQuery.mockReturnValue({ data: { full_name: "Test User" }, isLoading: false, isError: true });
+    render(<VideoCallPage />);
+    expect(screen.getByTestId("pre-join-lobby")).toBeInTheDocument();
   });
 
   it("shows loader when profile is null (not yet loaded)", () => {

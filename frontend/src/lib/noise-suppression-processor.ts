@@ -1,4 +1,6 @@
 import { esTelefono, ruidoPorDefecto } from "@/lib/telefonoEnLlamada";
+import { EN_IPHONE } from "@/lib/enIphone";
+import { esMovil } from "@/lib/plataformaPwa";
 import rnnoiseWorkletUrl from "@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url";
 import rnnoiseWasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
 import rnnoiseSimdWasmUrl from "@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url";
@@ -471,9 +473,16 @@ export class NoiseSuppresionTrackProcessor {
   }
 }
 
-/** Check if AudioWorklet noise suppression is supported in this browser */
+/** El teléfono puede suspender Web Audio al cambiar de app y dejar una pista
+ *  aparentemente activa que solo transmite silencio. La llamada y el micrófono
+ *  compartido de Cowork conservan el filtro que piden al capturar el audio. */
+export function usarAudioNativoEnMovil(): boolean {
+  return EN_IPHONE || (typeof navigator !== "undefined" && esMovil());
+}
+
 export function supportsNoiseSuppression(): boolean {
   return (
+    !usarAudioNativoEnMovil() &&
     typeof AudioWorkletNode !== "undefined" &&
     typeof AudioContext !== "undefined"
   );
@@ -504,8 +513,8 @@ export function loadNCPreference(): boolean {
     if (localStorage.getItem(NC_STORAGE_KEY) !== null) localStorage.removeItem(NC_STORAGE_KEY);
   } catch { /* sin storage */ }
   // En el TELÉFONO viene apagada (Alvaro, 28/11/2026: el filtro calienta el
-  // teléfono y hace lento el botón del micrófono). Si la persona la prendió o la
-  // apagó a mano, manda lo que eligió.
+  // teléfono y hace lento el botón del micrófono). La preferencia se conserva
+  // aunque supportsNoiseSuppression() descarte el filtro en este dispositivo.
   const telefono = esTelefono();
   try {
     return ruidoPorDefecto(localStorage.getItem(CLAVE_RUIDO_USUARIO), telefono);

@@ -56,6 +56,7 @@ import { clasificarFalloDePantalla, pantallaSinPermiso, type FalloDePantalla } f
 export type { FalloDePantalla } from "@/lib/fallosDePantalla";
 import { PRUEBA_VIGENTE_MS, elegirPerfilDePantalla, esSalaDelHub, opcionesDePantalla, pantallaDeTrabajoCowork } from "@/lib/perfilDePantalla";
 import { medirRed, salaConPrueba, tocaProbar, PRUEBA_CADA_MS, REINTENTO_TRAS_FALLO_MS, type PruebaDeRed } from "@/lib/pruebaDeRed";
+import { esperarParaRecapturar, mantenerAudioMovil, reintentarAudioMovil } from "@/lib/audioMovil";
 import { marcarConexionEnCurso, marcarLlamadaActiva, quitarLlamadaActiva } from "@/lib/llamadaActiva";
 import {
   armarMuestra, borrarLlamadaEnCurso, leerMemoria, leerReporte, marcarLlamadaEnCurso, medirRetraso, medirTrabas, type Traba, recargaConLlamada,
@@ -474,6 +475,9 @@ export function useLiveKit() {
   // El botón del micrófono cambia al tocar (lib/microAlInstante.ts, 28/11/2026):
   // mientras LiveKit termina, `micEnCamino` lo marca como «en camino».
   const [micEnCamino, setMicEnCamino] = useState(false);
+  const [micTrasInterrupcion, setMicTrasInterrupcion] = useState(false);
+  // Cada interrupción invalida un posible «Activar» que aún espera a iOS.
+  const silencioMovilRef = useRef<symbol | null>(null);
   // El micrófono que se prepara CALLADO al entrar (publicado y silenciado) y su
   // cancelación de ruido: el primer «prender» espera a que terminen en vez de
   // publicar otra pista encima.
@@ -533,8 +537,10 @@ export function useLiveKit() {
   const meSilencieYoRef = useRef(0);
   // El vigilante del saliente. Se declara acá arriba —con los demás refs— para
   // que el intervalo de `connect` lo pueda llamar sin usarlo antes de definirlo.
-  const vigilarSalidaDelMicroRef = useRef<() => void>(() => {});
+  const vigilarSalidaDelMicroRef = useRef<(alVolver?: boolean) => void>(() => {});
+  const dejarDeVigilarMicroRef = useRef<(() => void) | null>(null);
   const vigilarMicro = useCallback((room: Room) => {
+    if (roomRef.current !== room) return;
     const micPub = Array.from(room.localParticipant.audioTrackPublications.values()).find(
       (p) => p.source === Track.Source.Microphone,
     );
@@ -546,22 +552,26 @@ export function useLiveKit() {
     const conProcesador = micPub?.track as unknown as { _mediaStreamTrack?: MediaStreamTrack } | undefined;
     const t = conProcesador?._mediaStreamTrack ?? micPub?.track?.mediaStreamTrack;
     if (!t || micVigiladoRef.current === t) return;
+    dejarDeVigilarMicroRef.current?.();
     micVigiladoRef.current = t;
-    t.addEventListener("mute", () => {
+    const alSilenciar = () => {
       toast.warning(traducir("shared.call.micStopped"), {
         id: "mic-mudo",
         description: traducir("shared.call.micStoppedDesc"),
         duration: 12000,
       });
-    });
-    t.addEventListener("unmute", () => toast.dismiss("mic-mudo"));
-    t.addEventListener("ended", () => {
+    };
+    const alReanudar = () => toast.dismiss("mic-mudo");
+    const alTerminar = () => {
       toast.error(traducir("shared.call.micDisconnected"), {
         id: "mic-mudo",
         description: traducir("shared.call.micDisconnectedDesc"),
         duration: 15000,
       });
-    });
+    };
+    t.addEventListener("mute", alSilenciar);
+    t.addEventListener("unmute", alReanudar);
+    t.addEventListener("ended", alTerminar);
     // ── Y EL AVISO QUE DE VERDAD IMPORTA ────────────────────────────────────
     //
     // Cuando la pista cruda queda silenciada por el sistema, LiveKit espera 5 s
@@ -572,20 +582,33 @@ export function useLiveKit() {
     // LiveKit solo hace `unmute()` y deja el emisor vacío); lo único que lo cura
     // es volver a pedir el dispositivo, que es lo que hace el botón de acá.
     const pista = micPub?.track as LocalAudioTrack | undefined;
-    if (pista) {
-      pista.on(TrackEvent.UpstreamPaused, () => {
-        toast.error(traducir("shared.call.notHeard"), {
-          id: ID_AVISO_MIC_SIN_SALIDA,
-          description: traducir("shared.call.notHeardDesc"),
-          duration: Infinity,
-          action: {
-            label: traducir("shared.call.repair"),
-            onClick: () => { void repararMicroRef.current(); },
-          },
-        });
+    const sePuedeReparar = () => roomRef.current === room && micVigiladoRef.current === t &&
+      room.localParticipant.isMicrophoneEnabled && !micPub?.isMuted && !pista?.isMuted;
+    const alPausarEnvio = () => {
+      if (!sePuedeReparar()) return;
+      toast.error(traducir("shared.call.notHeard"), {
+        id: ID_AVISO_MIC_SIN_SALIDA,
+        description: traducir("shared.call.notHeardDesc"),
+        duration: Infinity,
+        action: {
+          label: traducir("shared.call.repair"),
+          onClick: () => { if (sePuedeReparar()) void repararMicroRef.current(); },
+        },
       });
-      pista.on(TrackEvent.UpstreamResumed, () => toast.dismiss(ID_AVISO_MIC_SIN_SALIDA));
-    }
+    };
+    const alReanudarEnvio = () => toast.dismiss(ID_AVISO_MIC_SIN_SALIDA);
+    pista?.on(TrackEvent.UpstreamPaused, alPausarEnvio);
+    pista?.on(TrackEvent.UpstreamResumed, alReanudarEnvio);
+    dejarDeVigilarMicroRef.current = () => {
+      t.removeEventListener?.("mute", alSilenciar);
+      t.removeEventListener?.("unmute", alReanudar);
+      t.removeEventListener?.("ended", alTerminar);
+      pista?.off?.(TrackEvent.UpstreamPaused, alPausarEnvio);
+      pista?.off?.(TrackEvent.UpstreamResumed, alReanudarEnvio);
+      micVigiladoRef.current = null;
+      toast.dismiss("mic-mudo");
+      toast.dismiss(ID_AVISO_MIC_SIN_SALIDA);
+    };
   }, []);
   // El fondo al que el hook tuvo que caerse por su cuenta (hoy solo "none",
   // cuando la imagen ya no existe). La UI dibuja su propio estado, así que sin
@@ -1757,6 +1780,8 @@ export function useLiveKit() {
 
   // ── Cleanup audio resume listeners ─────────────────────────────
   const cleanupAudioResumeListeners = useCallback(() => {
+    dejarDeVigilarMicroRef.current?.();
+    dejarDeVigilarMicroRef.current = null;
     if (audioResumeCleanupRef.current) {
       audioResumeCleanupRef.current();
       audioResumeCleanupRef.current = null;
@@ -1780,6 +1805,33 @@ export function useLiveKit() {
       reproducirAudiosPausados();
     }).catch(() => {});
   }, []);
+
+  const silenciarPorInterrupcion = useCallback((room: Room) => {
+    if (roomRef.current !== room) return;
+    silencioMovilRef.current = Symbol();
+    setMicTrasInterrupcion(true);
+    // Cortar el envío ya, incluso si LiveKit todavía está negociando la pista.
+    for (const pub of room.localParticipant.audioTrackPublications.values()) {
+      if (pub.source === Track.Source.Microphone && pub.track?.mediaStreamTrack) {
+        pub.track.mediaStreamTrack.enabled = false;
+      }
+    }
+    if (interruptorMicRef.current.querido()) void interruptorMicRef.current.poner(false);
+  }, []);
+
+  const sostenerVoz = useCallback((room: Room) => mantenerAudioMovil(() => {
+    if (roomRef.current !== room || room.state !== ConnectionState.Connected) return;
+    kickAudioPlayback(room);
+    if (!silencioMovilRef.current) vigilarSalidaDelMicroRef.current(true);
+  }, () => silenciarPorInterrupcion(room)), [kickAudioPlayback, silenciarPorInterrupcion]);
+
+  // El Hub queda conectado todo el día. Solo reserva la sesión de voz al
+  // hablar con otros supervisores. «Hablar» a las salas tiene su propia pista.
+  useEffect(() => {
+    const room = roomRef.current;
+    if (room && esSalaDelHub(room.name) && connectionState === ConnectionState.Connected &&
+        isMicOn && !micEnCamino && room.localParticipant.isMicrophoneEnabled) return sostenerVoz(room);
+  }, [connectionState, isMicOn, micEnCamino, sostenerVoz]);
 
   // ── Connect ────────────────────────────────────────────────────
   const connect = useCallback(async (
@@ -1823,6 +1875,10 @@ export function useLiveKit() {
       return;
     }
     connectingRef.current = true;
+    if (!options.volviendo) {
+      silencioMovilRef.current = null;
+      setMicTrasInterrupcion(false);
+    }
     if (!options.volviendo) vueltaRef.current = null;
     else vueltaRef.current ??= { camara: options.initialCamOn === true, micro: options.initialMicOn === true, desde: Date.now() };
     // Para que la pestaña a la que esta le quite la sala sepa que fue otra
@@ -2111,6 +2167,9 @@ export function useLiveKit() {
       room.on(RoomEvent.TrackMuted, (pub: any, participant: any) => {
         if (!participant?.isLocal) return;
         if (pub?.source !== Track.Source.Microphone) return;
+        // Al perder el dispositivo, el SDK también silencia la pista. No
+        // atribuírselo a otra persona. Los avisos del servidor van aparte.
+        if (pub.track?.mediaStreamTrack?.readyState === "ended" || esperarParaRecapturar()) return;
         if (Date.now() - meSilencieYoRef.current < 1500) return; // fui yo
         // Me silenció OTRO (un supervisor). Se sella igual, para que el
         // `silencioLargo` de toggleMic mida cuánto lleva callado el micrófono y
@@ -2125,11 +2184,13 @@ export function useLiveKit() {
         });
       });
       room.on(RoomEvent.TrackUnmuted, debouncedRefresh);
-      // Las cámaras que publicó ESTA sala: al cortarse hay que soltarlas a mano.
-      const camarasDeEstaSala = new Set<{ stop: () => void }>();
+      // Ante una desconexión externa el SDK puede despublicar sin detener el
+      // dispositivo. Esta sala solo libera sus propias cámaras y micrófonos.
+      const capturasDeEstaSala = new Set<{ stop: () => void }>();
       room.on(RoomEvent.LocalTrackPublished, (publication) => {
         if (publication?.source === Track.Source.Microphone) vigilarMicro(room);
-        if (publication?.source === Track.Source.Camera && publication.track) camarasDeEstaSala.add(publication.track);
+        if (publication?.track && (publication.source === Track.Source.Camera ||
+            publication.source === Track.Source.Microphone)) capturasDeEstaSala.add(publication.track);
         // La cámara recién publicada (o republicada tras una reconexión, con un
         // emisor nuevo) sale con el perfil que le toca según lo último que se
         // sabe del internet de subida (lib/perfilDeCamara.ts).
@@ -2318,8 +2379,8 @@ export function useLiveKit() {
         // false` LiveKit no la apaga cuando el corte viene de afuera (se cayó la
         // red, la sala la tomó la app): quedaba prendida y sin dueño, y en Windows
         // el otro programa —o la misma app al volver— la encontraba «ocupada».
-        for (const camara of camarasDeEstaSala) { try { camara.stop(); } catch { /* ya estaba suelta */ } }
-        camarasDeEstaSala.clear();
+        for (const pista of capturasDeEstaSala) { try { pista.stop(); } catch { /* ya estaba suelta */ } }
+        capturasDeEstaSala.clear();
         // ⚠️ Solo la sala VIGENTE. El Disconnected de una sala vieja llega tarde
         // (después de que el reintento ya empezó) y pisaba el estado de la nueva:
         // dejaba la razón CLIENT_INITIATED y el reloj volvía a "sin cámara".
@@ -2361,7 +2422,7 @@ export function useLiveKit() {
         else if (!falloElReintento) {
           vueltaRef.current = {
             camara: quiereCamaraRef.current || vueltaRef.current?.camara === true,
-            micro: isMicOnRef.current,
+            micro: !silencioMovilRef.current && isMicOnRef.current,
             desde: Date.now(),
           };
         }
@@ -2393,6 +2454,7 @@ export function useLiveKit() {
       }
       // Que la página NO se recargue sola por un deploy mientras esto dure.
       marcarLlamadaActiva(roomName);
+      if (!esSalaDelHub(roomName)) audioResumeCleanupRef.current = sostenerVoz(room);
       marcarLlamadaEnCurso(roomName);
       iniciarMuestreo(room);
       if (reentradasRef.current > 0) anotarCorte("reentrada_ok", roomName);
@@ -2401,7 +2463,7 @@ export function useLiveKit() {
       console.info("[LiveKit] Connected to room:", roomName, "as", room.localParticipant.identity);
       console.info("[LiveKit] Remote participants already in room:", room.remoteParticipants.size);
 
-      const shouldEnableMic = options.initialMicOn ?? true;
+      const shouldEnableMic = !silencioMovilRef.current && (options.initialMicOn ?? true);
       const vuelta = options.volviendo ? vueltaRef.current : null;
 
       await room.localParticipant.setMicrophoneEnabled(false);
@@ -2434,8 +2496,9 @@ export function useLiveKit() {
         micPreparadoRef.current = preparado;
         await preparado;
       }
-      if (shouldEnableMic) {
+      if (shouldEnableMic && !silencioMovilRef.current) {
         await room.localParticipant.setMicrophoneEnabled(true, getDeviceConstraint(options.audioDeviceId));
+        if (silencioMovilRef.current) await room.localParticipant.setMicrophoneEnabled(false);
         // Apply noise cancellation if saved preference is on
         if (ncDeseado) {
           try {
@@ -2526,6 +2589,7 @@ export function useLiveKit() {
       // error tapaba una llamada que ya estaba conectada.
       if (!vigente()) throw err;
       clearSyncInterval();
+      cleanupAudioResumeListeners();
       setError(formatLiveKitConnectionError(err, livekitUrlForError));
       setConnectionState(ConnectionState.Disconnected);
       console.error("LiveKit connect error:", err);
@@ -2535,7 +2599,7 @@ export function useLiveKit() {
       // Tampoco libera el cerrojo del intento que lo reemplazó.
       if (vigente()) connectingRef.current = false;
     }
-  }, [refreshParticipants, debouncedRefresh, clearSyncInterval, clearBackgroundReapplyTimer, cleanupAudioResumeListeners, hasActiveCameraPublication, enableCameraWithRecovery, disposeBackgroundProcessor, applyConfiguredBackgroundIfNeeded, applyBackgroundBeforeLocalVideoVisible, scheduleBackgroundApply, scheduleDeferredBackgroundReapply, kickAudioPlayback, vigilarMicro, anotarCorte, iniciarMuestreo, senalesDeSubida]);
+  }, [refreshParticipants, debouncedRefresh, clearSyncInterval, clearBackgroundReapplyTimer, cleanupAudioResumeListeners, hasActiveCameraPublication, enableCameraWithRecovery, disposeBackgroundProcessor, applyConfiguredBackgroundIfNeeded, applyBackgroundBeforeLocalVideoVisible, scheduleBackgroundApply, scheduleDeferredBackgroundReapply, kickAudioPlayback, sostenerVoz, vigilarMicro, anotarCorte, iniciarMuestreo, senalesDeSubida]);
 
   // Debajo de connect porque lo usa; por ref para que el handler de
   // Disconnected (que nace dentro de cada connect) vea siempre la versión
@@ -2772,6 +2836,11 @@ export function useLiveKit() {
     );
     const t = micPub?.track as LocalAudioTrack | undefined;
     if (!t) return;
+    const cancelar = () => !!silencioMovilRef.current || (automatica && esperarParaRecapturar()) || roomRef.current !== room ||
+      room.state !== ConnectionState.Connected || !room.localParticipant.isMicrophoneEnabled ||
+      interruptorMicRef.current.enCamino() || micPub?.track !== t || micPub.isMuted || t.isMuted;
+    if (cancelar()) return;
+    if (!automatica) reintentarAudioMovil();
     // ⚠️ La reparación AUTOMÁTICA no puede usar el id del aviso permanente.
     // sonner fusiona por id y le pisaría la `duration: Infinity` al único aviso
     // que lleva el botón «Reparar»: se autodestruiría a los 15 s sin que nadie
@@ -2787,6 +2856,7 @@ export function useLiveKit() {
       // micrófono es lo único irrenunciable; el filtro lo repone `reapplyNC`.
       try { await t.stopProcessor?.(); } catch { /* no había procesador */ }
       try {
+        if (cancelar()) { toast.dismiss(avisoId); return; }
         await t.restartTrack(getDeviceConstraint(preferredDevicesRef.current.audioDeviceId));
       } finally {
         // En un `finally`: si el restart falla, el procesador ya fue soltado
@@ -2794,6 +2864,7 @@ export function useLiveKit() {
         // resto del episodio, sin que nadie se lo dijera.
         await reapplyNC();
       }
+      if (cancelar()) { toast.dismiss(avisoId); return; }
       micVigiladoRef.current = null;        // la pista cruda cambió: hay que volver a vigilarla
       vigilarMicro(room);
       toast.success(traducir("shared.call.micReconnected"), { id: avisoId, duration: 6000, action: undefined });
@@ -2825,7 +2896,8 @@ export function useLiveKit() {
   // su modo de fallo peligroso no es no reparar, es reparar EN BUCLE, y eso hay
   // que poder probarlo sin una llamada de verdad. Acá queda solo el cableado.
   const memoriaVigilanteRef = useRef<MemoriaDelVigilante>(MEMORIA_VIGILANTE_VACIA);
-  vigilarSalidaDelMicroRef.current = () => {
+  vigilarSalidaDelMicroRef.current = (alVolver = false) => {
+    if (silencioMovilRef.current || esperarParaRecapturar() || interruptorMicRef.current.enCamino()) return;
     const room = roomRef.current;
     const micPub = room
       ? Array.from(room.localParticipant.audioTrackPublications.values()).find(
@@ -2837,10 +2909,17 @@ export function useLiveKit() {
     // del filtro, que la fabricamos nosotros y nunca se marca `muted`.
     const cruda = (t as unknown as { _mediaStreamTrack?: MediaStreamTrack } | undefined)?._mediaStreamTrack
       ?? t?.mediaStreamTrack;
+    // Si el teléfono solo pausó el envío, reutilizar la pista sin pedir otro
+    // micro. Nunca desmutear a la persona ni una publicación silenciada.
+    if (alVolver && room?.localParticipant.isMicrophoneEnabled && t?.isUpstreamPaused &&
+        !micPub?.isMuted && !t.isMuted && cruda?.readyState === "live" && cruda.enabled && !cruda.muted) {
+      void t.resumeUpstream().catch(() => { /* el vigilante vuelve a comprobar */ });
+      return;
+    }
     const { reparar, memoria } = decidirSiRepararElMicro(
       {
         conectado: !!room && room.state === ConnectionState.Connected,
-        micEncendido: !!room?.localParticipant.isMicrophoneEnabled,
+        micEncendido: !!room?.localParticipant.isMicrophoneEnabled && !micPub?.isMuted && !t?.isMuted,
         hayPista: !!t,
         upstreamPausado: !!t?.isUpstreamPaused,
         estadoDeLaPista: cruda?.readyState ?? null,
@@ -2880,6 +2959,8 @@ export function useLiveKit() {
     // seguía vacío — y el botón volvía a verde. Si la pista necesita que se la
     // vuelvan a pedir al sistema, se la pedimos antes de prender.
     if (shouldEnable) {
+      if (silencioMovilRef.current) return;
+      reintentarAudioMovil();
       const micPub = Array.from(room.localParticipant.audioTrackPublications.values()).find(
         (p) => p.source === Track.Source.Microphone,
       );
@@ -2931,11 +3012,16 @@ export function useLiveKit() {
         }
       }
     }
+    if (roomRef.current !== room || (shouldEnable && silencioMovilRef.current)) return;
     if (!shouldEnable) meSilencieYoRef.current = Date.now();
     await room.localParticipant.setMicrophoneEnabled(
       shouldEnable,
       shouldEnable ? getDeviceConstraint(preferredDevicesRef.current.audioDeviceId) : undefined,
     );
+    if (shouldEnable && silencioMovilRef.current) {
+      await room.localParticipant.setMicrophoneEnabled(false);
+      return;
+    }
     // Encender el micro crea un track nuevo → el NC hay que volver a ponerlo.
     // Si se está armando el de la entrada, se espera a ese (no se arma otro).
     if (shouldEnable) {
@@ -2966,6 +3052,22 @@ export function useLiveKit() {
   const toggleMic = useCallback(async () => {
     if (!roomRef.current) return;
     await interruptorMic.alternar();
+  }, [interruptorMic]);
+  const activarMicTrasInterrupcion = useCallback(async () => {
+    const room = roomRef.current;
+    const bloqueo = silencioMovilRef.current;
+    if (!room || !bloqueo || interruptorMic.enCamino()) return;
+    if (!await reintentarAudioMovil()) return;
+    if (roomRef.current !== room || silencioMovilRef.current !== bloqueo ||
+        room.state !== ConnectionState.Connected || interruptorMic.enCamino()) return;
+    // Si falló silenciar la publicación, no comunicar un éxito ficticio.
+    if (room.localParticipant.isMicrophoneEnabled) await interruptorMic.poner(false);
+    if (roomRef.current !== room || silencioMovilRef.current !== bloqueo || room.localParticipant.isMicrophoneEnabled) return;
+    silencioMovilRef.current = null;
+    await interruptorMic.poner(true);
+    if (roomRef.current !== room || silencioMovilRef.current) return;
+    if (room.localParticipant.isMicrophoneEnabled) setMicTrasInterrupcion(false);
+    else silencioMovilRef.current = bloqueo;
   }, [interruptorMic]);
   // Lo que la persona pidió por último (o lo real si no hay nada en camino). La
   // pausa decide con esto: si alguien acaba de tocar «prender» y entra la pausa,
@@ -3632,7 +3734,9 @@ export function useLiveKit() {
           return;
         }
         await room.localParticipant.setMicrophoneEnabled(false);
+        if (silencioMovilRef.current || roomRef.current !== room) return;
         await room.localParticipant.setMicrophoneEnabled(true, getDeviceConstraint(deviceId));
+        if (silencioMovilRef.current) await room.localParticipant.setMicrophoneEnabled(false);
         // Este camino crea un track NUEVO → el noise cancellation se perdía acá.
         await reapplyNC();
         setIsMicOn(room.localParticipant.isMicrophoneEnabled);
@@ -3768,6 +3872,8 @@ export function useLiveKit() {
     unreadChatCount,
     isMicOn,
     micEnCamino,
+    micTrasInterrupcion,
+    activarMicTrasInterrupcion,
     isCamOn,
     isScreenSharing,
     preparandoPantalla,

@@ -4,7 +4,8 @@
 // se daba cuenta, perdía tiempo. Vuelve sola SOLO si la tenía prendida y el corte
 // fue corto; nunca en pausa. Y el micrófono no se abre si estaba callado.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
 
 const salas: Array<Record<string, any>> = [];
 const red = { caida: false };
@@ -68,6 +69,7 @@ vi.mock("@/lib/equipoDormido", async (importOriginal) => ({
 }));
 
 import { DisconnectReason } from "livekit-client";
+import { toast } from "sonner";
 import { useLiveKit } from "@/hooks/useLiveKit";
 import { camaraAlVolverDe, LA_CAMARA_VUELVE_HASTA_MS } from "@/lib/conexionSala";
 
@@ -200,4 +202,150 @@ it("el tope se mide desde el corte", () => {
   expect(camaraAlVolverDe(v, 1_000 + LA_CAMARA_VUELVE_HASTA_MS - 1)).toBe(true);
   expect(camaraAlVolverDe(v, 1_000 + LA_CAMARA_VUELVE_HASTA_MS)).toBe(false);
   expect(camaraAlVolverDe(null, 0)).toBe(false);
+});
+
+describe("llamada en el teléfono al cambiar de app", () => {
+  beforeEach(() => { vi.spyOn(navigator, "userAgent", "get").mockReturnValue("iPhone"); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  function mostrar(visible: boolean) {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(visible ? "visible" : "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+
+  function pistaPausada() {
+    const track = {
+      isUpstreamPaused: true, isMuted: false, restartTrack: vi.fn(),
+      resumeUpstream: vi.fn(async () => { track.isUpstreamPaused = false; }),
+      mediaStreamTrack: { readyState: "live", muted: false, enabled: true, getSettings: () => ({}) },
+    };
+    ultima().audioTrackPublications.set("voz", { source: "microphone", track, isMuted: false });
+    return track;
+  }
+
+  it.each([true, false])("el teléfono deja la voz apagada hasta un toque, micro inicial %s", async (mic) => {
+    let informar = (_d: unknown) => {};
+    const sistema = { disponible: false };
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      nativePromise: async () => sistema,
+      addListener: (_p: string, _n: string, cb: typeof informar) => { informar = cb; return { remove() {} }; },
+    });
+    const h = await entrar(mic);
+    try {
+      const pista = pistaPausada();
+      ultima().setMicrophoneEnabled.mockClear();
+      await act(async () => { informar({ interrumpida: true }); });
+      expect(pista.mediaStreamTrack.enabled).toBe(false);
+      expect(h.result.current.micTrasInterrupcion).toBe(true);
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      // Tocar antes de terminar la llamada no deja una orden pendiente.
+      await act(async () => { await h.result.current.activarMicTrasInterrupcion(); });
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      sistema.disponible = true;
+      if (mic) act(() => informar({}));
+      mostrar(true); await pasar(15_000);
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      expect(pista.resumeUpstream).not.toHaveBeenCalled();
+      expect(h.result.current.micTrasInterrupcion).toBe(true);
+      await act(async () => {
+        const activar = h.result.current.activarMicTrasInterrupcion();
+        await vi.advanceTimersByTimeAsync(1_000);
+        await activar;
+      });
+      expect(ultima().isMicrophoneEnabled).toBe(true);
+      expect(h.result.current.micTrasInterrupcion).toBe(false);
+    } finally {
+      h.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("no destruye el micro en segundo plano y al volver reanuda una pista viva con envío pausado", async () => {
+    const h = await entrar(true);
+    const sala = salas[salas.length - 1];
+    const pista = pistaPausada();
+    mostrar(false);
+    await pasar(30_000);
+    expect(pista.restartTrack).not.toHaveBeenCalled();
+    expect(pista.resumeUpstream).not.toHaveBeenCalled();
+    sala.startAudio.mockClear();
+    ultima().setMicrophoneEnabled.mockClear();
+    mostrar(true); await pasar(1_000);
+    expect(sala.startAudio).toHaveBeenCalled();
+    expect(pista.resumeUpstream).toHaveBeenCalledOnce();
+    expect(ultima().setMicrophoneEnabled).not.toHaveBeenCalled();
+    expect(pista.restartTrack).not.toHaveBeenCalled();
+    h.unmount();
+  });
+
+  it("el Hub solo toma la sesión de voz cuando el supervisor activa el micrófono", async () => {
+    const sesion = { type: "auto" };
+    Object.defineProperty(navigator, "audioSession", { configurable: true, value: sesion });
+    const h = await entrar();
+    try {
+      const sala = salas[salas.length - 1];
+      act(() => {
+        sala.name = "cowork_hub_equipo";
+        sala.emitir("connectionStateChanged", "connected");
+      });
+      // Una sala normal ya la había tomado al entrar. Se libera al desconectar.
+      act(() => h.result.current.disconnect());
+      expect(sesion.type).toBe("auto");
+      await act(async () => {
+        await h.result.current.connect("cowork_hub_equipo", "Yo", true, { initialMicOn: false, initialCamOn: false });
+        const hub = salas[salas.length - 1];
+        hub.name = "cowork_hub_equipo";
+        hub.emitir("connectionStateChanged", "connected");
+      });
+      expect(sesion.type).toBe("auto");
+      await act(async () => { await h.result.current.toggleMic(); });
+      expect(sesion.type).toBe("play-and-record");
+      await act(async () => { await h.result.current.toggleMic(); });
+      expect(sesion.type).toBe("auto");
+    } finally {
+      h.unmount();
+      Reflect.deleteProperty(navigator, "audioSession");
+    }
+  });
+
+  it("una caída suelta el micro y el aviso viejo de reparación no toca la nueva llamada", async () => {
+    const h = await entrar(true);
+    const aviso = vi.spyOn(toast, "error");
+    const pista = {
+      mediaStreamTrack: new EventTarget(), stop: vi.fn(), off: vi.fn(), isMuted: false,
+      on: vi.fn<(evento: string, fn: () => void) => void>(),
+    };
+    const pub = { source: "microphone", track: pista };
+    ultima().audioTrackPublications.set("voz", pub);
+    act(() => salas[0].emitir("localTrackPublished", pub));
+    const pausa = pista.on.mock.calls.find(([evento]) => evento === "upstreamPaused")![1];
+    act(() => pausa());
+    const accion = aviso.mock.calls.find(([, config]) => config?.id === "mic-sin-salida")?.[1]?.action;
+    expect(accion).toBeDefined();
+    cortar();
+    expect(pista.stop).toHaveBeenCalledOnce();
+    expect(pista.off).toHaveBeenCalledWith("upstreamPaused", pausa);
+    await pasar(10_000);
+    const actual = pistaPausada();
+    if (!accion || typeof accion !== "object" || !("onClick" in accion)) throw new Error("Falta la acción");
+    const boton = render(createElement("button", { onClick: accion.onClick }, "Reparar"));
+    fireEvent.click(boton.getByRole("button", { name: "Reparar" }));
+    boton.unmount();
+    expect(actual.restartTrack).not.toHaveBeenCalled();
+    h.unmount();
+  });
+
+  it("si la persona silenció el micro, volver a la app no lo abre", async () => {
+    const h = await entrar(true);
+    await act(async () => { await h.result.current.toggleMic(); await vi.advanceTimersByTimeAsync(1_000); });
+    expect(ultima().isMicrophoneEnabled).toBe(false);
+    const pista = pistaPausada();
+    ultima().setMicrophoneEnabled.mockClear();
+    mostrar(false); await pasar(15_000); mostrar(true); await pasar(15_000);
+    expect(ultima().setMicrophoneEnabled).not.toHaveBeenCalled();
+    expect(pista.resumeUpstream).not.toHaveBeenCalled();
+    expect(pista.restartTrack).not.toHaveBeenCalled();
+    h.unmount();
+  });
 });
