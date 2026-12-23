@@ -2,19 +2,22 @@ import { useMemo, useState } from "react";
 import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, ChevronDown, Loader2, MapPin, RefreshCw, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, MapPin, Monitor, RefreshCw, Search, X } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { horaUI } from "@/lib/formatoHora";
 import { a12 } from "@/lib/horaBogota";
 import type { TranslationKey } from "@/lib/i18n";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { urlCaptura } from "@/hooks/useMonitorEventos";
+import { urlCaptura, urlsDeNas } from "@/hooks/useMonitorEventos";
 import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { type FilaDondeEsta, separarPantalla, type Tono, tonoDe, useDondeEsta } from "@/hooks/useDondeEsta";
 import { useCapturasVivo } from "@/hooks/useCapturasVivo";
 import { humano } from "@/components/hr/PiezasPersona";
-import { BOTON_ICONO, CAMPO_PILDORA, CARGANDO, CabezaBloque, FalloArgos, FranjaNumeros, MarcoArgos, Pildora, PUNTO_LEYENDA, VacioArgos } from "@/components/hr/PiezasArgos";
+import { BOTON_ICONO, CAMPO_PILDORA, CabezaBloque, FalloArgos, FranjaNumeros, MarcoArgos, Pildora, PUNTO_LEYENDA, VacioArgos } from "@/components/hr/PiezasArgos";
+import { VisorCapturaMovil } from "@/components/hr/VisorCapturaMovil";
 
 // PRESENCIA — la primera pestaña de Argos (Alvaro, 10/11/2026: «necesito saber
 // dónde está el empleado en todo momento»).
@@ -104,33 +107,37 @@ function useFotos(ids: string[]) {
 /** Su ÚLTIMO pantallazo y cámara de HOY, para quien no tiene uno de los últimos
  *  minutos (Alvaro, 18/11/2026: «aquí debería estar viendo pantallazos de todo
  *  el mundo»). Una consulta chica por persona (limit 1), cada minuto. */
-function useUltimasDelDia(ids: string[]) {
+type UltimaCaptura = { pantallaUrl: string | null; camaraUrl: string | null; ultima: string; pantallaAt?: string; camaraAt?: string };
+function useUltimasDelDia(ids: string[], movil: boolean) {
   const clave = [...ids].sort().join(",");
-  return useQuery<Record<string, { pantallaUrl: string | null; camaraUrl: string | null; ultima: string }>>({
-    queryKey: ["presencia-ultimas", clave],
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  return useQuery<Record<string, UltimaCaptura>>({
+    queryKey: ["presencia-ultimas", clave, hoy, movil],
     enabled: ids.length > 0,
-    staleTime: 50_000,
-    refetchInterval: 60_000,
+    staleTime: movil ? 10_000 : 50_000,
+    // En teléfono solo hay una consulta activa mientras el visor está abierto.
+    refetchInterval: movil ? 20_000 : 60_000,
     queryFn: async () => {
-      const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
       const desde = new Date(`${hoy}T00:00:00-05:00`).toISOString();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const sinTipar = supabase as unknown as { from: (t: string) => any };
       const una = async (id: string, tipo: "pantalla" | "camara") => {
-        const { data } = await sinTipar.from("monitor_capturas")
+        const { data, error } = await sinTipar.from("monitor_capturas")
           .select("path, nas_path, en_nas, created_at")
           .eq("user_id", id).eq("tipo", tipo).gte("created_at", desde)
           .order("created_at", { ascending: false }).limit(1);
+        if (movil && (error || data == null)) throw new Error(error?.message ?? "monitor_capturas");
         const f = (data ?? [])[0] as { path: string | null; nas_path: string | null; en_nas: boolean; created_at: string } | undefined;
         if (!f) return null;
         const ruta = f.en_nas ? f.nas_path : f.path;
-        return { url: ruta ? await urlCaptura(ruta) : null, at: f.created_at };
+        const url = !ruta ? null : f.en_nas ? (await urlsDeNas([ruta]))[ruta] ?? null : await urlCaptura(ruta);
+        return { url, at: f.created_at };
       };
-      const m: Record<string, { pantallaUrl: string | null; camaraUrl: string | null; ultima: string }> = {};
+      const m: Record<string, UltimaCaptura> = {};
       await Promise.all(ids.map(async (id) => {
         const [p, c] = await Promise.all([una(id, "pantalla"), una(id, "camara")]);
         if (!p && !c) return;
-        m[id] = { pantallaUrl: p?.url ?? null, camaraUrl: c?.url ?? null, ultima: [p?.at, c?.at].filter(Boolean).sort().pop()! };
+        m[id] = { pantallaUrl: p?.url ?? null, camaraUrl: c?.url ?? null, pantallaAt: p?.at, camaraAt: c?.at, ultima: [p?.at, c?.at].filter(Boolean).sort().pop()! };
       }));
       return m;
     },
@@ -146,6 +153,8 @@ const SITUACIONES: { k: FiltroSituacion; label: TranslationKey; punto: string }[
 export function DondeEstaPanel() {
   const { t } = useLanguage();
   const q = useDondeEsta();
+  const movil = useIsMobile();
+  const [visor, setVisor] = useState<string | null>(null);
   // Entra viendo a TODOS (Alvaro, 18/11/2026); los menús solo achican.
   const [filtro, setFiltro] = useState<FiltroSituacion>("todos");
   const [equipo, setEquipo] = useState<string | null>(null);
@@ -170,11 +179,15 @@ export function DondeEstaPanel() {
   const filas = q.data ?? [];
   const fotos = useFotos(filas.map((f) => f.user_id)).data ?? {};
   // Su pantalla y su cámara de AHORA (últimos 12 min). Si no hay, la tarjeta lo dice.
-  const vivo = useCapturasVivo();
+  // En móvil, la consulta de presencia ya incluye la hora y la actividad.
+  // No pedir ni firmar imágenes de toda la plantilla para una lista de texto.
+  const vivo = useCapturasVivo(!movil);
   const enVivo = useMemo(() => new Map(vivo.personas.map((p) => [p.userId, p])), [vivo.personas]);
   // …y, si no hay, la última de hoy (Alvaro, 18/11/2026: «pantallazos de todo el mundo»).
-  const sinVivo = useMemo(() => filas.filter((f) => !enVivo.get(f.user_id)?.pantallaUrl).map((f) => f.user_id), [filas, enVivo]);
-  const ultimas = useUltimasDelDia(sinVivo).data ?? {};
+  const abierta = movil && visor ? filas.find((f) => f.user_id === visor) : null;
+  const sinVivo = useMemo(() => movil ? [] : filas.filter((f) => !enVivo.get(f.user_id)?.pantallaUrl).map((f) => f.user_id), [filas, enVivo, movil]);
+  const consultaFotos = useUltimasDelDia(abierta ? [abierta.user_id] : sinVivo, movil);
+  const ultimas = consultaFotos.data ?? {};
 
   // Los equipos, con cuánta gente tiene cada uno (el más grande primero).
   const equipos = useMemo(() => {
@@ -229,13 +242,15 @@ export function DondeEstaPanel() {
   // En «Todos», el pantallazo más reciente de la empresa va primero (Alvaro,
   // 18/11/2026: «el último tomado es el primero que miro aquí»). Quien no tiene
   // ninguno hoy, al final.
-  const ultimaDe = (id: string): number => {
+  const ultimaDe = (fila: FilaDondeEsta): number => {
+    if (movil) return fila.captura_at ? Date.parse(fila.captura_at) : 0;
+    const id = fila.user_id;
     const v = enVivo.get(id);
     const iso = v?.pantallaUrl ? v.ultima : ultimas[id]?.ultima;
     return iso ? Date.parse(iso) : 0;
   };
   const ordenadas = !elegido && filtro === "todos"
-    ? [...vistas].sort((a, b) => ultimaDe(b.user_id) - ultimaDe(a.user_id))
+    ? [...vistas].sort((a, b) => ultimaDe(b) - ultimaDe(a))
     : vistas;
 
   if (q.isLoading) {
@@ -281,10 +296,10 @@ export function DondeEstaPanel() {
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               )}
             </div>
-            <PopoverContent align="end" className="w-[var(--radix-popover-trigger-width)] min-w-[17rem] rounded-card p-0">
+            <PopoverContent align="end" collisionPadding={8} className="w-[var(--radix-popover-trigger-width)] min-w-[min(17rem,calc(100vw-1rem))] rounded-card p-0">
               <Command>
-                <CommandInput placeholder={t("hr.donde.escribeNombre")} />
-                <CommandList className="max-h-80">
+                <CommandInput className="max-md:text-base" placeholder={t("hr.donde.escribeNombre")} />
+                <CommandList className="max-h-80 max-md:max-h-[35dvh]">
                   <CommandEmpty>{t("hr.donde.nadieConEseNombre")}</CommandEmpty>
                   <CommandGroup heading={t("hr.donde.todosAZ", { n: alfabetico.length })}>
                     {alfabetico.map((f) => {
@@ -294,21 +309,21 @@ export function DondeEstaPanel() {
                         <CommandItem
                           key={f.user_id}
                           value={`${nombre} ${f.user_id}`}
-                          keywords={[f.puesto ?? "", f.equipo ?? ""]}
+                          keywords={[f.puesto ?? "", f.equipo ?? "", movil ? f.pantalla_que ?? "" : ""]}
                           onSelect={() => {
                             // Elegir a alguien abre su expediente (Alvaro, 18/11/2026):
                             // en vivo arriba y todas sus horas con sus fotos.
                             setAbierto(false);
                             navegar(`/hr/expediente/${f.user_id}`, { state: { volverA: "/hr/monitor-ia?t=donde" } });
                           }}
-                          className="gap-2.5"
+                          className="gap-2.5 max-md:min-h-11"
                         >
                           <span className="relative shrink-0">
                             <UserAvatar name={nombre} src={foto?.foto} seed={foto?.seed} size="xs" />
                             <span className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-background ${PUNTO[tonoDe(f.estado)]}`} aria-hidden />
                           </span>
-                          <span className="min-w-0 flex-1 truncate">{nombre}</span>
-                          <span className="shrink-0 text-[11px] text-muted-foreground">{f.equipo ?? ""}</span>
+                          <span className="min-w-0 flex-1 break-words md:truncate">{nombre}</span>
+                          <span className="shrink-0 text-[11px] text-muted-foreground max-md:max-w-[34%] max-md:break-words">{f.equipo ?? ""}</span>
                           {elegido === f.user_id && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
                         </CommandItem>
                       );
@@ -340,7 +355,14 @@ export function DondeEstaPanel() {
       />
 
       {/* Por equipo: las fichas en una sola píldora. */}
-      {equipos.length > 1 && (
+      {equipos.length > 1 && (movil ? (
+        <select aria-label={t("hr.donde.porEquipo")} value={equipo ?? "__todos"}
+          onChange={(e) => { setEquipo(e.target.value === "__todos" ? null : e.target.value); setElegido(null); }}
+          className="h-11 w-full min-w-0 rounded-full border border-border/60 bg-transparent px-3 text-base text-foreground">
+          <option value="__todos">{t("hr.donde.todosLosEquipos")} · {filas.length}</option>
+          {equipos.map(([nombre, n]) => <option key={nombre} value={nombre}>{nombre} · {n}</option>)}
+        </select>
+      ) : (
         <div className="flex justify-end px-1">
           <Pildora
             etiqueta={t("hr.donde.porEquipo")}
@@ -349,7 +371,7 @@ export function DondeEstaPanel() {
             fichas={[{ k: "__todos", etq: t("hr.donde.todosLosEquipos") }, ...equipos.map(([nombre, n]) => ({ k: nombre, etq: nombre, n }))]}
           />
         </div>
-      )}
+      ))}
 
       {vistas.length === 0 ? (
         <VacioArgos icono={<MapPin />}>{t("hr.donde.nadie")}</VacioArgos>
@@ -357,6 +379,21 @@ export function DondeEstaPanel() {
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {ordenadas.map((f) => {
             const d = datos(f);
+            if (movil) return (
+              <li key={f.user_id} className="tarjeta-sesion flex min-w-0 flex-col gap-2.5 px-3 pt-3">
+                <Quien f={f} d={d} />
+                <Detalles f={f} d={d} movil />
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 border-t border-border/50">
+                  <button type="button" onClick={() => setVisor(f.user_id)} className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium">
+                    <Monitor className="h-4 w-4" />{t("hr.monia.verCaptura")}
+                  </button>
+                  <Link to={`/hr/expediente/${f.user_id}`} state={{ volverA: "/hr/monitor-ia?t=donde" }}
+                    className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-foreground">
+                    {t("hr.estado.verExpediente")}<ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </li>
+            );
             const v = enVivo.get(f.user_id);
             const enVivoAhora = !!v?.pantallaUrl;
             const u = enVivoAhora ? null : ultimas[f.user_id];
@@ -410,6 +447,13 @@ export function DondeEstaPanel() {
           })}
         </ul>
       )}
+      {abierta && (
+        <VisorCapturaMovil nombre={abierta.nombre || t("hr.noName")} captura={ultimas[abierta.user_id]}
+          actividad={abierta.pantalla_que} actividadAt={abierta.pantalla_at}
+          cargando={consultaFotos.isLoading} error={consultaFotos.isError}
+          cerrar={() => setVisor(null)} reintentar={() => void consultaFotos.refetch()}
+          expediente={() => navegar(`/hr/expediente/${abierta.user_id}`, { state: { volverA: "/hr/monitor-ia?t=donde" } })} />
+      )}
     </MarcoArgos>
   );
 }
@@ -432,10 +476,10 @@ function Quien({ f, d }: { f: FilaDondeEsta; d: Datos }) {
     <div className="flex min-w-0 items-center gap-2.5">
       <UserAvatar name={d.nombre} src={d.foto?.foto} seed={d.foto?.seed} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-[15px] font-semibold leading-snug text-foreground">{d.nombre}</p>
+        <p className="break-words font-display text-[15px] font-semibold leading-snug text-foreground md:truncate">{d.nombre}</p>
         <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO[d.tono]}`} aria-hidden />
-          <span className="truncate">{d.estado}</span>
+          <span className="break-words md:truncate">{d.estado}</span>
         </p>
       </div>
       {f.pantalla_fuera_de_lugar && d.tono !== "gris" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" aria-hidden />}
@@ -445,21 +489,21 @@ function Quien({ f, d }: { f: FilaDondeEsta; d: Datos }) {
 
 /** Los datos, uno por renglón y con su etiqueta: desde cuándo, qué tenía en
  *  pantalla, cuánto ha estado fuera hoy, a qué hora debía entrar o su turno. */
-function Detalles({ f, d }: { f: FilaDondeEsta; d: Datos }) {
+function Detalles({ f, d, movil }: { f: FilaDondeEsta; d: Datos; movil?: boolean }) {
   const { t } = useLanguage();
   const filas: Array<[string, string, boolean?]> = [];
   if (d.desde) filas.push([t("hr.donde.et.desde"), `${d.desde.hora} · ${d.desde.hace}`]);
   if (d.debia) filas.push([t("hr.donde.et.debia"), d.debia]);
-  if (d.pantalla && d.tono !== "gris") filas.push([t("hr.donde.et.pantalla"), d.pantalla, !!f.pantalla_fuera_de_lugar]);
+  if (d.pantalla && d.tono !== "gris") filas.push([t("hr.donde.et.pantalla"), movil && f.pantalla_at ? `${horaUI(f.pantalla_at)} · ${d.pantalla}` : d.pantalla, !!f.pantalla_fuera_de_lugar]);
   if (d.fueraHoy) filas.push([t("hr.donde.et.fueraHoy"), d.fueraHoy]);
   if (d.turno && (d.tono === "gris" || !d.desde)) filas.push([t("hr.donde.et.turno"), d.turno]);
   if (filas.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs leading-snug">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs leading-snug max-md:grid-cols-[minmax(0,32%)_minmax(0,1fr)] max-md:text-[13px]">
       {filas.map(([etiqueta, valor, ojo]) => (
         <div key={etiqueta} className="contents">
-          <dt className="whitespace-nowrap text-muted-foreground">{etiqueta}</dt>
-          <dd className={`truncate tabular-nums ${ojo ? "text-foreground" : "text-foreground/80"}`} title={valor}>
+          <dt className="break-words text-muted-foreground md:whitespace-nowrap">{etiqueta}</dt>
+          <dd className={`break-words tabular-nums md:truncate ${ojo ? "text-foreground" : "text-foreground/80"}`} title={valor}>
             {ojo && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-destructive align-middle" aria-hidden />}
             {valor}
           </dd>

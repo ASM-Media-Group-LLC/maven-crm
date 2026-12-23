@@ -16,8 +16,8 @@ import { COLOR_BARRA } from "@/components/hr/PiezasShift";
 /** EL MARCO de cada pestaña: la misma tarjeta de vidrio que Shift, con su aire. */
 export function MarcoArgos({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`vidrio sube p-4 lg:p-5 ${className}`}>
-      <div className="v-cont flex flex-col gap-4">{children}</div>
+    <section className={`vidrio sube min-w-0 p-4 max-md:p-3 lg:p-5 ${className}`}>
+      <div className="v-cont flex min-w-0 flex-col gap-4 max-md:gap-3">{children}</div>
     </section>
   );
 }
@@ -41,8 +41,8 @@ export function CabezaBloque({ icono, titulo, sub, derecha, punto, repiteLaPesta
     return (
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1">
         <h2 className="sr-only">{titulo}</h2>
-        {sub != null ? <p className="min-w-0 flex-1 text-xs text-muted-foreground">{sub}</p> : <span className="flex-1" />}
-        {derecha != null && <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:grow sm:shrink-0 sm:flex-nowrap">{derecha}</div>}
+        {sub != null && <p className="min-w-0 flex-1 text-xs text-muted-foreground max-md:basis-[10rem]">{sub}</p>}
+        {derecha != null && <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 max-md:grow md:shrink-0 md:flex-nowrap">{derecha}</div>}
       </div>
     );
   }
@@ -56,22 +56,22 @@ export function CabezaBloque({ icono, titulo, sub, derecha, punto, repiteLaPesta
           {punto && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success" aria-hidden />}
         </span>
         <div className="min-w-0">
-          <h2 className="truncate font-display text-base font-bold leading-tight tracking-tight">{titulo}</h2>
+          <h2 className="font-display text-base font-bold leading-tight tracking-tight max-md:break-words md:truncate">{titulo}</h2>
           {sub != null && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
         </div>
       </div>
-      {derecha != null && <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:grow sm:shrink-0 sm:flex-nowrap">{derecha}</div>}
+      {derecha != null && <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 max-md:grow md:shrink-0 md:flex-nowrap">{derecha}</div>}
     </div>
   );
 }
 
 /** El botón redondo de solo ícono (actualizar, etc.), el mismo del calendario de Shift. */
 export const BOTON_ICONO =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40";
+  "flex h-8 w-8 max-md:h-11 max-md:w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40";
 
 /** El campo de buscar (o el que abre la lista de gente): la píldora fina del buscador de Shift. */
 export const CAMPO_PILDORA =
-  "flex h-8 w-full items-center gap-2 rounded-full border border-border/50 bg-transparent pl-3 pr-8 text-left text-xs transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-8 max-md:h-11 w-full items-center gap-2 rounded-full border border-border/50 bg-transparent pl-3 pr-8 text-left text-xs max-md:text-sm transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Los colores de la leyenda de Shift, para el puntito de cada estado. Cada cosa con su
  *  color y sin parecidos: trabajando verde, comida azul, baño morado, sin cámara o
@@ -127,7 +127,7 @@ export function FranjaNumeros({ casillas, etiqueta, dosLineas }: { casillas: Cas
     <div role="group" aria-label={etiqueta} data-con-tono
       className={`grid overflow-hidden rounded-card border border-border/80 dark:border-border/40 [&>*]:border-border/70 dark:[&>*]:border-border/40 ${rejilla}`}>
       {casillas.map((c) => {
-        const clase = `relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition ${
+        const clase = `relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center transition max-md:px-1 max-md:[&>span:last-child:empty]:hidden max-md:[&>span:first-child]:h-auto max-md:[&>span:first-child]:min-h-8 max-md:[&>span:first-child>span]:line-clamp-none max-md:[&>span:first-child>span]:whitespace-normal max-md:[&>span:first-child>span]:[overflow-wrap:anywhere] ${
           c.elegida ? "bg-foreground/[0.06] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary" : c.onClick || c.href ? "hover:bg-foreground/[0.03]" : ""}`;
         const dentro = <CasillaNumero etq={c.etq} valor={c.valor} unidad={c.unidad} sub={c.sub} punto={c.punto} dosLineas={dosLineas} />;
         if (c.href) return <Link key={c.k} to={c.href} title={c.ayuda ?? c.etq} className={`${clase} outline-none focus-visible:bg-foreground/[0.05]`}>{dentro}</Link>;
@@ -151,10 +151,10 @@ export function Pildora<K extends string>({ fichas, valor, onCambio, etiqueta }:
 }) {
   return (
     <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div role="group" aria-label={etiqueta} className="inline-flex h-8 items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
+      <div role="group" aria-label={etiqueta} className="inline-flex h-8 max-md:h-auto items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5 dark:bg-black/30">
         {fichas.map((f) => (
           <button key={f.k} type="button" onClick={() => onCambio(f.k)} aria-pressed={valor === f.k}
-            className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition ${
+            className={`inline-flex h-7 max-md:h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition ${
               valor === f.k ? "bg-foreground/90 text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
             {f.punto && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${f.punto}`} aria-hidden />}
             {f.etq}

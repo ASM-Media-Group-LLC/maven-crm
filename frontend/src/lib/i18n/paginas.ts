@@ -200,6 +200,7 @@ export const paginas = {
   "meet.new": { es: "Nueva reunión", en: "New meeting" },
   "meet.joinWith": { es: "Entrar con un link o un código", en: "Join with a link or a code" },
   "meet.joinPlaceholder": { es: "ABC234 o pega el link", en: "ABC234 or paste the link" },
+  "meet.revisarEnlace": { es: "Pega el enlace completo de Maven o escribe el código de la reunión.", en: "Paste the full Maven link or enter the meeting code." },
   "meet.join": { es: "Entrar", en: "Join" },
   "meet.openRooms": { es: "Tus reuniones abiertas · {n}", en: "Your open meetings · {n}" },
   "meet.verTodas": { es: "Ver todas ({n})", en: "Show all ({n})" },

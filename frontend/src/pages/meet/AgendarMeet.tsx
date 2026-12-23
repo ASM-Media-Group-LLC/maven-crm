@@ -82,7 +82,7 @@ export default function AgendarMeet({ onAgendada, claseBoton, disparador }: { on
         </Button>
       )}
       <Dialog open={abierto} onOpenChange={cerrar}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-sm:w-[calc(100%-1rem)] max-sm:max-h-[90dvh] max-sm:p-4 max-sm:[&>*]:min-w-0 max-md:[&_input]:text-base max-md:[&_input]:min-w-0 max-md:[&_input]:min-h-11 max-md:[&_textarea]:text-base max-md:[&_button]:min-h-11">
           <DialogHeader><DialogTitle>{t("meet.schedule.title")}</DialogTitle></DialogHeader>
           {listo ? (
             <div className="space-y-3 py-1">
@@ -117,7 +117,7 @@ export default function AgendarMeet({ onAgendada, claseBoton, disparador }: { on
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="agendar-correos">{t("meet.schedule.emails")}</Label>
-                <Textarea id="agendar-correos" rows={3} value={correos} onChange={(e) => setCorreos(e.target.value)} placeholder={t("meet.schedule.emailsPlaceholder")} />
+                <Textarea id="agendar-correos" rows={3} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" value={correos} onChange={(e) => setCorreos(e.target.value)} placeholder={t("meet.schedule.emailsPlaceholder")} />
                 <p className="text-[11px] text-muted-foreground">{t("meet.schedule.emailsHint")}</p>
               </div>
             </div>

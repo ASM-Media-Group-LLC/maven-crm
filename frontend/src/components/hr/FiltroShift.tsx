@@ -25,7 +25,7 @@ export interface OpcionFiltro { id: string; nombre: string; n: number }
 /** El orden de la lista: el de siempre (lo que hay que mirar primero), mejores o peores. */
 export type OrdenShift = "atencion" | "mejores" | "peores";
 
-const ETIQUETA_SIT: Record<Situacion, TranslationKey> = {
+export const ETIQUETA_SIT: Record<Situacion, TranslationKey> = {
   trabajando: "hr.filtro.sit.trabajando",
   comida: "hr.filtro.sit.comida",
   bano: "hr.filtro.sit.bano",
@@ -34,7 +34,7 @@ const ETIQUETA_SIT: Record<Situacion, TranslationKey> = {
   desconectado: "hr.filtro.sit.desconectado",
   yaSalio: "hr.filtro.sit.yaSalio",
 };
-const PUNTO_SIT: Record<Situacion, string> = {
+export const PUNTO_SIT: Record<Situacion, string> = {
   trabajando: "bg-success",
   comida: "bg-primary",
   bano: "bg-violet-500",
@@ -67,7 +67,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
 function Ficha({ activa, onClick, children, n, rol = "checkbox" }: { activa: boolean; onClick: () => void; children: ReactNode; n?: number; rol?: "checkbox" | "radio" }) {
   return (
     <button type="button" role={rol} aria-checked={activa} onClick={onClick}
-      className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${activa ? "border-primary/50 bg-primary/15 text-foreground" : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"}`}>
+      className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition max-md:h-auto max-md:min-h-11 max-md:max-w-full max-md:py-1 max-md:text-sm max-md:[overflow-wrap:anywhere] ${activa ? "border-primary/50 bg-primary/15 text-foreground" : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"}`}>
       {activa && rol === "radio" && <Check className="h-3 w-3 text-primary" />}
       {children}
       {n != null && <span className={`tabular-nums ${activa ? "text-foreground/70" : "text-muted-foreground/70"}`}>{n}</span>}
@@ -99,19 +99,19 @@ export function FiltroShift({
 
   const boton = (
     <button type="button"
-      // Del alto de las fichas del turno; en el teléfono, solo el ícono.
+      // En el teléfono queda junto a la búsqueda y siempre muestra su nombre.
       className={pegado
-        ? `flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition sm:px-3 ${n ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`
+        ? `flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition max-md:h-auto max-md:min-h-11 max-md:min-w-0 max-md:flex-wrap max-md:justify-center max-md:gap-1 max-md:rounded-2xl max-md:bg-foreground/[0.07] max-md:px-1 max-md:[overflow-wrap:anywhere] md:px-3 ${n ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`
         : `flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition sm:px-3 ${n ? "border-primary/40 bg-primary/10 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"}`}
       aria-label={t("hr.filtro.boton")} title={t("hr.filtro.boton")}>
-      <SlidersHorizontal className="h-3.5 w-3.5" />
-      <span className="hidden sm:inline">{t("hr.filtro.boton")}</span>
+      <SlidersHorizontal className={n && pegado ? "h-3.5 w-3.5 max-md:hidden" : "h-3.5 w-3.5"} />
+      <span className={pegado ? "min-w-0" : "hidden sm:inline"}>{t("hr.filtro.boton")}</span>
       {n > 0 && <span className="rounded-full bg-primary px-1.5 text-[10px] tabular-nums text-primary-foreground">{n}</span>}
     </button>
   );
 
   const cuerpo = (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-border/40 max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain">
       {onOrden && (
         <Seccion titulo={t("hr.filtro.ordenar")}>
           {ORDENES.map(([k, etq]) => (
@@ -153,11 +153,11 @@ export function FiltroShift({
         </Seccion>
       )}
       {/* Pie: cuántos hay puestos y «Quitar filtros». Todo se aplica al tocarlo. */}
-      <div className="flex items-center justify-between px-4 py-2.5">
+      <div className="flex items-center justify-between px-4 py-2.5 max-md:sticky max-md:bottom-0 max-md:gap-2 max-md:bg-card max-md:py-1">
         <span className="text-xs text-muted-foreground">{n ? t("hr.filtro.activos", { n }) : t("hr.filtro.ninguno")}</span>
         <button type="button" disabled={!n}
           onClick={() => { onCambio(SIN_FILTROS); onOrden?.("atencion"); }}
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40">
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40 max-md:min-h-11 max-md:text-sm">
           <X className="h-3 w-3" />{t("hr.filtro.limpiar")}
         </button>
       </div>
@@ -169,8 +169,8 @@ export function FiltroShift({
     return (
       <Sheet>
         <SheetTrigger asChild>{boton}</SheetTrigger>
-        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)]">
-          <SheetTitle className="px-4 pb-1 pt-4 text-sm font-semibold">{t("hr.filtro.titulo")}</SheetTitle>
+        <SheetContent side="bottom" className="flex max-h-[85dvh] flex-col gap-0 rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)] [&>button]:right-1 [&>button]:top-1 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center">
+          <SheetTitle className="shrink-0 border-b pl-4 pr-12 py-3.5 text-base font-semibold">{t("hr.filtro.titulo")}</SheetTitle>
           {cuerpo}
         </SheetContent>
       </Sheet>
