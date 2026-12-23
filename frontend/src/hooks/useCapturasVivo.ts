@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { urlCaptura } from "@/hooks/useMonitorEventos";
+import { urlCaptura, urlsDeNas } from "@/hooks/useMonitorEventos";
 
 // LA MURALLA EN VIVO de Argos (modelo Hubstaff): UNA tarjeta por persona con lo
 // que está pasando en los últimos minutos —su pantalla (qué hace), su cámara (que
@@ -22,6 +22,11 @@ export interface PersonaVivo {
   principalUrl: string | null; // pantalla ?? cámara (lo que se dibuja grande)
   tienePantalla: boolean;
   ultima: string; // created_at más reciente entre pantalla y cámara
+  pantallaAt?: string;
+  camaraAt?: string;
+  veredictoAt?: string;
+  // La lista del teléfono solo pide la firma de la persona que se abre.
+  imagenes?: { pantalla?: Imagen; camara?: Imagen };
   fueraDeLugar: boolean | null;
   veredicto: string | null; // la línea de la IA: qué está haciendo
 }
@@ -40,9 +45,37 @@ interface Fila {
   created_at: string;
 }
 
-export function useCapturasVivo() {
+type Imagen = { ruta: string; nas: boolean };
+
+function imagen(f?: Fila): Imagen | undefined {
+  const ruta = f?.en_nas ? f.nas_path : f?.path;
+  return ruta ? { ruta, nas: !!f?.en_nas } : undefined;
+}
+
+/** Las firmas se piden bajo demanda. La clave cambia con la persona o la
+ * captura, para no dibujar la imagen anterior con la hora de la nueva. */
+export function useImagenesEnVivo(persona: PersonaVivo | null | undefined) {
+  const fotos = persona?.imagenes;
+  return useQuery({
+    queryKey: ["capturas-vivo-persona", persona?.userId, fotos, persona?.pantallaAt, persona?.camaraAt],
+    enabled: !!fotos,
+    staleTime: 10_000,
+    gcTime: 30_000,
+    queryFn: async () => {
+      const firma = async (foto?: Imagen) => {
+        if (!foto) return null;
+        return foto.nas ? (await urlsDeNas([foto.ruta]))[foto.ruta] ?? null : urlCaptura(foto.ruta);
+      };
+      const [pantallaUrl, camaraUrl] = await Promise.all([firma(fotos?.pantalla), firma(fotos?.camara)]);
+      return { pantallaUrl, camaraUrl };
+    },
+  });
+}
+
+export function useCapturasVivo(activo = true, soloDatos = false) {
   const q = useQuery({
-    queryKey: ["capturas-vivo"],
+    queryKey: soloDatos ? ["capturas-vivo", "lista"] : ["capturas-vivo"],
+    enabled: activo,
     staleTime: 10_000,
     refetchInterval: 20_000, // se refresca solo (las URLs firmadas caducan a los 2 min)
     queryFn: async (): Promise<PersonaVivo[]> => {
@@ -55,7 +88,7 @@ export function useCapturasVivo() {
         .limit(TOPE);
       // PostgREST: error ≠ vacío. Si falló, propagamos (el panel dice "falló" y
       // ofrece reintentar), nunca mostramos "no hay nadie" ante un fallo.
-      if (error) throw new Error(error.message);
+      if (error || data == null) throw new Error(error?.message ?? "monitor_capturas");
 
       const filas = (data ?? []) as Fila[];
 
@@ -63,7 +96,7 @@ export function useCapturasVivo() {
       // pantalla y la PRIMERA cámara que vemos de cada quien son las más recientes.
       const porPersona = new Map<
         string,
-        { pantalla?: Fila; camara?: Fila; ultima: string; fuera: boolean | null; veredicto: string | null }
+        { pantalla?: Fila; camara?: Fila; ultima: string; fuera: boolean | null; veredicto: string | null; veredictoAt?: string }
       >();
       for (const f of filas) {
         const p = porPersona.get(f.user_id) ?? { ultima: f.created_at, fuera: null, veredicto: null };
@@ -71,15 +104,19 @@ export function useCapturasVivo() {
         if (f.tipo === "camara" && !p.camara) p.camara = f;
         if (f.created_at > p.ultima) p.ultima = f.created_at;
         // el veredicto/bandera más recientes disponibles de esa persona
-        if (p.veredicto == null && f.veredicto) p.veredicto = f.veredicto;
+        if (p.veredicto == null && f.veredicto) {
+          p.veredicto = f.veredicto;
+          p.veredictoAt = f.created_at;
+        }
         if (p.fuera == null && f.fuera_de_lugar != null) p.fuera = f.fuera_de_lugar;
         porPersona.set(f.user_id, p);
       }
 
       const ids = [...porPersona.keys()];
-      const { data: perfiles } = ids.length
+      const { data: perfiles, error: errorPerfiles } = ids.length
         ? await supabase.from("profiles").select("id, full_name, avatar_url, avatar_seed").in("id", ids)
-        : { data: [] };
+        : { data: [], error: null };
+      if (errorPerfiles || perfiles == null) throw new Error(errorPerfiles?.message ?? "profiles");
       const perfilPor = new Map(
         (perfiles ?? []).map((p) => [
           p.id as string,
@@ -96,8 +133,9 @@ export function useCapturasVivo() {
       const personas = await Promise.all(
         ids.map(async (id) => {
           const p = porPersona.get(id)!;
-          const pantallaUrl = await firmar(p.pantalla);
-          const camaraUrl = await firmar(p.camara);
+          const imagenes = soloDatos ? { pantalla: imagen(p.pantalla), camara: imagen(p.camara) } : undefined;
+          const pantallaUrl = soloDatos ? null : await firmar(p.pantalla);
+          const camaraUrl = soloDatos ? null : await firmar(p.camara);
           const perfil = perfilPor.get(id);
           return {
             userId: id,
@@ -107,8 +145,12 @@ export function useCapturasVivo() {
             pantallaUrl,
             camaraUrl,
             principalUrl: pantallaUrl ?? camaraUrl,
-            tienePantalla: !!pantallaUrl,
+            tienePantalla: soloDatos ? !!imagenes?.pantalla : !!pantallaUrl,
+            imagenes,
             ultima: p.ultima,
+            pantallaAt: p.pantalla?.created_at,
+            camaraAt: p.camara?.created_at,
+            veredictoAt: p.veredictoAt,
             fueraDeLugar: p.fuera,
             veredicto: p.veredicto,
           } as PersonaVivo;

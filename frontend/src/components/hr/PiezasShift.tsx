@@ -37,34 +37,38 @@ export function GrupoShift({ titulo, cifras, leyenda, children }: {
   const { t } = useLanguage();
   // El título ocupa lo que dejan las cifras: con 3, cuatro columnas (las cifras caen bajo
   // No vinieron · Avisos · Horas); con 4, tres.
-  const span = cifras.length >= 4 ? "sm:col-span-3" : "sm:col-span-4";
+  const span = cifras.length >= 4 ? "md:col-span-3" : "md:col-span-4";
   return (
     // SIN CAJAS DE MÁS (Alvaro, 29/11/2026): este renglón va en la misma rejilla de 7 que
     // los números de arriba, con la misma casilla; la gente, en su panel.
     <div>
-      <div data-con-tono className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 sm:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-sm:[&>*:nth-child(n+2)]:border-t max-sm:[&>*:nth-child(n+3)]:border-l sm:[&>*:not(:first-child)]:border-l">
+      <div data-con-tono className="grid grid-cols-3 overflow-hidden rounded-2xl border border-border/80 dark:border-border/40 md:grid-cols-7 [&>*]:border-border/70 dark:[&>*]:border-border/40 max-md:[&>*:nth-child(n+2)]:border-t max-md:[&>*:nth-child(n+3)]:border-l md:[&>*:not(:first-child)]:border-l">
         {/* Como las etiquetas de los números: arriba, del mismo tamaño. */}
-        <div className={`col-span-3 flex min-w-0 flex-col justify-start px-5 py-2.5 ${span}`}>{titulo}</div>
+        <div className={`col-span-3 flex min-w-0 flex-col justify-start px-5 py-2.5 max-md:px-3 max-md:py-1.5 ${span}`}>{titulo}</div>
         {cifras.map((c) => (
           <Tooltip key={c.etq} delayDuration={150}>
             <TooltipTrigger asChild>
               <button type="button" onClick={c.onClick} aria-pressed={c.onClick ? !!c.elegida : undefined}
-                className={`relative flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center outline-none transition focus-visible:bg-foreground/[0.04] ${c.elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}>
-                <span className={`flex max-w-full items-center gap-1.5 truncate text-[11px] font-medium ${c.elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
+                className={`relative flex min-w-0 flex-col items-center justify-center gap-1 px-2 py-2.5 text-center outline-none transition focus-visible:bg-foreground/[0.04] max-md:px-1 max-md:py-2 ${c.elegida ? CASILLA_ELEGIDA : CASILLA_LIBRE}`}>
+                <span className={`flex max-w-full items-center gap-1.5 text-[11px] font-medium max-md:gap-1 max-md:text-xs max-md:leading-tight md:truncate ${c.elegida ? "text-foreground/80" : "text-muted-foreground"}`}>
                   {c.alerta && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />}
-                  <span className="truncate">{t(c.etq)}</span>
+                  <span className="min-w-0 max-md:[overflow-wrap:anywhere] md:truncate">
+                    {c.etq === "hr.turno.g.pantalla"
+                      ? <><span className="md:hidden">{t("hr.turno.g.corto.pantalla")}</span><span className="max-md:hidden">{t(c.etq)}</span></>
+                      : t(c.etq)}
+                  </span>
                 </span>
                 <span className="font-display text-lg font-semibold tabular-nums leading-none text-foreground">{c.valor != null ? `${c.valor}%` : "—"}</span>
-                <span className="h-4 whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground">{c.extra ?? ""}</span>
+                <span className="h-4 whitespace-nowrap text-[11px] leading-4 tabular-nums text-muted-foreground max-md:empty:hidden">{c.extra ?? ""}</span>
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-[16rem] text-xs leading-relaxed">{c.ayuda}</TooltipContent>
           </Tooltip>
         ))}
       </div>
-      {leyenda && <div className="pb-1">{leyenda}</div>}
+      {leyenda && <div className="md:pb-1">{leyenda}</div>}
       {/* LA GENTE, EN SU PANEL (le gusta así): otra superficie y una línea entre filas. */}
-      <div className="mt-4 overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20">{children}</div>
+      <div className="overflow-hidden rounded-xl border border-border bg-muted/40 dark:border-border/30 dark:bg-black/20 md:mt-4">{children}</div>
     </div>
   );
 }
@@ -142,9 +146,9 @@ export function AvanceFila({ arriba, abajo, tono, ayuda }: { arriba: string; aba
   /** Qué mide (sale al pasar el mouse), p. ej. con «Pantalla 82%». */
   ayuda?: string }) {
   return (
-    <span title={ayuda} className="flex w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums leading-tight">
-      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${tono}`}>{arriba}</span>
-      <span className="h-4 whitespace-nowrap text-[11px] leading-4 text-muted-foreground">{abajo ?? ""}</span>
+    <span title={ayuda} className="flex w-[6.5rem] shrink-0 flex-col items-end gap-1 text-right tabular-nums leading-tight max-sm:w-[5.75rem]">
+      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold max-sm:max-w-full max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere] ${tono}`}>{arriba}</span>
+      <span className="h-4 whitespace-nowrap text-[11px] leading-4 text-muted-foreground max-sm:h-auto max-sm:max-w-full max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere] max-sm:empty:hidden">{abajo ?? ""}</span>
     </span>
   );
 }
@@ -170,7 +174,7 @@ export function LeyendaColores({ items }: { items: Array<{ color: string; etq: s
       <div className="flex justify-end md:hidden">
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground">
+            <button type="button" className="flex min-h-11 items-center gap-1 rounded-full px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
               <Info className="h-3 w-3" />{t("hr.turno.queColores")}
             </button>
           </PopoverTrigger>

@@ -135,13 +135,25 @@ const RPC: Record<string, unknown> = {
 };
 
 /** Un «query builder» de mentira: encadena lo que le pidan y al final da las filas. */
-function constructor(filas: unknown[]) {
+function constructor(filas: unknown[], capturas = false) {
   const respuesta = { data: filas, error: null, count: filas.length, status: 200, statusText: "OK" };
   const b: Record<string, unknown> = {};
   const encadenar = () => b;
   for (const m of ["select", "eq", "neq", "gt", "gte", "lt", "lte", "in", "is", "not", "or", "and", "filter", "match", "order", "limit", "range",
     "ilike", "like", "contains", "containedBy", "overlaps", "textSearch", "insert", "update", "upsert", "delete", "returns", "abortSignal", "csv"]) b[m] = encadenar;
-  b.single = () => Promise.resolve({ ...respuesta, data: filas[0] ?? null });
+  if (capturas) {
+    // Un visor individual nunca debe heredar la foto del primer compañero.
+    b.eq = (campo: string, valor: unknown) => {
+      respuesta.data = respuesta.data.filter(f => (f as Record<string, unknown>)[campo] === valor);
+      respuesta.count = respuesta.data.length;
+      return b;
+    };
+    b.limit = (n: number) => {
+      respuesta.data = respuesta.data.slice(0, n);
+      return b;
+    };
+  }
+  b.single = () => Promise.resolve({ ...respuesta, data: respuesta.data[0] ?? null });
   b.maybeSingle = b.single;
   b.then = (ok: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => Promise.resolve(respuesta).then(ok, mal);
   return b;
@@ -156,7 +168,7 @@ const canal = () => {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const s = supabase as any;
-s.from = (tabla: string) => constructor(TABLAS[tabla] ?? []);
+s.from = (tabla: string) => constructor(TABLAS[tabla] ?? [], tabla === "monitor_capturas");
 s.rpc = (fn: string) => {
   const d = RPC[fn];
   const b = constructor(Array.isArray(d) ? d : d === undefined ? [] : [d]);

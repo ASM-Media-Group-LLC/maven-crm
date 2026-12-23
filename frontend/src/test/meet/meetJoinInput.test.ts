@@ -5,9 +5,30 @@ import { parseJoinInput } from "@/lib/meetJoinInput";
 // persona pegó, ve "no se pudo entrar" sin saber qué hizo mal. Estos casos son
 // las formas reales en que llega un link de reunión por WhatsApp o por chat.
 describe("parseJoinInput", () => {
+  it.each([
+    "https://app.maven-ai.me/entrar/F4KP43",
+    "/entrar/f4k-p43?desde=movil#inicio",
+    "Te espero en https://app.maven-ai.me/entrar/f4k%20p43 a las 10",
+  ])("conserva el código de una invitación anterior en %s", (entrada) => {
+    expect(parseJoinInput(entrada)).toEqual({ code: "F4KP43" });
+  });
+
+  it.each([
+    "https://app.maven-ai.me/entrar/", "/entrar/abc", "/entrar/1234567",
+    "https://app.maven-ai.me/cowork?room=abc", "/call/%", "/unirse/%", "/meet?code=%",
+    "/entrar/%", "ABC2345", "https://app.maven-ai.me/meet",
+  ])("no inventa una sala ni falla al pegar %s", (entrada) => {
+    expect(parseJoinInput(entrada)).toEqual({});
+  });
   it("reconoce el link completo con protocolo y query", () => {
     expect(parseJoinInput("https://maven.asmtech.ai/call/meet_ab12cd34ef56?name=Reuni%C3%B3n"))
       .toEqual({ livekitRoom: "meet_ab12cd34ef56" });
+  });
+
+  it("no altera las mayúsculas ni el guion bajo de una invitación larga", () => {
+    const enlace = "abcdef01".repeat(4) + "." + "Ab_Z2-kM".repeat(4);
+    expect(parseJoinInput(enlace)).toEqual({ enlace });
+    expect(parseJoinInput(`/unirse/${enlace}`)).toEqual({ enlace });
   });
 
   it("reconoce el link relativo", () => {
