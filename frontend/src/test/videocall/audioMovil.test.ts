@@ -77,6 +77,29 @@ describe("sesión de voz del teléfono", () => {
     salir();
   });
 
+  it("solo una interrupción del sistema silencia las dos salas", () => {
+    const cap = iphone();
+    const micA = vi.fn();
+    const micB = vi.fn();
+    const salirA = mantenerAudioMovil(undefined, micA);
+    const salirB = mantenerAudioMovil(undefined, micB);
+    visible(false);
+    cap.informar({});
+    visible(true);
+    vi.advanceTimersByTime(1_000);
+    expect(micA).not.toHaveBeenCalled();
+    expect(micB).not.toHaveBeenCalled();
+    cap.informar({ interrumpida: true });
+    expect(micA).toHaveBeenCalledOnce();
+    expect(micB).toHaveBeenCalledOnce();
+    salirA();
+    cap.informar({});
+    cap.informar({ interrumpida: true });
+    expect(micA).toHaveBeenCalledOnce();
+    expect(micB).toHaveBeenCalledTimes(2);
+    salirB();
+  });
+
   it("un aviso tardío de los auriculares no toca la siguiente llamada", () => {
     const cap = iphone();
     const revisar = vi.fn();

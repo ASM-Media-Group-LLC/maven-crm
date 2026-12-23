@@ -6,7 +6,7 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
-> **Rama arreglo/voz-al-cambiar-de-app.** Sesión de voz de iPhone para llamadas, Meet y Cowork, filtro del teléfono y recuperación al volver respetando el silencio. Enlaces y avisos protegidos durante llamadas. Pendiente probar audio en un iPhone físico y publicar una nueva versión en Apple (lista en docs/app-iphone.md).
+> **Rama arreglo/voz-al-cambiar-de-app.** Sesión de voz de iPhone para llamadas, Meet y Cowork, filtro del teléfono y recuperación al volver respetando el silencio. Una interrupción del teléfono silencia el envío hasta tocar «Activar micrófono». Enlaces y avisos protegidos durante llamadas. Pendiente probar audio en un iPhone físico y publicar una nueva versión en Apple (lista en docs/app-iphone.md).
 >
 > **17/12/2026 (rama claude/camara-vuelve-sola): tras un corte de internet la cámara vuelve sola.** Decisión del dueño. Solo si la persona la tenía prendida y el corte duró menos de 10 min (`LA_CAMARA_VUELVE_HASTA_MS`); una pausa o momento privado marcado en el medio la cancela y se prende al volver de la pausa. Vale para la vuelta automática y para «Reconectar» (`vueltaRef` / `camaraAlVolver` en `useLiveKit`). El micrófono no se abre si estaba callado. Un F5 en plena caída sigue volviendo apagado. Pendiente: probarlo en una llamada real.
 >

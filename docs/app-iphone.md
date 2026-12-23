@@ -181,7 +181,8 @@ contraseñas). En **App Review Information** van el correo y la contraseña, y e
   2. Repetir con el micrófono silenciado. Nadie debe oír la voz, ni al volver ni al cambiar de red.
   3. Probar con y sin auriculares Bluetooth, desconectarlos durante la llamada y cambiar entre wifi y datos.
      Comprobar el audio en ambos sentidos, la ruta y la recuperación si se interrumpió la conexión.
-  4. Recibir una llamada del sistema y comprobar el regreso. Si iOS no autoriza reanudar, usar el botón del micrófono.
+  4. Recibir una llamada del teléfono. Al volver, comprobar desde el otro equipo que el micrófono sigue silenciado
+     hasta tocar «Activar micrófono», incluso si iOS reanuda el audio. Repetir con el micrófono ya apagado.
      Abrir un aviso de chat durante una reunión y confirmar que la sala sigue activa.
   5. Colgar y comprobar que el micrófono se libera al salir de la última sala y que no se reactiva al volver a Maven.
 - Revisar que `https://app.maven-ai.me/.well-known/apple-app-site-association` responda JSON.

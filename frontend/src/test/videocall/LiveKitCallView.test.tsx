@@ -99,6 +99,9 @@ const defaultLkState = {
   connect: vi.fn(),
   disconnect: vi.fn(),
   toggleMic: vi.fn(),
+  micTrasInterrupcion: false,
+  activarMicTrasInterrupcion: vi.fn(async () => {}),
+  micEnCamino: false,
   toggleCam: vi.fn(),
   toggleScreenShare: vi.fn(),
   setExigirPantallaCompleta: vi.fn(),
@@ -853,6 +856,34 @@ describe("LiveKitCallView", () => {
     });
   });
 
+  describe("Al volver de una llamada del teléfono", () => {
+    it.each(["meet_equipo", "call-directa"])("en %s solo vuelve la voz con un toque, incluso con las barras ocultas", (roomName) => {
+      const vista = () => <LiveKitCallView {...defaultProps} roomName={roomName} />;
+      lkState = { ...lkState, micTrasInterrupcion: true, isMicOn: false };
+      const { rerender } = render(vista());
+      const activar = screen.getByRole("button", { name: "Activar micrófono" });
+      expect(activar.closest("[data-barra-llamada]")).toBeNull();
+      expect(screen.getByText("Volviste con el micrófono silenciado.")).toBeVisible();
+      expect(lkState.activarMicTrasInterrupcion).not.toHaveBeenCalled();
+      fireEvent.click(activar);
+      expect(lkState.activarMicTrasInterrupcion).toHaveBeenCalledOnce();
+      expect(lkState.toggleMic).not.toHaveBeenCalled();
+      lkState = { ...lkState, micEnCamino: true };
+      rerender(vista());
+      expect(activar).toBeDisabled();
+      lkState = { ...lkState, micEnCamino: false, micTrasInterrupcion: false, isMicOn: true };
+      rerender(vista());
+      expect(activar).not.toBeInTheDocument();
+    });
+
+    it("evita pedir el micrófono durante la reconexión", () => {
+      lkState = { ...lkState, micTrasInterrupcion: true, isMicOn: false, connectionState: ConnectionState.Reconnecting };
+      render(<LiveKitCallView {...defaultProps} />);
+      expect(screen.queryByRole("button", { name: "Activar micrófono" })).not.toBeInTheDocument();
+      expect(lkState.activarMicTrasInterrupcion).not.toHaveBeenCalled();
+    });
+  });
+
   // ── LA PAUSA Y EL MICRÓFONO DE QUIEN SILENCIARON ───────────────────────
   // Una supervisora silencia a una chatter por ruido de fondo; la chatter marca
   // Baño. `isMicOn` seguía en "prendido" (no se enteraba del silencio ajeno), la
@@ -871,6 +902,21 @@ describe("LiveKitCallView", () => {
       expect(lkState.toggleMic).not.toHaveBeenCalled();
       act(() => { pedirReanudarTrasPausa(); });
       expect(lkState.toggleMic).not.toHaveBeenCalled();
+    });
+
+    it("si hay una interrupción durante la pausa, la orden de volver deja el micrófono apagado", () => {
+      conMicReal(true);
+      const { rerender } = render(<LiveKitCallView {...defaultProps} />);
+      act(() => { pedirApagarPorPausa(); });
+      expect(lkState.toggleMic).toHaveBeenCalledOnce();
+      conMicReal(false);
+      lkState = { ...lkState, isMicOn: false, micTrasInterrupcion: true };
+      rerender(<LiveKitCallView {...defaultProps} />);
+      act(() => { pedirReanudarTrasPausa(); });
+      expect(lkState.toggleMic).toHaveBeenCalledOnce();
+      expect(lkState.activarMicTrasInterrupcion).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Activar micrófono" }));
+      expect(lkState.activarMicTrasInterrupcion).toHaveBeenCalledOnce();
     });
 
     it("con el micrófono prendido de verdad, la pausa lo apaga y al volver lo devuelve", () => {

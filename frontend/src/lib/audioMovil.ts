@@ -3,7 +3,7 @@ import { esMovil } from "@/lib/plataformaPwa";
 
 // Una sesión de voz por teléfono. Dos salas de Cowork pueden compartirla.
 // La sesión NO solicita permisos ni enciende pistas de micrófono.
-const salas = new Set<() => void>();
+const salas = new Map<() => void, () => void>();
 let cerrar: (() => void) | undefined;
 let interrumpida = false;
 
@@ -15,11 +15,12 @@ export function esperarParaRecapturar(): boolean {
 
 // Solo se llama al tocar el botón del micrófono. Si iOS indicó que no se
 // reanude automáticamente, este gesto permite volver a solicitar la sesión.
-export function reintentarAudioMovil(): void {
-  if (!interrumpida || !salas.size) return;
+export async function reintentarAudioMovil(): Promise<boolean> {
+  if (!interrumpida || !salas.size) return true;
   try {
-    void puenteNativo()?.nativePromise?.("AudioLlamada", "reintentar").catch(() => {});
-  } catch { /* la sesión nativa ya terminó */ }
+    const respuesta = await puenteNativo()?.nativePromise?.("AudioLlamada", "reintentar");
+    return (respuesta as { disponible?: boolean } | undefined)?.disponible === true;
+  } catch { return false; }
 }
 
 function abrirSesion() {
@@ -32,7 +33,7 @@ function abrirSesion() {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       if (esperarParaRecapturar()) return;
-      for (const revisar of salas) revisar();
+      for (const revisar of salas.keys()) revisar();
     }, 900);
   };
   const salir = () => {
@@ -55,7 +56,12 @@ function abrirSesion() {
       escucha = puente.addListener?.("AudioLlamada", "recuperar", (datos) => {
         if (cerrar !== terminar) return;
         interrumpida = (datos as { interrumpida?: boolean } | null)?.interrumpida === true;
-        if (!interrumpida) volver();
+        if (interrumpida) {
+          window.clearTimeout(timer);
+          // Una interrupción del sistema sí corta la voz. Pasar a otra
+          // aplicación o conectar auriculares no es una interrupción.
+          for (const silenciar of salas.values()) silenciar();
+        } else volver();
       });
     } catch { /* la página también avisa al volver */ }
     establecer(true);
@@ -89,11 +95,12 @@ function abrirSesion() {
   return terminar;
 }
 
-export function mantenerAudioMovil(alVolver: () => void = () => {}): () => void {
+export function mantenerAudioMovil(alVolver: () => void = () => {}, alInterrumpir: () => void = () => {}): () => void {
   if (!esMovil() && !puenteNativo()) return () => {};
   const revisar = () => alVolver();
-  salas.add(revisar);
+  salas.set(revisar, alInterrumpir);
   cerrar ??= abrirSesion();
+  if (interrumpida) alInterrumpir();
   return () => {
     if (salas.delete(revisar) && salas.size === 0) cerrar?.();
   };

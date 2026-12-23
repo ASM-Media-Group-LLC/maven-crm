@@ -377,7 +377,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     if (antes?.cam && !conSala) l.camaraAlVolver?.(true);
     if (!antes || !conSala) return;
     if (antes.cam && !l.isCamOn) void l.toggleCam();
-    if (antes.mic && !micReal()) void l.toggleMic();
+    // Tras una interrupción del teléfono, solo la persona puede volver a hablar.
+    if (antes.mic && !l.micTrasInterrupcion && !micReal()) void l.toggleMic();
     if (antes.pantalla && !l.isScreenSharing) setPantallaPendiente("pausa");
   }), []);
   useEffect(() => { if (lk.isScreenSharing) setPantallaPendiente(null); }, [lk.isScreenSharing]);
@@ -1453,6 +1454,10 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     </div>
   ) : null;
 
+  // La barra, la miniatura y el aviso deben pedir lo mismo con un solo toque.
+  const microManual = salaCaida ? primeroReconectar
+    : lk.micTrasInterrupcion ? lk.activarMicTrasInterrupcion : lk.toggleMic;
+
   // Lo que pasa ahora, en la barra de arriba y nunca sobre el video.
   const senalDebil = (lk.isReconnecting || lk.internetDebil) && !salaCaida;
   const estadoDeLaBarra = (
@@ -1491,7 +1496,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
           nombre={callDisplayName || lk.participants.find((p) => !p.isLocal)?.name || roomName}
           desde={inicioLlamada}
           micOn={lk.isMicOn}
-          onMic={salaCaida ? primeroReconectar : lk.toggleMic}
+          onMic={microManual}
           onColgar={handleLeave}
           onAbrir={expandirMini}
           arrastrar={arrastrarMini}
@@ -1556,6 +1561,24 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
           ) : (
             <span>{t("messenger.callView.volviendoALaSala")}</span>
           )}
+        </div>
+      )}
+
+      {/* Fuera de las barras que se ocultan al dejar de tocar la pantalla. */}
+      {lk.micTrasInterrupcion && salaConectada && !estaEnPausa() && !enPildora && (
+        <div className="flex shrink-0 items-center justify-center gap-2 bg-primary/10 px-2 text-xs font-medium text-foreground">
+          <span role="status" className={enMiniatura ? "sr-only" : "min-w-0 text-center"}>
+            {t("messenger.callView.microTrasInterrupcion")}
+          </span>
+          <button
+            type="button"
+            disabled={lk.micEnCamino}
+            onClick={() => void lk.activarMicTrasInterrupcion()}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 font-semibold underline underline-offset-4 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+          >
+            <MicOff className="h-4 w-4 shrink-0" aria-hidden />
+            {t("messenger.lobby.activarMicrofono")}
+          </button>
         </div>
       )}
 
@@ -1826,7 +1849,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
           <button
             type="button"
             data-testid="pildora-microfono"
-            onClick={salaCaida ? primeroReconectar : lk.toggleMic}
+            onClick={microManual}
             aria-pressed={lk.isMicOn}
             aria-label={t("messenger.call.microfono")}
             title={t("messenger.call.microfono")}
@@ -1911,7 +1934,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
         currentAudioInputId={audioInputId}
         currentAudioOutputId={audioOutputId}
         currentVideoInputId={videoInputId}
-        onToggleMic={salaCaida ? primeroReconectar : lk.toggleMic}
+        onToggleMic={microManual}
         estadoNC={usarAudioNativoEnMovil() ? undefined : lk.estadoNC}
         ncActivada={lk.ncActivada}
         onToggleCancelacionRuido={() => { void lk.toggleCancelacionRuido(); }}

@@ -35,11 +35,13 @@ final class AudioLlamadaPlugin: CAPPlugin, CAPBridgedPlugin {
     // a que la persona toque el micrófono. Esto nunca inicia una sesión nueva.
     @objc func reintentar(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            if self.previa != nil && self.estado == .esperaAccion {
-                self.estado = .disponible
-                self.recuperar()
+            guard self.previa != nil, self.estado != .interrumpida, self.activar() else {
+                call.resolve(["disponible": false])
+                return
             }
-            call.resolve()
+            self.estado = .disponible
+            self.notifyListeners("recuperar", data: [:])
+            call.resolve(["disponible": true])
         }
     }
 

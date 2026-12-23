@@ -766,7 +766,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
   const SOBREVIVIO_MS = 60_000;
 
   useEffect(() => {
-    if (micArmed) return mantenerAudioMovil();
+    if (micArmed) return mantenerAudioMovil(undefined, () => setRoomMic({}));
   }, [micArmed]);
 
   useEffect(() => {

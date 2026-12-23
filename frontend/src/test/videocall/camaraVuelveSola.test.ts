@@ -223,6 +223,44 @@ describe("llamada en el teléfono al cambiar de app", () => {
     return track;
   }
 
+  it.each([true, false])("el teléfono deja la voz apagada hasta un toque, micro inicial %s", async (mic) => {
+    let informar = (_d: unknown) => {};
+    const sistema = { disponible: false };
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      nativePromise: async () => sistema,
+      addListener: (_p: string, _n: string, cb: typeof informar) => { informar = cb; return { remove() {} }; },
+    });
+    const h = await entrar(mic);
+    try {
+      const pista = pistaPausada();
+      ultima().setMicrophoneEnabled.mockClear();
+      await act(async () => { informar({ interrumpida: true }); });
+      expect(pista.mediaStreamTrack.enabled).toBe(false);
+      expect(h.result.current.micTrasInterrupcion).toBe(true);
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      // Tocar antes de terminar la llamada no deja una orden pendiente.
+      await act(async () => { await h.result.current.activarMicTrasInterrupcion(); });
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      sistema.disponible = true;
+      if (mic) act(() => informar({}));
+      mostrar(true); await pasar(15_000);
+      expect(ultima().isMicrophoneEnabled).toBe(false);
+      expect(pista.resumeUpstream).not.toHaveBeenCalled();
+      expect(h.result.current.micTrasInterrupcion).toBe(true);
+      await act(async () => {
+        const activar = h.result.current.activarMicTrasInterrupcion();
+        await vi.advanceTimersByTimeAsync(1_000);
+        await activar;
+      });
+      expect(ultima().isMicrophoneEnabled).toBe(true);
+      expect(h.result.current.micTrasInterrupcion).toBe(false);
+    } finally {
+      h.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("no destruye el micro en segundo plano y al volver reanuda una pista viva con envío pausado", async () => {
     const h = await entrar(true);
     const sala = salas[salas.length - 1];
