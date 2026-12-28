@@ -12,7 +12,7 @@ create table public.mm_boxes (
  foreign key(tenant_id) references public.tenants(id),
  unique(domain,local_part), unique(tenant_id,id)
 );
-create index mm_user on public.mm_boxes(tenant_id,user_id);
+create unique index mm_user on public.mm_boxes(tenant_id,user_id) where enabled;
 create table public.mm_messages (
  id uuid primary key default gen_random_uuid(),
  tenant_id uuid not null,

@@ -158,6 +158,13 @@ export async function atender(req: Request) {
     );
     await activa();
     const b = await req.json();
+    if (b.action === "propio") {
+      const mine = datos(
+        await boxes().eq("user_id", actor).eq("enabled", true).limit(2),
+      );
+      exigir((mine?.length ?? 0) <= 1, "config");
+      return json({ box: mine?.[0] ?? null, domain, actor });
+    }
     if (["inicio", "alta", "estado"].includes(b.action)) {
       const owner = !!datos(
         await db.from("tenant_owners").select("user_id").eq("tenant_id", tenant)
@@ -225,7 +232,10 @@ export async function atender(req: Request) {
     );
     exigir(box, "forbidden");
     const messages = <T extends string>(fields: T) =>
-      db.from("mm_messages").select(fields).eq("tenant_id", tenant).eq(
+      db.from("mm_messages").select(fields, { count: "exact" }).eq(
+        "tenant_id",
+        tenant,
+      ).eq(
         "box_id",
         box.id,
       );
@@ -236,16 +246,21 @@ export async function atender(req: Request) {
       exigir(typeof term === "string" && term.length <= 80);
       let q = messages("id,peer,subject,status,created_at,snippet,read_at")
         .eq("direction", b.sent ? "out" : "in");
+      if (b.read === "unread") q = q.is("read_at", null);
+      if (b.read === "read") q = q.not("read_at", "is", null);
       if (term) {
         exigir(!term.includes("*"));
         q = q.ilike("search_text", "%" + term.replace(/[\\%_]/g, "\\$&") + "%");
       }
-      const rows = datos(
-        await q.order("created_at", { ascending: false }).order("id", {
+      const result = await q.order("created_at", { ascending: false }).order(
+        "id",
+        {
           ascending: false,
-        }).range(offset, offset + 24),
-      );
+        },
+      ).range(offset, offset + 49);
+      const rows = datos(result);
       return json({
+        total: result.count ?? rows?.length ?? 0,
         items: (rows ?? []).map((row) => ({
           ...row,
           unread: !b.sent && !row.read_at,
@@ -255,7 +270,7 @@ export async function atender(req: Request) {
     if (b.action === "abrir" || b.action === "adjunto") {
       const msg = datos(
         await db.from("mm_messages").select(
-          "body,attachments,provider_id,direction,read_at",
+          "body,attachments,provider_id,direction,read_at,peer,subject,created_at",
         ).eq(
           "tenant_id",
           tenant,
@@ -263,7 +278,7 @@ export async function atender(req: Request) {
       );
       exigir(msg, "unavailable");
       if (b.action === "abrir") {
-        if (msg.direction === "in" && !msg.read_at) {
+        if (b.peek !== true && msg.direction === "in" && !msg.read_at) {
           datos(
             await db.from("mm_messages").update({
               read_at: new Date().toISOString(),
@@ -272,7 +287,14 @@ export async function atender(req: Request) {
               .is("read_at", null),
           );
         }
-        return json({ body: msg.body, attachments: msg.attachments });
+        return json({
+          body: msg.body,
+          attachments: msg.attachments,
+          peer: msg.peer,
+          subject: msg.subject,
+          created_at: msg.created_at,
+          direction: msg.direction,
+        });
       }
       const file = uuid(b.file);
       exigir(msg.attachments.some((a: Adjunto) => a.id === file), "forbidden");

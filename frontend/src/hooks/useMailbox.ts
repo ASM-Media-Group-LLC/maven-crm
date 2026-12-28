@@ -1,3 +1,4 @@
+import * as piloto from "@/lib/correo/pilotoMaven";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,6 +127,7 @@ async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
 /** Llama a `mail-fetch` y devuelve el cuerpo ya tipado. SIN turno: solo para
  *  acciones que no abren IMAP (traducir). */
 async function invocarMailFetch<T>(body: Record<string, unknown>): Promise<T> {
+  if (piloto.activo()) return piloto.operacion<T>(body);
   const { data, error } = await supabase.functions.invoke("mail-fetch", { body });
   // supabase-js deja "non-2xx status code" y esconde el motivo real en la
   // Response de `error.context`. Sin desenvolverlo el diagnóstico es a ciegas.
@@ -188,8 +190,9 @@ export function useMailbox() {
     enabled: !!user,
     // Anticipo: el buzón que respondió la última vez (ver arriba). Nunca pisa a
     // la respuesta real, y un FALLO de la consulta se sigue viendo como fallo.
-    placeholderData: () => buzonGuardado(user?.id),
+    placeholderData: () => piloto.activo() ? undefined : buzonGuardado(user?.id),
     queryFn: async (): Promise<Mailbox | null> => {
+      if (piloto.activo()) return piloto.buzon(user?.id);
       const { data, error } = await supabase
         .from("v_my_mailbox")
         .select("email_address, created_at, last_used_at, is_active, has_error")
@@ -231,7 +234,9 @@ export function useMailFolders(enabled: boolean) {
     enabled,
     ...SESION_IMAP,
     staleTime: 60 * 1000,
+    refetchInterval: piloto.activo() ? 60000 : false,
     queryFn: async (): Promise<CarpetaInfo[]> => {
+      if (piloto.activo()) return piloto.carpetas();
       // Caché primero: mantenida por el sincronizador, con no-leídos.
       const { data, error } = await supabase
         .from("mail_folders")
@@ -286,7 +291,10 @@ export function useMailMessages(
     // Al pasar de página se sigue viendo la anterior hasta que llega la nueva:
     // sin esto la lista se vacía y parpadea con cada ‹ ›.
     placeholderData: keepPreviousData,
+    refetchInterval: piloto.activo() ? 30000 : false,
     queryFn: async (): Promise<{ messages: MailSummary[]; total?: number }> => {
+      if (piloto.activo()) return piloto.lista(folder, pagina, soloLeidos ? "read" : undefined, pestana);
+
       // Caché primero.
       // ⚠️ `as never` en la tabla: `types.ts` es generado y todavía no conoce
       // `in_reply_to` ni `refs`, así que el cliente tipado rechaza el select
@@ -429,6 +437,8 @@ export function useMailNoLeidos(folder: string, enabled: boolean, pestana?: stri
     ...SESION_IMAP,
     staleTime: 60 * 1000,
     queryFn: async (): Promise<{ messages: MailSummary[]; total?: number }> => {
+      if (piloto.activo()) return piloto.lista(folder, 0, "unread", pestana);
+
       const COLUMNAS_BASE =
         "id, uid, from_addr, to_addr, cc_addr, subject, date, snippet, unread, message_id";
       const traer = (cols: string, conPestana = true) => {
@@ -470,6 +480,7 @@ const MENSAJE_CACHE = {
 } as const;
 
 async function fetchMensajeCache(id: string): Promise<MailMessage> {
+  if (piloto.activo()) return piloto.leer(id, true);
   const { data, error } = await supabase
     .from("mail_messages")
     .select(
@@ -606,6 +617,7 @@ export function useMarkSeen() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ folder, m }: { folder: string; m: MailSummary }) => {
+      if (piloto.activo() && m.id) { await piloto.leer(m.id, false); return; }
       if (m.origen === "cache" && m.id) {
         // Directo a la fila propia (la política RLS + el GRANT de columna
         // permiten exactamente esto y nada más).
@@ -1282,6 +1294,7 @@ export function useMailSearch(folder: string, query: string, enabled: boolean) {
     enabled: enabled && q.length > 0,
     ...SESION_IMAP,
     queryFn: async (): Promise<{ messages: MailSummary[]; total: number }> => {
+      if (piloto.activo()) return piloto.lista(folder, 0, undefined, undefined, q);
       const r = await callMail<{
         total?: number;
         messages?: Array<{

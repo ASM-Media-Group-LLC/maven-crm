@@ -496,7 +496,7 @@ const App = () => (
                 <Route path="/chatter-evaluator/:profileKey/edit" element={<PermissionRoute module="Chatters" submodule="Admin"><ChatterProfileEdit /></PermissionRoute>} />
                 <Route path="/roadmap" element={<Roadmap />} />
                 <Route path="/correo" element={<PermissionRoute module="Correo"><CorreoPage /></PermissionRoute>} />
-                {import.meta.env.VITE_MAVEN_MAIL === "true" && <Route path="/correo/maven" element={<PermissionRoute module="Correo"><MavenMail /></PermissionRoute>} />}
+                {import.meta.env.VITE_MAVEN_MAIL === "true" && <Route path="/ajustes/buzones-maven" element={<PermissionRoute module="Correo"><MavenMail /></PermissionRoute>} />}
                 {/* Retorno del OAuth de Zoho. SIN PermissionRoute: la URL está
                     registrada en Zoho y tiene que resolver aunque el módulo
                     todavía no esté habilitado para el rol. Va protegida igual

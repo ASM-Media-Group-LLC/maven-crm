@@ -5,6 +5,7 @@
 export const PREFIJOS_CORREO = ["correo.", "mail."] as const;
 
 export const correo = {
+  "mail.maven.pilotLimit": { es: "El ensayo admite un solo destinatario y texto sin adjuntos. Esta función aún no está disponible.", en: "The pilot supports one recipient and plain text without attachments. This feature is not available yet." },
   "mail.maven.title": { es: "Correo de Maven", en: "Maven Mail" },
   "mail.maven.subtitle": { es: "Buzones de la empresa", en: "Company mailboxes" },
   "mail.maven.return": { es: "Volver a Correo", en: "Back to Mail" },

@@ -147,6 +147,7 @@ try {
     (await call({ action: "estado", box, enabled: false })).status,
     403,
   );
+  assert.equal((await call({ action: "propio" })).data.box.id, box);
   assert.equal((await call({ action: "lista", box: other })).status, 403);
   assert.equal(
     (await call({ action: "lista", box, term: "turno" })).data.items[0].unread,

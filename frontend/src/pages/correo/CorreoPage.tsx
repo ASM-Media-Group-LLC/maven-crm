@@ -258,7 +258,7 @@ const CARPETAS_KEY = "maven.correo.carpetas";
 
 /** Los botones de solo ícono de la cabecera: píldora fina con línea, todos del mismo
  *  alto que Redactar (h-9), como los de la cabecera de Cowork. */
-export const BOTON_CABECERA =
+const BOTON_CABECERA =
   "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/40 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
 /** Los botones de solo ícono de las barras de adentro (selección, correo abierto,
@@ -297,14 +297,6 @@ function FilaDetalle({ etiqueta, gente }: { etiqueta: string; gente: { nombre: s
       </div>
     </div>
   );
-}
-
-function AccesoMavenMail() {
-  const { t } = useLanguage();
-  if (import.meta.env.VITE_MAVEN_MAIL !== "true") return null;
-  return <Button asChild variant="outline" className="rounded-full gap-2">
-    <a href="/correo/maven"><Mail className="h-4 w-4" />{t("mail.maven.title")}</a>
-  </Button>;
 }
 
 export default function CorreoPage() {
@@ -998,23 +990,21 @@ export default function CorreoPage() {
 
   if (errorBuzon) {
     return (
-      <><AccesoMavenMail />
       <Aviso
         titulo={t("mail.statusError")}
         detalle={mensajeAmigable(errorBuzon)}
-      /></>
+      />
     );
   }
 
   if (!hayBuzon) {
     return (
-      <><AccesoMavenMail />
       <EmptyState
         className="mx-auto max-w-xl py-20"
         seed="empty-correo"
         title={t("mail.noMailbox")}
         description={t("mail.noMailboxDesc")}
-      /></>
+      />
     );
   }
 
@@ -1385,7 +1375,6 @@ export default function CorreoPage() {
             <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{t("nav.mail")}</h1>
             <p className="truncate text-xs text-muted-foreground" title={buzon.email_address}>{buzon.email_address}</p>
           </div>
-          <AccesoMavenMail />
           {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
           <button
             type="button"
@@ -2469,7 +2458,7 @@ function TiraDeHilo({
   );
 }
 
-export function FilaMensaje({
+function FilaMensaje({
   m,
   activo,
   seleccionado,
@@ -2487,7 +2476,7 @@ export function FilaMensaje({
   m: MailSummary;
   activo: boolean;
   seleccionado: boolean;
-  onToggleSeleccion?: () => void;
+  onToggleSeleccion: () => void;
   onClick: () => void;
   /** Pasar el mouse (o apoyar el dedo) ya dispara la descarga: para
    *  cuando llega el clic, el mensaje suele estar listo. */
@@ -2539,7 +2528,7 @@ export function FilaMensaje({
     >
       {/* La casilla es un botón aparte (Radix): no puede ir DENTRO del botón
           de la fila. Seleccionar no abre el correo; abrir no selecciona. */}
-      {onToggleSeleccion && <Checkbox
+      <Checkbox
         checked={seleccionado}
         onCheckedChange={onToggleSeleccion}
         aria-label={seleccionado ? t("mail.sel.remove") : t("mail.sel.this")}
@@ -2549,7 +2538,7 @@ export function FilaMensaje({
           // ve limpia. En táctil queda tenue para poder seleccionar.
           seleccionado ? "opacity-100" : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-60",
         )}
-      />}
+      />
     <button
       onClick={onClick}
       onMouseEnter={onPrecargar}
