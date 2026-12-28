@@ -1,0 +1,9 @@
+*.json
+*.sqlite*
+*.db*
+*.csv
+*.log
+__pycache__/
+.env*
+datos/
+copias/

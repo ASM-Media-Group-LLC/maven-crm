@@ -1,0 +1,114 @@
+:root{color-scheme:dark;--bg:#101827;--card:#151f32;--line:#2b394f;--muted:#a2b0c6;--blue:#438cea;--lime:#bed161;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#edf2fa;background:var(--bg)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,ul{margin:0}
+body{min-height:100dvh;background:radial-gradient(ellipse at 28% 0,#1b3050a8,transparent 58%)}
+header,.fila,.encabezado,.marca,li,.mensaje,#enviar{display:flex;align-items:center;gap:12px}
+header{padding:14px max(4vw,calc((100vw - 1170px)/2));border-bottom:1px solid var(--line);background:#101827e0;min-height:72px}
+.marca{gap:0;color:white;font-size:30px;line-height:1;font-weight:760;letter-spacing:-1px}
+.marca svg{height:.8em;margin-top:3px}
+.modo{font-size:13px;padding-left:15px;border-left:1px solid #44526b;color:var(--muted)}
+.espacio,.mensaje>div:last-child,li>div:last-of-type{flex:1;min-width:0}
+h1{font-size:clamp(24px,4vw,31px);letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}
+h2,h3{font-size:18px;letter-spacing:-.025em;font-weight:650}
+h3{font-size:16px}
+p{margin-top:7px;font-size:15px;color:var(--muted)}
+small{display:block;font-size:13px;color:var(--muted)}
+.fila,.encabezado{justify-content:space-between}
+.encabezado{margin-bottom:24px}
+.encabezado>div{min-width:0}
+#administrar{flex-shrink:0}
+main{width:min(92%,1170px);margin:0 auto;padding:32px 0 max(24px,env(safe-area-inset-bottom))}
+.panel,dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);padding:22px;min-width:0;box-shadow:0 10px 28px #040b171c}
+#carga,.acceso{text-align:center;margin:clamp(20px,7vh,96px) auto}
+.acceso{width:min(100%,442px);padding:clamp(24px,4vw,38px);box-shadow:0 24px 60px #050a155e}
+.simbolo{display:grid;place-items:center;margin:0 auto 20px;width:50px;height:50px;border-radius:15px;color:#69abff;background:#1d385a}
+svg:not(.marca svg){width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#entrada,#invitar{display:grid;gap:18px;margin:25px 0 18px;text-align:left}
+input,textarea,button{font:inherit;border:1px solid #384861;border-radius:12px;padding:12px 14px}
+input,textarea{display:block;background:#0e182a;color:#f9fbfe;width:100%;font-size:16px}
+label{display:grid;gap:7px;font-size:14px;font-weight:500;color:#cbd7ea}
+textarea{resize:vertical}
+button{display:flex;justify-content:center;align-items:center;cursor:pointer;min-height:44px;font-size:14px;font-weight:610;background:#236ac4;border-color:#4089e6;color:#fff;padding:10px 15px;transition:background .15s}
+button:disabled{opacity:.58;cursor:wait}
+button:not(:disabled):hover{filter:brightness(1.14)}
+button.lima{margin-top:4px;color:#182009;background:var(--lime);border:none;font-size:16px;min-height:49px}
+button.discreto,.borde{background:transparent;color:#cfdbed}
+button.discreto{border:0;padding:8px}
+button.discreto:hover,.borde:hover{background:#27354c}
+:focus-visible{outline:3px solid #75b6ff;outline-offset:3px}
+a{color:#83bbff;font-size:14px;text-underline-offset:3px}
+.columnas{display:grid;grid-template-columns:minmax(320px,33%) minmax(0,1fr);grid-template-rows:auto minmax(210px,1fr);gap:18px;height:clamp(500px,calc(100dvh - 224px),960px)}
+.pildora,#red,#cuantos{font-size:13px;font-weight:550;color:var(--muted)}
+.pildora{padding:5px 10px;border-radius:30px;background:#253249}
+.pildora.activo,#red.ok{color:#72e5c2}
+.pildora.activo{background:#143b38}
+.pildora.pausa,#red.espera{color:#ffd28b}
+#red::before,.conectado::before{content:"";display:inline-block;vertical-align:middle;width:7px;height:7px;margin-right:6px;background:currentColor;border-radius:50%}
+#horario{font-size:14px;margin:10px 0 18px;font-variant-numeric:tabular-nums}
+#turno button{flex:1;padding:10px 5px}
+.equipo,.chat{display:flex;flex-direction:column;min-height:0}
+ul{list-style:none;padding:0}
+#personas,#mensajes{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#374761 transparent}
+#personas{margin-top:14px}
+li{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+li strong,.mensaje strong,li small{overflow-wrap:anywhere}
+.conectado::before{color:#4edcb2}
+.avatar{background:#294569;color:#c0ddff;height:36px;width:36px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:13px;font-weight:650}
+.propio .avatar{background:#384629;color:#d4e590}
+.chat{grid-column:2;grid-row:1/3;padding:0;overflow:hidden}
+.chat>.fila{padding:19px 22px;border-bottom:1px solid var(--line)}
+#mensajes{padding:8px 22px;flex:1}
+#mensajes:empty::before{content:attr(data-vacio);display:block;color:var(--muted);margin:40px auto;text-align:center;font-size:14px}
+.mensaje{align-items:flex-start;padding:12px 0;font-size:14px}
+.mensaje p{margin-top:3px;white-space:pre-wrap;color:#d8e0ef;overflow-wrap:anywhere}
+time{font-size:12px;color:var(--muted);margin-left:9px}
+#enviar{background:#0e182a;border:1px solid #384861;border-radius:14px;margin:14px 20px 20px;padding:7px;align-items:flex-end}
+#texto{flex:1;resize:none;background:transparent;border:0;border-radius:7px;padding:8px;min-height:46px;line-height:1.4;max-height:160px}
+#botonEnviar{padding:11px}
+#aviso,#errorGestion{padding:12px 16px;font-size:14px;color:#ffd3cc;background:#42242b;border-radius:12px;overflow-wrap:anywhere}
+#aviso{width:min(92%,1170px);margin:16px auto 0}
+dialog{width:min(94%,525px);max-height:90dvh;color:inherit;overscroll-behavior:contain}
+dialog::backdrop{background:#030912ba}
+#invitacion{margin:16px 0 24px}
+#enlace{margin:12px 0}
+#cuentas{margin-top:12px}
+#cuentas button{font-size:13px;color:#ffb6b7}
+@media(max-width:780px){
+ header{gap:6px;padding:10px 4%;min-height:58px}
+ .marca{font-size:25px}
+ .modo{font-size:12px;padding-left:8px;margin-left:3px}
+ header button.discreto{font-size:13px;padding:6px}
+ main{padding-top:20px}
+ .encabezado{align-items:flex-start;flex-wrap:wrap;margin-bottom:17px}
+ .encabezado p{font-size:14px}
+ .columnas{display:flex;flex-direction:column;height:auto;gap:13px}
+ .panel:not(.acceso){padding:16px;border-radius:16px}
+ .panel.chat{padding:0;height:clamp(380px,57dvh,650px)}
+ .chat>.fila{padding:14px 16px}
+ #personas{display:flex;gap:17px;max-height:100px;margin-top:8px}
+ #personas li{border:none;gap:8px;flex-shrink:0;max-width:200px;padding:6px 0}
+ #personas strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #mensajes{padding:4px 15px}
+ #enviar{margin:10px}
+ .avatar{height:32px;width:32px}
+ .mensaje{gap:9px}
+ dialog{padding:16px}
+}
+@media(max-width:420px){
+ body.dentro .modo{display:none}
+ .encabezado h1{font-size:23px}
+ .fila{gap:8px}
+ button{font-size:13px}
+}
+#cuentas li{display:block}
+#cuentas li .operaciones{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#cuentas button{padding:7px 10px;min-height:40px;color:#accfff}
+#cuentas .revocar{color:#ffb6b7}
+#copiarBase{margin-bottom:20px}
+#invitacion .fila{flex-wrap:wrap}
+#clavePanel{margin:0 0 15px;padding:14px 18px}
+summary{cursor:pointer;color:#acd1ff;font-weight:590}
+#crearClave{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+#crearClave label{flex:1 1 210px}
+#cuentas .operaciones button:disabled{cursor:wait}
