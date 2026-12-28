@@ -8,6 +8,7 @@ import {
   local,
   salida,
 } from "../functions/maven-mail/reglas.ts";
+import { formato } from "../functions/maven-mail/compatibilidad.ts";
 const sql = await Deno.readTextFile(
   new URL(
     "../migrations/20261228160000_correo_propio_maven.sql",
@@ -47,7 +48,55 @@ try {
       actor,
       id,
     ]);
-  await send();
+  const meta = formato({
+    html: "<strong>Hola</strong><script>alert(1)</script>",
+    attachments: [{
+      filename: "prueba.txt",
+      contentBase64: "SG9sYQ==",
+      contentType: "text/plain",
+    }],
+  });
+  assert.ok(meta.html?.includes("Hola") && !meta.html.includes("<script"));
+  await db.query(
+    "select mm_internal($1,$2,$3,$4,$5,'Prueba','Hola',$6::jsonb)",
+    [t, x, y, a, event, JSON.stringify(meta)],
+  );
+  const [received] = (await db.query<{ uid: number; html: string; f: string }>(
+    "select uid,html,files->0->>'contentBase64' as f from mm_messages where box_id=$1",
+    [y],
+  )).rows;
+  assert.equal(received.f, "SG9sYQ==");
+  assert.equal(received.html, meta.html);
+  const move = (
+    folder: string,
+    dest: string,
+    actor = b,
+    uids = [received.uid],
+  ) =>
+    db.query("select mm_bulk($1,$2,$3,$4,$5,'move',$6,null)", [
+      t,
+      y,
+      actor,
+      folder,
+      uids,
+      dest,
+    ]);
+  const unread = async () =>
+    (await db.query("select folder,unread::int from mm_folders($1,$2,$3)", [
+      t,
+      y,
+      b,
+    ])).rows;
+  await assert.rejects(move("INBOX", "Archive", a), /invalid/);
+  await assert.rejects(
+    move("INBOX", "Archive", b, [received.uid, 90001]),
+    /missing/,
+  );
+  assert.deepEqual(await unread(), [{ folder: "INBOX", unread: 1 }]);
+  await move("INBOX", "Archive");
+  assert.deepEqual(await unread(), [{ folder: "Archive", unread: 1 }]);
+  await move("Archive", "INBOX");
+  assert.deepEqual(await unread(), [{ folder: "INBOX", unread: 1 }]);
   await send(y, x, b, crypto.randomUUID());
   await assert.rejects(send(), /duplicate key/);
   await assert.rejects(send(x, z, a, crypto.randomUUID()), /no rows/);

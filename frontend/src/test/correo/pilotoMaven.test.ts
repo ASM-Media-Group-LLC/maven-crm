@@ -24,7 +24,9 @@ describe("La bandeja original con el proveedor aislado", () => {
       expect(body.box).toBe("box-a");
       const m = {
         id: "id",
-        direction: "in",
+        direction: body.sent ? "out" : "in",
+        uid: 15,
+        event_id: "a",
         peer: "otro@maven-ai.me",
         subject: "Turnos",
         created_at: "2026-01-01",
@@ -52,7 +54,19 @@ describe("La bandeja original con el proveedor aislado", () => {
     await leer("id", false);
     expect(invocar.mock.lastCall?.[1].body.peek).toBe(false);
   });
-  it("usa texto y no envía una copia o adjunto incompleto ni recurre a Zoho", async () => {
+  it("mantiene el identificador al mover y canaliza los borradores sin llamar al proveedor anterior", async () => {
+    const m = (await lista("Archive", 0)).messages[0];
+    expect(m.uid).toBe(15);
+    expect(m.messageId).toBe("<a@maven-ai.me>");
+    for (const action of ["bulk", "save_draft", "delete_draft"]) {
+      await operacion({ action, folder: "Borrador", box: "otro" });
+      expect(invocar.mock.lastCall?.[1].body).toMatchObject({
+        action,
+        box: "box-a",
+      });
+    }
+  });
+  it("respeta el formato y no envía una copia o adjunto incompleto ni recurre a Zoho", async () => {
     const mail = {
       action: "send",
       to: ["otro@maven-ai.me"],
@@ -74,6 +88,7 @@ describe("La bandeja original con el proveedor aislado", () => {
     expect(invocar.mock.lastCall?.[1].body).toMatchObject({
       action: "enviar",
       body: "Hola",
+      html: mail.html,
       to: mail.to[0],
     });
   });

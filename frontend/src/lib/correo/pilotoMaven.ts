@@ -19,6 +19,15 @@ type Item = {
   id: string;
   subject: string;
   peer: string;
+  uid: number;
+  direction: "in" | "out" | "draft";
+  folder: string;
+  event_id: string;
+  cc?: string;
+  thread_parent?: string;
+  thread_refs?: string[];
+  html?: string | null;
+  remote_images?: number;
   created_at: string;
   unread: boolean;
   snippet: string;
@@ -60,15 +69,11 @@ export async function buzon(expected?: string): Promise<Mailbox | null> {
     : null;
 }
 export async function carpetas() {
-  const { total } = await lista("INBOX", 0, "unread");
-  return [
-    "INBOX",
-    "Enviado",
-    "Borrador",
-    "Correo no deseado",
-    "Papelera",
-    "Archive",
-  ].map((folder) => ({ folder, unread: folder === "INBOX" ? total : 0 }));
+  const box = await exigirBuzon();
+  return (await pedir<{ folders: { folder: string; unread: number }[] }>({
+    action: "carpetas",
+    box: box.id,
+  })).folders;
 }
 export async function lista(
   folder: string,
@@ -79,15 +84,15 @@ export async function lista(
 ): Promise<{ messages: MailSummary[]; total: number }> {
   const sent = folder === "Enviado";
   if (
-    (!sent && folder !== "INBOX") || (tab && tab !== "principal") ||
-    (sent && read === "unread")
+    tab && tab !== "principal"
   ) return { messages: [], total: 0 };
   const box = await exigirBuzon();
   const { items, total } = await pedir<{ items: Item[]; total: number }>({
     action: "lista",
     box: box.id,
     sent,
-    read: sent ? undefined : read,
+    folder,
+    read,
     term,
     offset: page * 50,
   });
@@ -97,10 +102,13 @@ export async function lista(
       id: m.id,
       folder,
       origen: "cache",
-      inReplyTo: undefined,
-      refs: undefined,
-      from: sent ? box.address : m.peer,
-      to: sent ? m.peer : box.address,
+      uid: m.uid,
+      cc: m.cc,
+      messageId: m.event_id ? "<" + m.event_id + "@maven-ai.me>" : undefined,
+      inReplyTo: m.thread_parent || undefined,
+      refs: m.thread_refs,
+      from: (m.direction ? m.direction !== "in" : sent) ? box.address : m.peer,
+      to: (m.direction ? m.direction !== "in" : sent) ? m.peer : box.address,
       subject: m.subject,
       date: m.created_at,
       unread: m.unread,
@@ -116,43 +124,90 @@ export async function leer(id: string, peek: boolean): Promise<MailMessage> {
     Item & {
       direction: string;
       body: string;
-      attachments: { filename: string }[];
+      attachments: MailMessage["attachments"];
     }
   >({ action: "abrir", box: box.id, id, peek });
   const sent = m.direction === "out";
   return {
-    folder: sent ? "Enviado" : "INBOX",
+    folder: m.folder || (sent ? "Enviado" : "INBOX"),
     subject: m.subject,
     date: m.created_at,
-    from: sent ? box.address : m.peer,
-    to: sent ? m.peer : box.address,
-    cc: "",
-    html: null,
+    from: (m.direction ? m.direction !== "in" : sent) ? box.address : m.peer,
+    to: (m.direction ? m.direction !== "in" : sent) ? m.peer : box.address,
+    cc: m.cc || "",
+    html: m.html ?? null,
     text: m.body,
-    remote_images: 0,
+    remote_images: m.remote_images ?? 0,
     truncated: false,
-    attachments: m.attachments.map((a) => ({
-      filename: a.filename,
-      sizeBytes: 0,
-      contentType: "application/octet-stream",
-      contentId: null,
-    })),
+    attachments: m.attachments,
   };
 }
+async function adjunto<T>(body: Record<string, unknown>) {
+  const file = await pedir<
+    {
+      filename: string;
+      contentType: string;
+      downloadUrl?: string;
+      contentBase64?: string;
+    }
+  >(body);
+  if (file.downloadUrl) {
+    const url = new URL(file.downloadUrl);
+    if (url.protocol !== "https:") throw fallo();
+    const res = await fetch(url, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+    });
+    if (!res.ok) throw new Error(traducir("mail.maven.error"));
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > 20 * 1024 * 1024) throw fallo();
+    let raw = "";
+    for (let i = 0; i < bytes.length; i += 16384) {
+      raw += String.fromCharCode(...bytes.subarray(i, i + 16384));
+    }
+    file.contentBase64 = btoa(raw);
+  }
+  if (typeof file.contentBase64 !== "string") throw fallo();
+  return {
+    filename: file.filename,
+    contentType: file.contentType,
+    contentBase64: file.contentBase64,
+  } as T;
+}
 export async function operacion<T>(body: Record<string, unknown>): Promise<T> {
+  if (
+    ["bulk", "save_draft", "delete_draft", "download_attachment"].includes(
+      String(body.action),
+    )
+  ) {
+    const box = await exigirBuzon();
+    const args = { ...body, box: box.id };
+    return body.action === "download_attachment"
+      ? adjunto<T>(args)
+      : pedir<T>(args);
+  }
   if (body.action !== "send") throw fallo();
   const mail = body as unknown as OutgoingMail;
   if (
     mail.to?.length !== 1 || mail.cc?.length || mail.bcc?.length ||
-    mail.attachments?.length || mail.menciones?.length || !mail.text?.trim()
+    mail.menciones?.length ||
+    mail.attachments?.some((a) =>
+      !a?.filename || typeof a.contentBase64 !== "string"
+    ) ||
+    (!mail.text?.trim() && !mail.attachments?.length && !mail.html)
   ) throw fallo();
   const box = await exigirBuzon();
   const result = await pedir<{ sent: boolean }>({
     action: "enviar",
     box: box.id,
     to: mail.to[0],
-    body: mail.text,
+    body: mail.text ?? "",
     subject: mail.subject,
+    html: mail.html,
+    attachments: mail.attachments,
+    in_reply_to: mail.in_reply_to,
+    references: mail.references,
     event: crypto.randomUUID(),
   });
   if (!result.sent) throw new Error(traducir("mail.maven.error"));

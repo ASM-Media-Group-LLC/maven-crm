@@ -1,3 +1,10 @@
+import {
+  carpeta,
+  carpetas,
+  formato,
+  movimiento,
+  uid,
+} from "./compatibilidad.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { Webhook } from "npm:svix@1.76.1";
 import { corsFor } from "../_shared/cors.ts";
@@ -43,7 +50,13 @@ async function proveedor(
   exigir(response.ok, "provider");
   return await response.json();
 }
-type Adjunto = { id: string; filename?: string };
+type Adjunto = {
+  id: string;
+  filename?: string;
+  content_type?: string;
+  size?: number;
+  content_id?: string;
+};
 type Evento = { type: string; data: { email_id: string; to: string[] } };
 function firmado(req: Request, body: string): Evento {
   const wh = new Webhook(config("MAVEN_MAIL_SIGNING_SECRET"));
@@ -118,12 +131,15 @@ export async function atender(req: Request) {
         "emails/receiving/" + id + "?html_format=cid",
       );
       exigir(mail.id === id && entrega(mail.to, domain) === alias, "provider");
-      // El texto se muestra escapado en React. Nunca se monta HTML recibido.
+      // El lector solo recibe HTML saneado y una alternativa en texto.
       const body = String(
         mail.text || String(mail.html ?? "").replace(/<[^>]*>/g, " "),
       ).replaceAll("\0", "").slice(0, 200000);
       const attachments = (mail.attachments ?? []).map((a: Adjunto) => ({
         id: uuid(a.id),
+        contentType: a.content_type || "application/octet-stream",
+        sizeBytes: Number(a.size) || 0,
+        contentId: a.content_id || null,
         filename: String(a.filename || a.id).slice(0, 200),
       }));
       datos(
@@ -131,6 +147,12 @@ export async function atender(req: Request) {
           tenant_id: tenant,
           box_id: box.id,
           direction: "in",
+          folder: "INBOX",
+          ...formato({
+            html: String(mail.html ?? "").slice(0, 500000),
+            in_reply_to: mail.headers?.["in-reply-to"],
+            references: mail.headers?.references,
+          }),
           event_id: id,
           provider_id: id,
           peer: String(mail.from).slice(0, 320),
@@ -239,13 +261,119 @@ export async function atender(req: Request) {
         "box_id",
         box.id,
       );
+    const scope = { p_tenant: tenant, p_box: box.id, p_actor: actor };
+    if (b.action === "carpetas") {
+      const rows = datos(await db.rpc("mm_folders", scope)) as {
+        folder: string;
+        unread: number;
+      }[];
+      return json({
+        folders: carpetas.map((folder) => ({
+          folder,
+          unread: Number(rows.find((r) => r.folder === folder)?.unread ?? 0),
+        })),
+      });
+    }
+    if (b.action === "bulk" || b.action === "delete_draft") {
+      const mov = b.action === "bulk" ? movimiento(b) : {
+        p_folder: "Borrador",
+        p_uids: [uid(b.uid)],
+        p_op: "move",
+        p_dest: "Descartado",
+        p_wake: null,
+      };
+      const afectados = datos(await db.rpc("mm_bulk", { ...scope, ...mov }));
+      return json({
+        ok: true,
+        afectados,
+        ...(mov.p_dest && mov.p_dest !== "Descartado"
+          ? {
+            destino: {
+              folder: mov.p_dest,
+              uidvalidity: 1,
+              mapa: mov.p_uids.map((n) => [n, n]),
+            },
+          }
+          : {}),
+      });
+    }
+    if (b.action === "save_draft") {
+      const destinatarios = (r: unknown) => {
+        exigir(Array.isArray(r) && r.length <= 50);
+        return r.map(direccion).join(", ");
+      };
+      const subject = String(b.subject ?? "");
+      const body = String(b.text ?? "");
+      exigir(
+        subject.length <= 200 && !/[\r\n]/.test(subject) &&
+          body.length <= 50000,
+      );
+      const draft = {
+        peer: destinatarios(b.to ?? []),
+        cc: destinatarios(b.cc ?? []),
+        subject,
+        body,
+        ...formato(b),
+        created_at: new Date().toISOString(),
+      };
+      const saved = b.uid == null
+        ? db.from("mm_messages").insert({
+          ...draft,
+          tenant_id: tenant,
+          box_id: box.id,
+          folder: "Borrador",
+          direction: "draft",
+          event_id: crypto.randomUUID(),
+          status: "draft",
+          read_at: new Date().toISOString(),
+        })
+        : db.from("mm_messages").update(draft).eq("tenant_id", tenant).eq(
+          "box_id",
+          box.id,
+        ).eq("folder", "Borrador").eq("direction", "draft").eq(
+          "uid",
+          uid(b.uid),
+        );
+      const row = datos(await saved.select("uid").single());
+      exigir(row);
+      return json({ ok: true, uid: row.uid });
+    }
+    if (b.action === "download_attachment") {
+      const row = datos(
+        await messages("attachments,files,provider_id").eq("uid", uid(b.uid))
+          .eq("folder", carpeta(b.folder)).single(),
+      );
+      const i = b.attachment_index;
+      exigir(
+        row && Number.isSafeInteger(i) && i >= 0 && i < row.attachments.length,
+      );
+      if (row.files[i]) return json(row.files[i]);
+      const part = row.attachments[i];
+      const result = await proveedor(
+        "emails/receiving/" + uuid(row.provider_id) + "/attachments/" +
+          uuid(part.id),
+      );
+      const link = new URL(result.download_url);
+      exigir(
+        link.protocol === "https:" && !link.username && !link.password,
+        "provider",
+      );
+      // Solo la URL temporal entregada por el proveedor para este adjunto.
+      return json({
+        filename: part.filename,
+        contentType: part.contentType,
+        downloadUrl: link.href,
+      });
+    }
     if (b.action === "lista") {
       const offset = Number(b.offset ?? 0);
       exigir(Number.isSafeInteger(offset) && offset >= 0);
       const term = b.term ?? "";
       exigir(typeof term === "string" && term.length <= 80);
-      let q = messages("id,peer,subject,status,created_at,snippet,read_at")
-        .eq("direction", b.sent ? "out" : "in");
+      let q = messages(
+        "id,uid,folder,direction,cc,event_id,thread_parent,thread_refs,peer,subject,status,created_at,snippet,read_at",
+      )
+        .eq("folder", carpeta(b.folder ?? (b.sent ? "Enviado" : "INBOX")));
       if (b.read === "unread") q = q.is("read_at", null);
       if (b.read === "read") q = q.not("read_at", "is", null);
       if (term) {
@@ -263,22 +391,23 @@ export async function atender(req: Request) {
         total: result.count ?? rows?.length ?? 0,
         items: (rows ?? []).map((row) => ({
           ...row,
-          unread: !b.sent && !row.read_at,
+          unread: !row.read_at,
         })),
       });
     }
     if (b.action === "abrir" || b.action === "adjunto") {
       const msg = datos(
         await db.from("mm_messages").select(
-          "body,attachments,provider_id,direction,read_at,peer,subject,created_at",
+          "body,html,remote_images,cc,folder,attachments,provider_id,direction,read_at,peer,subject,created_at",
         ).eq(
           "tenant_id",
           tenant,
-        ).eq("box_id", box.id).eq("id", uuid(b.id)).single(),
+        ).eq("box_id", box.id).eq("id", uuid(b.id)).neq("folder", "Descartado")
+          .single(),
       );
       exigir(msg, "unavailable");
       if (b.action === "abrir") {
-        if (b.peek !== true && msg.direction === "in" && !msg.read_at) {
+        if (b.peek !== true && !msg.read_at) {
           datos(
             await db.from("mm_messages").update({
               read_at: new Date().toISOString(),
@@ -289,6 +418,10 @@ export async function atender(req: Request) {
         }
         return json({
           body: msg.body,
+          html: msg.html,
+          remote_images: msg.remote_images,
+          folder: msg.folder,
+          cc: msg.cc,
           attachments: msg.attachments,
           peer: msg.peer,
           subject: msg.subject,
@@ -305,9 +438,13 @@ export async function atender(req: Request) {
       return json({ url: info.download_url });
     }
     exigir(b.action === "enviar");
+    const meta = formato(b);
+    exigir(!b.cc?.length && !b.bcc?.length && !b.menciones?.length);
     const to = direccion(b.to),
-      subject = asunto(b.subject),
-      body = texto(b.body, 50000),
+      subject = asunto(b.subject || "(sin asunto)"),
+      body = !b.body?.trim() && (meta.files.length || meta.html)
+        ? ""
+        : texto(b.body, 50000),
       event = uuid(b.event);
     const dest = salida(
       to,
@@ -330,6 +467,7 @@ export async function atender(req: Request) {
           p_event: event,
           p_subject: subject,
           p_body: body,
+          p_meta: meta,
         }),
       );
     } else {
@@ -339,6 +477,9 @@ export async function atender(req: Request) {
           tenant_id: tenant,
           box_id: box.id,
           direction: "out",
+          folder: "Enviado",
+          read_at: new Date().toISOString(),
+          ...meta,
           event_id: event,
           peer: to,
           subject,
@@ -351,7 +492,26 @@ export async function atender(req: Request) {
         from: box.local_part + "@" + domain,
         to: [to],
         subject,
-        text: body,
+        text: body || undefined,
+        html: meta.html || undefined,
+        ...(meta.files.length
+          ? {
+            attachments: meta.files.map((a) => ({
+              filename: a.filename,
+              content: a.contentBase64,
+              content_type: a.contentType,
+              content_id: a.contentId,
+            })),
+          }
+          : {}),
+        ...(meta.thread_parent
+          ? {
+            headers: {
+              "In-Reply-To": meta.thread_parent,
+              References: meta.thread_refs.join(" ") || meta.thread_parent,
+            },
+          }
+          : {}),
       }, pending.id);
       datos(
         await db.from("mm_messages").update({

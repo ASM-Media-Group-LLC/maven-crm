@@ -41,6 +41,10 @@ const fake: typeof fetch = async (input, opts) => {
     const payload = await req.json();
     assert.equal(payload.from, "demo@maven-ai.me");
     assert.deepEqual(payload.to, ["tester@example.org"]);
+    assert.ok(
+      payload.html.includes("Hola") && !payload.html.includes("<script"),
+    );
+    assert.equal(payload.attachments[0].content, "SG9sYQ==");
     assert.ok(req.headers.get("Idempotency-Key"));
     return ok({ id: sent });
   }
@@ -68,7 +72,9 @@ const fake: typeof fetch = async (input, opts) => {
     if (req.method === "GET") {
       assert.equal(url.searchParams.get("tenant_id"), "eq." + tenant);
       assert.equal(url.searchParams.get("box_id"), "eq." + box);
-      if (url.searchParams.has("direction")) {
+      if (
+        url.searchParams.has("folder") && url.searchParams.has("search_text")
+      ) {
         assert.equal(url.searchParams.get("search_text"), "ilike.%turno%");
         return ok([{ id: file, read_at: null, snippet: "Hola" }]);
       }
@@ -172,6 +178,12 @@ try {
     body: "Hola",
     subject: "Prueba",
     from: "otra@maven-ai.me",
+    html: "<strong>Hola</strong><script>alert(1)</script>",
+    attachments: [{
+      filename: "prueba.txt",
+      contentBase64: "SG9sYQ==",
+      contentType: "text/plain",
+    }],
   };
   assert.equal(
     (await call({ ...send, to: "unknown@example.org" })).data.error,
@@ -179,6 +191,14 @@ try {
   );
   assert.equal((await receive("demo@maven-ai.me", false)).status, 403);
   assert.equal((await receive("demo@example.org")).data.ignored, true);
+  assert.notEqual(
+    (await call({
+      ...send,
+      to: "tester@example.org",
+      bcc: ["otra@example.org"],
+    })).status,
+    200,
+  );
   assert.equal(requests, 0);
   assert.deepEqual((await call({ ...send, to: "tester@example.org" })).data, {
     sent: true,

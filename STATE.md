@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 28-dic · Correo propio de Maven en piloto con un único dominio. Interfaz de Correo intacta, conexión de ensayo mediante useMailbox, buzones por titular, envío interno y pruebas externas restringidas. Sin cambio DNS. Falta piloto real y respaldo antes del corte. Ver docs/correo-propio-maven.md.
+> 28-dic · Correo propio de Maven en piloto con un único dominio. Interfaz de Correo intacta, conexión de ensayo mediante useMailbox, buzones por titular, envío interno y pruebas externas restringidas. Carpetas, acciones, borradores, formato y adjuntos en ensayo. Sin cambio DNS. Falta piloto real y respaldo antes del corte. Ver docs/correo-propio-maven.md.
 
 > Última actualización: 2026-10-14 · Mantenedor: Alvaro (ASM Tech) · Repo: `ASM-Media-Group-LLC/maven-crm`
 >
