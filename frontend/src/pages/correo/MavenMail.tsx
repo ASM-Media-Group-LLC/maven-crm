@@ -133,8 +133,11 @@ export function VistaCorreo(
     gcTime: 0,
   });
   useEffect(() => {
+    // Fijar el remitente aunque aparezca otro buzón primero al actualizar.
+    if (!choice && box) choose(box.id);
     if (account.isSuccess && choice && !box) {
       choose("");
+      page(0);
       open(undefined);
       write(undefined);
     }
@@ -161,14 +164,15 @@ export function VistaCorreo(
     }
   }
   function compose(to = "", subject = "") {
-    if (!reset()) return;
+    if (!box || !reset()) return;
+    choose(box.id);
     setManage(false);
     write({ to, subject, body: "", event: crypto.randomUUID() });
   }
   const reload = () => {
     void account.refetch();
     if (box) void list.refetch();
-    if (selected) void message.refetch();
+    if (selected && box) void message.refetch();
   };
   const problem = (e: unknown) => (
     <p className="p-5 text-sm text-destructive" role="alert">{t(key(e))}</p>
@@ -283,7 +287,9 @@ export function VistaCorreo(
                     autoCapitalize="none"
                     maxLength={64}
                   />
-                  <span className="text-muted-foreground">@{info.domain}</span>
+                  <span className="shrink-0 whitespace-nowrap text-muted-foreground">
+                    @{info.domain}
+                  </span>
                 </span>
               </label>
               <Button disabled={busy} className="h-10 rounded-full">
@@ -435,7 +441,7 @@ export function VistaCorreo(
                         write({ ...draft, subject: e.target.value })}
                     />
                     <textarea
-                      className={field + " h-52 py-3"}
+                      className="min-w-0 w-full h-52 rounded-xl border bg-background/70 p-3 text-sm focus-visible:outline-primary"
                       required
                       maxLength={50000}
                       aria-label={t("mail.maven.text")}
