@@ -1,5 +1,5 @@
 import { sanitizeEmailHtml } from "../_shared/html-sanitize.ts";
-import { revisarAdjuntos } from "../mail-fetch/adjuntos.ts";
+import { revisarAdjuntos } from "../_shared/correo-adjuntos.ts";
 import { exigir } from "./reglas.ts";
 
 export const carpetas = [
