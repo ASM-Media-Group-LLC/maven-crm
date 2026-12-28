@@ -1,7 +1,7 @@
 import { formatUI } from "@/lib/formatoHora";
 import { traducir } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { format, isToday, isThisYear } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -297,6 +297,14 @@ function FilaDetalle({ etiqueta, gente }: { etiqueta: string; gente: { nombre: s
       </div>
     </div>
   );
+}
+
+function AccesoMavenMail() {
+  const { t } = useLanguage();
+  if (import.meta.env.VITE_MAVEN_MAIL !== "true") return null;
+  return <Button asChild variant="outline" className="rounded-full gap-2">
+    <Link to="/correo/maven"><Mail className="h-4 w-4" />{t("mail.maven.title")}</Link>
+  </Button>;
 }
 
 export default function CorreoPage() {
@@ -990,21 +998,23 @@ export default function CorreoPage() {
 
   if (errorBuzon) {
     return (
+      <><AccesoMavenMail />
       <Aviso
         titulo={t("mail.statusError")}
         detalle={mensajeAmigable(errorBuzon)}
-      />
+      /></>
     );
   }
 
   if (!hayBuzon) {
     return (
+      <><AccesoMavenMail />
       <EmptyState
         className="mx-auto max-w-xl py-20"
         seed="empty-correo"
         title={t("mail.noMailbox")}
         description={t("mail.noMailboxDesc")}
-      />
+      /></>
     );
   }
 
@@ -1375,6 +1385,7 @@ export default function CorreoPage() {
             <h1 className="font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{t("nav.mail")}</h1>
             <p className="truncate text-xs text-muted-foreground" title={buzon.email_address}>{buzon.email_address}</p>
           </div>
+          <AccesoMavenMail />
           {/* Plegar/desplegar la columna de carpetas — solo donde esa columna existe. */}
           <button
             type="button"

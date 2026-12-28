@@ -1,0 +1,581 @@
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Inbox,
+  Mail,
+  Paperclip,
+  Pencil,
+  RefreshCw,
+  Reply,
+  Send,
+  Settings2,
+  X,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/hooks/useLanguage";
+import { supabase } from "@/integrations/supabase/client";
+import type { TranslationKey } from "@/lib/i18n";
+import { toast } from "sonner";
+
+type Box = {
+  id: string;
+  user_id: string;
+  local_part: string;
+  enabled: boolean;
+};
+type Person = { id: string; full_name: string };
+type Account = {
+  owner: boolean;
+  actor: string;
+  boxes: Box[];
+  domain: string;
+  people: Person[];
+  external: boolean;
+};
+type Summary = {
+  id: string;
+  subject: string;
+  peer: string;
+  created_at: string;
+  status: string;
+};
+type Message = {
+  body: string;
+  attachments: { filename: string; id: string }[];
+};
+type Payload = Record<string, unknown>;
+export type Api = <T>(body: Payload) => Promise<T>;
+
+const call: Api = async <T,>(body: Payload) => {
+  const { data, error } = await supabase.functions.invoke("maven-mail", {
+    body,
+  });
+  if (error) {
+    const result = await error.context?.json?.().catch(() => null);
+    throw new Error(result?.error || "error");
+  }
+  return data as T;
+};
+const field =
+  "min-w-0 w-full h-10 rounded-xl border bg-background/70 px-3 text-sm focus-visible:outline-primary";
+const errors = [
+  "forbidden",
+  "restricted",
+  "permission",
+  "duplicate",
+  "unknown",
+  "invalid",
+  "config",
+  "provider",
+];
+const key = (e: unknown) =>
+  ("mail.maven." +
+    (e instanceof Error && errors.includes(e.message)
+      ? e.message
+      : "error")) as TranslationKey;
+export default function MavenMail() {
+  const { user } = useAuth();
+  return user ? <VistaCorreo key={user.id} actor={user.id} api={call} /> : null;
+}
+export function VistaCorreo(
+  { actor, api, preview = false }: {
+    actor: string;
+    api: Api;
+    preview?: boolean;
+  },
+) {
+  const { t } = useLanguage();
+  const [choice, choose] = useState("");
+  const [manage, setManage] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [offset, page] = useState(0);
+  const [selected, open] = useState<Summary>();
+  const [draft, write] = useState<
+    { to: string; subject: string; body: string; event: string }
+  >();
+  const account = useQuery({
+    queryKey: ["maven-mail", actor, preview],
+    queryFn: () => api<Account>({ action: "inicio" }),
+    retry: false,
+    refetchInterval: 60000,
+    gcTime: 0,
+  });
+  const info = account.data;
+  const mine = info?.boxes.filter((b) => b.user_id === actor && b.enabled) ??
+    [];
+  const box = mine.find((b) => b.id === choice) ??
+    (!choice ? mine[0] : undefined);
+  const admin = info?.owner && (manage || !mine.length);
+  const list = useQuery({
+    queryKey: ["mm-list", actor, preview, box?.id, sent, offset],
+    queryFn: () =>
+      api<{ items: Summary[] }>({
+        action: "lista",
+        box: box?.id,
+        sent,
+        offset,
+      }),
+    enabled: !!box && !admin,
+    retry: false,
+    refetchInterval: 30000,
+    gcTime: 0,
+  });
+  const message = useQuery({
+    queryKey: ["mm-body", actor, preview, box?.id, selected?.id],
+    queryFn: () =>
+      api<Message>({ action: "abrir", box: box?.id, id: selected?.id }),
+    enabled: !!selected && !!box && !admin,
+    retry: false,
+    gcTime: 0,
+  });
+  useEffect(() => {
+    if (account.isSuccess && choice && !box) {
+      choose("");
+      open(undefined);
+      write(undefined);
+    }
+  }, [choice, box, account.isSuccess]);
+  function reset() {
+    if (
+      busy ||
+      (draft && (draft.to || draft.subject || draft.body) &&
+        !window.confirm(t("mail.maven.leave")))
+    ) return false;
+    write(undefined);
+    open(undefined);
+    return true;
+  }
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      toast.error(t(key(e)));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function compose(to = "", subject = "") {
+    if (!reset()) return;
+    setManage(false);
+    write({ to, subject, body: "", event: crypto.randomUUID() });
+  }
+  const reload = () => {
+    void account.refetch();
+    if (box) void list.refetch();
+    if (selected) void message.refetch();
+  };
+  const problem = (e: unknown) => (
+    <p className="p-5 text-sm text-destructive" role="alert">{t(key(e))}</p>
+  );
+  const loading = (
+    <p className="p-5 text-sm text-muted-foreground">{t("mail.maven.load")}</p>
+  );
+  return (
+    <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+      <header className="flex flex-wrap items-center gap-3">
+        <Link
+          to="/correo"
+          aria-label={t("mail.maven.return")}
+          className="rounded-full border p-2"
+        >
+          <ArrowLeft size={18} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-xl font-bold">
+            {t("mail.maven.title")}
+          </h1>
+          <p className="truncate text-sm text-muted-foreground">
+            {preview ? t("mail.maven.preview") : info?.domain}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          className="rounded-full"
+          aria-label={t("mail.maven.refresh")}
+          onClick={reload}
+        >
+          <RefreshCw size={16} />
+        </Button>
+        {info?.owner && mine.length > 0 && (
+          <Button
+            className="rounded-full gap-2"
+            variant="outline"
+            onClick={() => {
+              if (reset()) setManage(!admin);
+            }}
+          >
+            <Settings2 size={16} />
+            {t(admin ? "mail.maven.in" : "mail.maven.admin")}
+          </Button>
+        )}
+      </header>
+      {account.isError
+        ? problem(account.error)
+        : !info
+        ? loading
+        : admin
+        ? (
+          <section className="vidrio space-y-5 rounded-2xl border p-5">
+            <div>
+              <h2 className="font-display text-lg font-semibold">
+                {t("mail.maven.subtitle")}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {t("mail.maven.private")}
+              </p>
+            </div>
+            <form
+              className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const fields = new FormData(form);
+                void run(async () => {
+                  const updated = await api<Account>({
+                    action: "alta",
+                    alias: fields.get("alias"),
+                    user: fields.get("user"),
+                  });
+                  form.reset();
+                  setManage(true);
+                  if (!mine.length) {
+                    choose(
+                      updated.boxes.find((x) =>
+                        x.user_id === actor && x.enabled
+                      )?.id ?? "",
+                    );
+                  }
+                  await account.refetch();
+                });
+              }}
+            >
+              <label className="text-sm">
+                {t("mail.maven.user")}
+                <select
+                  name="user"
+                  className={field + " mt-1"}
+                  required
+                  defaultValue=""
+                >
+                  <option disabled value="">{t("mail.maven.choose")}</option>
+                  {info.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.full_name} · {person.id.slice(0, 6)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-0 text-sm">
+                {t("mail.maven.alias")}
+                <span className="mt-1 flex items-center gap-2">
+                  <input
+                    aria-label={t("mail.maven.name")}
+                    className={field}
+                    required
+                    name="alias"
+                    autoCapitalize="none"
+                    maxLength={64}
+                  />
+                  <span className="text-muted-foreground">@{info.domain}</span>
+                </span>
+              </label>
+              <Button disabled={busy} className="h-10 rounded-full">
+                {t("mail.maven.create")}
+              </Button>
+            </form>
+            <ul className="divide-y">
+              {info.boxes.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <Mail size={17} />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-sm font-medium">
+                      {item.local_part}@{info.domain}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {info.people.find((p) =>
+                        p.id === item.user_id
+                      )?.full_name}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        !item.enabled || window.confirm(t("mail.maven.confirm"))
+                      ) {
+                        void run(async () => {
+                          await api({
+                            action: "estado",
+                            box: item.id,
+                            enabled: !item.enabled,
+                          });
+                          await account.refetch();
+                        });
+                      }
+                    }}
+                  >
+                    {t(item.enabled ? "mail.maven.pause" : "mail.maven.resume")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+        : !box
+        ? <p>{t("mail.maven.none")}</p>
+        : (
+          <section className="vidrio overflow-hidden rounded-2xl border">
+            <div className="flex flex-wrap items-center gap-2 border-b p-3">
+              <select
+                className={field + " max-w-64"}
+                aria-label={t("mail.maven.alias")}
+                value={box.id}
+                onChange={(e) => {
+                  if (reset()) {
+                    choose(e.target.value);
+                    page(0);
+                  }
+                }}
+              >
+                {mine.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.local_part}@{info.domain}
+                  </option>
+                ))}
+              </select>
+              <Button
+                className="ml-auto gap-2 rounded-full"
+                disabled={busy}
+                onClick={() => compose()}
+              >
+                <Pencil size={15} />
+                {t("mail.maven.write")}
+              </Button>
+            </div>
+            <div className="grid min-h-96 md:grid-cols-[180px_minmax(0,1fr)]">
+              <nav className="flex gap-1 border-b p-3 md:flex-col md:border-b-0 md:border-r">
+                {[false, true].map((out) => (
+                  <Button
+                    key={String(out)}
+                    variant={sent === out && !draft ? "secondary" : "ghost"}
+                    className="justify-start gap-2 rounded-xl"
+                    onClick={() => {
+                      if (reset()) {
+                        setSent(out);
+                        page(0);
+                      }
+                    }}
+                  >
+                    {out ? <Send size={16} /> : <Inbox size={16} />}
+                    {t(out ? "mail.maven.out" : "mail.maven.in")}
+                  </Button>
+                ))}
+              </nav>
+              {draft
+                ? (
+                  <form
+                    className="space-y-3 p-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void run(async () => {
+                        await api({ action: "enviar", box: box.id, ...draft });
+                        write(undefined);
+                        setSent(true);
+                        page(0);
+                        toast.success(t("mail.maven.sent"));
+                        if (sent && !offset) await list.refetch();
+                      });
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm text-muted-foreground">
+                        {t(
+                          info.external
+                            ? "mail.maven.pilot"
+                            : "mail.maven.inside",
+                        )}
+                      </p>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        type="button"
+                        aria-label={t("mail.maven.close")}
+                        onClick={reset}
+                      >
+                        <X size={16} />
+                      </Button>
+                    </div>
+                    <input
+                      className={field}
+                      required
+                      type="email"
+                      aria-label={t("mail.maven.to")}
+                      placeholder={t("mail.maven.to")}
+                      value={draft.to}
+                      onChange={(e) => write({ ...draft, to: e.target.value })}
+                    />
+                    <input
+                      className={field}
+                      required
+                      maxLength={200}
+                      aria-label={t("mail.maven.subject")}
+                      placeholder={t("mail.maven.subject")}
+                      value={draft.subject}
+                      onChange={(e) =>
+                        write({ ...draft, subject: e.target.value })}
+                    />
+                    <textarea
+                      className={field + " h-52 py-3"}
+                      required
+                      maxLength={50000}
+                      aria-label={t("mail.maven.text")}
+                      value={draft.body}
+                      onChange={(e) =>
+                        write({ ...draft, body: e.target.value })}
+                    />
+                    <Button disabled={busy} className="gap-2 rounded-full">
+                      <Send size={16} />
+                      {t("mail.maven.send")}
+                    </Button>
+                  </form>
+                )
+                : selected
+                ? (
+                  <article className="min-w-0 space-y-4 break-words p-5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => open(undefined)}
+                    >
+                      <ArrowLeft size={16} />
+                      {t(sent ? "mail.maven.out" : "mail.maven.in")}
+                    </Button>
+                    <div>
+                      <h2 className="text-lg font-semibold">
+                        {selected.subject || t("mail.maven.untitled")}
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        {selected.peer}
+                      </p>
+                    </div>
+                    {message.isError
+                      ? problem(message.error)
+                      : !message.data
+                      ? loading
+                      : (
+                        <>
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                            {message.data.body}
+                          </p>
+                          {message.data.attachments.map((a) => (
+                            <Button
+                              key={a.id}
+                              variant="outline"
+                              className="max-w-full gap-2"
+                              onClick={() =>
+                                void run(async () => {
+                                  const file = await api<{ url: string }>({
+                                    action: "adjunto",
+                                    id: selected.id,
+                                    box: box.id,
+                                    file: a.id,
+                                  });
+                                  window.open(
+                                    file.url,
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                  );
+                                })}
+                            >
+                              <Paperclip size={15} />
+                              <span className="truncate">{a.filename}</span>
+                            </Button>
+                          ))}
+                          <div>
+                            <Button
+                              variant="outline"
+                              className="gap-2 rounded-full"
+                              onClick={() =>
+                                compose(
+                                  selected.peer.match(/<([^<>]+)>$/)?.[1] ||
+                                    selected.peer,
+                                  "Re: " + selected.subject,
+                                )}
+                            >
+                              <Reply size={16} />
+                              {t("mail.maven.reply")}
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                  </article>
+                )
+                : list.isError
+                ? problem(list.error)
+                : !list.data
+                ? loading
+                : (
+                  <div className="min-w-0 divide-y">
+                    {list.data.items.length === 0 && (
+                      <p className="p-8 text-center text-muted-foreground">
+                        {t("mail.maven.empty")}
+                      </p>
+                    )}
+                    {list.data.items.map((m) => (
+                      <button
+                        className="grid w-full gap-x-3 gap-y-1 px-5 py-4 text-left hover:bg-muted/50 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] sm:items-center"
+                        key={m.id}
+                        onClick={() => open(m)}
+                      >
+                        <span className="truncate text-sm font-medium">
+                          {m.peer}
+                        </span>
+                        <span className="truncate text-sm">
+                          {m.subject || t("mail.maven.untitled")}
+                        </span>
+                        <time className="text-xs text-muted-foreground">
+                          {m.status === "pending"
+                            ? t("mail.maven.pending")
+                            : new Date(m.created_at).toLocaleString(undefined, {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}
+                        </time>
+                      </button>
+                    ))}
+                    {(offset > 0 || list.data.items.length === 25) && (
+                      <div className="flex justify-end gap-2 p-3">
+                        <Button
+                          variant="outline"
+                          disabled={!offset}
+                          onClick={() => page(offset - 25)}
+                        >
+                          {t("mail.maven.back")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={list.data.items.length < 25}
+                          onClick={() => page(offset + 25)}
+                        >
+                          {t("mail.maven.next")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+            </div>
+          </section>
+        )}
+    </main>
+  );
+}
