@@ -172,6 +172,7 @@ export async function atender(req: Request) {
     });
     const { data: { user }, error } = await session.auth.getUser(auth.slice(7));
     exigir(!error && user, "forbidden");
+    exigir(user.app_metadata?.cambio_inicial !== true, "forbidden");
     const actor = user.id;
     exigir(
       datos(await session.rpc("current_tenant_id")) === tenant &&

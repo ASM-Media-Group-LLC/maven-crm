@@ -1347,6 +1347,9 @@ export default function CorreoPage() {
     // correo de tres paneles dentro de UNA tarjeta de vidrio, separado con líneas finas.
     // Solo presentación: ninguna carpeta, acción ni dato cambia.
     <div className="flex h-full min-h-0 flex-col gap-3 p-3 max-sm:flex-1 sm:gap-4 sm:p-4 md:p-6">
+      {import.meta.env.VITE_MAVEN_MAIL === "true" && import.meta.env.VITE_MAVEN_MAIL_EXTERNAL !== "true" && (
+        <p role="status" className="text-sm text-muted-foreground">{t("mail.maven.internal")}</p>
+      )}
       {/* La cabecera: el ícono redondo, el título grande y el gris debajo; a la
           derecha los botones finos en píldora y Redactar como el botón principal. */}
       <header className="shrink-0">

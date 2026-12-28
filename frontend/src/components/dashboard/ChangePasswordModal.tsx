@@ -10,10 +10,11 @@ import { useLanguage } from "@/hooks/useLanguage";
 
 interface ChangePasswordModalProps {
   open: boolean;
+  salir?: () => Promise<void>;
   onOpenChange: (open: boolean) => void;
 }
 
-const ChangePasswordModal = ({ open, onOpenChange }: ChangePasswordModalProps) => {
+const ChangePasswordModal = ({ open, onOpenChange, salir }: ChangePasswordModalProps) => {
   const { toast } = useToast();
   const { t } = useLanguage();
   const [password, setPassword] = useState("");
@@ -30,12 +31,14 @@ const ChangePasswordModal = ({ open, onOpenChange }: ChangePasswordModalProps) =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     if (!isValid) {
       toast({ title: t("common.error"), description: t("shared.password.notMet"), variant: "destructive" });
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await supabase.auth.updateUser({ password })
+      .catch(() => ({ error: new Error(t("auth.initialRetry")) }));
     setLoading(false);
     if (error) {
       toast({ title: t("common.error"), description: error.message, variant: "destructive" });
@@ -43,7 +46,11 @@ const ChangePasswordModal = ({ open, onOpenChange }: ChangePasswordModalProps) =
       toast({ title: t("auth.passwordUpdated"), description: t("shared.password.changedDesc") });
       setPassword("");
       setConfirm("");
-      onOpenChange(false);
+      if (salir) {
+        // La nueva sesión lee los metadatos de la base tras el cambio.
+        const fresh = await supabase.auth.refreshSession().catch(() => null);
+        if (!fresh?.data.session || fresh.data.session.user.app_metadata?.cambio_inicial === true) await salir();
+      } else onOpenChange(false);
     }
   };
 
@@ -56,9 +63,10 @@ const ChangePasswordModal = ({ open, onOpenChange }: ChangePasswordModalProps) =
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent sinCerrar={!!salir} className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("topbar.changePassword")}</DialogTitle>
+          {salir && <p className="text-sm text-muted-foreground">{t("auth.initialHint")}</p>}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -112,6 +120,7 @@ const ChangePasswordModal = ({ open, onOpenChange }: ChangePasswordModalProps) =
           <Button type="submit" className="w-full" disabled={loading || !isValid}>
             {loading ? t("shared.password.updating") : t("auth.updatePassword")}
           </Button>
+          {salir && <Button type="button" variant="ghost" className="w-full" disabled={loading} onClick={() => void salir()}>{t("topbar.logout")}</Button>}
         </form>
       </DialogContent>
     </Dialog>

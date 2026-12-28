@@ -373,3 +373,5 @@ Ambos sets ya tienen migrations subidas (`20260504100000`, `20260504110000`) per
 - 08/12 día unido (decisión del dueño): en la ficha ya NO hay pestaña «Lo que pasó». El Resumen es una sola lista (LoQuePaso con `unido` en TurnoTabla.tsx): barra del día + una fila por cosa (llegada, y Cámara / Pantalla / Fuera de Cowork cada una con su fila solo si pasó, almuerzo, baño, conexión, Hub) que se abre hacia abajo con cada vez, hora, fotos y lo que dijo Argos; ámbar y rojo abren solas. Argos va arriba en una línea (TarjetaArgos `corta`). Pendiente: el banco de diseño (harness/bancoPersona) sigue con la pestaña vieja.
 
 - 28/12 Correo de Maven (PR 457). La revisión de adjuntos se comparte en _shared para que ambos proveedores se desplieguen sin depender entre sí. Pendientes la configuración del proveedor y la prueba de ida y vuelta del dueño.
+
+- 28/12 El lote de incorporación con cambio_inicial solicita clave nueva antes del CRM y del correo propio. La bandeja indica el alcance interno hasta comprobar la recepción externa. No se cambió el MX principal.

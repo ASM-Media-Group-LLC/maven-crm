@@ -19,6 +19,7 @@ const vars = {
   MAVEN_MAIL_ALLOW: "tester@example.org",
 };
 const realFetch = globalThis.fetch;
+let inicial = false;
 let allowed = true, owner = false, requests = 0, inserted = 0;
 const ok = (data: unknown) => Response.json(data);
 const incoming = {
@@ -49,7 +50,7 @@ const fake: typeof fetch = async (input, opts) => {
     return ok({ id: sent });
   }
   assert.equal(url.origin, host);
-  if (p === "/auth/v1/user") return ok({ id: actor });
+  if (p === "/auth/v1/user") return ok({ id: actor, app_metadata: { cambio_inicial: inicial } });
   if (p.endsWith("/rpc/current_tenant_id")) return ok(tenant);
   if (p.endsWith("/rpc/has_permission")) return ok(allowed);
   if (p.endsWith("/tenant_owners")) {
@@ -144,6 +145,9 @@ const previous = new Map(Object.keys(vars).map((k) => [k, Deno.env.get(k)]));
 try {
   for (const [key, val] of Object.entries(vars)) Deno.env.set(key, val);
   globalThis.fetch = fake;
+  inicial = true;
+  assert.equal((await call({ action: "propio" })).status, 403);
+  inicial = false;
   assert.equal((await call({ action: "inicio" }, {})).status, 403);
   assert.equal(
     (await call({ action: "alta", alias: "demo", user: other })).status,
