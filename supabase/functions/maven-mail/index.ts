@@ -224,7 +224,7 @@ export async function atender(req: Request) {
       ).maybeSingle(),
     );
     exigir(box, "forbidden");
-    const messages = (fields: string) =>
+    const messages = <T extends string>(fields: T) =>
       db.from("mm_messages").select(fields).eq("tenant_id", tenant).eq(
         "box_id",
         box.id,
@@ -232,27 +232,46 @@ export async function atender(req: Request) {
     if (b.action === "lista") {
       const offset = Number(b.offset ?? 0);
       exigir(Number.isSafeInteger(offset) && offset >= 0);
+      const term = b.term ?? "";
+      exigir(typeof term === "string" && term.length <= 80);
+      let q = messages("id,peer,subject,status,created_at,snippet,read_at")
+        .eq("direction", b.sent ? "out" : "in");
+      if (term) {
+        exigir(!term.includes("*"));
+        q = q.ilike("search_text", "%" + term.replace(/[\\%_]/g, "\\$&") + "%");
+      }
+      const rows = datos(
+        await q.order("created_at", { ascending: false }).order("id", {
+          ascending: false,
+        }).range(offset, offset + 24),
+      );
       return json({
-        items: datos(
-          await messages("id,peer,subject,status,created_at").eq(
-            "direction",
-            b.sent ? "out" : "in",
-          )
-            .order("created_at", { ascending: false }).order("id", {
-              ascending: false,
-            }).range(offset, offset + 24),
-        ),
+        items: (rows ?? []).map((row) => ({
+          ...row,
+          unread: !b.sent && !row.read_at,
+        })),
       });
     }
     if (b.action === "abrir" || b.action === "adjunto") {
       const msg = datos(
-        await db.from("mm_messages").select("body,attachments,provider_id").eq(
+        await db.from("mm_messages").select(
+          "body,attachments,provider_id,direction,read_at",
+        ).eq(
           "tenant_id",
           tenant,
         ).eq("box_id", box.id).eq("id", uuid(b.id)).single(),
       );
       exigir(msg, "unavailable");
       if (b.action === "abrir") {
+        if (msg.direction === "in" && !msg.read_at) {
+          datos(
+            await db.from("mm_messages").update({
+              read_at: new Date().toISOString(),
+            })
+              .eq("tenant_id", tenant).eq("box_id", box.id).eq("id", uuid(b.id))
+              .is("read_at", null),
+          );
+        }
         return json({ body: msg.body, attachments: msg.attachments });
       }
       const file = uuid(b.file);

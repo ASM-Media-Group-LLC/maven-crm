@@ -65,7 +65,26 @@ const fake: typeof fetch = async (input, opts) => {
     return ok([{ id: box, user_id: actor, local_part: "demo", enabled: true }]);
   }
   if (p.endsWith("/mm_messages")) {
+    if (req.method === "GET") {
+      assert.equal(url.searchParams.get("tenant_id"), "eq." + tenant);
+      assert.equal(url.searchParams.get("box_id"), "eq." + box);
+      if (url.searchParams.has("direction")) {
+        assert.equal(url.searchParams.get("search_text"), "ilike.%turno%");
+        return ok([{ id: file, read_at: null, snippet: "Hola" }]);
+      }
+      return ok({
+        body: "Hola",
+        direction: "in",
+        read_at: null,
+        attachments: [],
+      });
+    }
     const row = await req.json();
+    if (req.method === "PATCH" && row.read_at) {
+      assert.equal(url.searchParams.get("box_id"), "eq." + box);
+      assert.equal(url.searchParams.get("id"), "eq." + file);
+      return ok(null);
+    }
     if (req.method === "PATCH") {
       assert.equal(row.provider_id, sent);
       return ok(null);
@@ -129,6 +148,14 @@ try {
     403,
   );
   assert.equal((await call({ action: "lista", box: other })).status, 403);
+  assert.equal(
+    (await call({ action: "lista", box, term: "turno" })).data.items[0].unread,
+    true,
+  );
+  assert.equal(
+    (await call({ action: "abrir", box, id: file })).data.body,
+    "Hola",
+  );
   owner = true;
   assert.equal(
     (await call({ action: "abrir", box: other, id: file })).status,
