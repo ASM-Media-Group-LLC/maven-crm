@@ -100,6 +100,7 @@ const GuiaAppPage = lazy(() => import("./pages/guiaApp/GuiaAppPage"));
 // Correo (Zoho detrás). Ya está en UNIVERSAL_MODULES (usePermissions), o sea que
 // se ve por default como Messenger/Cowork/Meet; un admin puede apagárselo a un rol
 // desde Administración → Roles, donde ahora figura (MODULES_CONFIG en useRoles.ts).
+const MavenMail = lazy(() => import("./pages/correo/MavenMail"));
 const CorreoPage = lazy(() => import("./pages/correo/CorreoPage"));
 const CorreoConectarPage = lazy(() => import("./pages/correo/CorreoConectarPage"));
 const InboxPage = lazy(() => import("./pages/inbox/InboxPage"));
@@ -495,6 +496,7 @@ const App = () => (
                 <Route path="/chatter-evaluator/:profileKey/edit" element={<PermissionRoute module="Chatters" submodule="Admin"><ChatterProfileEdit /></PermissionRoute>} />
                 <Route path="/roadmap" element={<Roadmap />} />
                 <Route path="/correo" element={<PermissionRoute module="Correo"><CorreoPage /></PermissionRoute>} />
+                {import.meta.env.VITE_MAVEN_MAIL === "true" && <Route path="/ajustes/buzones-maven" element={<PermissionRoute module="Correo"><MavenMail /></PermissionRoute>} />}
                 {/* Retorno del OAuth de Zoho. SIN PermissionRoute: la URL está
                     registrada en Zoho y tiene que resolver aunque el módulo
                     todavía no esté habilitado para el rol. Va protegida igual

@@ -5,6 +5,8 @@
 export const PREFIJOS_AUTH = ["auth."] as const;
 
 export const auth = {
+  "auth.initialHint": { es: "Antes de entrar, sustituye la clave temporal por una contraseña privada. No necesitas abrir el correo.", en: "Before entering, replace your temporary password with a private one. You do not need access to email." },
+  "auth.initialRetry": { es: "No se pudo confirmar el cambio. Revisa tu conexión y vuelve a intentarlo.", en: "Could not confirm the change. Check your connection and try again." },
   // Auth
   "auth.loginTitle": { es: "Iniciar sesión", en: "Sign in" },
   "auth.recordadoEnApp": {
