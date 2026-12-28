@@ -160,7 +160,8 @@ const SESION_IMAP = {
 const claveBuzonGuardado = (uid: string) => `maven:buzon:${uid}`;
 
 export function buzonGuardado(uid: string | undefined): Mailbox | undefined {
-  if (!uid) return undefined;
+  // El ensayo no puede anticipar la bandeja con una dirección guardada del otro proveedor.
+  if (!uid || piloto.activo()) return undefined;
   try {
     const crudo = localStorage.getItem(claveBuzonGuardado(uid));
     if (!crudo) return undefined;
@@ -190,7 +191,7 @@ export function useMailbox() {
     enabled: !!user,
     // Anticipo: el buzón que respondió la última vez (ver arriba). Nunca pisa a
     // la respuesta real, y un FALLO de la consulta se sigue viendo como fallo.
-    placeholderData: () => piloto.activo() ? undefined : buzonGuardado(user?.id),
+    placeholderData: () => buzonGuardado(user?.id),
     queryFn: async (): Promise<Mailbox | null> => {
       if (piloto.activo()) return piloto.buzon(user?.id);
       const { data, error } = await supabase
