@@ -97,7 +97,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://lsagslbkliprespbyhts.supabase.co/storage/v1/object/public/descargas"
+        "url": "https://app.maven-ai.me/assets/descargas"
       }
     ]
   },

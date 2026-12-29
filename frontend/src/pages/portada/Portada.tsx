@@ -14,7 +14,7 @@ import "./portada.css";
 import "./reinventada.css";
 
 import PedirDemo from "./secciones/PedirDemo";
-import { SUPABASE_URL_KASH } from "@/lib/conexionSupabase";
+import { urlDeDescarga } from "@/lib/guiaApp";
 
 // LA PORTADA DE MAVEN · rutas públicas /en, /es, /de, /fr, /it, /pt (y `/`,
 // que manda a la del idioma de quien entra). Todo el texto sale del
@@ -326,11 +326,9 @@ function VideoDeFondo() {
   );
 }
 
-// La app de computador (desktop/): los instaladores los sube el CI
-// (.github/workflows/app-escritorio.yml) al balde público `descargas`.
-const DESCARGAS = `${SUPABASE_URL_KASH}/storage/v1/object/public/descargas`;
-const DESCARGA_MAC = `${DESCARGAS}/Maven-Mac.dmg`;
-const DESCARGA_WINDOWS = `${DESCARGAS}/Maven-Windows.exe`;
+// La portada y la guía usan el mismo origen, independiente de la base.
+const DESCARGA_MAC = urlDeDescarga("mac");
+const DESCARGA_WINDOWS = urlDeDescarga("windows");
 
 function BajarApp() {
   const { t } = useLanguage();

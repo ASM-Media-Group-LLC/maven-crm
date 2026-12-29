@@ -1,8 +1,8 @@
 #!/bin/bash
 # Arma la app de Mac en ESTE Mac (el de Alvaro), la firma con su Developer ID,
 # la manda a Apple a notarizar y la publica como release `mac-v<versión>` de
-# GitHub. El workflow app-escritorio-mac la copia al balde `descargas` y desde
-# ahí la bajan la portada y el actualizador de la app.
+# GitHub. El workflow app-escritorio-mac comprueba los archivos.
+# Tras validar, publicar en el servidor con desktop/distribuir.sh.
 #
 # Necesita, en ~/.config/maven/firma-mac/ (nunca en el repo):
 #   AuthKey_J4M84HWF78.p8  (llave de App Store Connect para notarizar)
@@ -28,8 +28,11 @@ else
   CSC_KEY_PASSWORD="$(tr -d '\n\r' < "$D/p12.pass")"; export CSC_KEY_PASSWORD
 fi
 
+ORIGEN="$PWD"
+COPIA=$(mktemp -d)
+cp package.json package-lock.json "$COPIA/"
+trap 'cp "$COPIA/package.json" "$COPIA/package-lock.json" "$ORIGEN/"' EXIT
 npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
-trap 'git checkout -q -- package.json package-lock.json 2>/dev/null || true' EXIT
 # Fuera de iCloud/Documentos: los atributos de iCloud rompen codesign.
 npx electron-builder --mac --publish never -c.directories.output="$SALIDA" -c.mac.forceCodeSigning=true
 
@@ -39,7 +42,8 @@ spctl -a -t exec "$APP"
 xcrun stapler validate "$APP"
 
 cd "$SALIDA"
-gh release create "mac-v$VERSION" Maven-Mac.dmg Maven-Mac.zip Maven-Mac.zip.blockmap latest-mac.yml \
+if [ "${SOLO_ARMAR:-0}" = 1 ]; then echo "$SALIDA"; exit 0; fi
+gh release create "mac-v$VERSION" --target "$(git -C "$ORIGEN" rev-parse HEAD)" Maven-Mac.dmg Maven-Mac.zip Maven-Mac.zip.blockmap latest-mac.yml \
   --repo ASM-Media-Group-LLC/maven-crm --title "Maven para Mac $VERSION" \
-  --notes "Firmada con el Developer ID y notarizada por Apple. La publica en Descargas el workflow app-escritorio-mac."
+  --notes "Firmada con el Developer ID y notarizada por Apple. El flujo app-escritorio-mac comprueba el paquete."
 echo "Listo: mac-v$VERSION"
