@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 29-dic · Nuevo correo empieza vacío y permite retomar borradores. Envío externo con activación por empresa. Personal separa las instrucciones de la clave. Sigue pendiente la entrada externa y la entrega privada por RR. HH.
+
 > 29-dic · Las altas marcadas siguen exigiendo cambio si RR. HH. reemplaza la temporal antes del primer ingreso. Pendiente distinguir el restablecimiento administrativo una vez iniciada sesión.
 
 > 29-dic · Correo distingue dirección externa restringida, buzón inactivo y envío sin confirmar. Sigue en piloto con lista de destinos. Pendiente validar recepción externa antes de mover el dominio.

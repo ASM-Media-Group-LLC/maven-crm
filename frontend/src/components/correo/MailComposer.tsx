@@ -59,6 +59,7 @@ import {
   firmaContexto,
   guardarBorrador,
   leerBorrador,
+  nuevosGuardados,
 } from "@/lib/mailDraft";
 import {
   cargarPesado,
@@ -95,6 +96,7 @@ import { mensajeAmigable } from "@/lib/mensajeAmigable";
  */
 
 export interface BorradorInicial {
+  nuevo?: boolean;
   to?: string;
   cc?: string;
   /** Copia oculta: la trae un programado cancelado (vuelve a ser borrador). */
@@ -652,12 +654,26 @@ function BarraFormato({ editor }: { editor: Editor }) {
 
 /* ── El compositor ──────────────────────────────────────────────────────── */
 
-export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, remitente, firma: firmaHtml }: Props) {
+export function MailComposer(props: Props) {
+  const { inicial, remitente } = props;
+  return <Redaccion key={remitente} {...props} nueva={inicial?.nuevo === true} />;
+}
+
+function Redaccion({ nueva, ...props }: Props & { nueva: boolean }) {
+  const [local, elegir] = useState(() => nueva ? `nuevo:${crypto.randomUUID()}` : "");
+  return <EditorCorreo key={local} {...props} local={local} retomar={elegir} />;
+}
+
+function EditorCorreo({ abierto, onCerrar, onVerProgramados, inicial, remitente, firma: firmaHtml, local, retomar }: Props & { local: string; retomar: (firma: string) => void }) {
   const { t, language } = useLanguage();
   // Firma del contexto (nuevo vs. responder a tal hilo) y borrador guardado
   // para ese contexto. Se lee UNA vez al montar: el compositor se monta de
   // cero en cada apertura, así que no hace falta re-leer.
-  const firma = firmaContexto(inicial?.inReplyTo, inicial?.reenvioDe);
+  const firma = local || firmaContexto(inicial?.inReplyTo, inicial?.reenvioDe);
+  const anteriores = useMemo(() => local ? nuevosGuardados(remitente).filter(b => b.firma !== local) : [], [local, remitente]);
+  const [errorEnvio, setErrorEnvio] = useState("");
+  const enCurso = useRef(false);
+  const finalizado = useRef(false);
   // Al RETOMAR un borrador del servidor (`cuerpoHtml`), no se recupera el
   // local: el contenido bueno es el que vino del servidor.
   const recuperado = useMemo(
@@ -944,7 +960,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
   // llegaron, y guardar eso pisaría lo bueno que está por llegar.
   const pesadoListo = useRef(!recuperado || pesadoInicial !== null);
   guardarRef.current = () => {
-    if (!editor || !huboCambios || !pesadoListo.current) return;
+    if (finalizado.current || !editor || !huboCambios || !pesadoListo.current) return;
     // Lo liviano a localStorage (las imágenes, nombradas por su huella) y lo
     // pesado a IndexedDB. Una captura son megas de base64 y localStorage ronda
     // los 5 MB: guardarla ahí reventaba la cuota y el autoguardado dejaba de
@@ -1061,6 +1077,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
 
   /** Ya salió (o quedó programado): el borrador cumplió. */
   const terminarBorrador = () => {
+    finalizado.current = true;
     tirarBorradorLocal();
     // Si venía de un borrador del servidor, se saca también de la carpeta: de
     // la lista al instante; si el servidor no puede, vuelve y se avisa (ver
@@ -1069,14 +1086,19 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
   };
 
   const handleEnviar = async () => {
-    if (!editor) return;
+    if (!editor || enCurso.current || finalizado.current || !puedeEnviar) return;
+    enCurso.current = true;
+    setErrorEnvio("");
     try {
       await enviar.mutateAsync(armarCorreo(editor));
       terminarBorrador();
       toast.success(t("mail.comp.sent"));
       onCerrar();
     } catch (e) {
-      toast.error(mensajeAmigable(e));
+      guardarRef.current();
+      setErrorEnvio(mensajeAmigable(e));
+    } finally {
+      enCurso.current = false;
     }
   };
 
@@ -1161,6 +1183,7 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
 
   // Tirar el borrador de este contexto y cerrar.
   const descartar = () => {
+    finalizado.current = true;
     tirarBorradorLocal();
     setConfirmarDescarte(false);
     onCerrar();
@@ -1192,6 +1215,24 @@ export function MailComposer({ abierto, onCerrar, onVerProgramados, inicial, rem
           </DialogTitle>
           <p className="text-xs text-muted-foreground">{t("mail.comp.fromAddress", { email: remitente })}</p>
         </DialogHeader>
+
+        {errorEnvio && (
+          <div role="alert" className="border-b border-destructive/30 bg-destructive/10 px-5 py-3 text-sm font-medium text-foreground">
+            {errorEnvio}
+          </div>
+        )}
+        {!recuperado && !huboCambios && !enviar.isPending && anteriores.length > 0 && (
+          <label className="flex items-center gap-3 border-b border-border/40 bg-primary/5 px-5 py-2 text-sm">
+            <span className="shrink-0">{t("mail.comp.resumeLocal")}</span>
+            <select value="" className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1"
+              onChange={e => { if (anteriores.some(b => b.firma === e.target.value)) retomar(e.target.value); }}>
+              <option value="">{t("mail.comp.newEmail")}</option>
+              {anteriores.map(b => <option key={b.firma} value={b.firma}>
+                {b.subject.trim() || t("mail.noSubject")} · {b.to} · {new Date(b.ts).toLocaleString()}
+              </option>)}
+            </select>
+          </label>
+        )}
 
         {avisoRecuperado && (
           <div className="flex items-center justify-between gap-2 border-b border-border/40 bg-primary/5 px-5 py-2 text-xs">

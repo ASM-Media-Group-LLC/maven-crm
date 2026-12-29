@@ -182,12 +182,18 @@ export const admin = {
   },
   "admin.resetPw.emailNotSent": { es: "No se envió el email.", en: "The email wasn't sent." },
   "admin.resetPw.noResendKey": {
-    es: "Falta configurar RESEND_API_KEY en los secrets de Supabase. Mientras tanto, comparte la contraseña con el usuario manualmente desde aquí.",
-    en: "RESEND_API_KEY isn't set in the Supabase secrets. In the meantime, share the password with the user manually from here.",
+    es: "Verifica la identidad de la persona y entrégale la clave por privado antes de cerrar. No necesita abrir su buzón para entrar.",
+    en: "Verify the person's identity and give them the password privately before closing. They can sign in without opening their mailbox.",
   },
   "admin.resetPw.shareManually": {
     es: "Comparte la contraseña con el usuario manualmente.",
     en: "Share the password with the user manually.",
+  },
+  "admin.resetPw.copyFailed": { es: "No se pudo copiar. Selecciona el texto y cópialo manualmente.", en: "Copy failed. Select the text and copy it manually." },
+  "admin.resetPw.copyInvite": { es: "Copiar instrucciones sin clave", en: "Copy instructions without password" },
+  "admin.resetPw.invite": {
+    es: "Entra en Maven desde {login} con tu correo {email}. Recibirás tu clave temporal por separado. Cámbiala al entrar y no la compartas. Si necesitas ayuda, habla con RR. HH.",
+    en: "Sign in to Maven at {login} with {email}. Your temporary password will arrive separately. Change it when you sign in and keep it private. Contact HR if you need help.",
   },
   "admin.resetPw.mustChange": {
     es: "El usuario deberá cambiar esta contraseña al iniciar sesión.",

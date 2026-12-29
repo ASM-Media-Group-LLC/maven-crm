@@ -58,9 +58,9 @@ export function entrega(to: unknown, domain: string) {
     return null;
   }
 }
-export function salida(to: string, domain: string, permitidos: string[]) {
+export function salida(to: string, domain: string, permitidos: string[], externa = false) {
   const [alias, host] = direccion(to).split("@");
   if (host === domain) return local(alias);
-  exigir(permitidos.includes(direccion(to)), "restricted");
+  exigir(externa || permitidos.includes(direccion(to)), "restricted");
   return null;
 }
