@@ -24,6 +24,9 @@ type Item = {
   folder: string;
   event_id: string;
   cc?: string;
+  bcc?: string;
+  recipients?: string | null;
+  internet_id?: string | null;
   thread_parent?: string;
   thread_refs?: string[];
   html?: string | null;
@@ -125,11 +128,11 @@ export async function lista(
       origen: "cache",
       uid: m.uid,
       cc: m.cc,
-      messageId: m.event_id ? "<" + m.event_id + "@maven-ai.me>" : undefined,
+      messageId: m.internet_id || (m.event_id ? "<" + m.event_id + "@maven-ai.me>" : undefined),
       inReplyTo: m.thread_parent || undefined,
       refs: m.thread_refs,
       from: (m.direction ? m.direction !== "in" : sent) ? box.address : m.peer,
-      to: (m.direction ? m.direction !== "in" : sent) ? m.peer : box.address,
+      to: m.recipients ?? ((m.direction ? m.direction !== "in" : sent) ? m.peer : box.address),
       subject: m.subject,
       date: m.created_at,
       unread: m.unread,
@@ -154,8 +157,9 @@ export async function leer(id: string, peek: boolean): Promise<MailMessage> {
     subject: m.subject,
     date: m.created_at,
     from: (m.direction ? m.direction !== "in" : sent) ? box.address : m.peer,
-    to: (m.direction ? m.direction !== "in" : sent) ? m.peer : box.address,
+    to: m.recipients ?? ((m.direction ? m.direction !== "in" : sent) ? m.peer : box.address),
     cc: m.cc || "",
+    bcc: m.direction === "draft" ? m.bcc : undefined,
     html: m.html ?? null,
     text: m.body,
     remote_images: m.remote_images ?? 0,
@@ -211,7 +215,7 @@ export async function operacion<T>(body: Record<string, unknown>): Promise<T> {
   if (body.action !== "send") throw fallo();
   const mail = body as unknown as OutgoingMail;
   if (
-    mail.to?.length !== 1 || mail.cc?.length || mail.bcc?.length ||
+    !mail.to?.length || mail.to.length + (mail.cc?.length ?? 0) + (mail.bcc?.length ?? 0) > 50 ||
     mail.menciones?.length ||
     mail.attachments?.some((a) =>
       !a?.filename || typeof a.contentBase64 !== "string"
@@ -222,7 +226,9 @@ export async function operacion<T>(body: Record<string, unknown>): Promise<T> {
   const result = await pedir<{ sent: boolean }>({
     action: "enviar",
     box: box.id,
-    to: mail.to[0],
+    to: mail.to.length === 1 ? mail.to[0] : mail.to,
+    cc: mail.cc ?? [],
+    bcc: mail.bcc ?? [],
     body: mail.text ?? "",
     subject: mail.subject,
     html: mail.html,

@@ -46,8 +46,16 @@ vi.mock("@/integrations/supabase/client", () => ({
     },
     removeChannel: vi.fn(async () => "ok"),
     functions: {
-      invoke: (_nombre: string, { body }: { body: Record<string, unknown> }) =>
-        new Promise((resolver) => pedidos.push({ body, resolver })),
+      invoke: (nombre: string, { body }: { body: Record<string, unknown> }) => {
+        // Resolver la consulta previa del titular sin adelantar la respuesta a la mutación.
+        if (nombre === "maven-mail") {
+          if (body.action === "propio") return Promise.resolve({ data: {
+            actor: "u1", domain: "maven-ai.me", box: { id: "box-1", local_part: "prueba", user_id: "u1" },
+          }, error: null });
+          expect(body.box).toBe("box-1");
+        }
+        return new Promise((resolver) => pedidos.push({ body, resolver }));
+      },
     },
   },
 }));

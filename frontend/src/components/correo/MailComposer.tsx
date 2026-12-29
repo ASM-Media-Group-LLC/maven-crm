@@ -656,7 +656,11 @@ function BarraFormato({ editor }: { editor: Editor }) {
 
 export function MailComposer(props: Props) {
   const { inicial, remitente } = props;
-  return <Redaccion key={remitente} {...props} nueva={inicial?.nuevo === true} />;
+  // Una dirección elegida desde una ficha nunca hereda el borrador genérico.
+  const nueva = inicial?.nuevo === true || (!!inicial && inicial.serverDraftUid == null &&
+    inicial.cuerpoHtml == null && !inicial.inReplyTo && !inicial.reenvioDe);
+  const contexto = [remitente, inicial?.serverDraftUid, inicial?.inReplyTo, inicial?.reenvioDe, inicial?.to, inicial?.cc, nueva];
+  return <Redaccion key={JSON.stringify(contexto)} {...props} nueva={nueva} />;
 }
 
 function Redaccion({ nueva, ...props }: Props & { nueva: boolean }) {
@@ -669,7 +673,8 @@ function EditorCorreo({ abierto, onCerrar, onVerProgramados, inicial, remitente,
   // Firma del contexto (nuevo vs. responder a tal hilo) y borrador guardado
   // para ese contexto. Se lee UNA vez al montar: el compositor se monta de
   // cero en cada apertura, así que no hace falta re-leer.
-  const firma = local || firmaContexto(inicial?.inReplyTo, inicial?.reenvioDe);
+  const firma = local || (inicial?.serverDraftUid != null ? 'server:' + inicial.serverDraftUid :
+    firmaContexto(inicial?.inReplyTo, inicial?.reenvioDe));
   const anteriores = useMemo(() => local ? nuevosGuardados(remitente).filter(b => b.firma !== local) : [], [local, remitente]);
   const [errorEnvio, setErrorEnvio] = useState("");
   const enCurso = useRef(false);
@@ -677,8 +682,8 @@ function EditorCorreo({ abierto, onCerrar, onVerProgramados, inicial, remitente,
   // Al RETOMAR un borrador del servidor (`cuerpoHtml`), no se recupera el
   // local: el contenido bueno es el que vino del servidor.
   const recuperado = useMemo(
-    () => (inicial?.cuerpoHtml ? null : leerBorrador(remitente, firma)),
-    [remitente, firma, inicial?.cuerpoHtml],
+    () => (inicial?.serverDraftUid != null || inicial?.cuerpoHtml != null ? null : leerBorrador(remitente, firma)),
+    [remitente, firma, inicial?.cuerpoHtml, inicial?.serverDraftUid],
   );
   // Lo PESADO del borrador recuperado —adjuntos e imágenes pegadas—, que no
   // entra en localStorage (ver pesadoDelBorrador.ts). De esta pestaña llega al
@@ -1154,6 +1159,7 @@ function EditorCorreo({ abierto, onCerrar, onVerProgramados, inicial, remitente,
         {
           to: destinatarios,
           cc: copias,
+          bcc: ocultas,
           subject: subject.trim() || "(sin asunto)",
           html: conCid.html,
           text: textoParaCorreo(editor.getHTML()),

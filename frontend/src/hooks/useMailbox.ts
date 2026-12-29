@@ -90,6 +90,7 @@ export interface MailMessage {
   from: string;
   to: string;
   cc: string;
+  bcc?: string;
   subject: string;
   date: string;
   html: string | null;
@@ -1341,6 +1342,7 @@ export function useSaveServerDraft() {
       d: {
         to: string[];
         cc?: string[];
+        bcc?: string[];
         subject: string;
         html?: string;
         text?: string;

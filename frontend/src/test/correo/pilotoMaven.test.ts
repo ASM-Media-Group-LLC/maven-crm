@@ -81,7 +81,7 @@ describe("La bandeja original con el proveedor aislado", () => {
       });
     }
   });
-  it("respeta el formato y no envía una copia o adjunto incompleto ni recurre a Zoho", async () => {
+  it("respeta el formato y no envía listas excesivas o adjuntos incompletos ni recurre a Zoho", async () => {
     const mail = {
       action: "send",
       to: ["otro@maven-ai.me"],
@@ -90,7 +90,7 @@ describe("La bandeja original con el proveedor aislado", () => {
       html: "<b>Hola</b>",
     };
     for (
-      const dato of [{ cc: ["otro@example.com"] }, { attachments: [{}] }, {
+      const dato of [{ cc: Array(50).fill("otro@example.com") }, { attachments: [{}] }, {
         action: "schedule_send",
       }]
     ) {
@@ -99,6 +99,9 @@ describe("La bandeja original con el proveedor aislado", () => {
       );
     }
     expect(invocar).not.toHaveBeenCalled();
+    const grupo = {to:[...mail.to,"tercero@example.org"],cc:["visible@example.org"],bcc:["privado@example.org"]};
+    await operacion({...mail,...grupo});
+    expect(invocar.mock.lastCall?.[1].body).toMatchObject(grupo);
     await operacion(mail);
     expect(invocar.mock.lastCall?.[1].body).toMatchObject({
       action: "enviar",

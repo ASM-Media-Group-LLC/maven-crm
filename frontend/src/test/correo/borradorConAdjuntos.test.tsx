@@ -215,3 +215,21 @@ it("Redactar empieza sin el destinatario anterior y permite retomar sin borrar",
   expect(editorEnPantalla().getText()).toBe("Anterior");
   expect(nuevosGuardados(remitente)).toEqual([b]);
 });
+
+it.each([{ to: "elegido@example.org" }, { to: "elegido@example.org", serverDraftUid: 9, cuerpoHtml: "" }])(
+  "la ficha y el borrador vacío respetan la dirección elegida %o", async (inicial) => {
+    const { guardarBorrador, leerBorrador } = await import("@/lib/mailDraft");
+    const remitente = "prueba@example.org";
+    const viejo = { firma: "nuevo", subject: "Antiguo", to: "otro@example.org", cc: "", bcc: "oculto@example.org", html: "<p>Privado</p>", ts: Date.now() };
+    guardarBorrador(remitente, viejo);
+    render(<QueryClientProvider client={new QueryClient()}>
+      <MailComposer abierto onCerrar={() => {}} remitente={remitente} inicial={inicial} />
+    </QueryClientProvider>);
+    await waitFor(() => expect(editorEnPantalla().getText()).toBe(""));
+    expect(screen.queryByDisplayValue(viejo.subject)).toBeNull();
+    expect( leerBorrador(remitente, "nuevo")).toEqual(viejo);
+    act(() => { editorEnPantalla().commands.setContent("<p>Actual</p>"); });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(servidor.enviar.mock.lastCall?.[0]).toMatchObject({ to: [inicial.to], bcc: [] }));
+  },
+);
