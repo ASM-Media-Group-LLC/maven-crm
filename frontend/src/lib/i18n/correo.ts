@@ -6,7 +6,7 @@ export const PREFIJOS_CORREO = ["correo.", "mail."] as const;
 
 export const correo = {
   "mail.maven.pilotLimit": { es: "El ensayo admite un destinatario directo. Esta acción aún no está disponible.", en: "The pilot supports one direct recipient. This action is not available yet." },
-  "mail.maven.internal": { es: "Correo interno · Solo entre buzones activos de Maven. La recepción externa sigue en prueba.", en: "Internal mail · Active Maven mailboxes only. External delivery is still being tested." },
+  "mail.maven.internal": { es: "Puedes escribir a buzones activos de Maven. Fuera de Maven solo se permiten direcciones de prueba autorizadas. La recepción externa sigue en prueba.", en: "You can email active Maven mailboxes and approved external test addresses only. Incoming external mail is still being tested." },
   "mail.maven.title": { es: "Correo de Maven", en: "Maven Mail" },
   "mail.maven.subtitle": { es: "Buzones de la empresa", en: "Company mailboxes" },
   "mail.maven.return": { es: "Volver a Correo", en: "Back to Mail" },
@@ -40,12 +40,13 @@ export const correo = {
   "mail.maven.pilot": { es: "En prueba. Solo se permite enviar fuera de Maven a direcciones autorizadas.", en: "Pilot. Only approved addresses can receive external mail." },
   "mail.maven.permission": { es: "Activa el permiso de Correo para esta persona antes de crear su buzón.", en: "Enable Mail access for this person before creating their mailbox." },
   "mail.maven.duplicate": { es: "La dirección o el envío ya existe. Actualiza antes de repetirlo.", en: "Address or submission already exists. Refresh before retrying." },
-  "mail.maven.restricted": { es: "Esa dirección externa todavía no está autorizada.", en: "This external address is not yet approved." },
+  "mail.maven.restricted": { es: "No se envió el correo. Esa dirección externa aún no está autorizada.", en: "Email not sent. This external address is not yet approved." },
   "mail.maven.forbidden": { es: "No tienes acceso a este buzón o a esta acción.", en: "You do not have access to this mailbox or action." },
   "mail.maven.invalid": { es: "Revisa la dirección, el asunto y el mensaje.", en: "Check the email address, subject and message." },
   "mail.maven.unknown": { es: "No encontramos un buzón activo para esa dirección.", en: "No active mailbox was found for this address." },
   "mail.maven.config": { es: "El correo de Maven aún no está configurado.", en: "Maven Mail is not set up yet." },
   "mail.maven.provider": { es: "No se pudo confirmar la operación con Resend. Revisa Enviados antes de repetir un envío.", en: "Resend did not confirm the operation. Check Sent before resending." },
+  "mail.maven.sendUnconfirmed": { es: "No pudimos confirmar el envío. Revisa Enviados antes de volver a intentarlo.", en: "We could not confirm the send. Check Sent before trying again." },
   "mail.maven.error": { es: "No se pudo completar la operación. Actualiza para volver a intentarlo.", en: "Could not complete the operation. Refresh to retry." },
   "mail.maven.confirm": { es: "¿Pausar este buzón? El titular perderá el acceso y dejará de recibir mensajes aquí.", en: "Pause mailbox? The holder will lose access and stop receiving messages here." },
   "mail.maven.leave": { es: "¿Descartar este mensaje sin enviar?", en: "Discard this unsent message?" },
