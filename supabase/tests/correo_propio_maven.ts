@@ -35,11 +35,27 @@ try {
  insert into tenant_members values ('${t}','${a}'),('${t}','${b}'),('${t2}','${c}');
  grant select on profiles,tenant_members,tenants to service_role;`);
   await db.exec(sql);
+  await db.exec(
+    await Deno.readTextFile(
+      new URL(
+        "../migrations/20261229173021_correo_destinatarios_y_respuestas.sql",
+        import.meta.url,
+      ),
+    ),
+  );
   await db.exec(`set role service_role;
  insert into mm_boxes(id,tenant_id,domain,local_part,user_id,created_by) values
  ('${x}','${t}','maven-ai.me','demo.a','${a}','${a}'),
  ('${y}','${t}','maven-ai.me','demo.b','${b}','${a}'),
  ('${z}','${t2}','maven-ai.me','demo.c','${c}','${c}')`);
+  const permitir = async (user: string) =>
+    (await db.query<{ ok: boolean }>("select mm_recovery_permit($1,$2) as ok", [
+      user,
+      t,
+    ])).rows[0].ok;
+  assert.equal(await permitir(c), false);
+  assert.equal(await permitir(a), true);
+  assert.equal(await permitir(a), false);
   const send = (from = x, to = y, actor = a, id: string = event) =>
     db.query("select mm_internal($1,$2,$3,$4,$5,'Prueba','Hola')", [
       t,

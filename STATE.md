@@ -1,5 +1,8 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 29-dic · Correo en Backstage Continuidad. Publicados receptor firmado, Para/CC/CCO, respuestas, borradores y recuperación limitada. MX principal actualizado. Ambas pruebas desde Gmail llegaron una vez a Recibidos.
+> RR. HH. entrega las claves iniciales. Pendientes destinos alternos verificados para la recuperación del equipo y revisar el destino del despliegue automático antes de integrar a main.
+
 > 29-dic · Nuevo correo empieza vacío y permite retomar borradores. Envío externo con activación por empresa. Personal separa las instrucciones de la clave. Sigue pendiente la entrada externa y la entrega privada por RR. HH.
 
 > 29-dic · Las altas marcadas siguen exigiendo cambio si RR. HH. reemplaza la temporal antes del primer ingreso. Pendiente distinguir el restablecimiento administrativo una vez iniciada sesión.

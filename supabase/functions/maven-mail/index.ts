@@ -10,11 +10,14 @@ import { Webhook } from "npm:svix@1.76.1";
 import { corsFor } from "../_shared/cors.ts";
 import {
   asunto,
+  destinatariosEntrada,
+  destinos,
   direccion,
   dominioMaven,
-  entrega,
+  encabezados,
   exigir,
   Fallo,
+  idInternet,
   local,
   salida,
   texto,
@@ -41,7 +44,8 @@ async function proveedor(
     signal: AbortSignal.timeout(12000),
     method: payload ? "POST" : "GET",
     headers: {
-      "Authorization": "Bearer " + config("MAVEN_MAIL_RESEND_KEY"),
+      "Authorization": "Bearer " +
+        config(payload ? "MAVEN_MAIL_RESEND_KEY" : "MAVEN_MAIL_RECEIVE_KEY"),
       "Content-Type": "application/json",
       ...(intento ? { "Idempotency-Key": intento } : {}),
     },
@@ -57,7 +61,10 @@ type Adjunto = {
   size?: number;
   content_id?: string;
 };
-type Evento = { type: string; data: { email_id: string; to: string[] } };
+type Evento = {
+  type: string;
+  data: { email_id: string; received_for?: string[]; message_id?: string };
+};
 function firmado(req: Request, body: string): Evento {
   const wh = new Webhook(config("MAVEN_MAIL_SIGNING_SECRET"));
   try {
@@ -121,18 +128,39 @@ export async function atender(req: Request) {
     if (entrada) {
       const ev = firmado(req, await req.text());
       if (ev.type !== "email.received") return json({ ignored: true });
-      const alias = entrega(ev.data.to, domain);
-      if (!alias) return json({ ignored: true });
+      // El sobre firmado determina la entrega, incluso para copias ocultas.
+      // Los encabezados visibles del remitente nunca autorizan otra bandeja.
+      exigir(Array.isArray(ev.data.received_for), "provider");
+      const destinosFirmados = destinatariosEntrada({
+        to: ev.data.received_for,
+      }, domain);
+      if (!destinosFirmados.length) return json({ ignored: true });
       await activa();
-      const box = datos(
-        await boxes().eq("enabled", true).eq("local_part", alias).maybeSingle(),
-      );
-      if (!box || !await miembro(box.user_id)) return json({ ignored: true });
       const id = uuid(ev.data.email_id);
       const mail = await proveedor(
         "emails/receiving/" + id + "?html_format=cid",
       );
-      exigir(mail.id === id && entrega(mail.to, domain) === alias, "provider");
+      exigir(mail.id === id, "provider");
+      const comprobados = Array.isArray(mail.received_for)
+        ? new Set(destinatariosEntrada({ to: mail.received_for }, domain))
+        : null;
+      const aliases = new Set<string>();
+      for (const destino of destinosFirmados) {
+        if (comprobados) exigir(comprobados.has(destino), "provider");
+        try {
+          aliases.add(local(destino.split("@")[0]));
+        } catch { /* Sin buzón. */ }
+      }
+      exigir(aliases.size > 0, "provider");
+      const headers = new Map(
+        Object.entries(mail.headers ?? {}).map((
+          [k, v],
+        ) => [k.toLowerCase(), v]),
+      );
+      const original = idInternet(mail.message_id) ??
+        idInternet(headers.get("message-id")) ?? idInternet(ev.data.message_id);
+      const para = encabezados(mail.to).join(", ");
+      const cc = encabezados(mail.cc).join(", ");
       // El lector solo recibe HTML saneado y una alternativa en texto.
       const body = String(
         mail.text || String(mail.html ?? "").replace(/<[^>]*>/g, " "),
@@ -144,27 +172,42 @@ export async function atender(req: Request) {
         contentId: a.content_id || null,
         filename: String(a.filename || a.id).slice(0, 200),
       }));
-      datos(
-        await db.from("mm_messages").upsert({
-          tenant_id: tenant,
-          box_id: box.id,
-          direction: "in",
-          folder: "INBOX",
-          ...formato({
-            html: String(mail.html ?? "").slice(0, 500000),
-            in_reply_to: mail.headers?.["in-reply-to"],
-            references: mail.headers?.references,
+      let copias = 0;
+      for (const alias of aliases) {
+        const box = datos(
+          await boxes().eq("enabled", true).eq("local_part", alias)
+            .maybeSingle(),
+        );
+        if (!box || !await miembro(box.user_id)) continue;
+        datos(
+          await db.from("mm_messages").upsert({
+            recipients: para,
+            cc,
+            internet_id: original,
+            tenant_id: tenant,
+            box_id: box.id,
+            direction: "in",
+            folder: "INBOX",
+            ...formato({
+              html: String(mail.html ?? "").slice(0, 500000),
+              in_reply_to: headers.get("in-reply-to"),
+              references: headers.get("references"),
+            }),
+            event_id: id,
+            provider_id: id,
+            peer: String(mail.from).slice(0, 320),
+            subject: String(mail.subject ?? "").slice(0, 500),
+            body,
+            attachments,
+            status: "received",
+          }, {
+            onConflict: "box_id,direction,event_id",
+            ignoreDuplicates: true,
           }),
-          event_id: id,
-          provider_id: id,
-          peer: String(mail.from).slice(0, 320),
-          subject: String(mail.subject ?? "").slice(0, 500),
-          body,
-          attachments,
-          status: "received",
-        }, { onConflict: "box_id,direction,event_id", ignoreDuplicates: true }),
-      );
-      return json({ received: true });
+        );
+        copias++;
+      }
+      return json(copias ? { received: true } : { ignored: true });
     }
     const auth = req.headers.get("Authorization") ?? "";
     exigir(auth.startsWith("Bearer "), "forbidden");
@@ -314,6 +357,7 @@ export async function atender(req: Request) {
       const draft = {
         peer: destinatarios(b.to ?? []),
         cc: destinatarios(b.cc ?? []),
+        bcc: destinatarios(b.bcc ?? []),
         subject,
         body,
         ...formato(b),
@@ -374,7 +418,7 @@ export async function atender(req: Request) {
       const term = b.term ?? "";
       exigir(typeof term === "string" && term.length <= 80);
       let q = messages(
-        "id,uid,folder,direction,cc,event_id,thread_parent,thread_refs,peer,subject,status,created_at,snippet,read_at",
+        "id,uid,folder,direction,recipients,internet_id,cc,event_id,thread_parent,thread_refs,peer,subject,status,created_at,snippet,read_at",
       )
         .eq("folder", carpeta(b.folder ?? (b.sent ? "Enviado" : "INBOX")));
       if (b.read === "unread") q = q.is("read_at", null);
@@ -401,7 +445,7 @@ export async function atender(req: Request) {
     if (b.action === "abrir" || b.action === "adjunto") {
       const msg = datos(
         await db.from("mm_messages").select(
-          "body,html,remote_images,cc,folder,attachments,provider_id,direction,read_at,peer,subject,created_at",
+          "body,html,remote_images,recipients,cc,bcc,folder,attachments,provider_id,direction,read_at,peer,subject,created_at",
         ).eq(
           "tenant_id",
           tenant,
@@ -425,6 +469,8 @@ export async function atender(req: Request) {
           remote_images: msg.remote_images,
           folder: msg.folder,
           cc: msg.cc,
+          bcc: msg.direction === "draft" ? msg.bcc : undefined,
+          recipients: msg.recipients,
           attachments: msg.attachments,
           peer: msg.peer,
           subject: msg.subject,
@@ -442,59 +488,84 @@ export async function atender(req: Request) {
     }
     exigir(b.action === "enviar");
     const meta = formato(b);
-    exigir(!b.cc?.length && !b.bcc?.length && !b.menciones?.length);
-    const to = direccion(b.to),
-      subject = asunto(b.subject || "(sin asunto)"),
+    exigir(!b.menciones?.length);
+    const { to, cc, bcc, all } = destinos(b);
+    const subject = asunto(b.subject || "(sin asunto)"),
       body = !b.body?.trim() && (meta.files.length || meta.html)
         ? ""
         : texto(b.body, 50000),
       event = uuid(b.event);
-    const dest = salida(
-      to,
-      domain,
-      (Deno.env.get("MAVEN_MAIL_ALLOW") || "").toLowerCase().split(",").map(
-        (s) => s.trim(),
-      ),
-      externa,
-    );
-    if (dest) {
-      const other = datos(
-        await boxes().eq("local_part", dest).eq("enabled", true).maybeSingle(),
+    const permitidos = (Deno.env.get("MAVEN_MAIL_ALLOW") || "").toLowerCase()
+      .split(",").map((s) => s.trim());
+    const localParts = all.map((d) => salida(d, domain, permitidos, externa))
+      .filter((a): a is string => a !== null);
+    const fuera = (d: string) => !d.endsWith("@" + domain);
+    const externos = to.filter(fuera);
+    const copias = cc.filter(fuera);
+    const ocultas = bcc.filter(fuera);
+    const hayExternos = externos.length + copias.length + ocultas.length > 0;
+    // Resend exige Para. No convertir una copia oculta en una dirección visible.
+    if (!externos.length && copias.length) externos.push(copias.shift()!);
+    exigir(!hayExternos || externos.length > 0, "invalid");
+    if (hayExternos) config("MAVEN_MAIL_RESEND_KEY");
+    const receptores = [];
+    if (localParts.length) {
+      const rows = datos(
+        await boxes().eq("enabled", true).in("local_part", localParts),
       );
-      exigir(other && await miembro(other.user_id), "unknown");
-      datos(
-        await db.rpc("mm_internal", {
-          p_tenant: tenant,
-          p_sender: box.id,
-          p_receiver: other.id,
-          p_actor: actor,
-          p_event: event,
-          p_subject: subject,
-          p_body: body,
-          p_meta: meta,
-        }),
-      );
+      exigir(rows && rows.length === localParts.length, "unknown");
+      for (const row of rows) {
+        exigir(
+          localParts.includes(row.local_part) && await miembro(row.user_id),
+          "unknown",
+        );
+        receptores.push(row);
+      }
+    }
+    const base = {
+      tenant_id: tenant,
+      event_id: event,
+      subject,
+      body,
+      ...meta,
+      cc: cc.join(", "),
+      recipients: to.join(", "),
+    };
+    const remitente = box.local_part + "@" + domain;
+    const out = {
+      ...base,
+      box_id: box.id,
+      direction: "out",
+      folder: "Enviado",
+      peer: base.recipients,
+      bcc: bcc.join(", "),
+      read_at: new Date().toISOString(),
+      status: hayExternos ? "pending" : "accepted",
+    };
+    const internas = receptores.map((r) => ({
+      ...base,
+      box_id: r.id,
+      direction: "in",
+      folder: "INBOX",
+      peer: remitente,
+      status: "received",
+      bcc: "",
+      read_at: null,
+    }));
+    // Un único insert atómico para todo el grupo interno. Las copias ocultas
+    // solo aparecen en la fila privada del remitente.
+    if (!hayExternos) {
+      datos(await db.from("mm_messages").insert([out, ...internas]));
     } else {
-      config("MAVEN_MAIL_RESEND_KEY");
       const pending = datos(
-        await db.from("mm_messages").insert({
-          tenant_id: tenant,
-          box_id: box.id,
-          direction: "out",
-          folder: "Enviado",
-          read_at: new Date().toISOString(),
-          ...meta,
-          event_id: event,
-          peer: to,
-          subject,
-          body,
-          status: "pending",
-        }).select("id").single(),
+        await db.from("mm_messages").insert(out).select("id").single(),
       );
       exigir(pending, "unavailable");
       const result = await proveedor("emails", {
         from: box.local_part + "@" + domain,
-        to: [to],
+        to: externos,
+        ...(copias.length ? { cc: copias } : {}),
+        ...(ocultas.length ? { bcc: ocultas } : {}),
         subject,
         text: body || undefined,
         html: meta.html || undefined,
@@ -517,6 +588,7 @@ export async function atender(req: Request) {
           }
           : {}),
       }, pending.id);
+      if (internas.length) datos(await db.from("mm_messages").insert(internas));
       datos(
         await db.from("mm_messages").update({
           status: "accepted",

@@ -5,7 +5,7 @@
 export const PREFIJOS_CORREO = ["correo.", "mail."] as const;
 
 export const correo = {
-  "mail.maven.pilotLimit": { es: "El ensayo admite un destinatario directo. Esta acción aún no está disponible.", en: "The pilot supports one direct recipient. This action is not available yet." },
+  "mail.maven.pilotLimit": { es: "Revisa los destinatarios y adjuntos. El máximo es de 50 direcciones y algunas acciones aún no están disponibles.", en: "Check recipients and attachments. Up to 50 addresses are allowed and some actions are not available yet." },
   "mail.maven.internal": { es: "Puedes escribir a buzones activos de Maven. Fuera de Maven solo se permiten direcciones de prueba autorizadas. La recepción externa sigue en prueba.", en: "You can email active Maven mailboxes and approved external test addresses only. Incoming external mail is still being tested." },
   "mail.maven.title": { es: "Correo de Maven", en: "Maven Mail" },
   "mail.maven.subtitle": { es: "Buzones de la empresa", en: "Company mailboxes" },

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buzonGuardado } from "@/hooks/useMailbox";
 
 // PANTALLAS AL INSTANTE (19/11/2026). Meta del dueño: Dashboard, Cowork,
@@ -112,12 +112,21 @@ describe("pantallas al instante", () => {
 describe("el buzón guardado (anticipo del Correo)", () => {
   beforeEach(() => localStorage.clear());
 
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it("el correo propio ignora una casilla anterior guardada incluso si figura activa", () => {
+    vi.stubEnv("VITE_MAVEN_MAIL", "true");
+    localStorage.setItem("maven:buzon:u1", JSON.stringify({ email_address: "a@maven-ai.me", is_active: true, has_error: false, created_at: "x", last_used_at: null }));
+    expect(buzonGuardado("u1")).toBeUndefined();
+  });
+
   it("sin nada guardado no hay anticipo", () => {
     expect(buzonGuardado("u1")).toBeUndefined();
     expect(buzonGuardado(undefined)).toBeUndefined();
   });
 
   it("un buzón activo guardado sirve de anticipo; uno inactivo o roto no", () => {
+    vi.stubEnv("VITE_MAVEN_MAIL", "false");
     localStorage.setItem("maven:buzon:u1", JSON.stringify({ email_address: "a@maven-ai.me", is_active: true, has_error: false, created_at: "x", last_used_at: null }));
     expect(buzonGuardado("u1")?.email_address).toBe("a@maven-ai.me");
     expect(buzonGuardado("u2")).toBeUndefined();

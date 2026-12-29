@@ -525,7 +525,7 @@ export default function CorreoPage() {
   useEffect(() => {
     const to = params.get("to");
     if (!to || !hayBuzon) return;
-    setRedactar({ to, subject: params.get("asunto") ?? undefined });
+    setRedactar({ nuevo: true, to, subject: params.get("asunto") ?? undefined });
     const limpio = new URLSearchParams(params);
     limpio.delete("to");
     limpio.delete("asunto");
@@ -1304,6 +1304,7 @@ export default function CorreoPage() {
       cc: m.cc ? direccionesDe(m.cc).join(", ") || undefined : undefined,
       subject: m.subject === SIN_ASUNTO ? "" : m.subject,
       cuerpoHtml: cuerpoHtml ?? undefined,
+      bcc: m.bcc || undefined,
       serverDraftUid: uid,
       // Un borrador de RESPUESTA sigue colgado de su conversación: sin esto,
       // re-guardarlo o mandarlo cortaba el hilo.

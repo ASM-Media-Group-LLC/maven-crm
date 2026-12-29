@@ -58,9 +58,71 @@ export function entrega(to: unknown, domain: string) {
     return null;
   }
 }
-export function salida(to: string, domain: string, permitidos: string[], externa = false) {
+export function salida(
+  to: string,
+  domain: string,
+  permitidos: string[],
+  externa = false,
+) {
   const [alias, host] = direccion(to).split("@");
   if (host === domain) return local(alias);
   exigir(externa || permitidos.includes(direccion(to)), "restricted");
   return null;
+}
+
+// Normalizar una sola vez, sin permitir que CCO se copie en los encabezados visibles.
+export function destinos(b: Record<string, unknown>) {
+  const seen = new Set<string>();
+  function lista(values: unknown) {
+    exigir(Array.isArray(values) && values.length <= 50);
+    const out: string[] = [];
+    for (const raw of values) {
+      exigir(typeof raw === "string");
+      const address = direccion(raw);
+      if (!seen.has(address)) out.push(address);
+      seen.add(address);
+    }
+    return out;
+  }
+  const to = lista(typeof b.to === "string" ? [b.to] : b.to);
+  const cc = lista(b.cc ?? []);
+  const bcc = lista(b.bcc ?? []);
+  exigir(to.length > 0 && seen.size <= 50);
+  return { to, cc, bcc, all: [...seen] };
+}
+
+export function encabezados(values: unknown) {
+  if (!Array.isArray(values)) return [];
+  const result = new Set<string>();
+  for (const s of values) {
+    if (typeof s !== "string" || /[\r\n]/.test(s)) continue;
+    try {
+      result.add(direccion(s.match(/<([^<>]+)>$/)?.[1] ?? s));
+    } catch { /* Una dirección inválida no debe descartar las demás. */ }
+  }
+  return [...result];
+}
+
+export function destinatariosEntrada(
+  ev: Record<string, unknown>,
+  domain: string,
+) {
+  const list = [
+    ...encabezados(ev.to),
+    ...encabezados(ev.cc),
+    ...encabezados(ev.bcc),
+  ];
+  // Solo la casilla de prueba autorizada, sin habilitar dominios arbitrarios.
+  return [
+    ...new Set(list.filter((a) =>
+      a.endsWith("@" + domain) ||
+      a === "alvaro@prueba.maven-ai.me"
+    )),
+  ];
+}
+
+export function idInternet(value: unknown) {
+  if (typeof value !== "string") return null;
+  const s = value.trim();
+  return /^<[^<>\s]{1,250}>$/.test(s) ? s : null;
 }
