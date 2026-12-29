@@ -7,7 +7,7 @@
 // importa RUTA_GUIA_APP en vez de escribir la ruta a mano.
 
 import { DESCARGA_MAC, DESCARGA_WINDOWS } from "@/lib/coworkSoloApp";
-import { SUPABASE_URL_KASH } from "@/lib/conexionSupabase";
+const DESCARGAS = "https://app.maven-ai.me/assets/descargas";
 
 /** La ruta de la guía. */
 export const RUTA_GUIA_APP = "/app";
@@ -25,13 +25,13 @@ export function esCelularOTableta(ua: string, tactil: boolean): boolean {
   return tactil || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
 }
 
-/** El instalador de cada sistema (bucket público `descargas`). */
+/** El instalador de cada sistema (dominio de Maven). */
 export function archivoDeDescarga(sistema: SistemaGuia): string {
   return sistema === "mac" ? DESCARGA_MAC : DESCARGA_WINDOWS;
 }
 
-export function urlDeDescarga(sistema: SistemaGuia, base: string | undefined = SUPABASE_URL_KASH): string {
-  return `${base ?? ""}/storage/v1/object/public/descargas/${archivoDeDescarga(sistema)}`;
+export function urlDeDescarga(sistema: SistemaGuia): string {
+  return `${DESCARGAS}/${archivoDeDescarga(sistema)}`;
 }
 
 /** Descargar Y ver la guía a la vez (18/11/2026: a Daniel le salió el aviso azul

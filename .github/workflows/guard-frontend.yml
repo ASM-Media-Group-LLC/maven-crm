@@ -75,6 +75,7 @@ on:
       - "nginx.conf"
       # La app de computador (permisoPantallaMac.test.ts lee su código).
       - "desktop/src/**"
+      - "desktop/package.json"
 
 permissions:
   contents: read
