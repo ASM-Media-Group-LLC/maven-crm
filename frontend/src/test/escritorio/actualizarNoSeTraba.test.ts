@@ -42,3 +42,12 @@ describe("la actualización no entra en bucle", () => {
     expect(main).toMatch(/will-prevent-unload", \(ev\) => \{ if \(estado\.saliendo\) ev\.preventDefault\(\); \}/);
   });
 });
+
+
+const paquete = Object.values(import.meta.glob("../../../../desktop/package.json", { query: "?raw", import: "default", eager: true }))[0] as string;
+it("el actualizador y la reparación manual usan el mismo origen estable", () => {
+  const origen = "https://app.maven-ai.me/assets/descargas";
+  expect(JSON.parse(paquete).build.publish).toEqual([{ provider: "generic", url: origen }]);
+  expect(actualizar).toContain(`const DESCARGAS = "${origen}";`);
+  expect(actualizar).not.toContain(".supabase.co/");
+});

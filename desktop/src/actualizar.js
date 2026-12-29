@@ -1,6 +1,6 @@
 // SE ACTUALIZA SOLA.
 //
-// Busca versión nueva en el balde público `descargas` de Supabase (ahí se suben
+// Busca versión nueva en el dominio de Maven (ahí se suben
 // latest.yml / latest-mac.yml con cada versión):
 //   - al abrir (a los 30 s),
 //   - cada 15 minutos (Alvaro, 17/11/2026: antes era cada 4 horas y la versión
@@ -38,7 +38,7 @@ const MINIMO_ENTRE_BUSQUEDAS = 60 * 1000;
 const TRABADA_CON_VERSION_MS = 2 * 60 * 60 * 1000;
 const TRABADA_SIN_BUSCAR_MS = 24 * 60 * 60 * 1000;
 const AVISO_TRABADA_CADA_MS = 24 * 60 * 60 * 1000;
-const BALDE = "https://lsagslbkliprespbyhts.supabase.co/storage/v1/object/public/descargas";
+const DESCARGAS = "https://app.maven-ai.me/assets/descargas";
 const TOPE_REGISTRO = 512 * 1024;
 
 // SIN BUCLE DE «ACTUALIZANDO» (Alvaro, 07/12/2026: «se queda updating, se cierra
@@ -97,7 +97,7 @@ function estaTrabada({ ahora, lista, disponibleDesde, ultimaBien, arranque }) {
 
 /** El instalador completo de esta compu. */
 function instaladorCompleto(plataforma = process.platform) {
-  return `${BALDE}/${plataforma === "win32" ? "Maven-Windows.exe" : "Maven-Mac.dmg"}`;
+  return `${DESCARGAS}/${plataforma === "win32" ? "Maven-Windows.exe" : "Maven-Mac.dmg"}`;
 }
 
 function iniciarActualizaciones(ventana) {

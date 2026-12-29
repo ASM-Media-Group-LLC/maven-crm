@@ -68,7 +68,7 @@ describe("la guía: lo que decide", () => {
   it("cada sistema baja su instalador del bucket público", () => {
     expect(archivoDeDescarga("mac")).toBe("Maven-Mac.dmg");
     expect(archivoDeDescarga("windows")).toBe("Maven-Windows.exe");
-    expect(urlDeDescarga("windows", "https://x.supabase.co")).toBe("https://x.supabase.co/storage/v1/object/public/descargas/Maven-Windows.exe");
+    expect(urlDeDescarga("windows")).toBe("https://app.maven-ai.me/assets/descargas/Maven-Windows.exe");
   });
 });
 
@@ -131,7 +131,7 @@ describe("la guía: la página", () => {
     expect(pestanas[0].getAttribute("aria-selected")).toBe("true");
     const descargas = screen.getAllByRole("link", { name: /guiaApp\.descargarPara/ });
     expect(descargas.length).toBeGreaterThan(0);
-    for (const d of descargas) expect(d.getAttribute("href")).toMatch(/\/storage\/v1\/object\/public\/descargas\/Maven-Windows\.exe$/);
+    for (const d of descargas) expect(d.getAttribute("href")).toMatch(/\/assets\/descargas\/Maven-Windows\.exe$/);
     expect(screen.getByRole("link", { name: /guiaApp\.yaLaTengo$/ }).getAttribute("href")).toBe("maven://abrir?ruta=%2Fcowork");
     expect(screen.getByText("guiaApp.paso.instalar.windowsAviso")).toBeTruthy();
     expect(screen.getByText("guiaApp.dibujo.smartscreen")).toBeTruthy();

@@ -22,8 +22,7 @@ const isPlaceholder = (v: string | undefined): boolean => !v || v.startsWith("__
 const rawUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const rawKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
-/** Kash, siempre (la base de siempre). Para lo que vive SOLO en Kash: los instaladores
- *  de la app (balde público `descargas`) y la telemetría del dominio viejo. */
+/** Kash, siempre (la base de siempre). Conserva la telemetría del dominio viejo. */
 export const SUPABASE_URL_KASH = isPlaceholder(rawUrl) ? PROD_URL : (rawUrl as string);
 export const SUPABASE_KEY_KASH = isPlaceholder(rawKey) ? PROD_PUBLISHABLE_KEY : (rawKey as string);
 

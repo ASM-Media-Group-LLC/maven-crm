@@ -9,7 +9,7 @@ import { SUPABASE_URL, SUPABASE_URL_KASH, DESTINO_SUPABASE, urlDeFuncion } from 
 //     llamado a las funciones de Kash con un token del edificio).
 //  2. Con la puerta apagada (lo de hoy): Kash, igual que siempre — también ante un
 //     enlace de invitación del edificio.
-//  3. Lo que vive SOLO en Kash (instaladores, telemetría del dominio viejo) sigue en Kash.
+//  3. Lo que vive SOLO en Kash (telemetría del dominio viejo) sigue en Kash.
 //  4. Al entrar: Kash al tablero, el edificio a la casa de la plataforma.
 
 const fuentes = (import.meta as unknown as {
@@ -69,9 +69,10 @@ describe("2. puerta apagada → Kash, igual que siempre", () => {
 });
 
 describe("3. lo que vive solo en Kash sigue en Kash", () => {
-  it("instaladores y telemetría del dominio viejo usan SUPABASE_URL_KASH", () => {
-    expect(fuentes["/frontend/src/lib/guiaApp.ts"]).toMatch(/base: string \| undefined = SUPABASE_URL_KASH/);
-    expect(fuentes["/frontend/src/pages/portada/Portada.tsx"]).toMatch(/const DESCARGAS = `\$\{SUPABASE_URL_KASH\}/);
+  it("los instaladores usan el dominio de Maven y la telemetría sigue en Kash", () => {
+    expect(fuentes["/frontend/src/lib/guiaApp.ts"]).toContain("https://app.maven-ai.me/assets/descargas");
+    expect(fuentes["/frontend/src/pages/portada/Portada.tsx"]).toContain('urlDeDescarga("mac")');
+    expect(fuentes["/frontend/src/pages/portada/Portada.tsx"]).toContain('urlDeDescarga("windows")');
     expect(fuentes["/frontend/src/lib/dominioCanonico.ts"]).toMatch(/\$\{SUPABASE_URL_KASH\}\/functions\/v1\/dominio-legacy-hit/);
   });
 });
