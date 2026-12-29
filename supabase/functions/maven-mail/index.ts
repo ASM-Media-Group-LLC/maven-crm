@@ -80,6 +80,8 @@ export async function atender(req: Request) {
   try {
     const domain = dominioMaven(config("MAVEN_MAIL_DOMAIN"));
     const tenant = uuid(config("MAVEN_MAIL_TENANT"));
+    // Activación explícita por empresa. Cambiar de empresa no hereda el permiso.
+    const externa = Deno.env.get("MAVEN_MAIL_EXTERNAL_TENANT") === tenant;
     const url = config("SUPABASE_URL");
     const db = createClient(url, config("SUPABASE_SERVICE_ROLE_KEY"), {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -244,7 +246,7 @@ export async function atender(req: Request) {
         people,
         boxes: list,
         external: !!Deno.env.get("MAVEN_MAIL_RESEND_KEY") &&
-          !!Deno.env.get("MAVEN_MAIL_ALLOW"),
+          (externa || !!Deno.env.get("MAVEN_MAIL_ALLOW")),
       });
     }
     const box = datos(
@@ -453,6 +455,7 @@ export async function atender(req: Request) {
       (Deno.env.get("MAVEN_MAIL_ALLOW") || "").toLowerCase().split(",").map(
         (s) => s.trim(),
       ),
+      externa,
     );
     if (dest) {
       const other = datos(

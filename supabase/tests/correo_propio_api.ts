@@ -16,10 +16,13 @@ const vars = {
   SUPABASE_SERVICE_ROLE_KEY: "fake",
   MAVEN_MAIL_SIGNING_SECRET: signing,
   MAVEN_MAIL_RESEND_KEY: "fake",
+  MAVEN_MAIL_EXTERNAL_TENANT: "",
   MAVEN_MAIL_ALLOW: "tester@example.org",
 };
 const realFetch = globalThis.fetch;
 let inicial = false;
+let destinoEsperado = "tester@example.org";
+let aliasActual = "demo";
 let allowed = true, owner = false, requests = 0, inserted = 0;
 const ok = (data: unknown) => Response.json(data);
 const incoming = {
@@ -40,8 +43,8 @@ const fake: typeof fetch = async (input, opts) => {
     assert.equal(p, "/emails");
     assert.equal(req.method, "POST");
     const payload = await req.json();
-    assert.equal(payload.from, "demo@maven-ai.me");
-    assert.deepEqual(payload.to, ["tester@example.org"]);
+    assert.equal(payload.from, aliasActual + "@maven-ai.me");
+    assert.deepEqual(payload.to, [destinoEsperado]);
     assert.ok(
       payload.html.includes("Hola") && !payload.html.includes("<script"),
     );
@@ -67,7 +70,7 @@ const fake: typeof fetch = async (input, opts) => {
       if (url.searchParams.get("id") !== "eq." + box) return ok([]);
     }
     assert.equal(url.searchParams.get("enabled"), "eq.true");
-    return ok([{ id: box, user_id: actor, local_part: "demo", enabled: true }]);
+    return ok([{ id: box, user_id: actor, local_part: aliasActual, enabled: true }]);
   }
   if (p.endsWith("/mm_messages")) {
     if (req.method === "GET") {
@@ -212,6 +215,25 @@ try {
   });
   assert.equal(requests, 2);
   assert.equal(inserted, 1);
+  Deno.env.set("MAVEN_MAIL_EXTERNAL_TENANT", crypto.randomUUID());
+  assert.equal((await call({ ...send, to: "other@example.org" })).data.error, "restricted");
+  Deno.env.set("MAVEN_MAIL_EXTERNAL_TENANT", tenant);
+  allowed = false;
+  assert.equal((await call({ ...send, to: "other@example.org" })).status, 403);
+  allowed = true;
+  inicial = true;
+  assert.equal((await call({ ...send, to: "other@example.org" })).status, 403);
+  inicial = false;
+  assert.equal((await call({ ...send, box: other, to: "other@example.org" })).status, 403);
+  assert.equal(requests, 2);
+  for (let i = 0; i < 45; i++) {
+    aliasActual = "persona." + i;
+    destinoEsperado = "destino" + i + "@example.org";
+    const r = await call({ ...send, event: crypto.randomUUID(), to: destinoEsperado });
+    assert.deepEqual(r.data, { sent: true });
+  }
+  assert.equal(requests, 47);
+  console.log("OK: 45 remitentes simulados. Empresa distinta, buzón ajeno, permiso ausente y clave inicial bloqueados.");
   console.log(
     "OK: sin sesión, rol, lectura cruzada, remitente, lista autorizada, firma, envío y entrada con adjunto simulado.",
   );

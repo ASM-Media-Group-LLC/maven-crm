@@ -440,6 +440,7 @@ export const correo = {
   "mail.draft.deleteFailed": { es: "El servidor de correo no pudo eliminar el borrador.", en: "The mail server couldn't delete the draft." },
   "mail.draft.fetchError": { es: "No se pudieron traer los adjuntos del borrador: {error}. Inténtalo de nuevo; sin ellos no se abre, para no perderlos al guardar.", en: "Couldn't fetch the draft's attachments: {error}. Try again; it doesn't open without them, so they aren't lost when saving." },
   "mail.draft.tooBig": { es: "Los adjuntos de este borrador pesan {mb} MB y Maven acepta hasta 20 MB.", en: "This draft's attachments weigh {mb} MB and Maven accepts up to 20 MB." },
+  "mail.comp.resumeLocal": { es: "Retomar borrador", en: "Resume draft" },
   "mail.comp.newEmail": { es: "Nuevo correo", en: "New email" },
   "mail.comp.fromAddress": { es: "Desde {email}", en: "From {email}" },
   "mail.comp.resumedDraft": { es: "Retomaste un borrador que habías empezado.", en: "You picked up a draft you had started." },

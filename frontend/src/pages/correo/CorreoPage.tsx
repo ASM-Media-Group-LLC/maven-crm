@@ -1425,7 +1425,7 @@ export default function CorreoPage() {
             <RefreshCw className={cn("h-4 w-4", lista.isFetching && "animate-spin")} />
           </button>
           <Button
-            onClick={() => setRedactar({})}
+            onClick={() => setRedactar({ nuevo: true })}
             className="h-9 shrink-0 gap-2 rounded-full px-3 sm:px-5"
             aria-label={t("mail.compose")}
             title={t("mail.compose")}
