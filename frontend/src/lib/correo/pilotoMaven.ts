@@ -39,7 +39,28 @@ async function pedir<T>(body: Record<string, unknown>): Promise<T> {
     body,
   });
   if (error || !data || data.error) {
-    throw new Error(traducir("mail.maven.error"));
+    // En respuestas HTTP 4xx la función devuelve el motivo en el cuerpo.
+    // Mostrar solo mensajes propios, nunca la respuesta del proveedor.
+    let codigo: unknown = data?.error;
+    if (error?.context instanceof Response) {
+      try {
+        codigo = (await error.context.clone().json())?.error;
+      } catch {
+        codigo = undefined;
+      }
+    }
+    switch (codigo) {
+      case "restricted":
+      case "unknown":
+      case "forbidden":
+      case "invalid":
+      case "duplicate":
+      case "provider":
+      case "config":
+        throw new Error(traducir(`mail.maven.${codigo}`));
+      default:
+        throw new Error(traducir(body.action === "enviar" ? "mail.maven.sendUnconfirmed" : "mail.maven.error"));
+    }
   }
   return data as T;
 }

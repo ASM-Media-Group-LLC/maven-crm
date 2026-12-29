@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 29-dic · Correo distingue dirección externa restringida, buzón inactivo y envío sin confirmar. Sigue en piloto con lista de destinos. Pendiente validar recepción externa antes de mover el dominio.
+
 > 28-dic · Correo propio de Maven en piloto con un único dominio. Interfaz de Correo intacta, conexión de ensayo mediante useMailbox, buzones por titular, envío interno y pruebas externas restringidas. Carpetas, acciones, borradores, formato y adjuntos en ensayo. Sin cambio DNS. Falta piloto real y respaldo antes del corte. Ver docs/correo-propio-maven.md.
 
 > 28 dic · Escritorio y guía en app.maven-ai.me/assets/descargas. Publicar paquetes firmados con desktop/distribuir.sh. Las instalaciones que buscan el origen eliminado requieren reinstalación única. Verificar la primera actualización en ambos sistemas.

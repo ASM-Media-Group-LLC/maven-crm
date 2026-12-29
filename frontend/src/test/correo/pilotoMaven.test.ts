@@ -39,6 +39,21 @@ describe("La bandeja original con el proveedor aislado", () => {
       return { data: { sent: true } };
     });
   });
+  it.each([
+    ["restricted", "restricted"],
+    ["unknown", "unknown"],
+    ["provider", "provider"],
+    ["detalle privado", "sendUnconfirmed"],
+  ])("explica %s sin reenviar ni exponer el error original", async (error, clave) => {
+    invocar.mockResolvedValueOnce({
+      data: { actor: "a", domain: "maven-ai.me", box: { id: "box-a", local_part: "prueba", user_id: "a" } },
+    }).mockResolvedValueOnce({
+      error: { context: new Response(JSON.stringify({ error }), { status: 400 }) },
+    });
+    await expect(operacion({ action: "send", to: ["prueba@example.org"], text: "Hola" }))
+      .rejects.toThrow("mail.maven." + clave);
+    expect(invocar).toHaveBeenCalledTimes(2);
+  });
   it("muestra el buzón del titular y rechaza otra sesión", async () => {
     expect((await buzon("a"))?.email_address).toBe("prueba@maven-ai.me");
     await expect(buzon("b")).rejects.toThrow("mail.maven.forbidden");
