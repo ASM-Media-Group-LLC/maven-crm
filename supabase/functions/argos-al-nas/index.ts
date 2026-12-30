@@ -29,6 +29,7 @@ const LOTE = Number(Deno.env.get("ARGOS_NAS_LOTE") ?? 300); // copiar por ronda
 const CONCURRENCIA = Number(Deno.env.get("ARGOS_NAS_CONC") ?? 8); // subidas a la vez
 const BORRAR_LOTE = Number(Deno.env.get("ARGOS_NAS_BORRAR") ?? 400); // borrar del buzón por ronda
 const HORAS_BUZON = Number(Deno.env.get("ARGOS_NAS_HORAS") ?? 168); // 7 días en Supabase (respaldo, Alvaro 02/11)
+const INICIO = Deno.env.get("ARGOS_NAS_DESDE");
 const DIAS_RETENCION = 30; // retención en el NAS
 const VENCE_SUBIR = 12 * 3600;
 const VENCE_BORRAR = 10 * 60;
@@ -105,6 +106,11 @@ Deno.serve(async (req: Request) => {
     .then((r) => r.json()).catch(() => null) as { raices?: { ok: boolean }[] } | null;
   if (!salud?.raices?.length || !salud.raices.every((r) => r.ok)) { await diag("nas_caido"); return json({ ok: true, skip: "nas-caido" }); }
 
+  // La fecha se fija una vez por proyecto. Una reimportación antigua no habilita borrados.
+  if (!INICIO || !Number.isFinite(Date.parse(INICIO))) {
+    await diag("sin_fecha_inicio"); return json({ ok: false, error: "sin-fecha-inicio" }, 503);
+  }
+  const inicio = new Date(INICIO).toISOString();
   const ahoraMs = Date.now();
   const corteRet = new Date(ahoraMs - DIAS_RETENCION * 86400_000).toISOString();
   const errores: string[] = [];
@@ -114,7 +120,7 @@ Deno.serve(async (req: Request) => {
     .from("monitor_capturas")
     .select("id, user_id, path, created_at")
     .is("nas_path", null)
-    .gte("created_at", corteRet)
+    .gte("created_at", inicio).gte("created_at", corteRet)
     .not("path", "is", null)
     .order("created_at", { ascending: true })
     .limit(LOTE);
@@ -155,7 +161,7 @@ Deno.serve(async (req: Request) => {
   const { data: aBorrar, error: errBuzon } = await admin.from("monitor_capturas")
     .select("id, user_id, path, nas_path, en_nas")
     .not("nas_path", "is", null).eq("en_nas", false).not("path", "is", null)
-    .gte("created_at", corteRet).lt("created_at", corteBuzon)
+    .gte("created_at", inicio).gte("created_at", corteRet).lt("created_at", corteBuzon)
     .order("created_at", { ascending: true }).limit(BORRAR_LOTE);
   if (errBuzon || !aBorrar) { await diag("error_buzon"); return json({ ok: false, error: "buzon" }, 503); }
   const liberar: string[] = [];
@@ -180,7 +186,7 @@ Deno.serve(async (req: Request) => {
   // Fase 3. Solo se retiran del índice las capturas vencidas con borrado confirmado.
   const { data: aPurgar, error: errPurga } = await admin.from("monitor_capturas")
     .select("id, user_id, path, nas_path, en_nas")
-    .lt("created_at", corteRet).order("created_at", { ascending: true }).limit(BORRAR_LOTE);
+    .gte("created_at", inicio).lt("created_at", corteRet).order("created_at", { ascending: true }).limit(BORRAR_LOTE);
   if (errPurga || !aPurgar) { await diag("error_retencion"); return json({ ok: false, error: "retencion" }, 503); }
   const retirar: string[] = [];
   await enTandas(aPurgar as Captura[], CONCURRENCIA, async f => {

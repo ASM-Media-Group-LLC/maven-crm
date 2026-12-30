@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 30 dic · Argos comprueba recibos del NAS y conserva el índice si falla una eliminación. Retención de 30 días para capturas indexadas. Verificar conexión, tareas y primera copia antes de activar.
+> 30 dic · Argos comprueba recibos del NAS y conserva el índice si falla una eliminación. Retención de 30 días desde ARGOS_NAS_DESDE, sin tocar capturas anteriores. Pantallas con ARGOS_PANTALLAS_GEMINI_API_KEY y control de presupuesto. Verificar conexión, tareas y primera copia antes de activar.
 
 > 29 dic · Cowork solo redirige con turno y sala vigentes y horario confirmado. Accesos busca por partes y distingue equipo vacío. Pendiente validar asignaciones tras la recuperación.
 
