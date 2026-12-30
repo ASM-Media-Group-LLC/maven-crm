@@ -215,10 +215,11 @@ type Celda = { arriba: string; abajo: string; nivel: Nivel | "ahora"; tenue: boo
 /** LAS SALIDAS CON SU HORA (Alvaro, 29/11/2026): «12:31 PM – 1:02 PM (31 min)» o, si
  *  las dos horas son de la misma mitad del día, «10:05 – 10:14 AM (9 min)». La que sigue
  *  abierta, «10:05 AM – ahora (9 min)». Las primeras 4 y «y N más». */
-function lineasSalidas(t: Tr, tramos: FilaTurno["comida"] | undefined, ahora: number): string[] {
+function lineasSalidas(t: Tr, tramos: FilaTurno["comida"] | undefined, ahora: number, abierta: number | null): string[] {
   const { items, mas } = listaDeSalidas(tramos, ahora);
   const lineas = items.map((x) => {
     const a = hora(x.inicio);
+    if (x.fin == null && x.inicio !== abierta) return `${a} · ${t("hr.turno.pausas.pendiente")}`;
     const rango = x.fin == null ? t("hr.turno.rangoAhora", { h: a })
       : a.slice(-2) === hora(x.fin).slice(-2) ? `${horaCorta(x.inicio)} – ${hora(x.fin)}` : `${a} – ${hora(x.fin)}`;
     return `${rango} (${duracion(t, x.min)})`;
@@ -236,14 +237,14 @@ function celdaComida(t: Tr, f: FilaTurno, ahora: number): Celda {
   }
   const fuera = f.comidaFueraHoraMin ? ` · ${t("hr.turno.fueraDeHora", { d: duracion(t, f.comidaFueraHoraMin) })}` : "";
   const nivel: Nivel | "ahora" = f.comidaAhora != null && f.nivelComida === "ok" ? "ahora" : f.comidaFueraHoraMin ? peor(f.nivelComida, "ambar") : f.nivelComida;
-  return { arriba: "", lista: lineasSalidas(t, f.comida, ahora), abajo: tope + fuera, nivel, tenue: false };
+  return { arriba: "", lista: lineasSalidas(t, f.comida, ahora, f.comidaAhora), abajo: tope + fuera, nivel, tenue: false };
 }
 
 function celdaBano(t: Tr, f: FilaTurno, ahora: number): Celda {
   if (f.empiezaLuego) return { arriba: "", abajo: "", nivel: "ok", tenue: true };
   const tope = t("hr.turno.deTope", { a: duracion(t, f.banoMin), b: duracion(t, f.banoTope) });
   const nivel: Nivel | "ahora" = f.banoAhora != null && f.nivelBano === "ok" ? "ahora" : f.nivelBano;
-  if (f.banoTramos?.length) return { arriba: "", lista: lineasSalidas(t, f.banoTramos, ahora), abajo: tope, nivel, tenue: false };
+  if (f.banoTramos?.length) return { arriba: "", lista: lineasSalidas(t, f.banoTramos, ahora, f.banoAhora), abajo: tope, nivel, tenue: false };
   if (f.banoAhora != null) return { arriba: t("hr.turno.enBano"), abajo: tope, nivel, tenue: false };
   // Sin idas: «Aún no» mientras corre el turno; si ya acabó, «Sin registro» (antes, «0»).
   if (!f.banos) return { arriba: f.enCurso ? t("hr.turno.aunNo") : t("hr.turno.sinRegistro"), abajo: "", nivel: "ok", tenue: true };
@@ -332,6 +333,35 @@ const ETIQUETA_FRANJA: Record<TipoFranja, TranslationKey> = {
   trabajo: "hr.turno.franja.trabajo", comida: "hr.turno.franja.comida", bano: "hr.turno.franja.bano",
   pausa: "hr.turno.franja.pausa", sin_camara: "hr.turno.franja.fueraCamara", sin_pantalla: "hr.turno.franja.sinPantalla", corte: "hr.turno.franja.corte",
 };
+
+function ResumenPausas({ f, t }: { f: FilaTurno; t: Tr }) {
+  if (!f.banos && !f.comida.length) return null;
+  const resumen = (tramos: FilaTurno["comida"] | undefined, usados: number, tope: number, abierta: number | null) => {
+    const pendiente = tramos?.some((x) => x.fin == null && x.inicio !== abierta);
+    const minutos = tope > 0 ? t("hr.turno.pausas.minutos", { usados, tope }) : t("hr.turno.min", { n: usados });
+    return [
+      pendiente && !usados && abierta == null ? null : minutos,
+      abierta != null && t("hr.turno.pausas.abierta"),
+      pendiente && t("hr.turno.pausas.pendiente"),
+    ].filter(Boolean).join(" · ");
+  };
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-foreground/80">
+      {f.banos > 0 && (
+        <span>
+          <strong className="font-medium">{t("hr.turno.franja.bano")}</strong>{" "}
+          {t(f.banos === 1 ? "hr.turno.idas1" : "hr.turno.idas", { n: f.banos })} · {resumen(f.banoTramos, f.banoMin, f.banoTope, f.banoAhora)}
+        </span>
+      )}
+      {f.comida.length > 0 && (
+        <span>
+          <strong className="font-medium">{t("hr.turno.franja.comida")}</strong>{" "}
+          {resumen(f.comida, f.comidaMin, f.comidaTope, f.comidaAhora)}
+        </span>
+      )}
+    </div>
+  );
+}
 
 function Franja({ f, t, ahora }: { f: FilaTurno; t: Tr; ahora: number }) {
   // ETIQUETA AL INSTANTE (Alvaro, 27/11/2026: «sale un signo de interrogación y al
@@ -968,7 +998,10 @@ function masDeLaTarjeta(t: Tr, k: string, f: FilaTurno, hub: ResumenHub | undefi
   const salidas = (tramos: FilaTurno["comida"] | undefined, minutos: number, tope: number): LineaMas[] => {
     const { items, mas } = listaDeSalidas(tramos, ahora, 8);
     if (!items.length) return [];
-    const ls = items.map((x) => L(rango(x), duracion(t, x.min)));
+    const abierta = k === "bano" ? f.banoAhora : f.comidaAhora;
+    const ls = items.map((x) => x.fin == null && x.inicio !== abierta
+      ? L(hora(x.inicio), t("hr.turno.pausas.pendiente"))
+      : L(rango(x), duracion(t, x.min)));
     if (mas > 0) ls.push(L(t("hr.turno.yMas", { n: mas }), ""));
     ls.push(L(t("hr.turno.mas.total"), tope > 0 ? t("hr.turno.deTope", { a: duracion(t, minutos), b: duracion(t, tope) }) : duracion(t, minutos), tope > 0 && minutos > tope ? "mal" : undefined));
     return ls;
@@ -1467,7 +1500,10 @@ export function TurnoTabla() {
           </div>
           {/* La barra se llena de izquierda a derecha al entrar (index.css → .shift-barra). */}
           <div className="col-span-2 row-start-2 -mt-1 min-w-0 sm:hidden">{subtitulo}</div>
-          <div className="shift-barra col-span-2 row-start-3 sm:row-start-2 md:col-span-1 md:row-start-auto max-sm:empty:hidden" style={{ "--retraso": `${Math.min(i * 30, 400)}ms` } as CSSProperties}>{f.llegada != null && <Franja f={f} t={t} ahora={q.data?.calculadoAt ?? Date.now()} />}</div>
+          <div className="shift-barra col-span-2 row-start-3 sm:row-start-2 md:col-span-1 md:row-start-auto min-w-0 max-sm:empty:hidden" style={{ "--retraso": `${Math.min(i * 30, 400)}ms` } as CSSProperties}>
+            {f.llegada != null && <Franja f={f} t={t} ahora={q.data?.calculadoAt ?? Date.now()} />}
+            <ResumenPausas f={f} t={t} />
+          </div>
           {/* LO DE LA DERECHA, SIN CAJA (Alvaro, 29/11/2026: la pastilla «Worked 2 h 49 min
               / of 10 h» pesaba): un anillo con «28 %» y debajo «3 de 10 h», en horas
               redondas. En curso: «al día» o cuánto va atrás. Columna de ancho fijo. */}
@@ -1590,7 +1626,10 @@ export function TurnoTabla() {
         )}
 
         {q.isLoading ? (
-          <BarraCargando className="py-16" />
+          <div role="status" className="py-12 text-center text-sm text-muted-foreground">
+            <BarraCargando className="pb-3" />
+            {t("hr.turno.cargandoDia")}
+          </div>
         ) : q.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
             <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
