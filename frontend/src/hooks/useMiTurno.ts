@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { calcularEnTurno, marcarEnTurno } from "@/lib/turnoActivo";
-import { useMiEstado } from "@/hooks/useMiEstado";
+import { CLAVE_MI_ESTADO, useMiEstado } from "@/hooks/useMiEstado";
 
 // MI TURNO (Marcar entrada / Pausa / Salida, 19/11/2026): lo que dice la base
 // (mi_turno) y las acciones. Un fallo de red no apaga nada: se queda como estaba.
@@ -80,7 +80,11 @@ export function useMiTurno() {
 
 export function useAccionesTurno() {
   const qc = useQueryClient();
-  const refrescar = () => { void qc.invalidateQueries({ queryKey: ["mi-turno"] }); };
+  const refrescar = () => {
+    void qc.invalidateQueries({ queryKey: ["mi-turno"] });
+    // El bloqueo de Cowork también cambia al marcar entrada o salida.
+    void qc.invalidateQueries({ queryKey: [CLAVE_MI_ESTADO] });
+  };
   const entrar = useMutation({
     mutationFn: async ({ aceptarTerminos }: { aceptarTerminos: boolean }) => {
       if (aceptarTerminos) {

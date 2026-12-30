@@ -33,6 +33,29 @@ describe("Aprobación de acceso a Cowork", () => {
    fireEvent.click(screen.getByRole("button",{name:"Rechazar solicitud"}));
    await waitFor(() => expect(mocks.resolver).toHaveBeenCalledWith("s","u",null,false));
  });
+ it("busca por partes sin tildes y no asigna a una selección anterior", async () => {
+   mocks.panel.mockResolvedValue({personas:[{id:"u",nombre:"Tomás Alberto Martínez Ruiz"}],
+     sesiones:[{id:"s",nombre:"Equipo",salas:[{id:"r",nombre:"Sala"}]}],solicitudes:[]});
+   render(<CoworkAccesosDialog sessionId="s"/>);
+   fireEvent.click(screen.getByRole("button",{name:"Accesos y personas"}));
+   const buscador = await screen.findByRole("textbox",{name:"Buscar persona"});
+   fireEvent.change(buscador,{target:{value:"  tomas   martinez "}});
+   expect(screen.getByRole("option",{name:"Tomás Alberto Martínez Ruiz"})).toBeInTheDocument();
+   const [,,sala] = screen.getAllByRole("combobox");
+   fireEvent.change(screen.getAllByRole("combobox")[1],{target:{value:"u"}});
+   fireEvent.change(sala,{target:{value:"r"}});
+   const agregar = screen.getByRole("button",{name:"Agregar y aprobar acceso"});
+   expect(agregar).toBeEnabled();
+   fireEvent.change(buscador,{target:{value:"otro"}});
+   expect(agregar).toBeDisabled();
+   expect(screen.getByRole("status")).toHaveTextContent("No hay coincidencias");
+ });
+ it("distingue un equipo sin asignar de una búsqueda sin resultados", async () => {
+   mocks.panel.mockResolvedValue({personas:[],sesiones:[],solicitudes:[]});
+   render(<CoworkAccesosDialog/>);
+   fireEvent.click(screen.getByRole("button",{name:"Accesos y personas"}));
+   expect(await screen.findByRole("status")).toHaveTextContent("RR. HH.");
+ });
  it("un fallo de consulta ofrece reintento y no se presenta como lista vacía", async () => {
    mocks.panel.mockRejectedValue(new Error("Servicio no disponible"));render(<CoworkAccesosDialog/>);
    fireEvent.click(screen.getByRole("button",{name:"Accesos y personas"}));
