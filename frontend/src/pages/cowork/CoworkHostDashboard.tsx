@@ -1429,13 +1429,13 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
 
   const enMomentoPrivado = (ms: MediaState | undefined): boolean =>
     typeof ms?.momentoPrivadoHasta === "number" && now < ms.momentoPrivadoHasta;
-  const sinPantalla = (ms: MediaState | undefined): boolean => ms?.exigePantalla !== false && !enMomentoPrivado(ms) && !salaCaidaEn(ms) && debeAvisarSinPantalla(
+  const sinPantalla = (ms: MediaState | undefined): boolean => !ms?.avisosPausados && ms?.exigePantalla !== false && !enMomentoPrivado(ms) && !salaCaidaEn(ms) && debeAvisarSinPantalla(
     ms, now,
     reglas.pantalla.activa && reglas.pantalla.supervisorSeg !== null ? reglas.pantalla.supervisorSeg * 1000 : null,
   );
 
   const faceIssue = (ms: MediaState | undefined): ProblemaCara | null => {
-    if (!ms || !ms.faceState || !ms.faceSince) return null;
+    if (!ms || ms.avisosPausados || !ms.faceState || !ms.faceSince) return null;
     if (ms.onBreak) return null;                   // ya sabemos que no está
     if (ms.exigeCamara === false) return null;     // su puesto no le pide cámara
     if (enMomentoPrivado(ms)) return null;         // «Momento privado»: gasta su gracia
@@ -1819,6 +1819,13 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
           tono: "warning",
         });
       }
+      if (ms?.avisosPausados && !ms.onBreak) {
+        out.push({ key: a.user_id + "-argos", icono: EyeOff, tono: "muted",
+          texto: quien + t(ms.avisosPausados === "turno" ? "cowork.argos.turno"
+            : ms.avisosPausados === "entrada" ? "cowork.argos.entrada"
+            : ms.avisosPausados === "horario" ? "cowork.argos.horario"
+            : ms.avisosPausados === "llamada" ? "cowork.argos.llamada" : "cowork.argos.verificando") });
+      }
       const problema = faceIssue(ms);
       if (problema && ms?.faceSince) {
         out.push({
@@ -2193,6 +2200,23 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
           {/* Accesos nuevos y asignación por alcance de la posición. */}
           <div className="mx-3 mt-3"><CoworkAccesosDialog sessionId={cowork.session?.id} /></div>
 
+          {/* Los avisos automáticos y las solicitudes manuales son independientes. */}
+          {(() => {
+            const alertas = Object.entries(mediaStates).flatMap(([uid, ms]) => {
+              const problema = faceIssue(ms);
+              const pantalla = sinPantalla(ms);
+              if (!problema && !pantalla) return [];
+              return [<div key={uid} className="px-1 text-xs">
+                <strong>{nombreYApellido(cowork.profiles[uid])}</strong>
+                {problema && ms.faceSince && <p>{t(ETIQUETA_PROBLEMA[problema])} · {formatBreak(Math.floor((now - ms.faceSince) / 1000))}</p>}
+                {pantalla && ms.screenShareSince && <p>{t("cowork.host.chip.noScreen")} · {formatBreak(Math.floor((now - ms.screenShareSince) / 1000))}</p>}
+              </div>];
+            });
+            return alertas.length ? <section className="space-y-2 rounded-xl border border-border bg-card p-3">
+              <h3 className="text-xs font-semibold text-warning">{t("cowork.argos.avisoActivo")} · {alertas.length}</h3>
+              {alertas}
+            </section> : null;
+          })()}
           {/* Host Requests */}
           <section className="mx-3 mt-3 space-y-2 rounded-2xl border border-border/60 bg-background/50 p-3">
             <div className="flex items-center gap-2">

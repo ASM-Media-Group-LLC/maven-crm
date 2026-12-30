@@ -4,10 +4,10 @@ import { reglasActuales } from "./coworkReglas";
 import { estaEnPausa } from "./coworkPausa";
 import { estaEnMomentoPrivado } from "./momentoPrivado";
 import { estaEnLlamadaDeMaven } from "./llamadaEnMaven";
-import { estaEnTurno } from "./turnoActivo";
+import { motivoSinAvisos } from "./turnoActivo";
 
 export function permiteEncuadre() {
-  return estaEnTurno() && !estaEnPausa() && !estaEnMomentoPrivado() && !estaEnLlamadaDeMaven();
+  return !motivoSinAvisos() && !estaEnPausa() && !estaEnMomentoPrivado() && !estaEnLlamadaDeMaven();
 }
 
 export function avisoLocalEncuadre() {

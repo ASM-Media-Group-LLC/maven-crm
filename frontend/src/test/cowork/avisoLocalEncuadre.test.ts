@@ -27,3 +27,20 @@ it.each(["turno", "pausa", "llamada", "regla", "sin cuadros"])("no acumula tiemp
   marcarPausa(false); marcarEnTurno(true); salirDeLlamada(); fijarReglas(PRESETS.estricto);
   expect(leer(true, false, caso === "sin cuadros" ? 78000 : 63000)).toBeNull();
 });
+
+it("sala estricta no equivale a turno confirmado con entrada y condiciones aceptadas", async () => {
+  const { actualizarRequisitos, motivoSinAvisos } = await import("@/lib/turnoActivo");
+  const t = { aplica: true, obligatorio: false, abierta: true, horario_confirmado: true, terminos_ok: true,
+    turno_inicio: "2026-12-30T05:00:00Z", turno_fin: "2026-12-30T13:00:00Z" };
+  const hora = Date.parse(t.turno_inicio);
+  actualizarRequisitos(t, hora - 1);
+  expect(motivoSinAvisos()).toBe("turno");
+  actualizarRequisitos({ ...t, abierta: false }, hora);
+  expect(motivoSinAvisos()).toBe("entrada");
+  actualizarRequisitos({ ...t, horario_confirmado: false }, hora);
+  expect(motivoSinAvisos()).toBe("horario");
+  actualizarRequisitos({ ...t, terminos_ok: false }, hora);
+  expect(motivoSinAvisos()).toBe("entrada");
+  actualizarRequisitos(t, hora);
+  expect(motivoSinAvisos()).toBeNull();
+});

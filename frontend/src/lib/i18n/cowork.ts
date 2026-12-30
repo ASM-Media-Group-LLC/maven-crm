@@ -12,6 +12,12 @@
 export const PREFIJOS_COWORK = ["cowork."] as const;
 
 export const cowork = {
+  "cowork.argos.turno": { es: "Fuera de turno · sin avisos", en: "Off shift · alerts paused" },
+  "cowork.argos.entrada": { es: "Entrada pendiente · sin avisos", en: "Clock-in pending · alerts paused" },
+  "cowork.argos.horario": { es: "Horario por confirmar · sin avisos", en: "Schedule unconfirmed · alerts paused" },
+  "cowork.argos.llamada": { es: "En llamada · sin avisos", en: "In a call · alerts paused" },
+  "cowork.argos.verificando": { es: "Verificando turno", en: "Checking shift" },
+  "cowork.argos.avisoActivo": { es: "Avisos de Argos", en: "Argos alerts" },
   "cowork.argos.probarVoz": { es: "Probar voz de Argos", en: "Test Argos voice" },
   "cowork.argos.sinVoz": { es: "La voz no pudo reproducirse. Revisa el audio y las voces instaladas en tu equipo.", en: "Voice playback failed. Check audio and installed voices on this device." },
   "cowork.argos.pruebaEnCurso": { es: "Prueba de voz en este equipo. Si no la oyes, revisa el volumen y la salida de audio.", en: "Testing voice on this device. If you can’t hear it, check the volume and audio output." },
@@ -542,8 +548,8 @@ export const cowork = {
   "cowork.host.renamed": { es: "Nombre actualizado", en: "Name updated" },
   "cowork.host.renameError": { es: "No se pudo cambiar el nombre", en: "Couldn't change the name" },
   "cowork.host.warned.none": { es: "todavía no recibió su aviso", en: "they haven't been alerted yet" },
-  "cowork.host.warned.once": { es: "ya se le avisó una vez", en: "they've been alerted once" },
-  "cowork.host.warned.many": { es: "ya se le avisó {n} veces", en: "they've been alerted {n} times" },
+  "cowork.host.warned.once": { es: "hay un aviso previsto", en: "one alert is scheduled" },
+  "cowork.host.warned.many": { es: "hay {n} avisos previstos", en: "{n} alerts are scheduled" },
   "cowork.host.face.noFace": { es: "Sin rostro", en: "No face" },
   "cowork.host.face.outOfFrame": { es: "Fuera de cuadro", en: "Out of frame" },
   "cowork.host.face.noLight": { es: "Sin luz", en: "No light" },

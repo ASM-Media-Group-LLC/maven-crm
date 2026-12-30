@@ -6,7 +6,11 @@ import { registroEstable } from "@/lib/presenciaEstable";
 import { escritorio } from "@/lib/escritorio";
 import { equipoDeTrabajo, type EquipoDeTrabajo } from "@/lib/coworkSoloApp";
 
+import { motivoSinAvisos, type MotivoArgos } from "@/lib/turnoActivo";
+import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
+
 export interface MediaState {
+  avisosPausados?: MotivoArgos | null;
   micOn: boolean;
   camOn: boolean;
   screenShareOn: boolean;
@@ -233,6 +237,10 @@ function leerEstados(canal: CanalRealtime) {
       relojEn: ultima.relojEn ?? null,
       conexionSala: ultima.conexionSala ?? null,
       ...leerEquipo(ultima),
+      exigeCamara: ultima.exigeCamara ?? null,
+      exigePantalla: ultima.exigePantalla ?? null,
+      momentoPrivadoHasta: ultima.momentoPrivadoHasta ?? null,
+      avisosPausados: ultima.avisosPausados ?? null,
     };
   });
   return resultado;
@@ -329,6 +337,12 @@ function publicar(entrada: CanalVivo, state: MediaState) {
   if (state.conexionSala != null) conexionAnterior = state.conexionSala;
   // El estado se re-publica cada diez segundos aunque no cambie nada, así que
   // el sello se ARRASTRA: solo se renueva cuando de verdad cambió el compartir.
+  const motivo = estaEnLlamadaDeMaven() ? "llamada" : motivoSinAvisos();
+  const antes = entrada.ultimoEstado;
+  if (antes && ((antes.avisosPausados && !motivo) || (antes.onBreak && !state.onBreak) ||
+      (antes.exigePantalla === false && state.exigePantalla === true) ||
+      (antes.momentoPrivadoHasta && !state.momentoPrivadoHasta))) selloPantalla = null;
+  state = { ...state, avisosPausados: motivo };
   const screenShareSince = selloDePantalla(state.screenShareOn);
   // Se anota YA, aunque el envío se demore: es lo que se reanuncia al
   // re-suscribirse, y no queremos que ahí salga un estado viejo.
@@ -391,6 +405,10 @@ function enviar(entrada: CanalVivo, state: MediaState, screenShareSince: number)
     // App o navegador: va en CADA publicación (presence reemplaza el payload
     // entero), así nadie que llame a trackMediaState tiene que acordarse.
     ...miEquipo(),
+    exigeCamara: state.exigeCamara ?? null,
+    exigePantalla: state.exigePantalla ?? null,
+    momentoPrivadoHasta: state.momentoPrivadoHasta ?? null,
+    avisosPausados: state.avisosPausados ?? null,
   });
   // `track()` devuelve una promesa y hasta ahora nadie la miraba. Cuando el
   // servidor rechaza la publicación —justamente el caso del corte por límite—

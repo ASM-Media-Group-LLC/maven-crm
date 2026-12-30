@@ -339,12 +339,11 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   useEffect(() => {
     exigenciasVigentes = { exigeCamara, exigePantalla };
     const r = normalizarReglas(alertRulesDeSesion);
-    // Y Argos le habla al minuto y le insiste cada 2 (al 3.er llamado reporta):
-    // lo decidió Alvaro para todos (19/11/2026), no cada sala.
+    // El puesto determina qué se exige. Los tiempos son los que muestra la sala.
     fijarReglas({
       ...r,
-      camara: { ...r.camara, activa: exigeCamara, primerAvisoSeg: 60, repetirSeg: 120 },
-      pantalla: { ...r.pantalla, activa: exigePantalla, primerAvisoSeg: 60, repetirSeg: 120 },
+      camara: { ...r.camara, activa: exigeCamara },
+      pantalla: { ...r.pantalla, activa: exigePantalla },
     });
   }, [alertRulesDeSesion, exigeCamara, exigePantalla]);
 
@@ -1137,9 +1136,9 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-2">
-          <Button type="button" variant="ghost" size="icon" className="rounded-full text-muted-foreground shrink-0" title={t("cowork.argos.probarVoz")} aria-label={t("cowork.argos.probarVoz")} onClick={probarVoz}>
+          {!enApp && <Button type="button" variant="ghost" size="icon" className="rounded-full text-muted-foreground shrink-0" title={t("cowork.argos.probarVoz")} aria-label={t("cowork.argos.probarVoz")} onClick={probarVoz}>
             <Volume2 className="h-4 w-4" />
-          </Button>
+          </Button>}
           {(isInOneOnOne || !!meetRoom) && myRoom && (
             <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 gap-1.5 rounded-full" onClick={irAMiSala}>
               <DoorOpen className="h-4 w-4" /> {t("cowork.participant.goToMyRoom")}
@@ -1244,9 +1243,9 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
-              <DropdownMenuItem onClick={probarVoz}>
+              {!enApp && <DropdownMenuItem onClick={probarVoz}>
                 <Volume2 className="h-4 w-4 mr-2" /> {t("cowork.argos.probarVoz")}
-              </DropdownMenuItem>
+              </DropdownMenuItem>}
               <DropdownMenuItem onClick={handleRequestHost} disabled={isInOneOnOne}>
                 <Hand className="h-4 w-4 mr-2" />
                 {myOpenRequest && !isInOneOnOne ? t("cowork.participant.requestSentShort") : t("cowork.participant.askSupervisor")}

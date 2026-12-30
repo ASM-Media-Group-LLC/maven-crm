@@ -87,3 +87,18 @@ describe("la presencia durante una caída de la sala", () => {
     expect(enviados[enviados.length - 1].screenShareSince).toBe(primero);
   });
 });
+
+it("viajan las exigencias y al iniciar el turno la pantalla empieza a contar desde cero", async () => {
+  const { marcarEnTurno } = await import("@/lib/turnoActivo");
+  const { result } = renderHook(() => useCoworkMediaPresence("s1", "yo", { persistente: true }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+  try {
+    marcarEnTurno(false);
+    await publicar(result.current.trackMediaState, { ...base, screenShareOn: false, exigeCamara: false, exigePantalla: true });
+    expect(enviados[enviados.length - 1]).toMatchObject({ exigeCamara: false, exigePantalla: true, avisosPausados: "turno" });
+    marcarEnTurno(true);
+    const inicio = Date.now();
+    await publicar(result.current.trackMediaState, { ...base, screenShareOn: false });
+    expect(enviados[enviados.length - 1]).toMatchObject({ screenShareSince: inicio, avisosPausados: null });
+  } finally { marcarEnTurno(true); }
+});
