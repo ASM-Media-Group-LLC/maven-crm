@@ -472,3 +472,6 @@ verify_jwt = true
 
 [functions.messenger-vista-link]
 verify_jwt = true
+
+[functions.maven-mail]
+verify_jwt = false # JWT validado con getUser o firma de Resend para la entrada

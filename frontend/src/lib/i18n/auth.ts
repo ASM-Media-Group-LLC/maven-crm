@@ -5,6 +5,8 @@
 export const PREFIJOS_AUTH = ["auth."] as const;
 
 export const auth = {
+  "auth.initialHint": { es: "Antes de entrar, sustituye la clave temporal por una contraseña privada. No necesitas abrir el correo.", en: "Before entering, replace your temporary password with a private one. You do not need access to email." },
+  "auth.initialRetry": { es: "No se pudo confirmar el cambio. Revisa tu conexión y vuelve a intentarlo.", en: "Could not confirm the change. Check your connection and try again." },
   // Auth
   "auth.loginTitle": { es: "Iniciar sesión", en: "Sign in" },
   "auth.recordadoEnApp": {
@@ -57,8 +59,9 @@ export const auth = {
   "auth.accountCreated": { es: "Cuenta creada", en: "Account created" },
   "auth.accountCreatedDesc": { es: "Revisa tu email para confirmar tu cuenta e inicia sesión.", en: "Check your email to confirm your account, then sign in." },
   "auth.forgotTitle": { es: "Recuperar contraseña", en: "Recover password" },
-  "auth.forgotInstruction": { es: "Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña.", en: "Enter your email and we'll send you a link to reset your password." },
-  "auth.forgotSent": { es: "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada.", en: "If the email is registered, you'll receive a link to reset your password. Check your inbox." },
+  "auth.forgotInstruction": { es: "Escribe el correo con el que entras a Maven. Si no tienes un correo de recuperación verificado, pide una clave temporal a RR. HH.", en: "Enter your Maven sign-in email. If you have no verified recovery email, ask HR for a temporary password." },
+  "auth.forgotUnavailable": { es: "No se pudo tramitar la solicitud. Intenta de nuevo o pide una clave temporal a RR. HH.", en: "We couldn't process the request. Try again or ask HR for a temporary password." },
+  "auth.forgotSent": { es: "Si hay una dirección verificada fuera de Maven, revisa esa bandeja y el correo no deseado. Si no llega el enlace, pide una clave temporal a RR. HH.", en: "If you have a verified address outside Maven, check its inbox and spam. If the link does not arrive, ask HR for a temporary password." },
   "auth.forgotButton": { es: "Enviar enlace de recuperación", en: "Send recovery link" },
   "auth.backToLogin": { es: "Volver a iniciar sesión", en: "Back to sign in" },
   "auth.fieldRequired": { es: "Campo requerido", en: "Required field" },

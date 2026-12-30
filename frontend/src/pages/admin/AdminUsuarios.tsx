@@ -366,6 +366,8 @@ const AdminUsuarios = () => {
                   />
 
                   <ResetPasswordModal
+                    key={selectedUser?.id}
+                    userEmail={selectedUser?.email}
                     open={resetPwOpen}
                     onOpenChange={setResetPwOpen}
                     userName={selectedUser?.full_name || ""}
