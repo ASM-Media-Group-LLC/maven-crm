@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 30 dic · Argos une las pausas visibles del menú y Cowork sin duplicar minutos. Muestra totales por fila y abre el expediente. Carga actividad y horarios en paralelo. Pendiente medir tras publicar y verificar visibilidad según el rol.
+> 30 dic · Argos une las pausas visibles del menú y Cowork sin duplicar minutos. Muestra totales por fila y abre el expediente. Carga actividad y horarios en paralelo. Confirmado en producción el detalle de los dos orígenes con cuenta dueña. Lectura del menú solo propia o del dueño en su empresa. Pendiente reducir la primera carga y revisar reintentos del NAS.
 
 > 30 dic · Argos por turno usa sala, horario, entrada, aceptación y pausas. Solo pantallas al NAS separado y Gemini. Cámara y encuadre locales, sin clips ni sanciones. El despliegue de funciones requiere configurar MAVEN_PROJECT_REF y credencial de la organización recuperada.
 
