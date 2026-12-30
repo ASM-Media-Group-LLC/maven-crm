@@ -240,7 +240,9 @@ export function useFaceNudge(
         // Registrar en el expediente que Argos le llamó la atención (una fila por
         // episodio; el índice parcial evita duplicar mientras no se corrija).
         const tipo = tipoDeEncuadre(watch.state);
-        if (tipo && user) void registrarNudge(user.id, tipo, MENSAJE_PERFIL[tipo], null, dicha);
+        const motivo = watch.state === "too_dark" ? "Había poca luz en la cámara"
+          : watch.state === "too_small" ? "La imagen se veía lejana o cortada" : null;
+        if (tipo && user) void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha);
       }
 
       // Con `supervisorSeg` en null la sesión decidió que el coordinador no se

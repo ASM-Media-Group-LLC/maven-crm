@@ -12,6 +12,11 @@
 export const PREFIJOS_COWORK = ["cowork."] as const;
 
 export const cowork = {
+  "cowork.argos.probarVoz": { es: "Probar voz de Argos", en: "Test Argos voice" },
+  "cowork.argos.sinVoz": { es: "La voz no pudo reproducirse. Revisa el audio y las voces instaladas en tu equipo.", en: "Voice playback failed. Check audio and installed voices on this device." },
+  "cowork.argos.pruebaEnCurso": { es: "Prueba de voz en este equipo. Si no la oyes, revisa el volumen y la salida de audio.", en: "Testing voice on this device. If you can’t hear it, check the volume and audio output." },
+  "cowork.argos.luzLocal": { es: "Hay poca luz. Revisa la iluminación de tu cámara.", en: "It’s dark. Check your camera lighting." },
+  "cowork.argos.encuadreLocal": { es: "No logro distinguir tu cara. Revisa el encuadre.", en: "I can’t make out your face. Check your camera angle." },
   "cowork.jornada.registrando": { es: "Registrando tu jornada", en: "Tracking your work time" },
   "cowork.jornada.pausaActiva": { es: "Pausa registrada en tu jornada", en: "Break recorded in your shift" },
   "cowork.jornada.misHoras": {"es": "Mis horas", "en": "My hours"},
