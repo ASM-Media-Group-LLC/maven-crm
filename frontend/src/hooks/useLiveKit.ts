@@ -86,11 +86,11 @@ let recargaRevisada = false;
 // Una muestra por minuto mientras dura la llamada (saludDeLlamada.ts).
 const MUESTRA_CADA_MS = 60_000;
 
-/** Suelta la escucha del evento `online` de una re-entrada que esperaba red. */
+/** Cancela tanto el aviso de red como el reloj de respaldo. */
 function soltarEsperaDeRed(ref: { current: (() => void) | null }): void {
-  if (!ref.current) return;
-  window.removeEventListener("online", ref.current);
+  const cancelar = ref.current;
   ref.current = null;
+  cancelar?.();
 }
 
 /** Suelta las escuchas de «la persona volvió» de un equipo que se durmió. */
@@ -638,8 +638,7 @@ export function useLiveKit() {
   // todos fallan.
   const ultimaConexionRef = useRef<{ roomName: string; participantName: string; isAdmin: boolean; options: ConnectOptions } | null>(null);
   const reentradasRef = useRef(0);
-  const reentradaTimerRef = useRef<number | null>(null);
-  // La escucha del evento `online` de la re-entrada que espera (ver abajo).
+  // Un único dueño del aviso de red y del reloj de la reentrada pendiente.
   const esperaDeRedRef = useRef<(() => void) | null>(null);
   // Las escuchas de «la persona volvió» tras dormirse el equipo, y quién las pone.
   const esperaDeLaPersonaRef = useRef<(() => void) | null>(null);
@@ -1889,10 +1888,6 @@ export function useLiveKit() {
     anotarQueEntro(roomName);
     // La re-entrada automática recuerda estos argumentos, y un connect nuevo
     // (manual o automático) cancela cualquier reintento que esté esperando.
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     setEquipoDormido(false);
@@ -2651,8 +2646,7 @@ export function useLiveKit() {
     if (!datos) return; // salió a propósito: no hay a dónde volver
     // Disconnected y el rechazo de connect pueden avisar la MISMA caída. Una
     // sola espera evita duplicar relojes y gastar dos intentos por un corte.
-    if (reentradaTimerRef.current != null || esperaDeRedRef.current) return;
-    soltarEsperaDeRed(esperaDeRedRef);
+    if (esperaDeRedRef.current) return;
     // Nunca se rinde (18/11/2026): a los 10 intentos se anota una vez y sigue
     // cada 30 s con «reconectando…» (ESPERA_SIN_FIN_MS).
     if (reentradasRef.current === MAX_REENTRADAS) anotarCorte("reentrada_agotada", datos.roomName, razon);
@@ -2660,21 +2654,32 @@ export function useLiveKit() {
     const espera = esperaDeReentrada(n) ?? ESPERA_SIN_FIN_MS; // 2 s, 4 s… 25 s (~2 min) y luego cada 30 s
     console.info(`[LiveKit] Caída (razón ${String(razon)}): volviendo solo, intento ${n}/${MAX_REENTRADAS} en ${espera} ms`);
     setIsReconnecting(true);
+    // El navegador puede perder el evento online mientras está en segundo
+    // plano. Comprobar onLine es local: no pide tokens mientras no hay red.
+    const revisarRedMs = 3_000;
+    let sinRed = navigator.onLine === false;
+    let parar: () => void;
+    const cancelar = () => {
+      window.removeEventListener("online", intentar);
+      parar();
+    };
     const intentar = () => {
-      if (reentradaTimerRef.current != null) {
-        clearTimeout(reentradaTimerRef.current);
-        reentradaTimerRef.current = null;
-      }
+      // Un tic encolado antes de salir no puede actuar sobre otra llamada.
+      if (esperaDeRedRef.current !== cancelar) return;
       const d = ultimaConexionRef.current;
       if (!d) { soltarEsperaDeRed(esperaDeRedRef); return; }
       // El equipo se durmió mientras esperaba: no se vuelve solo (equipoDormido.ts).
       if (vigiaDelSueno().durmioHacePoco()) { esperarALaPersonaRef.current(razon); return; }
-      // El navegador dice que no hay red: intentar ahora es gastar un intento
-      // contra la pared. Se devuelve y se espera el `online` (la escucha queda).
       if (navigator.onLine === false) {
-        reentradasRef.current = Math.max(0, reentradasRef.current - 1);
+        if (!sinRed) {
+          sinRed = true;
+          parar();
+          parar = repetirConRelojFirme(intentar, revisarRedMs);
+        }
         return;
       }
+      // Si una conexión anterior aún se está cerrando, conservar la espera.
+      if (connectingRef.current) return;
       soltarEsperaDeRed(esperaDeRedRef);
       const entrando = connect(d.roomName, d.participantName, d.isAdmin, opcionesDeVuelta(d.options));
       const intentoDeReentrada = intentoRef.current;
@@ -2685,9 +2690,9 @@ export function useLiveKit() {
       });
     };
     // Volvió la red: no se espera el resto de la pausa, se intenta en el acto.
-    esperaDeRedRef.current = intentar;
+    esperaDeRedRef.current = cancelar;
     window.addEventListener("online", intentar);
-    reentradaTimerRef.current = window.setTimeout(intentar, espera);
+    parar = repetirConRelojFirme(intentar, sinRed ? Math.min(espera, revisarRedMs) : espera);
   };
 
   // EL EQUIPO SE DURMIÓ (lib/equipoDormido.ts): no se vuelve solo. Un equipo
@@ -2698,10 +2703,6 @@ export function useLiveKit() {
   // botón, y al reloj de Cowork va «dormido» (no se paga).
   esperarALaPersonaRef.current = (razon?: DisconnectReason | null) => {
     if (!ultimaConexionRef.current) return; // salió a propósito
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     reentradasRef.current = 0;
@@ -2741,10 +2742,6 @@ export function useLiveKit() {
     vueltaRef.current = null;
     vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
     // Salir a propósito también apaga la re-entrada automática.
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     setEquipoDormido(false);
@@ -3720,10 +3717,6 @@ export function useLiveKit() {
       ultimaConexionRef.current = null;
       intentoRef.current++;
       connectingRef.current = false;
-      if (reentradaTimerRef.current != null) {
-        clearTimeout(reentradaTimerRef.current);
-        reentradaTimerRef.current = null;
-      }
       soltarEsperaDeRed(esperaDeRedRef);
       soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
       const sala = roomRef.current;

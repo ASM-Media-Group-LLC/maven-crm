@@ -97,6 +97,44 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     expect(Room).not.toHaveBeenCalled();
   });
 
+  it.each(["cowork_d0aa2110_1", "cowork_hub_d0aa2110", "dm_prueba", "meet_prueba"])(
+    "retoma %s si el navegador recupera la red pero pierde el aviso online", async (nombre) => {
+      const primera = salaFalsa(nombre); const vuelta = salaFalsa(nombre);
+      colarSala(primera); colarSala(vuelta);
+      const proveedor = vi.fn(async () => TOKEN);
+      const { result, unmount } = renderHook(() => useLiveKit());
+      await act(async () => { await result.current.connect(nombre, "Prueba", false, { ...OPCIONES, tokenProvider: proveedor }); });
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+      act(() => primera.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+      await avanzar(45_000);
+      expect(proveedor).toHaveBeenCalledTimes(1);
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+      await avanzar(3_000);
+      expect(vuelta.connect).toHaveBeenCalledTimes(1);
+      act(() => window.dispatchEvent(new Event("online")));
+      await avanzar(30_000);
+      expect(proveedor).toHaveBeenCalledTimes(2);
+      expect(Room).toHaveBeenCalledTimes(2);
+      unmount();
+    },
+  );
+
+  it("si la persona sale mientras no hay red, la vuelta de internet no reabre la llamada", async () => {
+    const sala = salaFalsa(); colarSala(sala);
+    const proveedor = vi.fn(async () => TOKEN);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: proveedor }); });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    act(() => sala.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(4_000);
+    act(() => result.current.disconnect());
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    act(() => window.dispatchEvent(new Event("online")));
+    await avanzar(35_000);
+    expect(proveedor).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it("salir durante una caída cancela el temporizador y la espera de internet", async () => {
     const sala = salaFalsa(); colarSala(sala);
     const proveedor = vi.fn(async () => TOKEN);
