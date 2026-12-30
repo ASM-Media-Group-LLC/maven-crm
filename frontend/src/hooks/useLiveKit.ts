@@ -86,11 +86,11 @@ let recargaRevisada = false;
 // Una muestra por minuto mientras dura la llamada (saludDeLlamada.ts).
 const MUESTRA_CADA_MS = 60_000;
 
-/** Suelta la escucha del evento `online` de una re-entrada que esperaba red. */
+/** Cancela tanto el aviso de red como el reloj de respaldo. */
 function soltarEsperaDeRed(ref: { current: (() => void) | null }): void {
-  if (!ref.current) return;
-  window.removeEventListener("online", ref.current);
+  const cancelar = ref.current;
   ref.current = null;
+  cancelar?.();
 }
 
 /** Suelta las escuchas de «la persona volvió» de un equipo que se durmió. */
@@ -638,8 +638,7 @@ export function useLiveKit() {
   // todos fallan.
   const ultimaConexionRef = useRef<{ roomName: string; participantName: string; isAdmin: boolean; options: ConnectOptions } | null>(null);
   const reentradasRef = useRef(0);
-  const reentradaTimerRef = useRef<number | null>(null);
-  // La escucha del evento `online` de la re-entrada que espera (ver abajo).
+  // Un único dueño del aviso de red y del reloj de la reentrada pendiente.
   const esperaDeRedRef = useRef<(() => void) | null>(null);
   // Las escuchas de «la persona volvió» tras dormirse el equipo, y quién las pone.
   const esperaDeLaPersonaRef = useRef<(() => void) | null>(null);
@@ -917,7 +916,8 @@ export function useLiveKit() {
         // arriba ya se leyeron, así que la prueba no ensucia esta muestra; el
         // resultado viaja en ella. Pestaña oculta o llamada reconectando: no.
         let prueba: PruebaDeRed | undefined;
-        if (conPrueba && tocaProbar({
+        // No disputar ancho de banda a la voz si ya hay congestión.
+        if (conPrueba && !prioridadVozRef.current.activa && navigator.onLine !== false && tocaProbar({
           proximaMs: proximaPruebaRef.current,
           ahora: Date.now(),
           visible: document.visibilityState === "visible",
@@ -967,7 +967,21 @@ export function useLiveKit() {
         if (conPrueba || perfilCam === "liviano" || perfilCamAntes === "liviano" || porRedBloqueada()) void aplicarCamara();
         const memoria = await leerMemoria();
         // Cada 10 minutos: qué tan lejos queda cada servidor de llamadas (lib/pingRegiones.ts).
-        const regiones = (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0) ? await medirRegiones() : null;
+        if (!sigueVigente()) return;
+        let regiones: Record<string, number | null> | null = null;
+        if (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0 && !prioridadVozRef.current.activa
+          && navigator.onLine !== false && document.visibilityState === "visible") {
+          // Usa la misma cancelación que la prueba de velocidad. No dejar
+          // consultas de otra sala al salir, cambiar de red o reconectar.
+          const control = new AbortController();
+          pruebaDeLaSala = control;
+          try {
+            const medidas = await medirRegiones(undefined, control.signal);
+            if (!control.signal.aborted) regiones = medidas;
+          } finally {
+            if (pruebaDeLaSala === control) pruebaDeLaSala = null;
+          }
+        }
         if (!sigueVigente()) return;
         const perfilCamEfectivo: PerfilDeCamara = camaraLiviana() ? "liviano" : "normal";
         const filaDeSalud = { sala: room.name, datos: { ...muestra, ...memoria, ahorro: ahorro.activo || prioridadVozRef.current.activa, nc, nc_info: { ...(ncInfo ?? {}), ruido_usuario: ncUsuarioRef.current ? "si" as const : "no" as const }, perfil_cam: perfilCamEfectivo, liviano: modoLivianoActivo(), transporte: transporteDeLaLlamada(), ...(prueba ? { prueba } : {}), ...(trabasDelMinuto.length ? { trabas: trabasDelMinuto } : {}), ...(audio ? { audio } : {}), ...(regiones ? { regiones } : {}), ...(falloCamaraParaSaludRef.current ? { cam_fallo: falloCamaraParaSaludRef.current } : {}), ...(tiemposMicRef.current.length ? { mic_ms: tiemposMicRef.current.slice(0, 20) } : {}), ...(tiempoEntrarRef.current != null ? { entrar_ms: tiempoEntrarRef.current } : {}) } };
@@ -982,7 +996,7 @@ export function useLiveKit() {
       } catch { /* medir jamás rompe la llamada */ }
       finally { muestreando = false; }
     };
-    // En Meet y llamadas directas, adaptar el video en segundos sin aumentar
+    // En todas las salas, adaptar el video en segundos sin aumentar
     // las muestras que se guardan en el servidor ni iniciar una prueba de red.
     let midiendoVoz = false;
     const adaptarPorVoz = async () => {
@@ -993,7 +1007,8 @@ export function useLiveKit() {
           const publicacion = room.localParticipant.getTrackPublication(fuente);
           return publicacion?.track && !publicacion.isMuted;
         });
-        const resultados = await Promise.all(fuentes.map(leer));
+        if (!fuentes.length && !prioridadVozRef.current.activa) return;
+        const resultados = await Promise.all([...fuentes, Track.Source.Microphone].map(leer));
         if (!sigueVigente()) return;
         const antes = prioridadVozRef.current;
         const lecturas = resultados.filter((pista): pista is LecturaDePista => pista !== null);
@@ -1001,6 +1016,10 @@ export function useLiveKit() {
         const camara = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.sender;
         const pantalla = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track?.sender;
         const activa = prioridadVozRef.current.activa;
+        if (activa && !antes.activa) cancelarPrueba();
+        // Cowork mantiene sus propios topes normales. Al recuperarse se
+        // vuelven a aplicar una sola vez y se conserva el ahorro si sigue activo.
+        if (conPrueba && !activa && !antes.activa) return;
         await Promise.all([
           activa || (camara && originalesCam.has(camara)) ? aplicarCamara() : undefined,
           activa || (pantalla && originales.has(pantalla)) ? aplicarAhorro() : undefined,
@@ -1008,8 +1027,7 @@ export function useLiveKit() {
       } catch { /* la llamada continúa si faltan estadísticas */ }
       finally { midiendoVoz = false; }
     };
-    const vigiaVoz = conPrueba ? null
-      : repetirConRelojFirme(() => { void adaptarPorVoz(); }, MEDIR_PRIORIDAD_VOZ_MS);
+    const vigiaVoz = repetirConRelojFirme(() => { void adaptarPorVoz(); }, MEDIR_PRIORIDAD_VOZ_MS);
     const primera = window.setTimeout(() => { void tomar(); }, 15_000);
     const cada = window.setInterval(() => { void tomar(); }, MUESTRA_CADA_MS);
     // «Tu internet está débil» (lib/internetDebil.ts). Cada 2 s se mira si la
@@ -1068,7 +1086,7 @@ export function useLiveKit() {
       document.removeEventListener("visibilitychange", alOcultar);
       window.clearTimeout(primera);
       window.clearInterval(cada);
-      vigiaVoz?.();
+      vigiaVoz();
       prioridadVozRef.current = PRIORIDAD_VOZ_INICIAL;
       window.clearTimeout(primeraMirada);
       window.clearInterval(vigiaTransporte);
@@ -1889,10 +1907,6 @@ export function useLiveKit() {
     anotarQueEntro(roomName);
     // La re-entrada automática recuerda estos argumentos, y un connect nuevo
     // (manual o automático) cancela cualquier reintento que esté esperando.
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     setEquipoDormido(false);
@@ -2651,8 +2665,7 @@ export function useLiveKit() {
     if (!datos) return; // salió a propósito: no hay a dónde volver
     // Disconnected y el rechazo de connect pueden avisar la MISMA caída. Una
     // sola espera evita duplicar relojes y gastar dos intentos por un corte.
-    if (reentradaTimerRef.current != null || esperaDeRedRef.current) return;
-    soltarEsperaDeRed(esperaDeRedRef);
+    if (esperaDeRedRef.current) return;
     // Nunca se rinde (18/11/2026): a los 10 intentos se anota una vez y sigue
     // cada 30 s con «reconectando…» (ESPERA_SIN_FIN_MS).
     if (reentradasRef.current === MAX_REENTRADAS) anotarCorte("reentrada_agotada", datos.roomName, razon);
@@ -2660,21 +2673,32 @@ export function useLiveKit() {
     const espera = esperaDeReentrada(n) ?? ESPERA_SIN_FIN_MS; // 2 s, 4 s… 25 s (~2 min) y luego cada 30 s
     console.info(`[LiveKit] Caída (razón ${String(razon)}): volviendo solo, intento ${n}/${MAX_REENTRADAS} en ${espera} ms`);
     setIsReconnecting(true);
+    // El navegador puede perder el evento online mientras está en segundo
+    // plano. Comprobar onLine es local: no pide tokens mientras no hay red.
+    const revisarRedMs = 3_000;
+    let sinRed = navigator.onLine === false;
+    let parar: () => void;
+    const cancelar = () => {
+      window.removeEventListener("online", intentar);
+      parar();
+    };
     const intentar = () => {
-      if (reentradaTimerRef.current != null) {
-        clearTimeout(reentradaTimerRef.current);
-        reentradaTimerRef.current = null;
-      }
+      // Un tic encolado antes de salir no puede actuar sobre otra llamada.
+      if (esperaDeRedRef.current !== cancelar) return;
       const d = ultimaConexionRef.current;
       if (!d) { soltarEsperaDeRed(esperaDeRedRef); return; }
       // El equipo se durmió mientras esperaba: no se vuelve solo (equipoDormido.ts).
       if (vigiaDelSueno().durmioHacePoco()) { esperarALaPersonaRef.current(razon); return; }
-      // El navegador dice que no hay red: intentar ahora es gastar un intento
-      // contra la pared. Se devuelve y se espera el `online` (la escucha queda).
       if (navigator.onLine === false) {
-        reentradasRef.current = Math.max(0, reentradasRef.current - 1);
+        if (!sinRed) {
+          sinRed = true;
+          parar();
+          parar = repetirConRelojFirme(intentar, revisarRedMs);
+        }
         return;
       }
+      // Si una conexión anterior aún se está cerrando, conservar la espera.
+      if (connectingRef.current) return;
       soltarEsperaDeRed(esperaDeRedRef);
       const entrando = connect(d.roomName, d.participantName, d.isAdmin, opcionesDeVuelta(d.options));
       const intentoDeReentrada = intentoRef.current;
@@ -2685,9 +2709,9 @@ export function useLiveKit() {
       });
     };
     // Volvió la red: no se espera el resto de la pausa, se intenta en el acto.
-    esperaDeRedRef.current = intentar;
+    esperaDeRedRef.current = cancelar;
     window.addEventListener("online", intentar);
-    reentradaTimerRef.current = window.setTimeout(intentar, espera);
+    parar = repetirConRelojFirme(intentar, sinRed ? Math.min(espera, revisarRedMs) : espera);
   };
 
   // EL EQUIPO SE DURMIÓ (lib/equipoDormido.ts): no se vuelve solo. Un equipo
@@ -2698,10 +2722,6 @@ export function useLiveKit() {
   // botón, y al reloj de Cowork va «dormido» (no se paga).
   esperarALaPersonaRef.current = (razon?: DisconnectReason | null) => {
     if (!ultimaConexionRef.current) return; // salió a propósito
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     reentradasRef.current = 0;
@@ -2741,10 +2761,6 @@ export function useLiveKit() {
     vueltaRef.current = null;
     vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
     // Salir a propósito también apaga la re-entrada automática.
-    if (reentradaTimerRef.current != null) {
-      clearTimeout(reentradaTimerRef.current);
-      reentradaTimerRef.current = null;
-    }
     soltarEsperaDeRed(esperaDeRedRef);
     soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
     setEquipoDormido(false);
@@ -3720,10 +3736,6 @@ export function useLiveKit() {
       ultimaConexionRef.current = null;
       intentoRef.current++;
       connectingRef.current = false;
-      if (reentradaTimerRef.current != null) {
-        clearTimeout(reentradaTimerRef.current);
-        reentradaTimerRef.current = null;
-      }
       soltarEsperaDeRed(esperaDeRedRef);
       soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
       const sala = roomRef.current;

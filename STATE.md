@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Cowork, Hub, Meet y llamadas directas vuelven a comprobar la red aunque falte el aviso del navegador. En todas las salas se prioriza la voz y se cancelan las mediciones de red al salir o reconectar. Pendiente comprobar la mejora con conexiones reales de baja velocidad.
+
 > 30 dic · Cowork reserva cada sala por usuario antes de conectar. «Usar aquí» traslada la llamada voluntariamente. La reconexión reutiliza su propia reserva. Migración 20261230172000 aplicada en Maven recuperado. Pendiente validar con dos equipos físicos actualizados.
 
 > 30 dic · Salir de Maven cierra solo la sesión actual. Cowork separa un rechazo temporal de una sesión ausente y nunca revoca sesiones desde un aviso. La recuperación de contraseña conserva la salida global. La app nativa empaquetada necesita una nueva compilación.
