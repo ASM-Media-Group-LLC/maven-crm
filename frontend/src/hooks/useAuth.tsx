@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { fijarDuenoDeFondos } from "@/lib/fondoDeLlamada";
+import { toast } from "sonner";
+import { mensajeAmigable } from "@/lib/mensajeAmigable";
+import { ID_AVISO_SESION, salirDeEsteEquipo } from "@/lib/estadoSesionCowork";
 import { olvidarAvisosNativos } from "@/lib/avisosNativos";
 
 interface AuthContextType {
@@ -30,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Set up listener BEFORE getSession per Supabase best practices
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
+        if (session && _event === "SIGNED_IN") toast.dismiss(ID_AVISO_SESION);
         setSession(session);
         setUser(session?.user ?? null);
         // El fondo virtual y las imágenes propias se guardan POR PERSONA: un
@@ -53,7 +57,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     // App de iPhone: este teléfono deja de recibir los avisos de quien sale.
     await olvidarAvisosNativos();
-    await supabase.auth.signOut();
+    // Salir en el teléfono o en Chrome no revoca la sesión de la app de trabajo.
+    // El restablecimiento de contraseña mantiene su propio cierre de seguridad.
+    const { error } = await salirDeEsteEquipo(supabase.auth);
+    if (error) {
+      toast.error(mensajeAmigable(error));
+      throw error;
+    }
   };
 
   return (
