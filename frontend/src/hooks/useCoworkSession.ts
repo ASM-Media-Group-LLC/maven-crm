@@ -205,7 +205,7 @@ async function invokeCowork(action: string, payload: Record<string, unknown>) {
   if (res.status === 401) void avisarSesionVencida(session.access_token);
   else if (res.ok) toast.dismiss(ID_AVISO_SESION);
   if (!res.ok || json === null) {
-    throw new Error(json?.error || `cowork-session: ${res.status}`);
+    throw Object.assign(new Error(json?.error || `cowork-session: ${res.status}`), { status: res.status });
   }
   return json;
 }

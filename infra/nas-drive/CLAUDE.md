@@ -20,7 +20,7 @@ Desde la copia del repo, con respaldo y sin reiniciar a ciegas:
 
 ```bash
 cd ~/Projects/maven-crm/infra/nas-drive
-for f in server.mjs firma.mjs zip.mjs miniaturas.mjs indice.mjs tipos.mjs; do
+for f in server.mjs firma.mjs zip.mjs miniaturas.mjs recuperados.mjs vistas.mjs indice.mjs tipos.mjs; do
   cp ~/maven-nas-drive/$f ~/maven-nas-drive/$f.antes-$(date +%d-%m) 2>/dev/null; cp $f ~/maven-nas-drive/$f
 done
 node --check ~/maven-nas-drive/server.mjs
@@ -28,7 +28,7 @@ launchctl kickstart -k gui/$(id -u)/ai.maven.nas-drive
 tail -5 ~/maven-nas-drive/servidor.log && curl -s http://127.0.0.1:8790/salud
 ```
 
-- `server.mjs` importa `firma.mjs`, `zip.mjs` y `miniaturas.mjs`: si falta uno, no arranca. Se copian juntos.
+- `server.mjs` importa `firma.mjs`, `zip.mjs`, `recuperados.mjs`, `vistas.mjs` y `miniaturas.mjs`: si falta uno, no arranca. Se copian juntos.
 - El reinicio a veces lo bloquea el clasificador de comandos; entonces lo corre Jhon. Después del reinicio, mirar siempre `servidor.log` y `/salud`.
 - Agregar un disco = sumarlo a `RAICES` en `~/maven-nas-drive/.env`, reiniciar y tocar «Permitir» en la pantalla.
 
