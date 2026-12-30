@@ -154,18 +154,34 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
   const userIdRef = useRef<string | null>(null);
   userIdRef.current = user?.id ?? null;
 
+  // Al volver de una suspensión coinciden visibilitychange, pageshow y
+  // online. Mandar cinco copias del mismo estado agota el límite del canal.
+  const ultimoAnuncioRef = useRef<{ canal: RealtimeChannel; huella: string; hora: number } | null>(null);
+
   /** Publica mi presencia con el estado indicado (o el actual si no se pasa). */
   const track = useCallback((status?: UserStatus) => {
     const channel = channelRef.current;
     if (!channel || !conectadoRef.current || !userIdRef.current) return;
-    void channel.track({
+    const estado = {
       user_id: userIdRef.current,
-      online_at: new Date().toISOString(),
       status: myStatusRef.current === "offline" ? "offline" : (status ?? myStatusRef.current),
       status_text: myStatusTextRef.current || null,
       status_color: myStatusColorRef.current || null,
       // Silencio total (02/12/2026): los jefes ven un parlante tachado junto a su nombre.
       silencio_total: enSilencioTotal() || null,
+    };
+    const hora = Date.now();
+    const huella = JSON.stringify(estado);
+    const anterior = ultimoAnuncioRef.current;
+    // Un cambio real sale de inmediato, incluso dentro del mismo segundo.
+    if (anterior?.canal === channel && anterior.huella === huella) {
+      const transcurrido = hora - anterior.hora;
+      if (transcurrido < PRESENCIA_CADA_MS && transcurrido >= 0) return;
+    }
+    ultimoAnuncioRef.current = { canal: channel, huella, hora };
+    void channel.track({
+      ...estado,
+      online_at: new Date(hora).toISOString(),
       ...BUILD_EN_LA_PRESENCIA,
     }).then((resultado) => {
       if (channelRef.current !== channel) return;
@@ -203,7 +219,13 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => { timer = null; void abrir(); }, esperaDeReconexion(intento++));
     };
     const abrir = async () => {
-      if (cancelado || abriendo || navigator.onLine === false) return;
+      if (cancelado || abriendo) return;
+      if (navigator.onLine === false) {
+        // Si el navegador pierde el aviso de vuelta, volver a mirar localmente
+        // sin abrir canales, hacer peticiones ni aumentar la espera.
+        if (timer === null) timer = setTimeout(() => { timer = null; void abrir(); }, 3_000);
+        return;
+      }
       abriendo = true;
       try {
         await cierrePendienteRef.current;
@@ -255,6 +277,8 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
             if (estado === "SUBSCRIBED") {
               cancelarTimer();
               conectadoRef.current = true;
+              // Una nueva suscripción siempre necesita publicar su estado.
+              ultimoAnuncioRef.current = null;
               // El último estado (incluido el color) debe volver con la red.
               track(document.hidden ? "away" : myStatusRef.current);
             } else if (ESTADOS_MUERTOS.has(estado)) programar();
@@ -278,6 +302,7 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
       cancelado = true;
       cancelarTimer();
       dejarDeEscuchar();
+      ultimoAnuncioRef.current = null;
       recuperarRef.current = null;
       publicadaRef.current = null;
       conectadoRef.current = false;
@@ -367,7 +392,11 @@ export function OnlinePresenceProvider({ children }: { children: ReactNode }) {
       ausentePublicado = false;
       track(myStatusRef.current);
     };
-    const onPageHide = () => { void channelRef.current?.untrack(); };
+    const onPageHide = () => {
+      cancelarAusente();
+      ultimoAnuncioRef.current = null;
+      void channelRef.current?.untrack();
+    };
     const onPageShow = () => { track(myStatusRef.current); };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);

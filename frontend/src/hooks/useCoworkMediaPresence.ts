@@ -350,7 +350,13 @@ function publicar(entrada: CanalVivo, state: MediaState) {
 
   const ahora = Date.now();
   const falta = MIN_ENTRE_PUBLICACIONES_MS - (ahora - ultimaPublicacion);
-  if (falta <= 0) { enviar(entrada, entrada.ultimoEstado, screenShareSince); return; }
+  if (falta <= 0) {
+    // Al despertar puede seguir en la cola un envío más viejo. No dejar
+    // que después sobrescriba la cámara o la pantalla que acaban de volver.
+    olvidarPendiente();
+    enviar(entrada, entrada.ultimoEstado, screenShareSince);
+    return;
+  }
 
   // Gana el último: si en la ventana llegan cinco cambios, sale uno solo y con
   // el estado más nuevo. Publicar los cinco es justamente lo que nos cortaba.
@@ -360,7 +366,9 @@ function publicar(entrada: CanalVivo, state: MediaState) {
       temporizadorPendiente = null;
       const p = pendienteDePublicar;
       pendienteDePublicar = null;
-      if (p) enviar(p.entrada, p.state, selloDePantalla(p.state.screenShareOn));
+      if (p && p.entrada === vivo && !p.entrada.cerrando) {
+        enviar(p.entrada, p.state, selloDePantalla(p.state.screenShareOn));
+      }
     }, falta);
   }
 }
