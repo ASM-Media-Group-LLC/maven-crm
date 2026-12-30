@@ -21,6 +21,7 @@ vi.mock("@/lib/equipoDormido", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    rpc: vi.fn(() => ({ abortSignal: async () => ({ data: true, error: null }) })),
     from: vi.fn(() => ({ insert: async () => ({ error: null }) })),
     functions: { invoke: vi.fn() },
     auth: { getSession: async () => ({ data: { session: { access_token: "test-session" } } }) },
@@ -145,6 +146,25 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     expect(result.current.isReconnecting).toBe(false);
     act(() => { nueva.emitir(RoomEvent.Reconnecting); vieja.emitir(RoomEvent.Reconnected); });
     expect(result.current.isReconnecting).toBe(true);
+  });
+
+  it("una caída de Cowork revalida su propia reserva sin forzar un traslado", async () => {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>;
+    const primera = salaFalsa("cowork_a1234567_1");
+    const segunda = salaFalsa(primera.name);
+    colarSala(primera); colarSala(segunda);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(primera.name, "Prueba", false,
+      { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => primera.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(2000);
+    const pedidos = rpc.mock.calls.map((args) => args[1]);
+    expect(pedidos.map(p => p.p_accion)).toEqual(["reservar", "reservar"]);
+    expect(pedidos[1].p_intento).toBe(pedidos[0].p_intento);
+    expect(segunda.connect).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(rpc.mock.calls.slice(-1)[0]?.[1].p_accion).toBe("soltar");
   });
 
   it("una caída repetida conserva un solo reintento, sin acelerar el contador", async () => {
