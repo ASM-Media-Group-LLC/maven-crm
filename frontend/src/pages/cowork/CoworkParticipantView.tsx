@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { normalizeRoomCode, isCompleteRoomCode, ROOM_CODE_LENGTH } from "@/lib/coworkRoomCode";
-import { Hand, Loader2, Crown, Phone, PhoneCall, MoreVertical, ArrowLeft, LogOut, KeyRound, DoorOpen, Coffee, Copy, Video, Utensils } from "lucide-react";
+import { Volume2, Hand, Loader2, Crown, Phone, PhoneCall, MoreVertical, ArrowLeft, LogOut, KeyRound, DoorOpen, Coffee, Copy, Video, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import LiveKitCallView from "@/pages/messenger/videocall/LiveKitCallView";
 import { usePersistentCall, CallOutlet } from "@/components/PersistentCallProvider";
@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { rpcBanoConsumido, leerLimitesPausa } from "@/lib/coworkTablas";
 import MiPausa from "./MiPausa";
 import { cuentaPausa, clasesPausa, fraseFinDePausa, REPETIR_FIN_PAUSA_MS, fraseDiaAgotado, LIMITE_DIARIO_AGOTADO_MS } from "@/lib/pausaCowork";
+import { hablar } from "@/lib/voz";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -338,12 +339,11 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   useEffect(() => {
     exigenciasVigentes = { exigeCamara, exigePantalla };
     const r = normalizarReglas(alertRulesDeSesion);
-    // Y Argos le habla al minuto y le insiste cada 2 (al 3.er llamado reporta):
-    // lo decidió Alvaro para todos (19/11/2026), no cada sala.
+    // El puesto determina qué se exige. Los tiempos son los que muestra la sala.
     fijarReglas({
       ...r,
-      camara: { ...r.camara, activa: exigeCamara, primerAvisoSeg: 60, repetirSeg: 120 },
-      pantalla: { ...r.pantalla, activa: exigePantalla, primerAvisoSeg: 60, repetirSeg: 120 },
+      camara: { ...r.camara, activa: exigeCamara },
+      pantalla: { ...r.pantalla, activa: exigePantalla },
     });
   }, [alertRulesDeSesion, exigeCamara, exigePantalla]);
 
@@ -424,6 +424,15 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
    *  «Excediste tu tiempo de baño del día» apenas la persona entraba al baño).
    *  El tablero del supervisor sí suma lo gastado: allá el tope es el total (10). */
   const consumidoDe = (_kind: "bano" | "break" | "almuerzo" | null) => 0;
+
+  // Diagnóstico voluntario. Sin red, sin cámara y sin generar un llamado.
+  const probarVoz = () => {
+    const fallo = () => toast.warning(traducir("cowork.argos.sinVoz"), { id: "prueba-voz" });
+    if (!hablar("Prueba de sonido de Argos. Si oyes este mensaje, la voz local funciona.", {
+      onFin: (fin) => { if (fin !== "fin") fallo(); },
+    })) fallo();
+    else toast.info(traducir("cowork.argos.pruebaEnCurso"), { id: "prueba-voz" });
+  };
 
   // Avisar EN VOZ cuando se acaba la pausa.
   //
@@ -1127,6 +1136,9 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-2">
+          {!enApp && <Button type="button" variant="ghost" size="icon" className="rounded-full text-muted-foreground shrink-0" title={t("cowork.argos.probarVoz")} aria-label={t("cowork.argos.probarVoz")} onClick={probarVoz}>
+            <Volume2 className="h-4 w-4" />
+          </Button>}
           {(isInOneOnOne || !!meetRoom) && myRoom && (
             <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 gap-1.5 rounded-full" onClick={irAMiSala}>
               <DoorOpen className="h-4 w-4" /> {t("cowork.participant.goToMyRoom")}
@@ -1231,6 +1243,9 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
+              {!enApp && <DropdownMenuItem onClick={probarVoz}>
+                <Volume2 className="h-4 w-4 mr-2" /> {t("cowork.argos.probarVoz")}
+              </DropdownMenuItem>}
               <DropdownMenuItem onClick={handleRequestHost} disabled={isInOneOnOne}>
                 <Hand className="h-4 w-4 mr-2" />
                 {myOpenRequest && !isInOneOnOne ? t("cowork.participant.requestSentShort") : t("cowork.participant.askSupervisor")}

@@ -1020,7 +1020,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   }, [lk.getRoom, localCamOn, lk.connectionState]);
   // `enabled` NO incluye localCamOn: con la cámara apagada queremos que reporte
   // `cam_off`, no que se congele en el último estado.
-  const faceWatch = useFaceWatch(localCameraTrack, !!onFaceStateChange && camaraRealOn);
+  const faceWatch = useFaceWatch(localCameraTrack, !!onFaceStateChange && camaraRealOn, !!supervisorEncuadre && conSalaViva && !camaraOpcional);
 
   // EL SUPERVISOR VIVE ACÁ, no en la página de Cowork. Esta vista sobrevive a
   // navegar a otra sección de Maven (se muda a la ventanita flotante); la

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { motivoSinAvisos } from "@/lib/turnoActivo";
 import { estaEnPausa } from "@/lib/coworkPausa";
 import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
 import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
@@ -248,7 +249,7 @@ export function useRegistrarLlamados({ faceWatch, compartiendo, activo, conectad
       // Cualquier motivo para dudar borra el reloj entero, no lo congela.
       // Una llamada de Maven en curso cuenta como motivo: la cámara está EN esa
       // llamada — anotarle "cámara apagada" sería registrar trabajo como falta.
-      if (!con || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven()) {
+      if (!con || motivoSinAvisos() || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven()) {
         olvidar(TODOS);
         return;
       }

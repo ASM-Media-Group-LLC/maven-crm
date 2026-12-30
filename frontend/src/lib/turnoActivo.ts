@@ -6,6 +6,22 @@ import { useSyncExternalStore } from "react";
 // Arranca en true: si la consulta falla, Maven sigue como hoy y el candado real
 // lo tiene el servidor (en_turno en las políticas y en monitor-vision).
 
+// Las reglas de avisos son más acotadas que la disponibilidad de Cowork.
+// Un cambio de horario no debe modificar las marcas de nómina.
+type Requisitos = DatosTurno & { horario_confirmado: boolean; terminos_ok: boolean };
+export type MotivoArgos = "turno" | "entrada" | "horario" | "verificando" | "llamada";
+let motivo: MotivoArgos | null = null;
+export function actualizarRequisitos(t: Requisitos | null, ahora: number) {
+  motivo = !t ? "verificando"
+    : !t.aplica ? "turno"
+    : !t.horario_confirmado ? "horario"
+    : !calcularEnTurno({ ...t, obligatorio: false }, ahora) ? "turno"
+    : !t.abierta || !t.terminos_ok ? "entrada" : null;
+}
+export function motivoSinAvisos(): MotivoArgos | null {
+  return motivo ?? (enTurno ? null : "turno");
+}
+
 let enTurno = true;
 const oyentes = new Set<() => void>();
 

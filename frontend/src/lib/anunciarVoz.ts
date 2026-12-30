@@ -27,18 +27,36 @@ export async function anunciar(texto: string, opciones?: { volumen?: number; voi
   const frase = (texto ?? "").trim();
   if (!frase) return;
 
-  // 1) Audio pregrabado (CLIPS_VOZ): DESHABILITADO a propósito. Esos clips están
-  //    grabados con la voz vieja (Mario) y la voz del sistema ahora es Javi
-  //    (announcement_overrides). Mientras no se regeneren en Javi, TODO va al
-  //    servidor —que ya devuelve Javi— para que el piso suene consistente; y si
-  //    el servidor falla, sigue cayendo a la voz del navegador más abajo.
+  // Una misma falla del audio puede llegar por onerror y play(). El segundo
+  // intento cortaría al primero en Chromium. Un único respaldo por anuncio.
+  let intentoLocal = false;
+  const respaldo = () => {
+    if (intentoLocal) return;
+    intentoLocal = true;
+    let usado = false;
+    const clip = async () => {
+      if (usado) return;
+      usado = true;
+      try {
+        const { CLIPS_VOZ } = await import("./clipsVoz");
+        const url = Object.prototype.hasOwnProperty.call(CLIPS_VOZ, frase) ? CLIPS_VOZ[frase] : undefined;
+        if (!url) return;
+        const audio = new Audio(url);
+        audio.volume = opciones?.volumen ?? 0.9;
+        await audio.play();
+      } catch { /* el aviso escrito sigue visible */ }
+    };
+    if (!hablar(frase, { ...opciones, onFin: (fin) => {
+      if (fin === "nunca-arranco") void clip();
+    } })) void clip();
+  };
 
-  if (sinClaveEnServidor) { hablar(frase, opciones); return; }
+  if (sinClaveEnServidor) { respaldo(); return; }
 
   try {
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
-    if (!token) { hablar(frase, opciones); return; }
+    if (!token) { respaldo(); return; }
 
     const ctrl = new AbortController();
     const t = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -58,21 +76,21 @@ export async function anunciar(texto: string, opciones?: { volumen?: number; voi
       window.clearTimeout(t);
     }
 
-    if (resp.status === 503) { sinClaveEnServidor = true; hablar(frase, opciones); return; }
-    if (!resp.ok) { hablar(frase, opciones); return; }
+    if (resp.status === 503 || resp.status === 404) { sinClaveEnServidor = true; respaldo(); return; }
+    if (!resp.ok) { respaldo(); return; }
 
     const data = await resp.json() as { url?: string };
-    if (!data.url) { hablar(frase, opciones); return; }
+    if (!data.url) { respaldo(); return; }
 
     try { audioActual?.pause(); } catch { /* noop */ }
     const a = new Audio(data.url);
     a.volume = opciones?.volumen ?? 0.9;
     audioActual = a;
     // Si el audio falla al cargar/reproducir, no quedamos mudos.
-    a.onerror = () => { hablar(frase, opciones); };
-    await a.play().catch(() => hablar(frase, opciones));
+    a.onerror = () => { respaldo(); };
+    await a.play().catch(() => respaldo());
   } catch {
     // Cualquier cosa (sin red, abortado por timeout, etc.): voz del navegador.
-    hablar(frase, opciones);
+    respaldo();
   }
 }

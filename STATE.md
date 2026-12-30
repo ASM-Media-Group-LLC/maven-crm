@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Cowork añade prueba de voz local, consejo privado de luz/encuadre sin subir imagen y respaldo de audio en pausas. El tablero muestra avisos junto a Solicitudes y distingue el turno pendiente. Pendiente comprobar sonido físico y NAS.
+
 > 29 dic · Cowork solo redirige con turno y sala vigentes y horario confirmado. Accesos busca por partes y distingue equipo vacío. Pendiente validar asignaciones tras la recuperación.
 
 > 28 dic · Escritorio y guía en app.maven-ai.me/assets/descargas. Publicar paquetes firmados con desktop/distribuir.sh. Las instalaciones que buscan el origen eliminado requieren reinstalación única. Verificar la primera actualización en ambos sistemas.

@@ -195,9 +195,8 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
 
   // Solo se monitorea una vez confirmado que NO es admin (esAdmin === false).
   const base = activo && !!user && esAdmin === false;
-  // Un fallo/espera de config NO apaga el monitor: las faltas gratis corren
-  // salvo que esté explícitamente apagado. La IA sí espera a saber que está ON.
-  const activoFree = base && cfgActivo !== false;
+  // Mientras se comprueba el permiso, no guardar capturas ni faltas.
+  const activoFree = base && cfgActivo === true;
   const activoIA = base && cfgActivo === true;
 
   const faceRef = useRef(faceWatch);

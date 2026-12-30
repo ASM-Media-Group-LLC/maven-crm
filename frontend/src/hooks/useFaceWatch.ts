@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
+import { avisoLocalEncuadre, permiteEncuadre } from "@/lib/avisoLocalEncuadre";
+import { hablar } from "@/lib/voz";
+import { traducir } from "@/lib/i18n";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MUESTRAS_PARA_SOSPECHAR, tocaPreguntar, estadoConfirmado, type RespuestaIA,
@@ -127,7 +130,7 @@ export function clasificarCuadro(c: { oscuro: boolean; hayCara: boolean; ratio: 
   return c.ratio < MIN_FACE_RATIO ? "too_small" : "ok";
 }
 
-export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): FaceWatch {
+export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean, avisosLocales = false, confirmarConIA = false): FaceWatch {
   const [watch, setWatch] = useState<FaceWatch>({ state: "cam_off", since: Date.now() });
   const stateRef = useRef<FaceState>("cam_off");
 
@@ -170,6 +173,7 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
     // no se puede supervisar. 5 x 3 s = 15 s de gracia.
     let sinCuadros = 0;
     // Muestras seguidas sin cara, y lo último que dijo la IA (lib/caraConfirmada).
+    const sugerir = avisoLocalEncuadre();
     let seguidasSinCara = 0;
     let ultimaIA: RespuestaIA | null = null;
     let iaEnVuelo = false;
@@ -233,10 +237,17 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
       // para un aviso que no va a sonar — y arrancarlo mientras la otra pestaña
       // ya corre su video con WebGL es exactamente el momento del crash. El
       // muestreo sigue latiendo cada 3 s: al colgar la llamada retoma solo.
-      if (estaEnLlamadaDeMaven()) return;
+      if (!permiteEncuadre()) {
+        sugerir(false, false, Date.now());
+        seguidasSinCara = 0;
+        ultimaIA = null;
+        setState("unavailable");
+        return;
+      }
       enCurso = true;
       try {
         if (video.readyState < 2 || !video.videoWidth) {
+          sugerir(false, false, Date.now());
           asegurarReproduccion();
           // Si no se pueden ver cuadros por un rato, hay que DECIRLO en vez de
           // dejar el último problema colgado. "No puedo ver" no es lo mismo que
@@ -254,9 +265,12 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
         // Primero el hilo aparte; si no sirve, el detector aquí, como antes.
         let lectura: LecturaDeCuadro | "sin_detector" | null = null;
         const delHilo = await leerEnElHilo(video, w, h).catch(() => null);
-        if (cancelled || delHilo === "perdido") return;
+        if (cancelled) return;
+        if (delHilo === "perdido" || delHilo?.tipo === "fallo") {
+          sugerir(false, false, Date.now());
+          return;
+        }
         if (delHilo?.tipo === "lectura") lectura = delHilo.lectura;
-        else if (delHilo?.tipo === "fallo") return; // un cuadro que falla: al siguiente
         else {
           // Sin hilo, o el hilo no pudo cargar el detector: se prueba aquí antes
           // de rendirse, para no perder la supervisión por culpa del hilo.
@@ -264,7 +278,8 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
           lectura = await leerAqui(w, h);
         }
         if (cancelled) return;
-        if (lectura === "sin_detector") {
+        if (lectura === "sin_detector" || !permiteEncuadre()) {
+          sugerir(false, false, Date.now());
           setState("unavailable");
           return; // sin detector no hay nada que mejore solo
         }
@@ -273,10 +288,17 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
         seguidasSinCara = local === "no_face" ? seguidasSinCara + 1 : 0;
         if (local !== "no_face") ultimaIA = null;
         const sospecha = seguidasSinCara >= MUESTRAS_PARA_SOSPECHAR;
-        if (tocaPreguntar(sospecha, ultimaIA, iaEnVuelo, Date.now())) void preguntarIA();
+        // La autorización para pantallas no autoriza subir fotos de cámara.
+        if (confirmarConIA && tocaPreguntar(sospecha, ultimaIA, iaEnVuelo, Date.now())) void preguntarIA();
+        const consejo = sugerir(avisosLocales && !confirmarConIA && local === "no_face", lectura.oscuro, Date.now());
+        if (consejo) {
+          const luz = consejo === "luz";
+          toast.warning(traducir(luz ? "cowork.argos.luzLocal" : "cowork.argos.encuadreLocal"), { id: "encuadre", duration: 10000 });
+          hablar(luz ? "Hay poca luz. Por favor, revisa la iluminación." : "No logro distinguir tu cara. Revisa el encuadre, por favor.", { volumen: 0.7 });
+        }
         setState(estadoConfirmado(sospecha ? local : (local === "no_face" ? "ok" : local), ultimaIA, Date.now()));
       } catch {
-        /* un frame que falla no cambia el estado: se reintenta al siguiente */
+        sugerir(false, false, Date.now());
       } finally {
         enCurso = false;
       }
@@ -292,7 +314,7 @@ export function useFaceWatch(track: MediaStreamTrack | null, enabled: boolean): 
       try { video.pause(); } catch { /* noop */ }
       video.srcObject = null;
     };
-  }, [track, enabled]);
+  }, [track, enabled, avisosLocales, confirmarConIA]);
 
   return watch;
 }

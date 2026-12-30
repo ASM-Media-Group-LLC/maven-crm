@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { calcularEnTurno, marcarEnTurno } from "@/lib/turnoActivo";
+import { actualizarRequisitos, calcularEnTurno, marcarEnTurno } from "@/lib/turnoActivo";
 import { CLAVE_MI_ESTADO, useMiEstado } from "@/hooks/useMiEstado";
 
 // MI TURNO (Marcar entrada / Pausa / Salida, 19/11/2026): lo que dice la base
@@ -69,8 +69,12 @@ export function useMiTurno() {
   // o falló), no se toca: el candado real lo tiene el servidor.
   useEffect(() => {
     const t = q.data;
-    if (!t) return;
-    const aplicar = () => marcarEnTurno(calcularEnTurno(t, Date.now()));
+    if (!t) { actualizarRequisitos(null, Date.now()); return; }
+    const aplicar = () => {
+      const ahora = Date.now();
+      actualizarRequisitos(t, ahora);
+      marcarEnTurno(calcularEnTurno(t, ahora));
+    };
     aplicar();
     const id = window.setInterval(aplicar, 30_000);
     return () => window.clearInterval(id);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { estaEnTurno } from "@/lib/turnoActivo";
+import { estaEnTurno, motivoSinAvisos } from "@/lib/turnoActivo";
 import { toast } from "sonner";
 import type { FaceWatch } from "@/hooks/useFaceWatch";
 import { useAuth } from "@/hooks/useAuth";
@@ -150,6 +150,7 @@ export function useFaceNudge(
 ) {
   const { user } = useAuth();
   const ultimoAviso = useRef(0);
+  const reinicio = useRef(0);
   // Llamados de ESTE episodio: al 3ro sin hacer caso, «te estoy reportando».
   const llamados = useRef(0);
   const avisadoCoordinador = useRef(false);
@@ -173,7 +174,8 @@ export function useFaceNudge(
       // Y una llamada de Maven en curso (Messenger/Meet/1:1) silencia igual
       // que la pausa: la cámara está EN esa llamada, no ausente (Grace, 01/09).
       // Y en un «Momento privado» (19/11/2026) Argos no insiste: gasta su gracia.
-      if (enPausaProp || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) {
+      if (enPausaProp || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno() || motivoSinAvisos()) {
+        reinicio.current = Date.now();
         ultimoAviso.current = 0;
         llamados.current = 0;
         avisadoCoordinador.current = false;
@@ -192,7 +194,7 @@ export function useFaceNudge(
       }
       const supervisorMs = regla.supervisorSeg === null ? null : regla.supervisorSeg * 1000;
 
-      const fuera = Date.now() - watch.since;
+      const fuera = Date.now() - Math.max(watch.since, reinicio.current);
       if (fuera < regla.primerAvisoSeg * 1000) return;
 
       const ahora = Date.now();
@@ -240,7 +242,9 @@ export function useFaceNudge(
         // Registrar en el expediente que Argos le llamó la atención (una fila por
         // episodio; el índice parcial evita duplicar mientras no se corrija).
         const tipo = tipoDeEncuadre(watch.state);
-        if (tipo && user) void registrarNudge(user.id, tipo, MENSAJE_PERFIL[tipo], null, dicha);
+        const motivo = watch.state === "too_dark" ? "Había poca luz en la cámara"
+          : watch.state === "too_small" ? "La imagen se veía lejana o cortada" : null;
+        if (tipo && user) void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha);
       }
 
       // Con `supervisorSeg` en null la sesión decidió que el coordinador no se
@@ -345,7 +349,7 @@ export function useScreenShareNudge(compartiendo: boolean, activo: boolean) {
       // La pausa se consulta en cada tic, igual que en el encuadre: quien
       // avisó que se iba no tiene por qué estar compartiendo nada. Y en una
       // llamada de Maven tampoco se reclama pantalla: la misma regla que arriba.
-      if (estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) { desde.current = null; ultimo.current = 0; llamados.current = 0; return; }
+      if (estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno() || motivoSinAvisos()) { desde.current = null; ultimo.current = 0; llamados.current = 0; return; }
       // La regla de la sesión, en cada tic. Apagada = acá no se pide pantalla:
       // se olvida el reloj para que, si la vuelven a encender, cuente desde ahí
       // y no desde que la persona entró.
