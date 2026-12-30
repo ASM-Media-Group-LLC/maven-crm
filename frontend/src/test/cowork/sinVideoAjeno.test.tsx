@@ -53,7 +53,9 @@ vi.mock("@/lib/fondoFino/procesador", () => ({
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { functions: { invoke: vi.fn() }, from: vi.fn(() => ({ insert: () => Promise.resolve({ error: null }) })) },
+  supabase: {
+    rpc: vi.fn(() => ({ abortSignal: async () => ({ data: true, error: null }) })),
+    functions: { invoke: vi.fn() }, from: vi.fn(() => ({ insert: () => Promise.resolve({ error: null }) })) },
   SUPABASE_URL: "https://x.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "pk",
 }));

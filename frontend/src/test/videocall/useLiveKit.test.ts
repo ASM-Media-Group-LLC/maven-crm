@@ -76,6 +76,7 @@ vi.mock("@/lib/fondoFino/procesador", () => ({
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    rpc: vi.fn(),
     functions: {
       invoke: vi.fn().mockResolvedValue({
         data: { token: "mock-token", url: "wss://mock.livekit.cloud" },
@@ -267,6 +268,38 @@ describe("⚠️ la sala que se soltó a otro lado no se retoma sola", () => {
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
+  });
+
+  it("Cowork espera antes de conectar en el segundo equipo y solo se traslada al pulsar Usar aquí", async () => {
+    const { Room } = await import("livekit-client");
+    const { supabase } = await import("@/integrations/supabase/client");
+    const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>;
+    const llamadas: string[] = [];
+    rpc.mockImplementation((_nombre: string, args: { p_accion: string }) => ({
+      abortSignal: async () => {
+        llamadas.push(args.p_accion);
+        return { data: args.p_accion !== "reservar", error: null };
+      },
+    }));
+    const nombre = "cowork_hub_abcd1234";
+    const opciones = { tokenProvider: async () => ({ token: "simulado", url: "wss://mock.livekit.cloud" }),
+      initialMicOn: false, initialCamOn: false };
+    const { result, unmount } = renderHook(() => useLiveKit());
+    const antes = vi.mocked(Room).mock.calls.length;
+    await act(async () => { await result.current.connect(nombre, "Prueba", false, opciones); });
+    expect(vi.mocked(Room).mock.calls).toHaveLength(antes);
+    expect(result.current.quienTieneLaSala).toBe("enUso");
+    expect(result.current.otraPestanaTomoLaSesion).toBe(true);
+    expect(result.current.isReconnecting).toBe(false);
+    expect(llamadas).toEqual(["reservar"]);
+    const { sala } = salaFalsa(nombre);
+    (Room as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function () { return sala; });
+    await act(async () => { await result.current.connect(nombre, "Prueba", false, { ...opciones, tomarLaSala: true }); });
+    expect(sala.connect).toHaveBeenCalledTimes(1);
+    expect(result.current.otraPestanaTomoLaSesion).toBe(false);
+    unmount();
+    expect(llamadas).toEqual(["reservar", "trasladar", "soltar"]);
+    rpc.mockReset();
   });
 
   it("la tomó la app: queda «app», se anota, y el connect automático (recarga) no entra", async () => {

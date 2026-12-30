@@ -249,7 +249,21 @@ describe("Admin › Usuarios en inglés", () => {
         fireEvent.click(within(d).getByRole("button", { name: "Reset password" }));
         await within(d).findByText("The password was reset successfully.");
         // El error del servidor es un dato: se reconoce y se muestra traducido.
-        expect(within(d).getByText(/RESEND_API_KEY isn't set/)).toBeTruthy();
+        expect(within(d).getByText(/give them the password privately/)).toBeTruthy();
+        const copy = vi.fn().mockResolvedValue(undefined);
+        const anterior = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
+        try {
+          fireEvent.click(within(d).getByRole("button", { name: "Copy instructions without password" }));
+          await waitFor(() => expect(copy).toHaveBeenCalledOnce());
+          expect(copy.mock.calls[0][0]).toContain("jane@gmail.com");
+          expect(copy.mock.calls[0][0]).toContain("/login");
+          expect(copy.mock.calls[0][0]).not.toContain("Tmp-456");
+          fireEvent.click(within(d).getAllByRole("button", { name: "Close" })[0]);
+        } finally {
+          if (anterior) Object.defineProperty(navigator, "clipboard", anterior);
+          else Reflect.deleteProperty(navigator, "clipboard");
+        }
         expect(enEspanol(d)).toEqual([]);
       },
     );

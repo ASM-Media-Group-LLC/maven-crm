@@ -102,3 +102,11 @@ describe("las puertas", () => {
     expect(rpc).toHaveBeenCalledWith("portal_hola", { p_creator: "c1" });
   });
 });
+
+it("la clave inicial bloquea el CRM hasta que el servidor quite la marca", async () => {
+  sesion.user = { ...EMPLEADO, app_metadata: { ...EMPLEADO.app_metadata, cambio_inicial: true } };
+  montar("/dashboard");
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(screen.queryByText("crm del equipo")).toBeNull();
+  expect(rpc).not.toHaveBeenCalled();
+});

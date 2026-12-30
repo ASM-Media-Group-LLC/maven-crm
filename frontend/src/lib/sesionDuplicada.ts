@@ -95,7 +95,7 @@ export const BOTON_USAR_AQUI = compartido[CLAVES_OTRA_PESTANA.usarAqui].es;
  *  - "otroLado": esta es la app; la tomó otra ventana o el navegador.
  *  - "pestana": la tomó otra pestaña de este mismo navegador (el caso de
  *    siempre: el cartel de siempre). */
-export type QuienTieneLaSala = "app" | "otroLado" | "pestana";
+export type QuienTieneLaSala = "enUso" | "app" | "otroLado" | "pestana";
 
 const QUIENES: readonly QuienTieneLaSala[] = ["app", "otroLado", "pestana"];
 
@@ -107,6 +107,11 @@ export function quienTieneLaSala(p: { soyLaApp: boolean; otraPestanaEntro: boole
 
 // Los textos de cada caso. "pestana" sigue con el cartel de siempre.
 export const CLAVES_SALA_TOMADA = {
+  enUso: {
+    titulo: "shared.salaTomada.enUso.title",
+    detalle: "shared.salaTomada.enUso.detail",
+    usarAqui: "shared.salaTomada.enUso.useHere",
+  },
   pestana: CLAVES_OTRA_PESTANA,
   app: {
     titulo: "shared.salaTomada.app.title",

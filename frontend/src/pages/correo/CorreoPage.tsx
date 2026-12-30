@@ -1,3 +1,4 @@
+import { usaCorreoMaven } from "@/lib/correo/conexion";
 import { formatUI } from "@/lib/formatoHora";
 import { traducir } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -525,7 +526,7 @@ export default function CorreoPage() {
   useEffect(() => {
     const to = params.get("to");
     if (!to || !hayBuzon) return;
-    setRedactar({ to, subject: params.get("asunto") ?? undefined });
+    setRedactar({ nuevo: true, to, subject: params.get("asunto") ?? undefined });
     const limpio = new URLSearchParams(params);
     limpio.delete("to");
     limpio.delete("asunto");
@@ -1304,6 +1305,7 @@ export default function CorreoPage() {
       cc: m.cc ? direccionesDe(m.cc).join(", ") || undefined : undefined,
       subject: m.subject === SIN_ASUNTO ? "" : m.subject,
       cuerpoHtml: cuerpoHtml ?? undefined,
+      bcc: m.bcc || undefined,
       serverDraftUid: uid,
       // Un borrador de RESPUESTA sigue colgado de su conversación: sin esto,
       // re-guardarlo o mandarlo cortaba el hilo.
@@ -1347,6 +1349,9 @@ export default function CorreoPage() {
     // correo de tres paneles dentro de UNA tarjeta de vidrio, separado con líneas finas.
     // Solo presentación: ninguna carpeta, acción ni dato cambia.
     <div className="flex h-full min-h-0 flex-col gap-3 p-3 max-sm:flex-1 sm:gap-4 sm:p-4 md:p-6">
+      {usaCorreoMaven() && import.meta.env.VITE_MAVEN_MAIL_EXTERNAL !== "true" && (
+        <p role="status" className="text-sm text-muted-foreground">{t("mail.maven.internal")}</p>
+      )}
       {/* La cabecera: el ícono redondo, el título grande y el gris debajo; a la
           derecha los botones finos en píldora y Redactar como el botón principal. */}
       <header className="shrink-0">
@@ -1422,7 +1427,7 @@ export default function CorreoPage() {
             <RefreshCw className={cn("h-4 w-4", lista.isFetching && "animate-spin")} />
           </button>
           <Button
-            onClick={() => setRedactar({})}
+            onClick={() => setRedactar({ nuevo: true })}
             className="h-9 shrink-0 gap-2 rounded-full px-3 sm:px-5"
             aria-label={t("mail.compose")}
             title={t("mail.compose")}
