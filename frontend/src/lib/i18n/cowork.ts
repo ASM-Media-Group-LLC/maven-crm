@@ -1036,7 +1036,7 @@ export const cowork = {
   "cowork.turno.toast.noSigo": { es: "No se pudo guardar que sigues", en: "Couldn’t save that you’re still working" },
   "cowork.turno.toast.pausa": { es: "Estás en pausa. Cámara y pantalla apagadas.", en: "You’re on a break. Camera and screen are off." },
   "cowork.turno.novedad.entendido": { es: "Entendido", en: "Got it" },
-  "cowork.sesionVencida.titulo": { es: "Tu sesión de Maven venció", en: "Your Maven session expired" },
-  "cowork.sesionVencida.desc": { es: "La llamada sigue, pero Maven no recibe nada de ti: Argos te ve fuera de Cowork. Vuelve a entrar para arreglarlo.", en: "The call is still on, but Maven gets nothing from you: Argos sees you out of Cowork. Sign in again to fix it." },
-  "cowork.sesionVencida.volver": { es: "Volver a entrar", en: "Sign in again" },
+  "cowork.sesionVencida.titulo": { es: "Vuelve a iniciar sesión en Maven", en: "Sign in to Maven again" },
+  "cowork.sesionVencida.desc": { es: "Inicia sesión para que Cowork vuelva a registrar tu conexión.", en: "Sign in so Cowork can register your connection again." },
+  "cowork.sesionVencida.comprobar": { es: "Cowork no pudo confirmar tu conexión. Mantén Maven abierto y vuelve a intentarlo.", en: "Cowork could not confirm your connection. Keep Maven open and try again." },
 } as const satisfies Record<string, { es: string; en: string }>;
