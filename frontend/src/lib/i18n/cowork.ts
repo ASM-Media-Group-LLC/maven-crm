@@ -51,6 +51,8 @@ export const cowork = {
   "cowork.access.chooseSession": { es: "Elige el Cowork", en: "Choose a Cowork" },
   "cowork.access.search": { es: "Buscar persona", en: "Search people" },
   "cowork.access.person": { es: "Persona", en: "Person" },
+  "cowork.access.noMatch": { es: "No hay coincidencias en tu equipo. Prueba con un nombre o un apellido.", en: "No matches on your team. Try a first or last name." },
+  "cowork.access.noTeam": { es: "Aún no hay personas disponibles para asignar. Pide a RR. HH. que revise tu equipo y tus permisos.", en: "No one is available to assign yet. Ask HR to check your team and permissions." },
   "cowork.access.choosePerson": { es: "Elige una persona de tu alcance", en: "Choose someone within your scope" },
   "cowork.access.room": { es: "Sala asignada", en: "Assigned room" },
   "cowork.access.chooseRoom": { es: "Elige una sala", en: "Choose a room" },

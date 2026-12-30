@@ -38,3 +38,15 @@ describe("todos adentro de Cowork", () => {
     expect(fuente(sql)).toMatch(/raise exception 'Tu Cowork es «%»\. Entra por ahí\.'/);
   });
 });
+
+const turnoSala = fuente(import.meta.glob("../../../../supabase/migrations/20261230034304_cowork_navegacion_con_turno_y_sala.sql", { query: "?raw", import: "default", eager: true }));
+it("el aviso requiere horario confirmado y sala activa de la empresa y respeta la salida y las pausas", () => {
+  expect(turnoSala).toContain("public.horario_confirmado");
+  expect(turnoSala).toContain("m.fin is null");
+  expect(turnoSala).toContain("public.turno_pausas");
+  expect(turnoSala).toContain("public.cowork_breaks");
+  expect(turnoSala).toContain("public.cowork_sala_fija");
+  expect(turnoSala).toContain("a.is_active");
+  expect(turnoSala).toContain("tm.tenant_id = s.tenant_id");
+  expect(turnoSala).toContain("s.status = 'active'");
+});

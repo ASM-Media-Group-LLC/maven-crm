@@ -7,6 +7,10 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
 import { leerPanelAccesos, resolverAcceso, type PanelAccesos } from "@/lib/coworkAccesos";
 
+function normalizarNombre(texto: string) {
+  return texto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
+}
+
 export default function CoworkAccesosDialog({ sessionId }: { sessionId?: string }) {
   const { canFunction } = usePermissions();
   const { t } = useLanguage();
@@ -41,7 +45,13 @@ export default function CoworkAccesosDialog({ sessionId }: { sessionId?: string 
   }, [open, sessionId, revision]);
   if (!canFunction("N:cowork.miembros", false)) return null;
   const rooms = data?.sesiones.find(s => s.id === sesion)?.salas ?? [];
-  const visible = data?.personas.filter(p => p.nombre?.toLocaleLowerCase().includes(search.toLocaleLowerCase())) ?? [];
+  // Buscar solo en la lista autorizada, incluso con segundos nombres o tildes.
+  const palabras = normalizarNombre(search).split(/\s+/).filter(Boolean);
+  const visible = data?.personas.filter(p => {
+    const nombre = normalizarNombre(p.nombre ?? "");
+    return palabras.every(palabra => nombre.includes(palabra));
+  }) ?? [];
+  const elegida = visible.some(p => p.id === persona);
   const submit = async (aprobar: boolean) => {
     setBusy(true); setError(""); setSuccess("");
     try {
@@ -70,12 +80,19 @@ export default function CoworkAccesosDialog({ sessionId }: { sessionId?: string 
         <fieldset disabled={busy || loading || !!error} className="space-y-3 border-t pt-4">
           <legend className="sr-only">{t("cowork.access.assign")}</legend>
           <label className="block text-sm">{t("cowork.access.session")}<select className={selectClass} value={sesion} onChange={e => { setSesion(e.target.value); setSala(""); setSolicitud(false); }}><option value="">{t("cowork.access.chooseSession")}</option>{data.sesiones.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
-          <label className="block text-sm">{t("cowork.access.search")}<Input value={search} onChange={e => setSearch(e.target.value)} /></label>
-          <label className="block text-sm">{t("cowork.access.person")}<select className={selectClass} value={persona} onChange={e => { setPersona(e.target.value); setSolicitud(false); }}><option value="">{t("cowork.access.choosePerson")}</option>{data.personas.filter(p => visible.includes(p) || p.id === persona).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+          <label className="block text-sm">{t("cowork.access.search")}<Input value={search} onChange={e => {
+            setSearch(e.target.value); setPersona(""); setSolicitud(false); setSuccess("");
+          }} /></label>
+          <label className="block text-sm">{t("cowork.access.person")}<select className={selectClass} value={persona} onChange={e => { setPersona(e.target.value); setSolicitud(false); }}><option value="">{t("cowork.access.choosePerson")}</option>{visible.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+          {!error && !loading && visible.length === 0 && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t(data.personas.length ? "cowork.access.noMatch" : "cowork.access.noTeam")}
+            </p>
+          )}
           <label className="block text-sm">{t("cowork.access.room")}<select className={selectClass} value={sala} onChange={e => setSala(e.target.value)}><option value="">{t("cowork.access.chooseRoom")}</option>{rooms.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
           <p className="text-xs text-muted-foreground">{t("cowork.access.offline")}</p>
-          <div className="flex flex-wrap gap-2"><Button disabled={!sesion || !persona || !rooms.some(r => r.id === sala)} onClick={() => void submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t(solicitud ? "cowork.access.approve" : "cowork.access.add")}</Button>
-          {solicitud && <Button variant="outline" onClick={() => void submit(false)}>{t("cowork.access.reject")}</Button>}</div>
+          <div className="flex flex-wrap gap-2"><Button disabled={!sesion || !elegida || !rooms.some(r => r.id === sala)} onClick={() => void submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t(solicitud ? "cowork.access.approve" : "cowork.access.add")}</Button>
+          {solicitud && elegida && <Button variant="outline" onClick={() => void submit(false)}>{t("cowork.access.reject")}</Button>}</div>
         </fieldset>
       </>}
     </DialogContent>
