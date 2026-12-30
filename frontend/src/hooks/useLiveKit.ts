@@ -1,5 +1,5 @@
 import { afirmarRelojesDeLiveKit, repetirConRelojFirme } from "@/lib/relojesFirmes";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
 import {
   Room,
   RoomEvent,
@@ -59,7 +59,7 @@ export type { FalloDePantalla } from "@/lib/fallosDePantalla";
 import { PRUEBA_VIGENTE_MS, elegirPerfilDePantalla, esSalaDelHub, opcionesDePantalla, pantallaDeTrabajoCowork } from "@/lib/perfilDePantalla";
 import { medirRed, salaConPrueba, tocaProbar, PRUEBA_CADA_MS, REINTENTO_TRAS_FALLO_MS, type PruebaDeRed } from "@/lib/pruebaDeRed";
 import { esperarParaRecapturar, mantenerAudioMovil, reintentarAudioMovil } from "@/lib/audioMovil";
-import { marcarConexionEnCurso, marcarLlamadaActiva, quitarLlamadaActiva } from "@/lib/llamadaActiva";
+import { marcarConexionEnCurso, marcarLlamadaActiva, quitarLlamadaActiva, protegerLlamadaDeRecarga } from "@/lib/llamadaActiva";
 import {
   armarMuestra, borrarLlamadaEnCurso, leerMemoria, leerReporte, marcarLlamadaEnCurso, medirRetraso, medirTrabas, type Traba, recargaConLlamada,
   type DestinoDeTelemetria, type LecturaDePista, type MemoriaDelEquipo, type MuestraDeLlamada,
@@ -1846,6 +1846,17 @@ export function useLiveKit() {
     if (!silencioMovilRef.current) vigilarSalidaDelMicroRef.current(true);
   }, () => silenciarPorInterrupcion(room)), [kickAudioPlayback, silenciarPorInterrupcion]);
 
+  // La actualización puede esperar hasta el fin de la transmisión. El Hub
+  // abierto en reposo sigue permitiendo recargas. Una caída tampoco debe
+  // dejar un hueco para recargar entre la desconexión y la reentrada.
+  useLayoutEffect(() => {
+    const enHub = esSalaDelHub(roomRef.current?.name);
+    const enUso = isMicOn || isCamOn || isScreenSharing || activeSpeaker !== null;
+    if (isReconnecting || (enHub && connectionState === ConnectionState.Connected && enUso)) {
+      return protegerLlamadaDeRecarga();
+    }
+  }, [connectionState, isReconnecting, isMicOn, isCamOn, isScreenSharing, activeSpeaker]);
+
   // El Hub queda conectado todo el día. Solo reserva la sesión de voz al
   // hablar con otros supervisores. «Hablar» a las salas tiene su propia pista.
   useEffect(() => {
@@ -2263,6 +2274,7 @@ export function useLiveKit() {
       room.on(RoomEvent.ConnectionQualityChanged, debouncedRefresh);
 
       room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        if (roomRef.current !== room) return;
         setActiveSpeaker(speakers.length > 0 ? speakers[0].identity : null);
         debouncedRefresh();
       });
@@ -2490,6 +2502,9 @@ export function useLiveKit() {
       if (soloAudio) await room.connect(livekitUrl, tokenData.token, { autoSubscribe: false });
       else await room.connect(livekitUrl, tokenData.token);
       if (!vigente()) { void room.disconnect(true); return; }
+      // Una sala nueva emite Connected, no Reconnected. Quitar también
+      // aquí el aviso de señal débil que dejó la sala anterior.
+      if (room.state === ConnectionState.Connected) setIsReconnecting(false);
       tiempoEntrarRef.current = Date.now() - entrarDesde;
       // Los que ya estaban en la sala no disparan TrackPublished (LiveKit solo
       // emite con la sala conectada): se les ajusta la suscripción acá.

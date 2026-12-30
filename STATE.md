@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Las actualizaciones esperan al recuperar una llamada y con voz, cámara o pantalla en el Hub. El Hub pasivo permite actualizar. Se limpia el aviso de reconexión al volver en otra sala de LiveKit. Pendiente confirmar con dos equipos físicos.
+
 > 30 dic · Presencia vuelve sin depender del aviso de red, agrupa avisos idénticos y descarta estados viejos de la cámara al despertar. Pendiente contrastar los rechazos de presencia de Supabase cuando el equipo recargue.
 
 > 30 dic · Cowork, Hub, Meet y llamadas directas vuelven a comprobar la red aunque falte el aviso del navegador. En todas las salas se prioriza la voz y se cancelan las mediciones de red al salir o reconectar. Pendiente comprobar la mejora con conexiones reales de baja velocidad.
