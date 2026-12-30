@@ -682,3 +682,31 @@ test("mini: el sips y el Quick Look DE VERDAD (solo en un Mac)", { skip: process
   assert.deepEqual([...Buffer.from(await p.arrayBuffer()).subarray(0, 2)], [0xff, 0xd8]);
   await fs.rm(carpeta, { recursive: true, force: true });
 });
+
+test("catálogo: lectura parcial, sin acceso fuera de lista ni cambios a originales", async () => {
+  const { cargarRecuperados } = await import("./recuperados.mjs");
+  const origen = randomUUID(), id = randomUUID(), anterior = randomUUID();
+  const k = agencia + "/" + id;
+  const fuente = await fs.mkdtemp(path.join(dir, "original-"));
+  const real = await fs.realpath(fuente);
+  const archivo = path.join(real, origen, anterior);
+  const lista = path.join(real, "lista.json");
+  await fs.mkdir(path.join(real, origen));
+  await fs.writeFile(archivo, "abcde");
+  const escribir = (ruta) => fs.writeFile(lista, JSON.stringify({ origen, destino: agencia, archivos: [[id, ruta, 5]] }));
+  await escribir("../" + anterior);
+  assert.throws(() => cargarRecuperados(lista));
+  await escribir(anterior);
+  conf.origenesLectura = [real];
+  conf.recuperados = cargarRecuperados(lista);
+  const lectura = await fetch(url({ op: "get", k }), { headers: { Range: "bytes=1-2" } });
+  assert.equal(lectura.status, 206);
+  assert.equal(await lectura.text(), "bc");
+  assert.equal((await fetch(url({ op: "get", k: origen + "/" + anterior }))).status, 404);
+  for (const [op, method] of [["borrar", "DELETE"], ["put", "PUT"], ["parte","PUT"], ["completar","POST"]])
+    assert.equal((await fetch(url({ op, k }), { method })).status, 403);
+  assert.equal(await fs.readFile(archivo, "utf8"), "abcde");
+  await fs.rename(archivo, archivo + ".otro");
+  await fs.symlink(archivo + ".otro", archivo);
+  assert.equal((await fetch(url({ op: "get", k }))).status, 404);
+});

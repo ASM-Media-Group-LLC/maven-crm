@@ -51,9 +51,9 @@ const tabla = (n: string) => supabase.from(n as never);
 /** Qué carpetas son unidades (la RLS deja ver las que puedo abrir y mi «Mi
  *  unidad» de Google): 'empresa' = unidad compartida de la agencia, 'personal'
  *  = la «Mi unidad» de Google de alguien, importada. */
-interface UnidadVisible { item_id: string; tipo: "empresa" | "personal"; persona: string | null }
+interface UnidadVisible { edicion_limitada?: boolean; item_id: string; tipo: "empresa" | "personal"; persona: string | null }
 async function unidadesQueVeo(): Promise<UnidadVisible[]> {
-  return fetchAllRows((desde, hasta) => tabla("drive_unidades").select("item_id, tipo, persona")
+  return fetchAllRows((desde, hasta) => tabla("drive_unidades").select("item_id, tipo, persona, edicion_limitada")
     .order("item_id").range(desde, hasta));
 }
 
@@ -346,7 +346,7 @@ function primera<T>(data: unknown): T | null {
 
 /** Una unidad que puedo ver, con su nombre: 'empresa' = unidad compartida;
  *  'personal' = la «Mi unidad» de Google de alguien (`persona`), importada. */
-export interface UnidadConNombre { tipo: "empresa" | "personal"; persona: string | null; nombre: string }
+export interface UnidadConNombre { edicion_limitada?: boolean; tipo: "empresa" | "personal"; persona: string | null; nombre: string }
 
 /** Las unidades que veo, por id. Para el «Propietario» de lo importado (sin
  *  dueño): la unidad compartida que lo contiene, o la persona de la «Mi
@@ -368,7 +368,7 @@ export function useUnidadesConNombre() {
       }
       return new Map(unidades
         .filter((u) => nombres.has(u.item_id))
-        .map((u) => [u.item_id, { tipo: u.tipo, persona: u.persona, nombre: nombres.get(u.item_id)! }]));
+        .map((u) => [u.item_id, { edicion_limitada: u.edicion_limitada, tipo: u.tipo, persona: u.persona, nombre: nombres.get(u.item_id)! }]));
     },
   });
 }

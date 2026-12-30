@@ -22,6 +22,7 @@ export const ALLOWED_ORIGINS = [
   // `app` es el CANÓNICO (ver lib/dominioCanonico.ts); los otros dos redirigen
   // ahí, pero quedan permitidos por si alguien llega con una sesión a medias.
   "https://app.maven-ai.me",
+  "https://new.maven-ai.me",
   "https://www.maven-ai.me",
   "https://maven-ai.me",
   // La app de iPhone (16/12/2026): Maven viaja dentro de la app y sus páginas salen de

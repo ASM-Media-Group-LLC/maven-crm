@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
+
 > 30 dic · Reunidos Correo, recuperación de acceso y continuidad de las llamadas. El proyecto recuperado usa su buzón aun sin la opción de compilación. Verificar el paquete con node scripts/verificar-maven.mjs antes de publicar. Queda comprobar en equipos que tenían la versión previa.
 
 > 30 dic · Las actualizaciones esperan al recuperar una llamada y con voz, cámara o pantalla en el Hub. El Hub pasivo permite actualizar. Se limpia el aviso de reconexión al volver en otra sala de LiveKit. Pendiente confirmar con dos equipos físicos.
