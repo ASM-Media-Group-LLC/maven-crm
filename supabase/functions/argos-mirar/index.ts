@@ -51,10 +51,11 @@ import {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const CRON_TOKEN = Deno.env.get("CRON_INTERNAL_TOKEN") ?? "";
+const CRON_TOKEN = Deno.env.get("ARGOS_CRON_TOKEN") ?? Deno.env.get("CRON_INTERNAL_TOKEN") ?? "";
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_AI_API_KEY") ?? "";
+const CLAVE_PANTALLAS = Deno.env.get("ARGOS_PANTALLAS_GEMINI_API_KEY");
+const GEMINI_API_KEY = CLAVE_PANTALLAS ?? Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("GOOGLE_AI_API_KEY") ?? "";
 const MODELO_OPENROUTER = Deno.env.get("MONITOR_LLM_MODEL") ?? "openai/gpt-4o-mini";
 const MODELO_ANTHROPIC = Deno.env.get("ARGOS_ANTHROPIC_MODEL") ?? "claude-haiku-4-5";
 // gemini-2.5-flash quedó cerrado para cuentas nuevas (404 el 02/11): va el 3.8.
@@ -377,9 +378,17 @@ Deno.serve(async (req: Request) => {
   //    select * a propósito: si la migración del embudo aún no está, no rompe y
   //    el embudo queda apagado (todo a Argos detallado, como antes).
   const { data: cfg } = await admin.from("monitor_config").select("*").eq("id", 1).maybeSingle();
-  if (cfg && cfg.activo === false) { await diag("apagado"); return json({ ok: true, analizadas: 0, skip: "off" }); }
+  if (cfg?.empresa_por_turno ? cfg.activo_por_turno !== true : cfg?.activo !== true) { await diag("apagado"); return json({ ok: true, analizadas: 0, skip: "off" }); }
+  if (cfg.empresa_por_turno && !CLAVE_PANTALLAS) return json({ ok: false, error: "sin-clave-pantallas" }, 503);
   const cfgFila = cfg as Record<string, unknown> | null;
   const embudo = configEmbudo(cfgFila);
+  // Con la conexión exclusiva de pantallas nunca analizar sin límite ni aviso.
+  if (CLAVE_PANTALLAS && (!embudo.listo || cfg.avisar_captura !== true ||
+      !(Number(cfg.argos_tope_dia_usd) > 0 && Number(cfg.argos_tope_dia_usd) <= 2) ||
+      !(Number(cfg.argos_aviso_dia_usd) > 0 && Number(cfg.argos_aviso_dia_usd) <= 1))) {
+    await diag("configuracion_incompleta");
+    return json({ ok: false, error: "configuracion-incompleta" }, 503);
+  }
 
   // 3) Pantallazos recientes SIN veredicto; el más reciente de cada persona; se
   //    saltan las personas juzgadas hace menos de REJUZGAR_MIN (cuota).

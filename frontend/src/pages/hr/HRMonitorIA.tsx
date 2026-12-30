@@ -89,7 +89,7 @@ function PanelAjustes({ t }: { t: Tr }) {
     setGuardando(true);
     try {
       const { error } = await sinTipar.from("monitor_config").update({
-        activo,
+        ...(config?.porTurno ? { activo_por_turno: activo } : { activo }),
         intervalo_ia_seg: Math.max(30, Math.min(900, Math.round(intervalo))),
         avisar_supervisor: avisar,
         vigilancia_app: false,
