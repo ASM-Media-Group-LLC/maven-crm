@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Cowork reserva cada sala por usuario antes de conectar. «Usar aquí» traslada la llamada voluntariamente. Aplicar 20261230172000 antes del frontend. Pendiente validar con dos equipos físicos actualizados.
+
 > 30 dic · Salir de Maven cierra solo la sesión actual. Cowork separa un rechazo temporal de una sesión ausente y nunca revoca sesiones desde un aviso. La recuperación de contraseña conserva la salida global. La app nativa empaquetada necesita una nueva compilación.
 
 > 30 dic · Argos une las pausas visibles del menú y Cowork sin duplicar minutos. Muestra totales por fila y abre el expediente. Carga actividad y horarios en paralelo. Confirmado en producción el detalle de los dos orígenes con cuenta dueña. Lectura del menú solo propia o del dueño en su empresa. Pendiente reducir la primera carga y revisar reintentos del NAS.

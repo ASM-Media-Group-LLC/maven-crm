@@ -40,6 +40,8 @@ import { alCambiarModoLiviano, livianoPorTrabas, marcarLivianoPorTrabas, modoLiv
 import { FORZADO_INICIAL, siguienteForzado, type EstadoForzado } from "@/lib/equipoForzado";
 import { anotarTransporte, leerTransporte, MIRAR_TRANSPORTE_CADA_MS, porRedBloqueada, PRIMERA_MIRADA_MS, transporteDeLaLlamada, type Transporte } from "@/lib/redBloqueada";
 import { esPantallaCompleta, puedeCompartirPantalla, motivoDeFalloAlCompartir } from "@/lib/compartirPantalla";
+import { reservarCowork, type ReservaCowork } from "@/lib/reservaCowork";
+import { equipoDeEstaPestana } from "@/lib/coworkLatido";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { avisarSalidaDeLlamada, mostrarAvisoDeSala, ID_AVISO_ME_SILENCIARON } from "@/lib/avisosDeLlamada";
 import type { BackgroundEffect } from "@/lib/fondoDeLlamada";
@@ -459,6 +461,7 @@ export function tilesDeParticipante(base: LKParticipant, pantallaViva: boolean, 
 
 export function useLiveKit() {
   const roomRef = useRef<Room | null>(null);
+  const reservaRef = useRef<ReservaCowork | null>(null);
   const bgProcessorRef = useRef<any>(null);
   const bgAttachedTrackRef = useRef<any>(null);
   const preloadedBackgroundsRef = useRef<Set<string>>(new Set());
@@ -1915,8 +1918,11 @@ export function useLiveKit() {
     }
 
     let livekitUrlForError: string | undefined;
+    let reserva: ReservaCowork | null = null;
 
     try {
+      reservaRef.current?.soltar();
+      reservaRef.current = null;
       if (roomRef.current) {
         quitarLlamadaActiva(roomRef.current.name);
         roomRef.current.disconnect(true);
@@ -2012,6 +2018,22 @@ export function useLiveKit() {
       // Mientras se esperaba el token se pidió otro intento (o salir): este ya no
       // es el vigente y NO crea sala.
       if (!vigente()) return;
+      // Reserva solo después de autorizar la entrada y ANTES de conectar,
+      // cuando aún podemos proteger la otra llamada sin desconectarla.
+      if (options.tokenProvider && roomName.startsWith("cowork_")) {
+        reserva = await reservarCowork(supabase as unknown as Parameters<typeof reservarCowork>[0],
+          roomName, equipoDeEstaPestana(), options.tomarLaSala === true);
+        if (!vigente()) { reserva?.soltar(); return; }
+        if (!reserva) {
+          setIsReconnecting(false);
+          setOtraPestanaTomoLaSesion(true);
+          setQuienTieneLaSala("enUso");
+          setRazonDeSalida(DisconnectReason.DUPLICATE_IDENTITY);
+          setConnectionState(ConnectionState.Disconnected);
+          return;
+        }
+        reservaRef.current = reserva;
+      }
       // ¿Sala de Cowork del participante? Entonces solo el audio de los
       // compañeros (lib/videoAjeno.ts): se entra con autoSubscribe apagado y
       // `ajustarVideoAjeno` se suscribe a lo que sí se recibe.
@@ -2020,6 +2042,7 @@ export function useLiveKit() {
       afirmarRelojesDeLiveKit();
       const room = new Room(opcionesDeSala(roomName));
       roomRef.current = room;
+      if (reserva) room.once(RoomEvent.Disconnected, reserva.soltar);
       // App de computador minimizada o en la barra: el video de los demás en
       // pausa, como en una pestaña oculta (lib/videoEscondido.ts, 18/11/2026).
       const soltarPausaDeVideo = pausarVideoConAppEscondida(room);
@@ -2585,6 +2608,7 @@ export function useLiveKit() {
         vigilarSalidaDelMicroRef.current();
       }, PARTICIPANT_SYNC_INTERVAL_MS);
     } catch (err: any) {
+      reserva?.soltar();
       // Un intento que ya no es el vigente no escribe el estado del nuevo: su
       // error tapaba una llamada que ya estaba conectada.
       if (!vigente()) throw err;
@@ -2702,6 +2726,8 @@ export function useLiveKit() {
 
   // ── Disconnect ─────────────────────────────────────────────────
   const disconnect = useCallback(() => {
+    reservaRef.current?.soltar();
+    reservaRef.current = null;
     quiereCamaraRef.current = false;
     vueltaRef.current = null;
     vigilanteCamaraRef.current = VIGILANTE_CAMARA_INICIAL;
@@ -3692,6 +3718,8 @@ export function useLiveKit() {
       soltarEsperaDeRed(esperaDeRedRef);
       soltarEsperaDeLaPersona(esperaDeLaPersonaRef);
       const sala = roomRef.current;
+      reservaRef.current?.soltar();
+      reservaRef.current = null;
       roomRef.current = null; // los eventos tardíos de esta sala ya no son vigentes
       if (sala) quitarLlamadaActiva(sala.name);
       clearSyncInterval();
