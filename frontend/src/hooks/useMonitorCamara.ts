@@ -5,7 +5,7 @@ import { lienzoAJpegBase64 } from "@/lib/jpegSinTrabas";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useMonitorEstado } from "@/hooks/useMonitorEstado";
+import { permitidoAhora, useMonitorEstado } from "@/hooks/useMonitorEstado";
 import type { FaceWatch, FaceState } from "@/hooks/useFaceWatch";
 import { TIPO_POR_CARA } from "@/lib/monitorFaltas";
 import { anotarPantallazo, tomarLosDeAfuera } from "@/lib/monitorLocal";
@@ -13,7 +13,7 @@ import { debePreguntarIA, OJO_FINO_PRENDIDO } from "@/lib/ojoDeIA";
 import { estaEnPausa } from "@/lib/coworkPausa";
 import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
 import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
-import { estaEnTurno } from "@/lib/turnoActivo";
+import { estaEnTurno, motivoSinAvisos } from "@/lib/turnoActivo";
 
 // Monitor de cámara de RRHH (Álvaro, 30/10). Corre en el navegador de la propia
 // persona, DENTRO de la llamada de Cowork (al lado de useFaceNudge), para que
@@ -148,19 +148,19 @@ async function guardarEnBuzon(
   tipo: "camara" | "pantalla",
   roomNombre: string | null,
   caraVisible: boolean | null,
-): Promise<void> {
+): Promise<boolean> {
   // Pantalla nítida (1600) para leer el texto; cámara chica (640) basta para una cara.
   let huella: string | null = null;
   const b64 = tipo === "pantalla"
     ? await capturarJPEG(track, 1600, 0.8, (h) => { huella = h; })
     : await capturarJPEG(track);
-  if (!b64) return;
+  if (!b64 || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) return false;
   const path = `${userId}/${fechaBogota()}/${tipo}/${Date.now()}.jpg`;
   const sub = await supabase.storage
     .from(BUCKET_CAPTURAS)
     .upload(path, base64AJpeg(b64), { contentType: "image/jpeg", upsert: false });
-  if (sub.error) return;
-  await sinTipar.from("monitor_capturas").insert({
+  if (sub.error) return false;
+  const { error } = await sinTipar.from("monitor_capturas").insert({
     user_id: userId,
     tipo,
     path,
@@ -174,6 +174,7 @@ async function guardarEnBuzon(
     // Solo pantalla: ¿cambió respecto de la anterior? (semana de prueba, 18/11).
     huella,
   });
+  return !error;
 }
 
 /** ¿Había una cara cuando se tomó la foto? De `useFaceWatch`:
@@ -188,7 +189,7 @@ function caraVisibleDeEstado(state: FaceState): boolean | null {
 export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, faceWatch, activo, roomNombre }: Params): void {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const { esAdmin, activo: cfgActivo, intervaloSeg, avisarCaptura } = useMonitorEstado(activo);
+  const { esAdmin, activo: cfgActivo, porTurno, intervaloSeg, avisarCaptura } = useMonitorEstado(activo);
   // El switch de transparencia, en ref para que el timer use el valor en vivo.
   const avisarCapturaRef = useRef(avisarCaptura);
   avisarCapturaRef.current = avisarCaptura;
@@ -197,7 +198,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
   const base = activo && !!user && esAdmin === false;
   // Mientras se comprueba el permiso, no guardar capturas ni faltas.
   const activoFree = base && cfgActivo === true;
-  const activoIA = base && cfgActivo === true;
+  const activoIA = base && cfgActivo === true && !porTurno;
 
   const faceRef = useRef(faceWatch);
   faceRef.current = faceWatch;
@@ -208,7 +209,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
   const ultimoEpisodioRef = useRef<number>(0); // faceWatch.since ya marcado
   const ultimoLatidoRef = useRef<number>(0);
   useEffect(() => {
-    if (!activoFree || !user) return;
+    if (!activoFree || !user || porTurno) return;
     const iv = window.setInterval(() => {
       const fw = faceRef.current;
 
@@ -243,7 +244,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
       }).then(() => {}, () => {}); // sin .then la escritura NO sale (supabase-js es perezoso)
     }, CHEQUEO_MS);
     return () => window.clearInterval(iv);
-  }, [activoFree, user]);
+  }, [activoFree, user, porTurno]);
 
   // ── 2) Ojo de IA cada ~intervalo ──
   const trackRef = useRef(track);
@@ -300,19 +301,20 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
     let cancelado = false;
     let timer: number | undefined;
     const tick = async () => {
-      if (guardandoRef.current) return;
+      const privado = () => cancelado || estaEnPausa() || estaEnMomentoPrivado() ||
+        estaEnLlamadaDeMaven() || !estaEnTurno() || (porTurno && !!motivoSinAvisos());
+      if (guardandoRef.current || privado()) return;
       guardandoRef.current = true;
       let guardoAlgo = false;
       try {
+        if (porTurno && (!trackPantallaRef.current || !await permitidoAhora() || privado())) return;
         const cam = trackRef.current;
-        if (camRef.current && cam && cam.readyState === "live") {
-          await guardarEnBuzon(uid, cam, "camara", roomRef.current, caraVisibleDeEstado(faceRef.current.state));
-          guardoAlgo = true;
+        if (!porTurno && camRef.current && cam && cam.readyState === "live") {
+          guardoAlgo = await guardarEnBuzon(uid, cam, "camara", roomRef.current, caraVisibleDeEstado(faceRef.current.state));
         }
         const pan = trackPantallaRef.current;
-        if (pan && pan.readyState === "live") {
-          await guardarEnBuzon(uid, pan, "pantalla", roomRef.current, null);
-          guardoAlgo = true;
+        if (pan && pan.readyState === "live" && !privado()) {
+          guardoAlgo = await guardarEnBuzon(uid, pan, "pantalla", roomRef.current, null) || guardoAlgo;
         }
       } catch {
         /* una captura que falla no rompe nada: la próxima ronda reintenta */
@@ -372,5 +374,5 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
       window.clearInterval(ivRafaga);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [activoFree, user, t]);
+  }, [activoFree, user, t, porTurno]);
 }

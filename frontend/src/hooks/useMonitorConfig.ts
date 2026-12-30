@@ -9,6 +9,7 @@ import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
 
 export interface MonitorConfig {
   activo: boolean;
+  porTurno?: boolean;
   intervaloIaSeg: number;
   avisarSupervisor: boolean;
   /** Vigilancia a nivel de toda la app (cámara propia, sin LiveKit). Off por defecto. */
@@ -32,13 +33,14 @@ export function useMonitorConfig(habilitado = true) {
     queryFn: async (): Promise<MonitorConfig> => {
       const { data, error } = await sinTipar
         .from("monitor_config")
-        .select("activo, intervalo_ia_seg, avisar_supervisor, vigilancia_app, avisar_captura")
+        .select("*")
         .eq("id", 1)
         .maybeSingle();
       if (error) throw error;
       if (!data) return DEFAULTS;
       return {
-        activo: data.activo !== false,
+        porTurno: !!data.empresa_por_turno,
+        activo: data.empresa_por_turno ? data.activo_por_turno === true : data.activo === true,
         intervaloIaSeg: Math.max(30, Number(data.intervalo_ia_seg) || DEFAULTS.intervaloIaSeg),
         avisarSupervisor: data.avisar_supervisor !== false,
         vigilanciaApp: data.vigilancia_app === true,

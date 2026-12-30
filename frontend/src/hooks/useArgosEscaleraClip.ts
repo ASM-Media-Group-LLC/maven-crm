@@ -147,8 +147,8 @@ function mejorMimeVideo(): string | null {
  */
 export function useArgosEscaleraClip({ trackCamara, trackPantalla, faceWatch, activo, roomNombre }: Params): void {
   const { user } = useAuth();
-  const { esAdmin, activo: cfgActivo } = useMonitorEstado(activo);
-  const encendido = activo && !!user && esAdmin === false && cfgActivo === true && !!trackPantalla;
+  const { esAdmin, activo: cfgActivo, porTurno } = useMonitorEstado(activo);
+  const encendido = !porTurno && activo && !!user && esAdmin === false && cfgActivo === true && !!trackPantalla;
 
   const trackCamRef = useRef(trackCamara); trackCamRef.current = trackCamara;
   const trackPantRef = useRef(trackPantalla); trackPantRef.current = trackPantalla;
