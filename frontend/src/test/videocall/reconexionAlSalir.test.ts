@@ -31,7 +31,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import { ConnectionState, DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useLiveKit } from "@/hooks/useLiveKit";
-import { olvidarLlamadasActivas } from "@/lib/llamadaActiva";
+import { hayLlamadaActiva, olvidarLlamadasActivas } from "@/lib/llamadaActiva";
 
 const TOKEN = { token: "test", url: "wss://test.invalid" };
 const OPCIONES = { initialMicOn: false, initialCamOn: false };
@@ -113,6 +113,7 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
       Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
       await avanzar(3_000);
       expect(vuelta.connect).toHaveBeenCalledTimes(1);
+      expect(result.current.isReconnecting).toBe(false);
       act(() => window.dispatchEvent(new Event("online")));
       await avanzar(30_000);
       expect(proveedor).toHaveBeenCalledTimes(2);
@@ -120,6 +121,35 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
       unmount();
     },
   );
+
+  it("la actualización espera a que termine una conversación en el Hub aunque el supervisor esté silenciado", async () => {
+    const sala = salaFalsa("cowork_hub_abcdef12"); colarSala(sala);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected));
+    expect(hayLlamadaActiva()).toBe(false);
+    act(() => sala.emitir(RoomEvent.ActiveSpeakersChanged, [{ identity: "compañero" }]));
+    expect(hayLlamadaActiva()).toBe(true);
+    act(() => sala.emitir(RoomEvent.ActiveSpeakersChanged, []));
+    expect(hayLlamadaActiva()).toBe(false);
+    unmount();
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+
+  it.each(["microphone", "camera"])("si el Hub transmite %s, espera para actualizar hasta salir de la llamada", async (source) => {
+    const sala = salaFalsa("cowork_hub_abcdef12"); colarSala(sala);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => {
+      sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected);
+      if (source === "microphone") sala.localParticipant.isMicrophoneEnabled = true;
+      else sala.localParticipant.videoTrackPublications.set("cam", { source, track: {}, isMuted: false });
+      sala.emitir(RoomEvent.TrackUnmuted, { source }, { isLocal: true });
+    });
+    expect(hayLlamadaActiva()).toBe(true);
+    unmount();
+    expect(hayLlamadaActiva()).toBe(false);
+  });
 
   it("si la persona sale mientras no hay red, la vuelta de internet no reabre la llamada", async () => {
     const sala = salaFalsa(); colarSala(sala);
@@ -129,7 +159,9 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
     act(() => sala.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
     await avanzar(4_000);
+    expect(hayLlamadaActiva()).toBe(true);
     act(() => result.current.disconnect());
+    expect(hayLlamadaActiva()).toBe(false);
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
     await avanzar(35_000);
