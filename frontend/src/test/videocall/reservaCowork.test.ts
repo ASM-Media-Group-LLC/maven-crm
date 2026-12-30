@@ -23,7 +23,7 @@ describe("Reserva entre equipos de Cowork", () => {
     expect(b).toBeNull();
     const inicial = dueño;
     await vi.advanceTimersByTimeAsync(25_000);
-    expect(cliente.rpc.mock.calls.at(-1)?.[1].p_accion).toBe("renovar");
+    expect(cliente.rpc.mock.calls.slice(-1)[0]?.[1].p_accion).toBe("renovar");
     const traslado = await abrir("web", true);
     expect(traslado).toBeTruthy();
     expect(dueño).not.toBe(inicial);

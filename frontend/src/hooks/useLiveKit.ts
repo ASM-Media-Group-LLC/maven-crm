@@ -1920,9 +1920,16 @@ export function useLiveKit() {
     let livekitUrlForError: string | undefined;
     let reserva: ReservaCowork | null = null;
 
+    // Una caída no es una salida. Puede no haber red para liberar la
+    // reserva. Revalidar el mismo intento permite volver sin pisar un traslado.
+    const anterior = options.volviendo && !options.tomarLaSala && reservaRef.current?.sala === roomName
+      ? reservaRef.current : null;
     try {
-      reservaRef.current?.soltar();
-      reservaRef.current = null;
+      if (anterior) anterior.pausar();
+      else {
+        reservaRef.current?.soltar();
+        reservaRef.current = null;
+      }
       if (roomRef.current) {
         quitarLlamadaActiva(roomRef.current.name);
         roomRef.current.disconnect(true);
@@ -2022,7 +2029,7 @@ export function useLiveKit() {
       // cuando aún podemos proteger la otra llamada sin desconectarla.
       if (options.tokenProvider && roomName.startsWith("cowork_")) {
         reserva = await reservarCowork(supabase as unknown as Parameters<typeof reservarCowork>[0],
-          roomName, equipoDeEstaPestana(), options.tomarLaSala === true);
+          roomName, equipoDeEstaPestana(), options.tomarLaSala === true, anterior?.id);
         if (!vigente()) { reserva?.soltar(); return; }
         if (!reserva) {
           setIsReconnecting(false);
@@ -2042,7 +2049,6 @@ export function useLiveKit() {
       afirmarRelojesDeLiveKit();
       const room = new Room(opcionesDeSala(roomName));
       roomRef.current = room;
-      if (reserva) room.once(RoomEvent.Disconnected, reserva.soltar);
       // App de computador minimizada o en la barra: el video de los demás en
       // pausa, como en una pestaña oculta (lib/videoEscondido.ts, 18/11/2026).
       const soltarPausaDeVideo = pausarVideoConAppEscondida(room);
@@ -2418,6 +2424,8 @@ export function useLiveKit() {
         // ventana, otra pestaña) y que ESTA la soltó, para que ni una recarga la
         // haga volver sola (lib/sesionDuplicada.ts). No hay re-entrada:
         // fueUnaCaida() es false para esta razón.
+        if (fueUnaCaida(razon)) reserva?.pausar();
+        else reserva?.soltar();
         const tomada = esOtraPestana(razon);
         const quien = tomada
           ? quienTieneLaSala({ soyLaApp: escritorio() !== null, otraPestanaEntro: otraPestanaEntroA(room.name) })
@@ -2608,7 +2616,8 @@ export function useLiveKit() {
         vigilarSalidaDelMicroRef.current();
       }, PARTICIPANT_SYNC_INTERVAL_MS);
     } catch (err: any) {
-      reserva?.soltar();
+      if (options.volviendo) reserva?.pausar();
+      else reserva?.soltar();
       // Un intento que ya no es el vigente no escribe el estado del nuevo: su
       // error tapaba una llamada que ya estaba conectada.
       if (!vigente()) throw err;

@@ -8,12 +8,12 @@ type Cliente = { rpc: (nombre: "cowork_uso_sala", args: Solicitud) => {
   abortSignal: (signal: AbortSignal) => PromiseLike<{ data: unknown; error: unknown }>;
 } };
 
-export type ReservaCowork = { soltar: () => void };
+export type ReservaCowork = { sala: string; id: string; pausar: () => void; soltar: () => void };
 
 export async function reservarCowork(
-  cliente: Cliente, sala: string, equipo: string, trasladar: boolean,
+  cliente: Cliente, sala: string, equipo: string, trasladar: boolean, anterior?: string,
 ): Promise<ReservaCowork | null> {
-  const id = crypto.randomUUID();
+  const id = anterior ?? crypto.randomUUID();
   async function pedir(accion: AccionDeSala) {
     const limite = new AbortController();
     const reloj = setTimeout(() => limite.abort(), 6000);
@@ -39,6 +39,7 @@ export async function reservarCowork(
   };
   const parar = repetirConRelojFirme(renovar, 25_000);
   return {
+    sala, id, pausar: parar,
     soltar() {
       if (cerrada) return;
       cerrada = true;

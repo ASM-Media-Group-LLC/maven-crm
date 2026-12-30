@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 30 dic · Cowork reserva cada sala por usuario antes de conectar. «Usar aquí» traslada la llamada voluntariamente. Aplicar 20261230172000 antes del frontend. Pendiente validar con dos equipos físicos actualizados.
+> 30 dic · Cowork reserva cada sala por usuario antes de conectar. «Usar aquí» traslada la llamada voluntariamente. La reconexión reutiliza su propia reserva. Migración 20261230172000 aplicada en Maven recuperado. Pendiente validar con dos equipos físicos actualizados.
 
 > 30 dic · Salir de Maven cierra solo la sesión actual. Cowork separa un rechazo temporal de una sesión ausente y nunca revoca sesiones desde un aviso. La recuperación de contraseña conserva la salida global. La app nativa empaquetada necesita una nueva compilación.
 
