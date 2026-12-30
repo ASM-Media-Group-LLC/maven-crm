@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>KASH · Revisión de puestos de Maven</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 -apple-system,system-ui,sans-serif;background:#101827;color:#eef4ff;margin:0 auto;padding:4vw;max-width:1320px}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}header{font-weight:700;color:#c0d36a;border-bottom:1px solid #2b3e56;padding-bottom:14px}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;margin:34px 0 0}p{max-width:880px;color:#c6d1e4}a{color:#a5caff}small{display:block;color:#a4b6cd;font-weight:400;margin-top:3px}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:25px 0 38px}
+section div,details,.scroll{background:#162338;border:1px solid #2d4059;border-radius:16px}
+section div{padding:17px;color:#b3c6e2;font-size:14px}strong{display:block;font-size:31px;color:#f2f8ff}
+nav{margin-bottom:14px;justify-content:start}input,select{font:inherit;background:#17253b;border:1px solid #455976;color:#fff;padding:11px 15px;border-radius:13px;max-width:100%}
+input{flex:1;min-width:210px}input::placeholder{color:#bac9db}.scroll{overflow:auto;max-height:70vh}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{padding:14px 17px;vertical-align:top;min-width:145px}
+tr+tr{border-top:1px solid #2d4059}td:nth-child(3){min-width:255px}th{position:sticky;top:0;background:#213451;color:#def0ff;font-size:14px}td:last-child{color:#aecdf2}
+h2{margin:44px 0 0}summary{font-weight:600;cursor:pointer}details{padding:15px 19px;margin:10px 0}li{margin:10px 0;color:#d0deed}
+[hidden]{display:none!important}@media(max-width:700px){section{grid-template-columns:repeat(2,1fr)}nav>*{width:100%}table,tbody,tr,td{display:block}thead{display:none}td{padding:7px 15px;overflow-wrap:anywhere}tr{padding:12px 0}td:not(:first-child)::before{display:block;color:#9daec8;font-size:12px}td:nth-child(2)::before{content:"Octubre"}td:nth-child(3)::before{content:"Noviembre"}td:nth-child(4)::before{content:"Correo para verificar"}}
+</style>
+<header>Maven &nbsp; / &nbsp; KASH <span>Privado · Solo consulta</span></header>
+<h1>Quién tenía cada puesto</h1>
+<p>Compará los nombres del informe de octubre de 2026 con las pantallas de Personas y Posiciones del 23 de noviembre. Una coincidencia de nombre en Contactos requiere confirmar el correo. Este archivo funciona sin conexión y no da accesos.</p>
+<section><!-- indicadores --></section>
+<nav><input id="buscar" type="search" aria-label="Buscar" placeholder="Buscar persona, puesto o correo"><select id="filtro" aria-label="Filtro"><option value="">Todas las personas</option><option value="correo">Con correo para verificar</option><option value="puesto">Puesto visible en noviembre</option><option value="falta">Sin puesto visible en noviembre</option></select><a href="#puestos">Ver permisos por puesto ↓</a></nav>
+<div class="scroll"><table><thead><tr><th>Persona</th><th>Octubre</th><th>Noviembre</th><th>Correo para verificar</th></tr></thead><tbody><!-- personas --></tbody></table><p id="vacio" hidden>Sin coincidencias</p></div>
+<p>En noviembre había 52 personas asignadas. La pantalla de puestos ocultaba 24 nombres de Chatter y 1 de Marketing. El total de arriba reúne fechas distintas y puede incluir bajas. Una raya indica que falta el dato. Los puestos de octubre pueden haber cambiado.</p>
+<h2 id="puestos">Permisos guardados por puesto</h2>
+<p>El registro del 23 de noviembre conserva <!-- total --> casillas activas entre los puestos y el acceso completo del dueño. Los nombres de las funciones provienen del inventario del 22. Estas reglas históricas no se aplican automáticamente a las cuentas temporales.</p>
+<!-- roles -->
+<script>
+const buscar=document.getElementById("buscar"),filtro=document.getElementById("filtro");
+function normal(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function filtrar(){
+  let total=0;
+  for(const r of document.querySelectorAll("tbody tr")){
+    const f=filtro.value;
+    const ok=!f||(f==="correo"?r.dataset.contacto==="1":r.dataset.puesto===(f==="puesto"?"1":"0"));
+    r.hidden=!ok||!normal(r.textContent).includes(normal(buscar.value));
+    if(!r.hidden)total++;
+  }
+  document.querySelector(".scroll").scrollTop=0;
+  document.getElementById("vacio").hidden=total>0;
+}
+buscar.oninput=filtrar;filtro.onchange=filtrar;
+</script>
+</html>

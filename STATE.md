@@ -10,6 +10,12 @@
 > punto de entrada para cualquier humano o agente nuevo: en una página
 > queda claro dónde estamos, qué se decidió, y qué falta.
 
+**28/12/2026 · Protección de objetivos y exenciones.** Se limita la lectura del panel al objetivo propio y se retira la escritura directa de usuarios en tres tablas. Se impide modificar datos mediante 12 vistas de consulta y se conserva la lectura autenticada. Pendiente auditar las reglas de lectura y archivos públicos.
+
+**28/12/2026 · Acceso de recuperación.** La web independiente new.maven-ai.me usa su propia base y origen permitido en las funciones. Se probaron inicio de sesión, lectura de permisos y lista de usuarios en dos perfiles. Pendientes los datos históricos, la reconexión del proveedor de correo y la prueba de altas de equipo.
+
+> **28/12/2026 (recuperacion/maven-aislada)** Servicio temporal de KASH bajo /maven/ en infraestructura existente. Accesos privados, jornada y chat separados de la base original. Ensayo parcial de estructura con 143 migraciones en infra/recuperacion. Pendientes recuperar datos de Supabase y conciliar los registros nuevos antes del regreso.
+>
 > **Rama arreglo/voz-al-cambiar-de-app.** Sesión de voz de iPhone para llamadas, Meet y Cowork, filtro del teléfono y recuperación al volver respetando el silencio. Una interrupción del teléfono silencia el envío hasta tocar «Activar micrófono». Enlaces y avisos protegidos durante llamadas. Pendiente probar audio en un iPhone físico y publicar una nueva versión en Apple (lista en docs/app-iphone.md).
 >
 > **22/12/2026 (mejoras/argos-en-el-telefono)** Argos web móvil con navegación por permisos, turno y filtros táctiles, personas y pantallas separadas, capturas a demanda con hora y expediente. Meet y Messenger aceptan enlaces anteriores de WhatsApp y evitan entradas inválidas. El paquete de iPhone sigue sin Argos. Falta distribuir Meet por Apple y validar en dispositivo físico.

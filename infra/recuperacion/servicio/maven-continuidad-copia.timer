@@ -1,0 +1,9 @@
+[Unit]
+Description=Copia cada hora de Maven temporal
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

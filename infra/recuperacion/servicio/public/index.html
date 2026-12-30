@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#101827">
+  <title>Maven</title>
+  <script src="./cliente.js"></script>
+  <link rel="stylesheet" href="./estilo.css">
+</head>
+<body>
+<header>
+  <div class="marca" role="img" aria-label="Maven">
+    <svg viewBox="0 0 336 158" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="pliegue" gradientUnits="userSpaceOnUse" x1="111" y1="76" x2="192" y2="112">
+          <stop stop-color="#727e34"/><stop offset=".25" stop-color="#869440"/><stop offset=".5" stop-color="#94a349"/><stop offset=".75" stop-color="#a0b050"/><stop offset="1" stop-color="#abbc57"/>
+        </linearGradient>
+        <linearGradient id="dos" href="#pliegue" gradientTransform="translate(134 0)"/>
+      </defs>
+      <g stroke-width="68" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M34 124L99 34L142 90" stroke="#bed161"/><path d="M142 90L168 124" stroke="url(#pliegue)"/>
+        <path d="M168 124L233 34L276 90" stroke="#bed161"/><path d="M276 90L302 124" stroke="url(#dos)"/>
+      </g>
+    </svg>aven
+  </div>
+  <span class="modo" data-t="modo">Modo temporal</span>
+  <div class="espacio"></div>
+  <button id="idioma" class="discreto" type="button">EN</button>
+  <button id="salir" class="discreto" hidden data-t="salir">Cerrar sesión</button>
+</header>
+<div id="aviso" role="alert" hidden></div>
+<main>
+  <p id="carga" role="status" data-t="carga">Conectando con Maven…</p>
+  <section class="panel acceso" id="acceso" hidden>
+    <div class="simbolo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
+    <h1 data-t="titulo">Entra a tu equipo</h1>
+    <p data-t="ayuda">Usa tu código personal la primera vez. Después puedes entrar con tu contraseña.</p>
+    <form id="entrada" method="post" autocomplete="off">
+      <label><span data-t="correo">Correo</span><input id="correo" type="email" required maxlength="254" autocomplete="email" autocapitalize="none"></label>
+      <label><span data-t="codigo">Código o contraseña</span><input id="codigo" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+      <button class="lima" data-t="entrar">Iniciar sesión</button>
+    </form>
+    <small data-t="caduca">El código vence en 30 minutos. Si ya lo usaste y no creaste contraseña, solicita otro.</small>
+  </section>
+  <section id="oficina" hidden>
+    <div class="encabezado">
+      <div><h1 id="nombre"></h1><p data-t="nota">Espacio temporal del equipo. El historial anterior no está disponible aquí.</p></div>
+      <button id="administrar" class="borde" hidden data-t="accesos">Gestionar accesos</button>
+    </div>
+      <details class="panel" id="clavePanel" hidden><summary data-t="creaClave">Crear contraseña para volver a entrar sin código</summary><form id="crearClave" method="post" autocomplete="off"><label><span data-t="clave">Contraseña de 14 a 120 caracteres</span><input id="primera" type="password" autocomplete="new-password" minlength="14" maxlength="120" required></label><label><span data-t="confirmar">Confirmar contraseña</span><input id="segunda" type="password" autocomplete="new-password" minlength="14" maxlength="120" required></label><button data-t="guardar">Guardar contraseña</button></form></details>
+    <div class="columnas">
+      <section class="panel jornada">
+        <div class="fila"><h2 data-t="jornada">Mi jornada</h2><span id="estado" class="pildora"></span></div>
+        <p id="horario"></p>
+        <div class="fila" id="turno">
+          <button id="accion"></button>
+          <button id="fin" class="borde" data-t="fin">Marcar salida</button>
+        </div>
+      </section>
+      <section class="panel equipo">
+        <div class="fila"><h2 data-t="equipo">Equipo</h2><span id="cuantos"></span></div>
+        <ul id="personas"></ul>
+      </section>
+      <section class="panel chat">
+        <div class="fila"><h2 data-t="chat">Chat general</h2><span id="red" role="status"></span></div>
+        <div id="mensajes" role="log" tabindex="0" aria-live="polite" aria-relevant="additions"></div>
+        <form id="enviar" method="post" autocomplete="off">
+          <textarea rows="2" id="texto" required></textarea>
+          <button id="botonEnviar" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13m11-11-7 20-4-9-9-4Z"/></svg></button>
+        </form>
+      </section>
+    </div>
+  </section>
+</main>
+<dialog id="gestion" aria-labelledby="tituloGestion">
+  <div class="fila"><h2 id="tituloGestion" data-t="accesos">Gestionar accesos</h2><button class="discreto" id="cerrar" data-t="cerrar">Cerrar</button></div>
+  <p id="errorGestion" role="alert" hidden></p>
+  <form id="invitar" method="post" autocomplete="off">
+    <label><span data-t="persona">Nombre</span><input id="nuevoNombre" required maxlength="80"></label>
+    <label><span data-t="correo">Correo</span><input type="email" id="nuevoCorreo" required maxlength="254" autocapitalize="none"></label>
+    <button data-t="generar">Generar código personal</button>
+    <small data-t="renovar">Para renovar el acceso, usa el mismo correo. Comparte el código únicamente por un canal privado.</small>
+  </form>
+  <section id="invitacion" hidden>
+    <p data-t="unavez">Copia esta invitación ahora. El código se muestra una sola vez.</p>
+    <textarea id="enlace" readonly rows="7"></textarea>
+    <div class="fila"><button id="copiar" data-t="copiar">Copiar invitación</button><button id="soloCodigo" class="borde" data-t="soloCodigo">Solo código</button><button class="borde" id="listo" data-t="listo">Listo</button></div>
+  </section>
+  <button id="copiarBase" class="borde" data-t="copiarBase">Copiar enlace sin código</button>
+  <div class="fila"><h3 data-t="equipo">Equipo</h3><a id="exportar" hidden href="./api/exportar" download data-t="exportar">Exportar datos</a></div>
+  <ul id="cuentas"></ul>
+</dialog>
+<noscript>Activa JavaScript para usar Maven.</noscript>
+</body>
+</html>

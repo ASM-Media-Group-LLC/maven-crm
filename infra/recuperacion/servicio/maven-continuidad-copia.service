@@ -1,0 +1,13 @@
+[Unit]
+Description=Copia verificada de Maven temporal
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/maven-continuidad/respaldo.sh
+TimeoutStartSec=5min
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+UMask=0077
