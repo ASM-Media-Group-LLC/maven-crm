@@ -78,6 +78,8 @@ const avanzar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAs
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  // Ninguna sala simulada debe hacer solicitudes reales a los servidores.
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 204 }));
   vi.mocked(Room).mockReset().mockImplementation(function () { return salaFalsa() as unknown as Room; });
   olvidarLlamadasActivas();
   localStorage.clear(); sessionStorage.clear();
@@ -174,6 +176,30 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     expect(fetchFn).toHaveBeenCalledTimes(3); // no empieza a subir 1 MB después de cancelar
   });
 
+  it.each(["sin internet", "reconectando", "salir"])("detiene también los pings regionales al %s", async (cambio) => {
+    const sala = salaFalsa(); colarSala(sala);
+    const abortar = vi.fn<() => void>();
+    const fetchFn = vi.mocked(fetch).mockImplementation(async (_, init) => new Promise<Response>((_, rechazar) => {
+      init!.signal!.addEventListener("abort", () => {
+        abortar();
+        rechazar(new DOMException("Cancelada", "AbortError"));
+      }, { once: true });
+    }));
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    await avanzar(15_000);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(String(fetchFn.mock.calls[0][0])).toMatch(/\/ping$/);
+    act(() => {
+      if (cambio === "sin internet") window.dispatchEvent(new Event("offline"));
+      else if (cambio === "reconectando") sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Reconnecting);
+      else unmount();
+    });
+    await avanzar(35_000);
+    expect(abortar).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   it("los eventos tardíos de una sala anterior no cambian la llamada actual", async () => {
     const vieja = salaFalsa(); const nueva = salaFalsa("dm_nueva"); colarSala(vieja); colarSala(nueva);
     const { result } = renderHook(() => useLiveKit());
@@ -240,7 +266,8 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
 });
 
 describe("prioridad de voz", () => {
-  it.each(["call-prueba", "meet_prueba"])("reduce el video en %s tras dos lecturas malas y restablece los topes con red estable", async (nombre) => {
+  it.each(["call-prueba", "meet_prueba", "cowork_abc01234_1", "cowork_hub_abc01234"])("reduce el video en %s tras dos lecturas malas y restablece los topes con red estable", async (nombre) => {
+    const enCowork = nombre.startsWith("cowork_");
     const sala = salaFalsa(nombre);
     colarSala(sala);
     let limite = "none";
@@ -253,13 +280,19 @@ describe("prioridad de voz", () => {
       const track = {
         sender,
         mediaStreamTrack: { getSettings: () => ({ width: 1920, height: 1080 }) },
-        getRTCStatsReport: async () => new Map([["out", { type: "outbound-rtp", qualityLimitationReason: limite }]]),
+        getRTCStatsReport: async () => new Map([["out", { type: "outbound-rtp", qualityLimitationReason: enCowork ? "none" : limite }]]),
       };
       return { track, sender };
     };
+    // En Cowork simulamos pérdida en la voz aun sin límite del codificador
+    // de video. Las otras llamadas reproducen el límite de ancho de banda.
+    const microfono = { getRTCStatsReport: async () => new Map([["in", {
+      type: "remote-inbound-rtp", fractionLost: limite === "bandwidth" ? 0.15 : 0,
+    }]]) };
     const camara = crearPista(3_000_000, 30);
     const pantalla = crearPista(1_500_000, 15);
     sala.localParticipant.getTrackPublication.mockImplementation((fuente) => {
+      if (enCowork && fuente === "microphone") return { track: microfono };
       if (fuente === "camera") return { track: camara.track };
       if (fuente === "screen_share") return { track: pantalla.track };
       return undefined;
@@ -278,15 +311,17 @@ describe("prioridad de voz", () => {
     await avanzar(5_000);
     expect(camara.sender.setParameters).not.toHaveBeenCalled();
     await avanzar(5_000);
-    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 350_000, scaleResolutionDownBy: 3 });
+    const reducido = enCowork ? 250_000 : 350_000;
+    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: reducido, scaleResolutionDownBy: 3 });
     expect(pantalla.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 700_000, maxFramerate: 5 });
     expect(sala.localParticipant.setMicrophoneEnabled).toHaveBeenCalledExactlyOnceWith(false);
 
     limite = "none";
     await avanzar(60_000);
-    expect(camara.sender.getParameters().encodings[0].maxBitrate).toBe(350_000);
+    expect(camara.sender.getParameters().encodings[0].maxBitrate).toBe(reducido);
+    if (enCowork) expect(fetch).not.toHaveBeenCalled();
     await avanzar(5_000);
-    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 3_000_000, scaleResolutionDownBy: 1 });
+    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: enCowork ? 1_000_000 : 3_000_000, scaleResolutionDownBy: 1 });
     expect(pantalla.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 1_500_000, maxFramerate: 15 });
   });
 });

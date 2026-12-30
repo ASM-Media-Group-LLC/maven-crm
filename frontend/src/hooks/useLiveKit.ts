@@ -916,7 +916,8 @@ export function useLiveKit() {
         // arriba ya se leyeron, así que la prueba no ensucia esta muestra; el
         // resultado viaja en ella. Pestaña oculta o llamada reconectando: no.
         let prueba: PruebaDeRed | undefined;
-        if (conPrueba && tocaProbar({
+        // No disputar ancho de banda a la voz si ya hay congestión.
+        if (conPrueba && !prioridadVozRef.current.activa && navigator.onLine !== false && tocaProbar({
           proximaMs: proximaPruebaRef.current,
           ahora: Date.now(),
           visible: document.visibilityState === "visible",
@@ -966,7 +967,21 @@ export function useLiveKit() {
         if (conPrueba || perfilCam === "liviano" || perfilCamAntes === "liviano" || porRedBloqueada()) void aplicarCamara();
         const memoria = await leerMemoria();
         // Cada 10 minutos: qué tan lejos queda cada servidor de llamadas (lib/pingRegiones.ts).
-        const regiones = (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0) ? await medirRegiones() : null;
+        if (!sigueVigente()) return;
+        let regiones: Record<string, number | null> | null = null;
+        if (vueltaRegiones++ % MEDIR_REGIONES_CADA === 0 && !prioridadVozRef.current.activa
+          && navigator.onLine !== false && document.visibilityState === "visible") {
+          // Usa la misma cancelación que la prueba de velocidad. No dejar
+          // consultas de otra sala al salir, cambiar de red o reconectar.
+          const control = new AbortController();
+          pruebaDeLaSala = control;
+          try {
+            const medidas = await medirRegiones(undefined, control.signal);
+            if (!control.signal.aborted) regiones = medidas;
+          } finally {
+            if (pruebaDeLaSala === control) pruebaDeLaSala = null;
+          }
+        }
         if (!sigueVigente()) return;
         const perfilCamEfectivo: PerfilDeCamara = camaraLiviana() ? "liviano" : "normal";
         const filaDeSalud = { sala: room.name, datos: { ...muestra, ...memoria, ahorro: ahorro.activo || prioridadVozRef.current.activa, nc, nc_info: { ...(ncInfo ?? {}), ruido_usuario: ncUsuarioRef.current ? "si" as const : "no" as const }, perfil_cam: perfilCamEfectivo, liviano: modoLivianoActivo(), transporte: transporteDeLaLlamada(), ...(prueba ? { prueba } : {}), ...(trabasDelMinuto.length ? { trabas: trabasDelMinuto } : {}), ...(audio ? { audio } : {}), ...(regiones ? { regiones } : {}), ...(falloCamaraParaSaludRef.current ? { cam_fallo: falloCamaraParaSaludRef.current } : {}), ...(tiemposMicRef.current.length ? { mic_ms: tiemposMicRef.current.slice(0, 20) } : {}), ...(tiempoEntrarRef.current != null ? { entrar_ms: tiempoEntrarRef.current } : {}) } };
@@ -981,7 +996,7 @@ export function useLiveKit() {
       } catch { /* medir jamás rompe la llamada */ }
       finally { muestreando = false; }
     };
-    // En Meet y llamadas directas, adaptar el video en segundos sin aumentar
+    // En todas las salas, adaptar el video en segundos sin aumentar
     // las muestras que se guardan en el servidor ni iniciar una prueba de red.
     let midiendoVoz = false;
     const adaptarPorVoz = async () => {
@@ -992,7 +1007,8 @@ export function useLiveKit() {
           const publicacion = room.localParticipant.getTrackPublication(fuente);
           return publicacion?.track && !publicacion.isMuted;
         });
-        const resultados = await Promise.all(fuentes.map(leer));
+        if (!fuentes.length && !prioridadVozRef.current.activa) return;
+        const resultados = await Promise.all([...fuentes, Track.Source.Microphone].map(leer));
         if (!sigueVigente()) return;
         const antes = prioridadVozRef.current;
         const lecturas = resultados.filter((pista): pista is LecturaDePista => pista !== null);
@@ -1000,6 +1016,10 @@ export function useLiveKit() {
         const camara = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.sender;
         const pantalla = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track?.sender;
         const activa = prioridadVozRef.current.activa;
+        if (activa && !antes.activa) cancelarPrueba();
+        // Cowork mantiene sus propios topes normales. Al recuperarse se
+        // vuelven a aplicar una sola vez y se conserva el ahorro si sigue activo.
+        if (conPrueba && !activa && !antes.activa) return;
         await Promise.all([
           activa || (camara && originalesCam.has(camara)) ? aplicarCamara() : undefined,
           activa || (pantalla && originales.has(pantalla)) ? aplicarAhorro() : undefined,
@@ -1007,8 +1027,7 @@ export function useLiveKit() {
       } catch { /* la llamada continúa si faltan estadísticas */ }
       finally { midiendoVoz = false; }
     };
-    const vigiaVoz = conPrueba ? null
-      : repetirConRelojFirme(() => { void adaptarPorVoz(); }, MEDIR_PRIORIDAD_VOZ_MS);
+    const vigiaVoz = repetirConRelojFirme(() => { void adaptarPorVoz(); }, MEDIR_PRIORIDAD_VOZ_MS);
     const primera = window.setTimeout(() => { void tomar(); }, 15_000);
     const cada = window.setInterval(() => { void tomar(); }, MUESTRA_CADA_MS);
     // «Tu internet está débil» (lib/internetDebil.ts). Cada 2 s se mira si la
@@ -1067,7 +1086,7 @@ export function useLiveKit() {
       document.removeEventListener("visibilitychange", alOcultar);
       window.clearTimeout(primera);
       window.clearInterval(cada);
-      vigiaVoz?.();
+      vigiaVoz();
       prioridadVozRef.current = PRIORIDAD_VOZ_INICIAL;
       window.clearTimeout(primeraMirada);
       window.clearInterval(vigiaTransporte);

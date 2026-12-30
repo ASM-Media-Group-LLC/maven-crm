@@ -14,8 +14,11 @@ export const REGIONES: Record<string, string> = {
 /** Cada cuántas muestras (una por minuto) se mide. */
 export const MEDIR_REGIONES_CADA = 10;
 
-async function unaVez(url: string, ms: number): Promise<number | null> {
+async function unaVez(url: string, ms: number, signal?: AbortSignal): Promise<number | null> {
+  if (signal?.aborted) return null;
   const ctl = new AbortController();
+  const cancelar = () => ctl.abort();
+  signal?.addEventListener("abort", cancelar, { once: true });
   const t = setTimeout(() => ctl.abort(), ms);
   try {
     const t0 = performance.now();
@@ -27,22 +30,24 @@ async function unaVez(url: string, ms: number): Promise<number | null> {
     return null;
   } finally {
     clearTimeout(t);
+    signal?.removeEventListener("abort", cancelar);
   }
 }
 
 /** El mejor de 3 intentos (el primero abre la conexión y no cuenta). */
-export async function medirRegion(url: string): Promise<number | null> {
-  await unaVez(url, 4000);
+export async function medirRegion(url: string, signal?: AbortSignal): Promise<number | null> {
+  await unaVez(url, 4000, signal);
   const tiempos: number[] = [];
   for (let i = 0; i < 3; i++) {
-    const v = await unaVez(url, 4000);
+    const v = await unaVez(url, 4000, signal);
     if (v !== null) tiempos.push(v);
   }
+  if (signal?.aborted) return null;
   return tiempos.length ? Math.min(...tiempos) : null;
 }
 
-export async function medirRegiones(regiones: Record<string, string> = REGIONES): Promise<Record<string, number | null>> {
+export async function medirRegiones(regiones: Record<string, string> = REGIONES, signal?: AbortSignal): Promise<Record<string, number | null>> {
   const salida: Record<string, number | null> = {};
-  for (const [k, url] of Object.entries(regiones)) salida[k] = await medirRegion(url);
+  for (const [k, url] of Object.entries(regiones)) salida[k] = await medirRegion(url, signal);
   return salida;
 }
