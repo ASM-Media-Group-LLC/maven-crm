@@ -22,8 +22,39 @@ let sinClaveEnServidor = false;
 let audioActual: HTMLAudioElement | null = null;
 
 const TIMEOUT_MS = 8000;
+type Respaldo = "pantalla" | "camara" | "encuadre" | "prueba";
+const claves: Record<Respaldo, string> = {
+  pantalla: "Comparte tu pantalla, por favor.",
+  camara: "Enciende la cámara, por favor.",
+  encuadre: "Acomódate en el encuadre de la cámara.",
+  prueba: "Buen trabajo, sigue así.",
+};
 
-export async function anunciar(texto: string, opciones?: { volumen?: number; voiceId?: string }): Promise<void> {
+// Las grabaciones son las que ya incluye Maven. La prueba jamás llama al servidor.
+export function vozLocal(frase: string, opciones: {
+  volumen?: number; respaldoLocal?: Respaldo; alFallar?: () => void;
+} = {}) {
+  let usado = false;
+  let interrumpida = false;
+  const clip = async () => {
+    if (usado) return;
+    usado = true;
+    try {
+      const { CLIPS_VOZ } = await import("./clipsVoz");
+      const clave = opciones.respaldoLocal ? claves[opciones.respaldoLocal] : frase;
+      const url = Object.prototype.hasOwnProperty.call(CLIPS_VOZ, clave) ? CLIPS_VOZ[clave] : undefined;
+      if (!url) { opciones.alFallar?.(); return; }
+      const audio = new Audio(url);
+      audio.volume = opciones.volumen ?? 0.9;
+      await audio.play();
+    } catch { opciones.alFallar?.(); }
+  };
+  if (!hablar(frase, { volumen: opciones.volumen, onFin: fin => {
+    if (fin !== "fin" && !interrumpida) void clip();
+  }, onInterrupcion: () => { interrumpida = true; } })) void clip();
+}
+
+export async function anunciar(texto: string, opciones?: { volumen?: number; voiceId?: string; respaldoLocal?: Respaldo }): Promise<void> {
   const frase = (texto ?? "").trim();
   if (!frase) return;
 
@@ -33,22 +64,7 @@ export async function anunciar(texto: string, opciones?: { volumen?: number; voi
   const respaldo = () => {
     if (intentoLocal) return;
     intentoLocal = true;
-    let usado = false;
-    const clip = async () => {
-      if (usado) return;
-      usado = true;
-      try {
-        const { CLIPS_VOZ } = await import("./clipsVoz");
-        const url = Object.prototype.hasOwnProperty.call(CLIPS_VOZ, frase) ? CLIPS_VOZ[frase] : undefined;
-        if (!url) return;
-        const audio = new Audio(url);
-        audio.volume = opciones?.volumen ?? 0.9;
-        await audio.play();
-      } catch { /* el aviso escrito sigue visible */ }
-    };
-    if (!hablar(frase, { ...opciones, onFin: (fin) => {
-      if (fin === "nunca-arranco") void clip();
-    } })) void clip();
+    vozLocal(frase, opciones);
   };
 
   if (sinClaveEnServidor) { respaldo(); return; }

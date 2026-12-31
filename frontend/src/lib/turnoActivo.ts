@@ -8,15 +8,17 @@ import { useSyncExternalStore } from "react";
 
 // Las reglas de avisos son más acotadas que la disponibilidad de Cowork.
 // Un cambio de horario no debe modificar las marcas de nómina.
-type Requisitos = DatosTurno & { horario_confirmado: boolean; terminos_ok: boolean };
-export type MotivoArgos = "turno" | "entrada" | "horario" | "verificando" | "llamada";
+type Requisitos = DatosTurno & { marca_inicio?: string | null; puede_desde?: string | null; horario_confirmado: boolean; terminos_ok: boolean };
+export type MotivoArgos = "turno" | "entrada" | "horario" | "verificando" | "llamada" | "anterior";
 let motivo: MotivoArgos | null = null;
 export function actualizarRequisitos(t: Requisitos | null, ahora: number) {
   motivo = !t ? "verificando"
     : !t.aplica ? "turno"
     : !t.horario_confirmado ? "horario"
     : !calcularEnTurno({ ...t, obligatorio: false }, ahora) ? "turno"
-    : !t.abierta || !t.terminos_ok ? "entrada" : null;
+    : !t.abierta || !t.terminos_ok ? "entrada"
+    : t.marca_inicio && t.puede_desde && !(Date.parse(t.marca_inicio) >= Date.parse(t.puede_desde))
+      ? "anterior" : null;
 }
 export function motivoSinAvisos(): MotivoArgos | null {
   return motivo ?? (enTurno ? null : "turno");

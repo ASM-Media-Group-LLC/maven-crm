@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { escucharPausa, estaEnPausa } from "@/lib/coworkPausa";
 import { useAuth } from "@/hooks/useAuth";
 import { useCanalQueRevive } from "@/hooks/useCanalQueRevive";
 
@@ -44,6 +45,7 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
   const [vigilanciaApp, setVigilanciaApp] = useState(false);
   const [avisarCaptura, setAvisarCaptura] = useState(true);
   const [porTurno, setPorTurno] = useState(false);
+  const [titular, setTitular] = useState<string | null>(null);
   const on = habilitado && !!user;
 
   // Ante un fallo inicial volver a consultar sin abrir la captura por omisión.
@@ -92,8 +94,9 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
       const habilitado = limitado && data.activo_por_turno === true && data.avisar_captura === true;
       const ok = habilitado && await permitidoAhora();
       if (lectura !== ultima.current) return;
+      setTitular(uid ?? null);
       setPorTurno(limitado);
-      setActivo(limitado ? ok : data?.activo === true);
+      setActivo(limitado ? ok && !estaEnPausa() : data?.activo === true);
       setIntervaloSeg(data ? Math.max(30, Number(data.intervalo_ia_seg) || 120) : 120);
       setVigilanciaApp(data ? data.vigilancia_app === true : false);
       setAvisarCaptura(data ? data.avisar_captura !== false : true);
@@ -114,6 +117,18 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
     return () => window.clearInterval(timer);
   }, [on, porTurno, activo === null]);
 
+  // El regreso de una pausa y la reconexión necesitan una autorización nueva.
+  useEffect(() => {
+    if (!on || !porTurno) return;
+    const refrescar = () => {
+      if (estaEnPausa()) { ultima.current++; setActivo(false); return; }
+      void leerCfg.current();
+    };
+    const quitar = escucharPausa(refrescar);
+    window.addEventListener("online", refrescar);
+    return () => { quitar(); window.removeEventListener("online", refrescar); };
+  }, [on, porTurno, uid]);
+
   useCanalQueRevive({
     topic: on ? "monitor-config" : null,
     armar: (ch) =>
@@ -125,6 +140,6 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
     alRevivir: () => { void leerCfg.current(); },
   });
 
-  const confirmado = on && identidad === uid;
+  const confirmado = on && identidad === uid && titular === uid;
   return { esAdmin: confirmado ? esAdmin : null, activo: confirmado ? activo : null, porTurno, intervaloSeg, vigilanciaApp: confirmado && vigilanciaApp, avisarCaptura };
 }

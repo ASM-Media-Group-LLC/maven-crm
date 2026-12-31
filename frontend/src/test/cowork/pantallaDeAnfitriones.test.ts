@@ -124,16 +124,17 @@ describe("la llamada", () => {
   });
 
   it("con la pantalla opcional, Argos no la reclama ni la anota", () => {
-    expect(llamada).toContain("useScreenShareNudge(localScreenShare, !!supervisorEncuadre && conSalaViva && !pantallaOpcional);");
+    expect(llamada).toContain("useScreenShareNudge(localScreenShare, avisosEnSala && !pantallaOpcional);");
     expect(llamada).toContain("compartiendo: pantallaOpcional ? true : localScreenShare,");
   });
 
   it("con la cámara opcional, Argos trabaja solo con la cámara prendida", () => {
     expect(llamada).toContain("const argosConCamara = !camaraOpcional || camaraRealOn;");
-    expect(llamada).toContain("useFaceNudge(supervisorEncuadre && conSalaViva && argosConCamara ? faceWatch : null);");
+    expect(llamada).toContain('const avisosEnSala = avisosAutorizados && conexionActual === "conectada";');
+    expect(llamada).toContain("useFaceNudge(avisosEnSala && argosConCamara ? faceWatch : null);");
     // + solo en turno (Marcar entrada, 19/11/2026).
     expect(llamada.match(/activo: !!supervisorEncuadre && conSalaViva && argosConCamara && enTurno,/g)?.length).toBe(2);
-    expect(llamada).toContain("activo: !!supervisorEncuadre && argosConCamara && enTurno,");
+    expect(llamada).toContain("activo: avisosEnSala && argosConCamara && enTurno,");
   });
 
   it("los que pueden ver la pantalla del Hub reciben todo", () => {

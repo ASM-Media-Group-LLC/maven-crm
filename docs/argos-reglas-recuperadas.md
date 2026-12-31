@@ -19,7 +19,7 @@ La referencia es el historial de Maven en GitHub y la configuración comprobada 
 
 1. Maven comprueba que la empresa tenga activo el control por turno y que pueda avisar al empleado de las capturas. La vigilancia global permanece apagada.
 2. Se comprueban empresa, puesto activo de Chatter o Chatter Supervisor, requisito de pantalla, sala asignada, pertenencia al Cowork, horario confirmado y aceptación vigente.
-3. También se exigen entrada abierta y turno en curso. Se usa la fecha de inicio en Bogotá incluso si el turno cruza la medianoche.
+3. También se exigen entrada abierta del turno en curso, incluida la anticipación permitida por la empresa. Una entrada de ayer no cubre el turno de hoy. Se usa la fecha de inicio en Bogotá incluso si el turno cruza la medianoche.
 4. La aplicación pausa los avisos y las capturas durante pausas, llamadas de Maven y momentos privados. La base vuelve a comprobar el turno y las pausas antes de admitir una captura. Si no se pudo verificar el permiso, la aplicación espera y lo vuelve a comprobar.
 5. Un problema técnico no prueba ausencia. No se modifican las horas, el sueldo, las condiciones ni las asignaciones a raíz de estas reglas.
 
@@ -37,10 +37,10 @@ Los perfiles de sala conservan los tiempos originales de GitHub. Un ajuste perso
 
 - Cámara apagada, encuadre y pantalla son episodios separados. El encuadre reconoce poca luz, ausencia del rostro e imagen demasiado pequeña. Un detector no disponible no cuenta como ausencia.
 - Si la sala permite reportar, el tercer aviso registrado del mismo episodio genera un solo reporte. El cuarto y los siguientes conservan el historial. Al corregirse se cierra el episodio y una nueva incidencia comienza desde cero.
-- El servidor comprueba la identidad de quien reporta y el destinatario dentro de la empresa. Admite que una versión anterior solicite el reporte antes de guardar la tercera frase. Nunca vuelve a enviar por el simple paso de diez minutos.
+- El servidor comprueba la identidad de quien reporta y el destinatario dentro de la empresa. Admite que una versión anterior solicite el reporte antes de guardar la tercera frase. Solo confirma el reporte después de registrar al menos una notificación para un destinatario activo de la empresa. Si faltan destinatarios, el siguiente aviso permite reintentar.
 - Se recuperaron las plantillas históricas para pantalla, cámara, uso de herramientas y ausencia de cuadro, y el registro de voz. El control local de cámara se distingue del análisis remoto de imágenes de cámara, que queda apagado.
 
-[Perfiles](../frontend/src/lib/coworkReglas.ts) · [Avisos en la llamada](../frontend/src/hooks/useFaceNudge.ts) · [Historial de frases](../supabase/migrations/20261128032503_argos_nudges_frases.sql) · [Reglas y reportes actuales](../supabase/migrations/20261231044200_argos_restaurar_reglas.sql)
+[Perfiles](../frontend/src/lib/coworkReglas.ts) · [Avisos en la llamada](../frontend/src/hooks/useFaceNudge.ts) · [Historial de frases](../supabase/migrations/20261128032503_argos_nudges_frases.sql) · [Cobertura y confirmación](../supabase/migrations/20261231143234_argos_cobertura_y_avisos_confirmados.sql) · [Reglas y reportes originales](../supabase/migrations/20261231044200_argos_restaurar_reglas.sql)
 
 ## Qué imágenes llegan a la IA
 
@@ -87,6 +87,10 @@ Se mantienen separados los procesos históricos de vigilancia general, reportes 
 - En la primera muestra posterior, 33 revisiones se resolvieron por aplicación, 7 por comparación y 2 con IA rápida. Es una muestra breve. Las capturas recibidas sin revisar no equivalen automáticamente a presupuesto agotado.
 - Al comprobar las reglas había 7 evidencias distintas distribuidas entre turnos, ningún grupo de 3 y 2 interrupciones técnicas de captura. El gasto estimado alcanzó US$2,0004 durante la ampliación autorizada. El límite volvió a US$2 antes de medianoche.
 - Al cierre del 30 de diciembre quedaron 6.321 capturas de 20 personas, todas con ruta al NAS. Es una verificación del índice, sin abrir una por una las imágenes. Al cambiar el turno se cerraron los dos avisos de cobertura. No se pudo confirmar si esas dos computadoras volvieron a enviar. El día 31 empezó con consumo estimado en cero y un primer cupo de US$0,01388888.
-- Se ensayaron las reglas con datos ficticios. Falta observar el primer episodio real nuevo con tres avisos y el primer turno con tres evidencias distintas, sin inducir faltas. Para comprobar el altavoz hay que escuchar la prueba local de voz en el equipo correspondiente.
+- Se ensayaron las reglas con datos ficticios. El 31 de diciembre se comprobó un episodio real de cámara que llegó al tercer aviso con un reporte y tres notificaciones. Falta observar el primer turno con tres evidencias distintas, sin inducir faltas. Para comprobar el altavoz hay que escuchar la prueba local de voz en el equipo correspondiente.
 
 [Prueba de cobertura](../supabase/tests/argos_vigia_por_turno.ts) · [Prueba de agenda y avisos](../supabase/tests/argos_restaurar_reglas.ts) · [Prueba de presupuesto](../supabase/tests/argos_tope_vigente.ts) · [Prueba de permisos y NAS](../frontend/src/test/monitor/argosRecuperacion.test.tsx)
+
+[Comprobación de producción de solo lectura](../supabase/tests/argos_comprobar_cobertura.sql) · La ruta del NAS se registra tras confirmar la copia. El indicador `en_nas` cambia más tarde, al liberar el buzón de origen. Una alerta técnica cerrada no demuestra por sí sola que haya vuelto la señal.
+
+La [ronda de continuidad](../infra/argos/preparar_ronda.py) puede repetir una vez el archivo si el NAS comunicó únicamente fallos de copia y queda tiempo suficiente para el siguiente ciclo. El reintento espera seis segundos. Una ruta inválida, una respuesta incierta o una copia sin verificar requieren revisar el error. Conservar el original en el servidor y ejecutar primero el [ensayo aislado](../infra/argos/probar_ronda.py) con el original como argumento.
