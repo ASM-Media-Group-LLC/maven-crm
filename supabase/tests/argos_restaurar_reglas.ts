@@ -140,6 +140,51 @@ try {
   assert.equal(await valor("select count(*)::int v from argos_actividad_informe(current_date) where jsonb_array_length(senales)=6"),1);
   await sql("update monitor_capturas set juzgada_por='ia_chica' where path like '%/4'");
   assert.equal(await valor("select count(*)::int v from argos_actividad_informe(current_date) where jsonb_array_length(senales)=5"),1);
+  // Con la nueva versión, ni siquiera una entrada que quedó abierta ayer
+  // autoriza el turno actual. No se inventa una salida ni se toca la nómina.
+  await sql(`
+    create function minutos_antes_de(uuid) returns int language sql as $$select 15$$;
+    update argos_nudges set cerrado_at=now();
+    update turno_marcas set inicio=date_trunc('day',now())-interval '16 minutes';
+    create or replace function turno_en_curso(uuid,timestamptz) returns table(inicio timestamptz,fin timestamptz)
+      language sql as $$select date_trunc('day',$2),date_trunc('day',$2)+interval '1 day'$$;
+  `);
+  const nueva = "20261231143234_argos_cobertura_y_avisos_confirmados";
+  await migrar(nueva);
+  await migrar(nueva);
+  const permitido=()=>valor("select argos_mi_turno()::int v");
+  assert.equal(await permitido(),0);
+  assert.equal(await distintas(),0);
+  await abrir();
+  assert.equal(await valor("select count(*)::int v from argos_nudges where cerrado_at is null"),0);
+  await sql("update turno_marcas set inicio=date_trunc('day',now())-interval '15 minutes'");
+  assert.equal(await permitido(),1);
+  assert.equal(await distintas(),3);
+  await sql("insert into cowork_breaks select u,null,now() from cfg");
+  assert.equal(await permitido(),0);
+  await sql("truncate cowork_breaks; insert into llamada_maven_latido select u,now() from cfg");
+  assert.equal(await permitido(),0);
+  await sql("truncate llamada_maven_latido; update posiciones_borrador set nombre='HHRR'");
+  assert.equal(await permitido(),0);
+  await abrir();
+  assert.equal(await valor("select count(*)::int v from argos_nudges where cerrado_at is null"),0);
+  await sql("update posiciones_borrador set nombre='Chatter Supervisor'");
+  assert.equal(await permitido(),1);
+  await abrir();
+  await sumar();
+  await aviso();
+  assert.equal(await cantidad(),2);
+  assert.equal(await valor("select count(*)::int v from argos_nudges where cerrado_at is null and escalado_at is not null"),0);
+  await sql("insert into profiles(id) select jefe from cfg; insert into personas_borrador_marcas select jefe,true from cfg");
+  await aviso();
+  assert.equal(await cantidad(),2);
+  await sql("truncate personas_borrador_marcas");
+  await aviso();
+  await aviso();
+  assert.equal(await cantidad(),3);
+  assert.equal(await valor("select count(*)::int v from argos_reportes"),3);
+  assert.equal(await valor("select count(*)::int v from turno_marcas where fin is null"),1);
+  console.log("OK · entrada vigente, pausas, llamadas, puesto y confirmación de entrega sin duplicados.");
   await sql("update posiciones_borrador set tenant_id=gen_random_uuid()");
   assert.equal(await distintas(),0);
   console.log("OK · dos órdenes de aviso, reintentos, destinatarios, turnos, similitud, pausas y revisión sin bloqueo.");

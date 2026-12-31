@@ -87,11 +87,13 @@ export function fraseDeReporte(tipo: TipoNudge, n: number): string {
 
 /** Avisa a sus jefes que no hizo caso. El servidor evita duplicados por episodio
  *  y determina los destinatarios; si falla, el llamado igual sonó. */
-export async function reportarme(tipo: TipoNudge): Promise<void> {
+export async function reportarme(tipo: TipoNudge): Promise<boolean> {
   try {
-    await (supabase as unknown as { rpc: (f: string, a: Record<string, unknown>) => Promise<unknown> })
-      .rpc("argos_reportarme", { _tipo: tipo });
-  } catch { /* el llamado ya se hizo; el próximo lo vuelve a intentar */ }
+    const { data, error } = await (supabase as unknown as {
+      rpc: (f: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    }).rpc("argos_reportarme", { _tipo: tipo });
+    return !error && data === true;
+  } catch { return false; }
 }
 
 /** Lo que Argos le dice a quien está FUERA de Cowork en su turno, por llamado
