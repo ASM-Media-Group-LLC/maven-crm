@@ -50,7 +50,7 @@ import { escritorio } from "@/lib/escritorio";
 import { versionDeLaApp } from "@/lib/novedadesApp";
 import { ACTIVE_CLASS, LINK_CLASS } from "@/components/dashboard/estilosDelMenu";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
-import { useEsEmpresaKash } from "@/hooks/useEsEmpresaKash";
+import { useMenuKash } from "@/hooks/useEsEmpresaKash";
 import { getStatusColor } from "@/pages/messenger/components/StatusPicker";
 
 
@@ -106,7 +106,7 @@ const DashboardSidebar = () => {
   // En la app de computador, la versión instalada al pasar el mouse por el logo (01/12/2026).
   const versionApp = escritorio() ? versionDeLaApp(navigator.userAgent) : null;
   const { canAccess: puedeEntrar, isLoading: permisosCargando, hayError: permisosFallaron, reintentar: reintentarPermisos } = usePermissions();
-  const esEmpresaKash = useEsEmpresaKash();
+  const { esEmpresaKash, kashRecuperada } = useMenuKash();
   // App de iPhone (lib/appNativa.ts): el menú trae solo lo de todos los días.
   const nativa = esAppNativa();
   const canAccess = (modulo: string, submodulo?: string) =>
@@ -148,10 +148,13 @@ const DashboardSidebar = () => {
     // computador va solo en la app; la guía paso a paso, para todos.
     { title: t("nav.appGuide"), url: RUTA_GUIA_APP, icon: MonitorDown },
   ];
+  if (kashRecuperada) {
+    mainMenuAll.push({ title: t("nav.roleplay"), url: "/chatter-evaluator", icon: ClipboardCheck, module: "Chatters", submodule: "Evaluator" });
+  }
   const mainMenu = mainMenuAll.filter((item) => (!item.module || canAccess(item.module, item.submodule)) && (!nativa || rutaPermitidaEnApp(item.url)));
   // MENÚ NUEVO (Alvaro, 18/11/2026): Dashboard, Cowork, Messenger, Mail y Meet
   // sueltos arriba; lo demás (Grabaciones, Contactos, guías, Creadores) en «Más».
-  const URLS_PRINCIPALES = ["/dashboard", "/cowork", "/messenger", "/correo", "/meet"];
+  const URLS_PRINCIPALES = ["/dashboard", "/cowork", "/messenger", "/correo", "/meet", "/chatter-evaluator"];
   const principales = mainMenu.filter((i) => URLS_PRINCIPALES.includes(i.url));
   const masMenu = mainMenu.filter((i) => !URLS_PRINCIPALES.includes(i.url));
 

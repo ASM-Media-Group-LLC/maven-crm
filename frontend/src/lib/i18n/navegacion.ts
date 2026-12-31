@@ -116,6 +116,7 @@ export const navegacion = {
   "nav.phones": { es: "Teléfonos", en: "Phones" },
   "nav.whatsapp": { es: "WhatsApp", en: "WhatsApp" },
   "nav.telegram": { es: "Telegram", en: "Telegram" },
+  "nav.roleplay": { es: "Roleplay", en: "Roleplay" },
   "nav.chatterEvaluator": { es: "Chatter Evaluator", en: "Chatter Evaluator" },
   "nav.chattersPerformance": { es: "Chatters · Rendimiento", en: "Chatters · Performance" },
   "nav.chattersSchedules": { es: "Chatters · Horarios", en: "Chatters · Schedules" },

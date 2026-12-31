@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Roleplay en KASH recuperada se muestra solo con permiso de evaluación. Revisar los dos Coworks autorizados y los perfiles de práctica con John.
+
 > 31 dic · Reunidos Correo propio, vuelta a la sala fija, Argos y Drive. Verificar siempre el paquete completo con scripts/verificar-maven.mjs. Confirmar con el equipo después de recargar.
 
 > 31 dic · Argos comprueba la entrada del turno y los destinatarios, retoma al volver de una pausa y usa audios locales si falla la voz. El NAS reintenta copias sin repetir la IA. Se incorpora la vista de pausas y la carga en paralelo de #467. Verificar altavoces de los equipos, marcas sin salida con RR. HH. y primera entrega semanal.
@@ -11,6 +13,8 @@
 > 30 dic · Maven recuperado tiene informes de Argos diarios y semanales por organigrama y presupuesto acumulable en franjas de 10 min (aviso US$1, tope US$2 por día de Bogotá). Publicado y ensayado sin avisos de prueba. Pendiente observar la primera entrega programada y el reinicio de medianoche.
 
 > 30 dic · Cowork vuelve a la sala fija al abrir una sesión o reanudarla. Solo el enlace explícito o el código pueden reasignar. Pendiente confirmar el regreso con los participantes de Marketing.
+
+> 31 dic · Drive permite recibir sin compartir en ramas autorizadas por editor. Restaurados drive-aporte y drive-aporte-nas, con cola cada 2 min y comprobación de tamaño. Verificar la primera entrega real en KASH. Ver docs/drive-recepcion-limitada.md.
 
 > 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
 

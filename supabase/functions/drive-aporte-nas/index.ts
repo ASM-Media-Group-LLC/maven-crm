@@ -8,7 +8,7 @@ import {
 
 // drive-aporte-nas — mueve los aportes del link público (bucket drive-aportes de
 // Supabase) al NAS y crea la ficha DENTRO de la carpeta del Drive (Alvaro, 05/11).
-// Cron cada 5 min. Da fe de que el aporte termina en el Drive, no se queda en
+// Reintento cada 2 min si quedan aportes. Da fe de que el aporte termina en el Drive, no se queda en
 // Supabase.
 //
 //   · Si el NAS está arriba: por cada aporte pendiente (en_nas=false, el más
@@ -105,10 +105,12 @@ function mimeDe(nombre: string): string {
 }
 
 /** Baja un rango de bytes del objeto de Supabase (por URL firmada). */
-async function bajarRango(url: string, start: number, endIncl: number): Promise<Uint8Array> {
+async function bajarRango(url: string, start: number, endIncl: number): Promise<Uint8Array<ArrayBuffer>> {
   const r = await fetch(url, { headers: { Range: `bytes=${start}-${endIncl}` }, signal: AbortSignal.timeout(60_000) });
   if (!r.ok) throw new Error(`rango ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length !== endIncl - start + 1) throw new Error("rango incompleto");
+  return bytes;
 }
 /** PUT/POST al NAS y valida el recibo firmado (prueba que el archivo llegó). */
 async function conRecibo(
@@ -131,7 +133,7 @@ async function yaEstaEnNas(k: string, size: number): Promise<boolean> {
     await r.body?.cancel().catch(() => {});
     if (r.status !== 200) return false;
     const largo = r.headers.get("content-length");
-    return largo === null || Number(largo) === size;
+    return largo !== null && Number(largo) === size;
   } catch {
     return false;
   }
@@ -151,10 +153,18 @@ interface Noti { id: string; token: string; carpeta: string | null; quien: strin
 type Admin = any;
 
 async function finalizar(admin: Admin, a: Aporte, itemId: string, size: number, rec: Record<string, unknown> | "existe", notis: Noti[]) {
-  const tam = rec !== "existe" && Number.isFinite(Number(rec.size)) ? Number(rec.size) : size;
+  const tam = rec === "existe" ? size : Number(rec.size);
+  if (tam !== size || (rec === "existe" && !await yaEstaEnNas(`${a.tenant_id}/${itemId}`, size))) {
+    throw new Error("NAS sin confirmación de tamaño");
+  }
   const sha = rec !== "existe" ? String(rec.sha256 ?? "") || null : null;
-  await admin.from("drive_items").update({ estado: "listo", size: tam, sha256: sha }).eq("id", itemId);
-  await admin.from("drive_aportes").update({ en_nas: true, estado: "en_nas", drive_item_id: itemId }).eq("id", a.id);
+  const ficha = await admin.from("drive_items").update({ estado: "listo", size: tam, sha256: sha })
+    .eq("tenant_id", a.tenant_id).eq("id", itemId).select("id").single();
+  if (ficha.error || !ficha.data) throw new Error("ficha pendiente");
+  const entrega = await admin.from("drive_aportes").update({ en_nas: true, estado: "en_nas", drive_item_id: itemId })
+    .eq("id", a.id).eq("nas_item_id", itemId).eq("en_nas", false).select("id").maybeSingle();
+  if (entrega.error) throw new Error("entrega pendiente");
+  if (!entrega.data) return; // Otra ronda ya registró la misma entrega.
   await admin.storage.from(BUCKET).remove([a.storage_path]).then(() => {}, () => {});
   notis.push({ id: a.id, token: a.token, carpeta: a.item_id, quien: a.quien, nombre: a.nombre_archivo, size: tam });
 }
@@ -526,7 +536,11 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
 
   const tokenCron = req.headers.get("X-Cron-Token") ?? "";
-  if (!tokenCron || !igualesConstante(tokenCron, CRON_TOKEN)) return json({ ok: false, error: "no-auth" }, 401);
+  // El trabajador mantiene la verificación JWT. Cuando falta el cron antiguo
+  // solo el servicio del propio proyecto puede solicitar una ronda.
+  const interno = !CRON_TOKEN && !!SERVICE_KEY &&
+    igualesConstante(req.headers.get("Authorization") ?? "", `Bearer ${SERVICE_KEY}`);
+  if (!interno && !igualesConstante(tokenCron, CRON_TOKEN)) return json({ ok: false, error: "no-auth" }, 401);
   if (!NAS || SECRETO.length < 32) return json({ ok: false, error: "sin-config" }, 503);
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -541,9 +555,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const { count: pendientes } = await admin.from("drive_aportes")
+  const { count: pendientes, error: falloCola } = await admin.from("drive_aportes")
     .select("id", { count: "exact", head: true }).eq("en_nas", false);
-  const pend = pendientes ?? 0;
+  if (falloCola || pendientes === null) return json({ ok: false, error: "cola" }, 503);
+  const pend = pendientes;
 
   const salud = await fetch(`${NAS}/salud`, { signal: AbortSignal.timeout(8000) })
     .then((r) => r.json()).catch(() => null) as { raices?: RaizDelNas[] } | null;
@@ -564,11 +579,12 @@ Deno.serve(async (req: Request) => {
     if (e) errores.push(e);
   } catch (e) { errores.push(`espacio: ${(e as Error).message}`); }
 
-  const { data: filas } = await admin.from("drive_aportes")
+  const { data: filas, error: falloFilas } = await admin.from("drive_aportes")
     .select("id, token, item_id, tenant_id, nombre_archivo, storage_path, size, quien, nas_up, nas_parte, nas_item_id, nas_juntando_at")
     .eq("en_nas", false)
     .order("created_at", { ascending: true })
     .limit(APORTES_POR_RONDA);
+  if (falloFilas) return json({ ok: false, error: "lectura" }, 503);
   // Lo que está por terminar va primero (una foto no espera detrás de un
   // video de 50 GB); el video grande se lleva lo que queda de la ronda.
   const aportes = ordenarPorLoQueFalta((filas ?? []) as Aporte[]);

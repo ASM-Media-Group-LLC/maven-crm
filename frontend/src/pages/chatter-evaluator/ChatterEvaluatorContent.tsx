@@ -336,11 +336,10 @@ const ChatterEvaluatorContent = () => {
             </Card>
           )}
 
-          {!profilesQ.isLoading && profiles.length === 0 && (
+          {!profilesQ.isLoading && !profilesQ.error && profiles.length === 0 && (
             <Card>
               <CardContent className="p-6 text-sm text-muted-foreground">
-                {t("chatters.home.noProfilesPre")} <code>scripts/migrate-chatters</code>{" "}
-                {t("chatters.home.noProfilesPost")}
+                {t("chatters.home.sinPracticas")}
               </CardContent>
             </Card>
           )}

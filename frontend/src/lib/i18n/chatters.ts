@@ -606,6 +606,7 @@ export const chatters = {
   "chatters.home.perMonth": { es: "Personas evaluadas por mes", en: "People evaluated per month" },
   "chatters.home.profilesCount": { es: "{n} perfiles · {items} items totales", en: "{n} profiles · {items} items in total" },
   "chatters.home.errorLoadingProfiles": { es: "Error cargando perfiles: {msg}", en: "Couldn't load profiles: {msg}" },
+  "chatters.home.sinPracticas": { es: "Aún no hay perfiles de práctica. Pide a quien administra Roleplay que agregue uno para empezar.", en: "There are no practice profiles yet. Ask your Roleplay administrator to add one to get started." },
   "chatters.home.noProfilesPre": { es: "No hay perfiles aún. La migración inicial debería haberlos cargado — corre", en: "No profiles yet. The initial migration should have loaded them — run" },
   "chatters.home.noProfilesPost": { es: "si la lista está vacía después del setup inicial.", en: "if the list is still empty after the initial setup." },
   "chatters.home.approvedOfTotal": { es: "{n} aprobados de {total} totales", en: "{n} approved out of {total} in total" },
