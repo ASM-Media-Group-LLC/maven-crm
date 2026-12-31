@@ -39,7 +39,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { cn } from "@/lib/utils";
 import { ATASCO_MS, anotarAtasco, marcarRecargaPorAtasco, queHacerConElAtasco, tomarAtascoPrevio, ultimaRecargaPorAtasco } from "@/lib/coworkAtascado";
 
-type MiSesionActiva = { id: string; name: string; description: string | null; role: string; members: number; created_at: string; lastRoomId: string | null; createdBy: string | null };
+type MiSesionActiva = { id: string; name: string; description: string | null; role: string; members: number; created_at: string; createdBy: string | null };
 
 // LA PORTADA AL INSTANTE (19/11/2026). Lo último que se vio en la portada de
 // Cowork queda en memoria de la pestaña (no en el navegador: se va al cerrarla).
@@ -195,12 +195,11 @@ function CoworkPorSesion() {
 
   // La lista única. Para quien ve todas (admin, o data_scope de Cowork en
   // "todos"/"subordinados") la base es adminListSessions (con ocupación en vivo y
-  // salas); las suyas se enriquecen con lo que sabe listMyActiveSessions (última
-  // sala, quién la creó). Para el resto, las suyas.
+  // salas). Para el resto, las suyas.
   const filasActivas = useMemo(() => {
     type Fila = {
       id: string; name: string; role: string | null; members: number; createdBy: string | null;
-      hostName: string | null; lastRoomId: string | null; online: number | null; incognito: string[];
+      hostName: string | null; online: number | null; incognito: string[];
       rooms: Array<{ id: string; name: string; online: number | null; gente?: string[] }>; admin: AdminSessionRow | null;
     };
     const mias = new Map(mySessions.map((m) => [m.id, m]));
@@ -209,7 +208,7 @@ function CoworkPorSesion() {
           const m = mias.get(a.id);
           return {
             id: a.id, name: a.name, role: a.my_role ?? m?.role ?? null, members: a.members,
-            createdBy: m?.createdBy ?? null, hostName: a.host_name, lastRoomId: m?.lastRoomId ?? null,
+            createdBy: m?.createdBy ?? null, hostName: a.host_name,
             online: a.online, incognito: a.incognito, rooms: a.rooms, admin: a,
           };
         })
@@ -226,7 +225,7 @@ function CoworkPorSesion() {
         const a = allSessions.find((x) => x.id === m.id);
         return {
           id: m.id, name: m.name, role: m.role, members: m.members, createdBy: m.createdBy,
-          hostName: null, lastRoomId: m.lastRoomId, online: a?.online ?? null, incognito: a?.incognito ?? [],
+          hostName: null, online: a?.online ?? null, incognito: a?.incognito ?? [],
           rooms: a?.rooms ?? [], admin: a ?? null,
         };
       });
@@ -529,24 +528,15 @@ function CoworkPorSesion() {
               // Volver no se ve profesional". El ⋯ va en la esquina y frena la
               // burbuja para no entrar por accidente al abrir el menú.
               const entrarALaSesion = () => {
-                // Un admin SIEMPRE entra como SUPERVISOR, aunque arrastre una
-                // membresía vieja de participante. Si no, el landing lo pincha a su
-                // "última sala" (room: s.lastRoomId) y, siendo esa un fantasma viejo
-                // (Grace: COORDINADORES), queda atrapado ahí sin poder llegar a otra.
-                // Al entrar como host el edge le SUELTA la asignación y lo deja en el
-                // tablero, con todas las salas a mano. (19/10/2026)
+                // El administrador entra al tablero aunque haya sido participante.
                 if (isAdmin && s.admin && enteringId !== s.id) {
                   void handleAdminEnter(s.admin);
                   return;
                 }
                 if (s.role) {
-                  setSearchParams(
-                    // Sin el `room` el participante vuelve SIN asignación y queda
-                    // esperando una asignación que ya nadie puede hacer.
-                    s.lastRoomId && s.role !== "host"
-                      ? { session: s.id, room: s.lastRoomId }
-                      : { session: s.id }
-                  );
+                  // «Volver» abre el Cowork. Solo un enlace explícito puede cambiar
+                  // la sala fija. La última visita puede ser anterior a una reasignación.
+                  setSearchParams({ session: s.id });
                 } else if (s.admin && enteringId !== s.id) {
                   /* No es miembro pero la ve: admin, o alcance de Cowork sobre
                      esta sesión. El edge deja entrar como host sin código en

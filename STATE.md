@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Cowork vuelve a la sala fija al abrir una sesión o reanudarla. Solo el enlace explícito o el código pueden reasignar. Pendiente confirmar el regreso con los participantes de Marketing.
+
 > 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
 
 > 30 dic · Reunidos Correo, recuperación de acceso y continuidad de las llamadas. El proyecto recuperado usa su buzón aun sin la opción de compilación. Verificar el paquete con node scripts/verificar-maven.mjs antes de publicar. Queda comprobar en equipos que tenían la versión previa.
