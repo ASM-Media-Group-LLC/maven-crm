@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 31 dic · Roleplay en KASH recuperada se muestra solo con permiso de evaluación. Ensayo de recuperación, criterios y cierre en supabase/tests/roleplay_recuperar_kash.ts. Confirmar en producción los dos Coworks y las prácticas con John.
+> 31 dic · Roleplay en KASH recuperada se muestra solo con permiso de evaluación. La prueba de buzón anterior se aísla del proyecto recuperado. Ensayo de recuperación, criterios y cierre en supabase/tests/roleplay_recuperar_kash.ts. Confirmar en producción los dos Coworks y las prácticas con John.
 
 > 31 dic · Reunidos Correo propio, vuelta a la sala fija, Argos y Drive. Verificar siempre el paquete completo con scripts/verificar-maven.mjs. Confirmar con el equipo después de recargar.
 
