@@ -213,6 +213,10 @@ export const compartido = {
     // Sin comillas invertidas: es la descripción de un aviso y se verían tal cual.
     en: "Couldn't send the email — the evaluation was saved.",
   },
+  "shared.evaluator.reviewDelivery": {
+    es: "Evaluación guardada. Revisa el cierre y los avisos en el historial.",
+    en: "Evaluation saved. Check the session and notifications in history.",
+  },
   "shared.evaluator.reportSent": { es: "Reporte enviado", en: "Report sent" },
   "shared.evaluator.reportSentDesc": {
     es: "Email a {count} destinatario(s) vía Maven.",
