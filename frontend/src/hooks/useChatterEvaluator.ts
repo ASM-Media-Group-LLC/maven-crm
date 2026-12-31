@@ -1463,23 +1463,29 @@ export const useSubmitEvaluation = () => {
       if (evalErr) throw evalErr;
       const evaluation = evalData as ChatterEvaluation;
 
-      // 2) Mark session as ended
-      await sb
-        .from("chatter_sessions")
-        .update({ status: "ended", ended_at: new Date().toISOString() })
-        .eq("id", input.sessionId);
-
-      // 3) Internal Maven notifications. Best-effort: if the insert
-      //    fails we don't want to block the submit — RLS lets any
-      //    authenticated user create notifications, so this should
-      //    rarely error.
+      // En las bases recuperadas la misma transacción cierra la práctica
+      // y genera los avisos. Las versiones anteriores conservan su recorrido.
+      let correo = false;
       try {
-        const { data: cfgRow } = await sb
+        // El cierre condicional conserva la hora del servidor y no depende
+        // de que los ajustes de avisos sigan disponibles al cerrar.
+        const { error: cierreError } = await sb.from("chatter_sessions")
+          .update({ status: "ended", ended_at: new Date().toISOString() })
+          .eq("id", input.sessionId)
+          .neq("status", "ended");
+        if (cierreError) throw cierreError;
+        const { data: cfgRow, error: configError } = await sb
           .from("chatter_config")
-          .select("notify_user_ids")
+          .select("*")
           .eq("id", 1)
           .maybeSingle();
-        const userIds = (cfgRow?.notify_user_ids ?? []) as string[];
+        if (configError || !cfgRow) throw new Error("config");
+        correo = cfgRow.notification_emails?.some((email: string) => email.trim()) === true;
+        if (cfgRow.aviso_en_servidor) {
+          if (correo) void fireWebhookInBackground(evaluation);
+          return { evaluation };
+        }
+        const userIds = [...new Set<string>(cfgRow.notify_user_ids ?? [])];
         if (userIds.length > 0) {
           const verdictLabel = input.verdict === "apto" ? "APTO" : "NO APTO";
           const rows = userIds.map((uid) => ({
@@ -1491,7 +1497,7 @@ export const useSubmitEvaluation = () => {
             reference_type: "chatter_evaluation",
             module_origin: "chatter-evaluator",
             priority: input.verdict === "no_apto" ? "high" : "medium",
-            deep_link_url: `/chatter-evaluator/workspace?session=${input.sessionId}`,
+            deep_link_url: `/chatter-evaluator/history/${encodeURIComponent(input.sessionId)}`,
             // El módulo tiene que existir en role_permissions o canAccess la
             // esconde a todo el que no sea admin. "ChatterEvaluator" no existía:
             // el evaluador vive bajo Chatters → Evaluator (auditoría 15/09; 2
@@ -1499,18 +1505,14 @@ export const useSubmitEvaluation = () => {
             required_permission_module: "Chatters",
             required_permission_submodule: "Evaluator",
           }));
-          await sb.from("notifications").insert(rows);
+          const { error: avisoError } = await sb.from("notifications").insert(rows);
+          if (avisoError) throw avisoError;
         }
       } catch {
-        /* swallow — toast handles webhook outcome separately */
+        // El resultado ya existe. No pedir que se vuelva a calificar.
+        toast.warning(traducir("shared.evaluator.reviewDelivery"));
       }
-
-      // 4) Fire the email in the background. The mutation resolves NOW
-      //    so the dialog can close and the examiner moves on; the toast
-      //    inside fireWebhookInBackground announces the result whenever
-      //    Resend returns (typically 1-3s later).
-      void fireWebhookInBackground(evaluation);
-
+      if (correo) void fireWebhookInBackground(evaluation);
       return { evaluation };
     },
     onSuccess: () => {
