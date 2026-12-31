@@ -46,26 +46,35 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
   const [porTurno, setPorTurno] = useState(false);
   const on = habilitado && !!user;
 
+  // Ante un fallo inicial volver a consultar sin abrir la captura por omisión.
+  // El resultado anterior no puede habilitar a una cuenta distinta.
+  const [identidad, setIdentidad] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
+  const uid = user?.id;
   useEffect(() => {
-    if (!on || !user) { setEsAdmin(null); return; }
+    setEsAdmin(null);
+    setIdentidad(null);
+    if (!on || !user) return;
     let vivo = true;
     void (async () => {
       try {
-        // «Admin» aquí significa «Argos no lo vigila»: todos los admins menos los
-        // marcados como vigilados (Grace y Jackeline, Alvaro 18/11/2026). Lo
-        // decide la base (argos_vigila_a); si falla, esperar la confirmación.
         const r = await (supabase as unknown as {
           rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
         }).rpc("argos_vigila_a", { _uid: user.id });
-        if (r.error || typeof r.data !== "boolean") {
-          if (vivo) setEsAdmin(null);
-          return;
+        if (vivo && !r.error && typeof r.data === "boolean") {
+          setIdentidad(user.id);
+          setEsAdmin(!r.data);
         }
-        if (vivo) setEsAdmin(!r.data);
-      } catch { if (vivo) setEsAdmin(null); }
+      } catch { /* No capturar. El temporizador vuelve a pedir la autorización. */ }
     })();
     return () => { vivo = false; };
-  }, [on, user]);
+  }, [on, uid, reintento]);
+
+  useEffect(() => {
+    if (!on || esAdmin !== null) return;
+    const timer = window.setTimeout(() => setReintento(n => n + 1), 30_000);
+    return () => window.clearTimeout(timer);
+  }, [on, esAdmin, uid, reintento]);
 
   // Por ref para que el canal que revive siempre llame a la última versión.
   const leerCfg = useRef(async () => {});
@@ -78,7 +87,7 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
         .select("*")
         .eq("id", 1)
         .maybeSingle();
-      if (error) throw error;
+      if (error || !data) throw error ?? new Error("monitor_config");
       const limitado = !!data?.empresa_por_turno;
       const habilitado = limitado && data.activo_por_turno === true && data.avisar_captura === true;
       const ok = habilitado && await permitidoAhora();
@@ -100,10 +109,10 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
   }, [on, user?.id]);
 
   useEffect(() => {
-    if (!on || !porTurno) return;
+    if (!on || (!porTurno && activo !== null)) return;
     const timer = window.setInterval(() => void leerCfg.current(), 60_000);
     return () => window.clearInterval(timer);
-  }, [on, porTurno]);
+  }, [on, porTurno, activo === null]);
 
   useCanalQueRevive({
     topic: on ? "monitor-config" : null,
@@ -116,5 +125,6 @@ export function useMonitorEstado(habilitado: boolean): MonitorEstado {
     alRevivir: () => { void leerCfg.current(); },
   });
 
-  return { esAdmin, activo, porTurno, intervaloSeg, vigilanciaApp, avisarCaptura };
+  const confirmado = on && identidad === uid;
+  return { esAdmin: confirmado ? esAdmin : null, activo: confirmado ? activo : null, porTurno, intervaloSeg, vigilanciaApp: confirmado && vigilanciaApp, avisarCaptura };
 }

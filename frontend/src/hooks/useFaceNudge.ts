@@ -204,7 +204,8 @@ export function useFaceNudge(
         const tipoLlamado = tipoDeEncuadre(watch.state);
         // Con `supervisorSeg` en null la sesión decidió que ningún jefe se entera por
         // esto: se insiste, pero no se reporta.
-        const reporta = !!tipoLlamado && supervisorMs !== null && llamados.current >= LLAMADO_DE_REPORTE;
+        const puedeReportar = !!tipoLlamado && supervisorMs !== null && llamados.current >= LLAMADO_DE_REPORTE;
+        const reporta = puedeReportar && llamados.current === LLAMADO_DE_REPORTE;
         toast.warning(
           reporta ? traducir("int.face.reportando") : traducir(TITULOS[watch.state] ?? "int.face.noFace"),
           {
@@ -237,14 +238,18 @@ export function useFaceNudge(
         // de verdad a sus jefes (Alvaro, 13/11/2026).
         const dicha = reporta && tipoLlamado ? fraseDeReporte(tipoLlamado, llamados.current) : siguienteFrase(watch.state);
         void anunciar(dicha, { volumen: reporta || conSonido ? 0.9 : 0.7, voiceId: VOZ_ARGOS });
-        if (reporta && tipoLlamado) void reportarme(tipoLlamado);
         ultimoAviso.current = ahora;
         // Registrar en el expediente que Argos le llamó la atención (una fila por
         // episodio; el índice parcial evita duplicar mientras no se corrija).
         const tipo = tipoDeEncuadre(watch.state);
         const motivo = watch.state === "too_dark" ? "Había poca luz en la cámara"
           : watch.state === "too_small" ? "La imagen se veía lejana o cortada" : null;
-        if (tipo && user) void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha);
+        if (tipo && user) {
+          // Registrar antes de avisar. Si falla la red se puede reintentar sin repetir el reporte.
+          void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha).then(() => {
+            if (puedeReportar && tipoLlamado) void reportarme(tipoLlamado);
+          });
+        }
       }
 
       // Con `supervisorSeg` en null la sesión decidió que el coordinador no se
@@ -361,17 +366,19 @@ export function useScreenShareNudge(compartiendo: boolean, activo: boolean) {
       if (ahora - ultimo.current < regla.repetirSeg * 1000) return;
       ultimo.current = ahora;
       llamados.current += 1;
-      const reporta = regla.supervisorSeg !== null && llamados.current >= LLAMADO_DE_REPORTE;
+      const puedeReportar = regla.supervisorSeg !== null && llamados.current >= LLAMADO_DE_REPORTE;
+      const reporta = puedeReportar && llamados.current === LLAMADO_DE_REPORTE;
       playMessageNotification(0.5);
       const dichaPantalla = reporta ? fraseDeReporte("sin_pantalla", llamados.current) : FRASES_SIN_PANTALLA[idxSinPantalla++ % FRASES_SIN_PANTALLA.length];
       void anunciar(dichaPantalla, { voiceId: VOZ_ARGOS, volumen: reporta ? 0.9 : undefined });
-      if (reporta) void reportarme("sin_pantalla");
       toast.warning(reporta ? traducir("int.face.reportando") : traducir("int.face.noScreen"), {
         description: traducir("int.face.noScreenDesc"),
         duration: 10_000,
         id: "sin-pantalla",
       });
-      if (user) void registrarNudge(user.id, "sin_pantalla", MENSAJE_PERFIL.sin_pantalla, null, dichaPantalla);
+      if (user) void registrarNudge(user.id, "sin_pantalla", MENSAJE_PERFIL.sin_pantalla, null, dichaPantalla).then(() => {
+        if (puedeReportar) void reportarme("sin_pantalla");
+      });
     };
 
     tick();
