@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 30 dic · Argos abre el informe desde el monitor y muestra el día y la semana en curso por persona. Distingue IA, filtros, señales y casos. El aviso semanal conserva la fecha de cierre. Pendiente validar la primera entrega del lunes.
+
 > 30 dic · Maven recuperado tiene informes de Argos diarios y semanales por organigrama y presupuesto acumulable en franjas de 10 min (aviso US$1, tope US$2 por día de Bogotá). Publicado y ensayado sin avisos de prueba. Pendiente observar la primera entrega programada y el reinicio de medianoche.
 
 > 30 dic · Argos por turno usa sala, horario, entrada, aceptación y pausas. Solo pantallas al NAS separado y Gemini. Cámara y encuadre locales, sin clips ni sanciones. El despliegue de funciones requiere configurar MAVEN_PROJECT_REF y credencial de la organización recuperada.
