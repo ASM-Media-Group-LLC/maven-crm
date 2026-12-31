@@ -31,7 +31,7 @@ lugar. Decisión de Jhon (28/09/2026): **sin R2 y sin copia de seguridad**.
 ## Actualizar
 
 ```bash
-scp infra/nas-drive/{server.mjs,firma.mjs,zip.mjs,miniaturas.mjs} asm002@unlok-server-5:~/maven-nas-drive/
+scp infra/nas-drive/{server.mjs,firma.mjs,zip.mjs,miniaturas.mjs,recuperados.mjs,vistas.mjs} asm002@unlok-server-5:~/maven-nas-drive/
 ssh asm002@unlok-server-5 'launchctl kickstart -k gui/$(id -u)/ai.maven.nas-drive'
 ```
 
@@ -199,3 +199,12 @@ Tests: `node --test infra/nas-drive/importar.test.mjs`.
 El índice diario pide el árbol **de a páginas** (`paginado: true`, cursor por id)
 y lo arma acá (`armarFilas`): con el archivo de Google son cientos de miles de
 fichas y todas juntas no entraban en la memoria de la edge.
+
+## Contenido recuperado
+
+El servicio aislado usa un catálogo privado en DRIVE_CATALOGO y discos históricos en
+DRIVE_ORIGENES_LECTURA, en el mismo orden que las raíces nuevas de RAICES. Nunca se
+configura un disco histórico como destino. El catálogo contiene origen, destino y
+archivos (id nuevo, clave relativa anterior, tamaño). No se publica en Git.
+Para recuperar el servicio hay que conservar tanto el catálogo como la base nueva y
+los originales. Los permisos se revisan en Maven antes de firmar la lectura.

@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Reunidos Correo propio, vuelta a la sala fija, Argos y Drive. Verificar siempre el paquete completo con scripts/verificar-maven.mjs. Confirmar con el equipo después de recargar.
+
 > 31 dic · Argos comprueba la entrada del turno y los destinatarios, retoma al volver de una pausa y usa audios locales si falla la voz. El NAS reintenta copias sin repetir la IA. Se incorpora la vista de pausas y la carga en paralelo de #467. Verificar altavoces de los equipos, marcas sin salida con RR. HH. y primera entrega semanal.
 
 > 31 dic · [Reglas de Argos](docs/argos-reglas-recuperadas.md) recuperadas para KASH. Comparación y aplicaciones antes de IA, un reporte por episodio, tres evidencias distintas por turno, cobertura técnica y lectura del NAS. Verificados 6/6 avisos diarios y reinicio con tope US$2. Pendientes primer cierre semanal, altavoz y comprobar dos equipos en su siguiente turno.
@@ -8,11 +10,40 @@
 
 > 30 dic · Maven recuperado tiene informes de Argos diarios y semanales por organigrama y presupuesto acumulable en franjas de 10 min (aviso US$1, tope US$2 por día de Bogotá). Publicado y ensayado sin avisos de prueba. Pendiente observar la primera entrega programada y el reinicio de medianoche.
 
+> 30 dic · Cowork vuelve a la sala fija al abrir una sesión o reanudarla. Solo el enlace explícito o el código pueden reasignar. Pendiente confirmar el regreso con los participantes de Marketing.
+
+> 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
+
+> 30 dic · Reunidos Correo, recuperación de acceso y continuidad de las llamadas. El proyecto recuperado usa su buzón aun sin la opción de compilación. Verificar el paquete con node scripts/verificar-maven.mjs antes de publicar. Queda comprobar en equipos que tenían la versión previa.
+
+> 30 dic · Las actualizaciones esperan al recuperar una llamada y con voz, cámara o pantalla en el Hub. El Hub pasivo permite actualizar. Se limpia el aviso de reconexión al volver en otra sala de LiveKit. Pendiente confirmar con dos equipos físicos.
+
+> 30 dic · Presencia vuelve sin depender del aviso de red, agrupa avisos idénticos y descarta estados viejos de la cámara al despertar. Pendiente contrastar los rechazos de presencia de Supabase cuando el equipo recargue.
+
+> 30 dic · Cowork, Hub, Meet y llamadas directas vuelven a comprobar la red aunque falte el aviso del navegador. En todas las salas se prioriza la voz y se cancelan las mediciones de red al salir o reconectar. Pendiente comprobar la mejora con conexiones reales de baja velocidad.
+
+> 30 dic · Cowork reserva cada sala por usuario antes de conectar. «Usar aquí» traslada la llamada voluntariamente. La reconexión reutiliza su propia reserva. Migración 20261230172000 aplicada en Maven recuperado. Pendiente validar con dos equipos físicos actualizados.
+
+> 30 dic · Salir de Maven cierra solo la sesión actual. Cowork separa un rechazo temporal de una sesión ausente y nunca revoca sesiones desde un aviso. La recuperación de contraseña conserva la salida global. La app nativa empaquetada necesita una nueva compilación.
+
+> 30 dic · Argos une las pausas visibles del menú y Cowork sin duplicar minutos. Muestra totales por fila y abre el expediente. Carga actividad y horarios en paralelo. Confirmado en producción el detalle de los dos orígenes con cuenta dueña. Lectura del menú solo propia o del dueño en su empresa. Pendiente reducir la primera carga y revisar reintentos del NAS.
+
 > 30 dic · Argos por turno usa sala, horario, entrada, aceptación y pausas. Solo pantallas al NAS separado y Gemini. Cámara y encuadre locales, sin clips ni sanciones. El despliegue de funciones requiere configurar MAVEN_PROJECT_REF y credencial de la organización recuperada.
 
 > 30 dic · Cowork añade prueba de voz local, consejo privado de luz/encuadre sin subir imagen y respaldo de audio en pausas. El tablero muestra avisos junto a Solicitudes y distingue el turno pendiente. Pendiente comprobar sonido físico y NAS.
 
 > 29 dic · Cowork solo redirige con turno y sala vigentes y horario confirmado. Accesos busca por partes y distingue equipo vacío. Pendiente validar asignaciones tras la recuperación.
+
+> 29-dic · Correo en Backstage Continuidad. Publicados receptor firmado, Para/CC/CCO, respuestas, borradores y recuperación limitada. MX principal actualizado. Ambas pruebas desde Gmail llegaron una vez a Recibidos.
+> RR. HH. entrega las claves iniciales. Pendientes destinos alternos verificados para la recuperación del equipo y revisar el destino del despliegue automático antes de integrar a main.
+
+> 29-dic · Nuevo correo empieza vacío y permite retomar borradores. Envío externo con activación por empresa. Personal separa las instrucciones de la clave. Sigue pendiente la entrada externa y la entrega privada por RR. HH.
+
+> 29-dic · Las altas marcadas siguen exigiendo cambio si RR. HH. reemplaza la temporal antes del primer ingreso. Pendiente distinguir el restablecimiento administrativo una vez iniciada sesión.
+
+> 29-dic · Correo distingue dirección externa restringida, buzón inactivo y envío sin confirmar. Sigue en piloto con lista de destinos. Pendiente validar recepción externa antes de mover el dominio.
+
+> 28-dic · Correo propio de Maven en piloto con un único dominio. Interfaz de Correo intacta, conexión de ensayo mediante useMailbox, buzones por titular, envío interno y pruebas externas restringidas. Carpetas, acciones, borradores, formato y adjuntos en ensayo. Sin cambio DNS. Falta piloto real y respaldo antes del corte. Ver docs/correo-propio-maven.md.
 
 > 28 dic · Escritorio y guía en app.maven-ai.me/assets/descargas. Publicar paquetes firmados con desktop/distribuir.sh. Las instalaciones que buscan el origen eliminado requieren reinstalación única. Verificar la primera actualización en ambos sistemas.
 
@@ -385,3 +416,7 @@ Ambos sets ya tienen migrations subidas (`20260504100000`, `20260504110000`) per
 - 08/12 rojo-mas-suave (decisión del dueño: «más friendly», solo Argos, Shift y ficha): clase `.rojo-amable` en index.css cambia `--destructive` dentro de esas páginas (HRMonitorIA, HRExpediente y la ventanita de la barra). No se tocó el rojo del tema ni clases sueltas. Lo que se abre en portal (popovers, otros diálogos) sigue con el rojo de siempre.
 - 08/12 fila-abierta-sin-ovalo: los bloques que se abren en la ficha (filas del día y Argos) usaban `tablero-revela`, que es de la barra y termina en píldora: recortaba el contenido en óvalo. Ahora usan `tablero-sube`. `tablero-revela` es SOLO para barras.
 - 08/12 día unido (decisión del dueño): en la ficha ya NO hay pestaña «Lo que pasó». El Resumen es una sola lista (LoQuePaso con `unido` en TurnoTabla.tsx): barra del día + una fila por cosa (llegada, y Cámara / Pantalla / Fuera de Cowork cada una con su fila solo si pasó, almuerzo, baño, conexión, Hub) que se abre hacia abajo con cada vez, hora, fotos y lo que dijo Argos; ámbar y rojo abren solas. Argos va arriba en una línea (TarjetaArgos `corta`). Pendiente: el banco de diseño (harness/bancoPersona) sigue con la pestaña vieja.
+
+- 28/12 Correo de Maven (PR 457). La revisión de adjuntos se comparte en _shared para que ambos proveedores se desplieguen sin depender entre sí. Pendientes la configuración del proveedor y la prueba de ida y vuelta del dueño.
+
+- 28/12 El lote de incorporación con cambio_inicial solicita clave nueva antes del CRM y del correo propio. La bandeja indica el alcance interno hasta comprobar la recepción externa. No se cambió el MX principal.

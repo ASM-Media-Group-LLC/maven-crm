@@ -542,14 +542,16 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     // Volviendo de una caída: todo apagado (ver volviendoDeCaidaRef).
     const deCaida = volviendoDeCaidaRef.current;
     intentoApagadoRef.current = deCaida && !volverConCamaraRef.current;
-    // Se lee UNA vez por corrida del efecto: los reintentos de abajo (los de la
-    // conexión inicial) siguen siendo el mismo pedido de la persona.
+    // El traslado solo vale para el primer intento de este clic.
     const tomarLaSala = tomarLaSalaRef.current;
     tomarLaSalaRef.current = false;
+    let trasladoDisponible = tomarLaSala;
     const tryConnect = async () => {
+      const trasladar = trasladoDisponible;
+      trasladoDisponible = false;
       try {
         await lk.connect(roomName, displayNameRef.current, isAdmin, {
-          tomarLaSala,
+          tomarLaSala: trasladar,
           initialMicOn: deCaida ? false : initialMicOn,
           initialCamOn: deCaida ? volverConCamaraRef.current : initialCamOn,
           volviendo: deCaida,

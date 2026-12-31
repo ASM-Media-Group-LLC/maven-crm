@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getPublicBaseUrl } from "@/lib/getPublicUrl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ interface ResetPasswordModalProps {
   onOpenChange: (open: boolean) => void;
   userName: string;
   userId: string;
+  userEmail?: string;
 }
 
 interface ResetPasswordResponse {
@@ -21,7 +23,7 @@ interface ResetPasswordResponse {
   email_error?: string | null;
 }
 
-const ResetPasswordModal = ({ open, onOpenChange, userName, userId }: ResetPasswordModalProps) => {
+const ResetPasswordModal = ({ open, onOpenChange, userName, userId, userEmail }: ResetPasswordModalProps) => {
   const [step, setStep] = useState<"confirm" | "result">("confirm");
   const [tempPassword, setTempPassword] = useState("");
   const [emailSent, setEmailSent] = useState<boolean | null>(null);
@@ -50,22 +52,24 @@ const ResetPasswordModal = ({ open, onOpenChange, userName, userId }: ResetPassw
     }
   };
 
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(tempPassword);
-    setCopied(true);
-    toast({ title: t("admin.copiedToClipboard") });
-    setTimeout(() => setCopied(false), 2000);
+  const copiar = async (contenido: string, clave = false) => {
+    try {
+      await navigator.clipboard.writeText(contenido);
+      setCopied(clave);
+      toast({ title: t("admin.copiedToClipboard") });
+    } catch {
+      toast({ title: t("admin.resetPw.copyFailed"), variant: "destructive" });
+    }
   };
 
   const handleClose = () => {
+    if (isLoading) return;
+    setStep("confirm");
+    setTempPassword("");
+    setCopied(false);
+    setEmailSent(null);
+    setEmailError(null);
     onOpenChange(false);
-    setTimeout(() => {
-      setStep("confirm");
-      setTempPassword("");
-      setCopied(false);
-      setEmailSent(null);
-      setEmailError(null);
-    }, 200);
   };
 
   return (
@@ -79,6 +83,7 @@ const ResetPasswordModal = ({ open, onOpenChange, userName, userId }: ResetPassw
             <DialogTitle>{t("admin.resetPw.title")}</DialogTitle>
           </div>
           <DialogDescription className="sr-only">{t("admin.resetPw.srDescription")}</DialogDescription>
+          {userEmail && <p className="break-all text-sm text-muted-foreground">{userEmail}</p>}
         </DialogHeader>
 
         {step === "confirm" ? (
@@ -138,7 +143,7 @@ const ResetPasswordModal = ({ open, onOpenChange, userName, userId }: ResetPassw
               <label className="text-sm font-medium">{t("admin.addUser.tempPassword")}</label>
               <div className="flex gap-2">
                 <Input value={tempPassword} readOnly className="font-mono" />
-                <Button variant="outline" size="icon" onClick={handleCopy} className="shrink-0" aria-label={t("common.copy")}>
+                <Button variant="outline" size="icon" onClick={() => void copiar(tempPassword, true)} className="shrink-0" aria-label={t("common.copy")}>
                   {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
@@ -148,6 +153,14 @@ const ResetPasswordModal = ({ open, onOpenChange, userName, userId }: ResetPassw
             </div>
 
             <DialogFooter>
+              {userEmail && (
+                <Button variant="outline" onClick={() => void copiar(t("admin.resetPw.invite", {
+                  login: new URL("/login", getPublicBaseUrl()).href,
+                  email: userEmail,
+                }))}>
+                  {t("admin.resetPw.copyInvite")}
+                </Button>
+              )}
               <Button onClick={handleClose}>{t("common.close")}</Button>
             </DialogFooter>
           </div>

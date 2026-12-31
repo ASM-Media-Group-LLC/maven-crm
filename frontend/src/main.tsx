@@ -120,7 +120,7 @@ window.addEventListener("vite:preloadError", (e) => {
     // parpadeo, en un Meet o en Cowork es que se te caiga la llamada sin aviso
     // (Jhon, 10/09/2026, en un día con diez deploys). Acá se avisa y se deja el
     // botón: la persona recarga cuando cuelgue.
-    if (hayLlamadaActiva()) {
+    if (hayLlamadaActiva() || document.querySelector(".mail-composer")) {
       mostrarAvisoDeRecargaPendiente();
       return;
     }

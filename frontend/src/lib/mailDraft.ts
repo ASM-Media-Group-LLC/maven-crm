@@ -57,6 +57,23 @@ export function guardarBorrador(email: string, b: BorradorGuardado): void {
   }
 }
 
+/** Solo borradores nuevos de esta cuenta. No mezclar respuestas ni reenvíos. */
+export function nuevosGuardados(email: string) {
+  const lista: BorradorGuardado[] = [];
+  const prefijo = clave(email, "");
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(prefijo)) continue;
+      const firma = k.slice(prefijo.length);
+      if (!/^nuevo(?::[a-f0-9-]{36})?$/.test(firma)) continue;
+      const item = leerBorrador(email, firma);
+      if (item && typeof item.subject === "string" && typeof item.to === "string") lista.push(item);
+    }
+  } catch { /* Sin almacenamiento todavía se puede redactar. */ }
+  return lista.sort((a, b) => b.ts - a.ts);
+}
+
 /** Devuelve el borrador de ese buzón+contexto, o null si no hay o está roto. */
 export function leerBorrador(email: string, firma: string): BorradorGuardado | null {
   try {

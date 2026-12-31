@@ -987,13 +987,15 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
     // URL, así que ningún coordinador podía asignar nada y el participante quedaba
     // trabado para siempre (pasaba al volver sin `?room=`, al entrar por el lobby,
     // o al salir de la sala). Ahora la pantalla ofrece las dos salidas reales:
-    // reanudar la última sala, o canjear el código que dio el coordinador.
+    // reanudar la sala asignada, o canjear el código que dio el coordinador.
     const resumeLastRoom = async () => {
       if (!lastRoomId || !cowork.session?.id) return;
       setResuming(true);
       try {
-        await cowork.joinSession(cowork.session.id, "participant", undefined, lastRoomId);
-        cowork.refetch();
+        // Igual que al entrar automáticamente, el servidor resuelve la sala fija actual.
+        const respuesta = await cowork.joinSession(cowork.session.id, "participant");
+        if (respuesta?.necesitaCodigo) { setNecesitaCodigo(true); return; }
+        await cowork.refetch(true);
       } catch (e: any) {
         toast.error(mensajeAmigable(e, t("cowork.participant.resumeError")));
       } finally {

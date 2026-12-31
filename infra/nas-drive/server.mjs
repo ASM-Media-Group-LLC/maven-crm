@@ -22,6 +22,7 @@
 //
 // Configuración por variables de entorno (ver README.md).
 
+import { cargarRecuperados, recuperarLectura } from "./recuperados.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -48,7 +49,15 @@ export function configDesdeEntorno(env = process.env) {
   if (secreto.length < 32) throw new Error("DRIVE_SECRETO falta o tiene menos de 32 caracteres");
   const raices = (env.RAICES ?? "").split(",").map((r) => r.trim()).filter(Boolean);
   if (!raices.length) throw new Error("RAICES vacío: ¿dónde se guardan los archivos?");
+  const recuperados = env.DRIVE_CATALOGO ? cargarRecuperados(env.DRIVE_CATALOGO) : null;
+  const origenesLectura = (env.DRIVE_ORIGENES_LECTURA ?? "").split(",").filter(Boolean);
+  if (recuperados && (raices.length !== origenesLectura.length ||
+    origenesLectura.some(o => !path.isAbsolute(o) || raices.some(r =>
+      (path.resolve(r) + "/").startsWith(path.resolve(o) + "/") ||
+      (path.resolve(o) + "/").startsWith(path.resolve(r) + "/")))))
+    throw new Error("Separa los discos de lectura de las raíces de escritura");
   return {
+    recuperados, origenesLectura,
     secreto,
     raices,
     origenes: (env.ORIGENES ?? "https://app.maven-ai.me").split(",").map((o) => o.trim()).filter(Boolean),
@@ -150,7 +159,7 @@ async function escribirAtomico(raiz, rel, fuente, tope) {
 }
 
 async function servirArchivo(conf, req, res, d, forzado = null) {
-  const archivo = forzado ?? await buscar(conf, d.k);
+  const archivo = forzado ?? (await ubicar(conf, d.k))?.ruta;
   if (!archivo) return json(res, 404, { error: "no existe" });
   const { size } = await fsp.stat(archivo);
   const crudo = typeof d.ct === "string" && d.ct.length < 200 ? d.ct : "application/octet-stream";
@@ -193,10 +202,9 @@ async function servirArchivo(conf, req, res, d, forzado = null) {
 /** La vista de un video (30/11/2026): la copia 720p si ya está; si no, el
  *  original (sin hacer esperar a nadie) y la copia queda encolada. */
 async function servirVista(conf, req, res, d, fabrica) {
-  for (const r of conf.raices) {
-    const archivo = path.join(r, d.k);
-    let size;
-    try { ({ size } = await fsp.stat(archivo)); } catch { continue; }
+  const encontrado = await ubicar(conf, d.k);
+  if (encontrado) {
+    const { raiz: r, ruta: archivo, size } = encontrado;
     const copia = rutaDeVista(r, d.k, size);
     const nombre = (typeof d.n === "string" ? d.n : "video").replace(/\.[^.]+$/, "") + ".mp4";
     try {
@@ -361,6 +369,7 @@ function leerCuerpo(req, tope) {
 
 /** En qué raíz está un archivo y cuánto pesa, o null. */
 async function ubicar(conf, rel) {
+  if (conf.recuperados?.has(rel)) return recuperarLectura(conf, rel);
   for (const r of conf.raices) {
     try {
       const s = await fsp.stat(path.join(r, rel));
@@ -488,6 +497,8 @@ export function crearServidor(conf) {
 
       const d = verificar(conf.secreto, url.searchParams.get("t") ?? "");
       if (!d) return json(res, 403, { error: "permiso inválido o vencido" });
+      if (conf.recuperados?.has(String(d.k)) && !["get", "mini", "vista"].includes(d.op))
+        return json(res, 403, { error: "El original está protegido" });
       const importada = CLAVE_IMPORTADA.test(String(d.k));
       if (!CLAVE_OK.test(String(d.k)) && !importada) return json(res, 400, { error: "ruta inválida" });
       if (importada && d.op !== "get" && d.op !== "mini" && d.op !== "vista" && d.op !== "borrar") return json(res, 400, { error: "un archivo importado no se sube ni se reemplaza" });

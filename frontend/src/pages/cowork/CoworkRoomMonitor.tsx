@@ -20,7 +20,7 @@ interface Props {
    *  cuando se supervisan nueve. */
   roomName?: string;
   // cowork.issueLiveKitToken — devuelve { token, url, ... }
-  issueToken: (purpose: string, roomId?: string) => Promise<{ token: string; url: string }>;
+  issueToken: (purpose: string, roomId?: string) => Promise<{ token: string; url: string; soloVideo?: boolean; room?: string }>;
   // Renderizar la miniatura de video (modo 'video'). En modo 'avatars' es false: la conexión
   // sigue viva para el AUDIO, pero no dibuja video (los avatares los pinta el padre).
   showVideo: boolean;
@@ -350,12 +350,14 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
   // perfecta, lo que pasa es que esta cuenta abrió Cowork en otro lado y
   // LiveKit nos sacó de acá. Mezclarlo con "error" era lo que disparaba el
   // reintento, y el reintento era el bucle.
-  const [status, setStatus] = useState<"connecting" | "ready" | "error" | "duplicada">("connecting");
+  const [status, setStatus] = useState<"connecting" | "ready" | "error" | "permiso" | "duplicada">("connecting");
   // Reintentos de la miniatura. Antes, un `Disconnected` dejaba la card en
   // "Reconectando…" PARA SIEMPRE: el coordinador quedaba mirando una
   // sala que en realidad estaba llena y trabajando. Una supervisión que se
   // queda ciega en silencio es peor que uno que avisa que está ciega.
   const [intento, setIntento] = useState(0);
+  const [soloVideo, setSoloVideo] = useState(false);
+  const fallos = useRef(0);
   const reintentoRef = useRef<number | null>(null);
   const roomRef = useRef<Room | null>(null);
   const onSharersRef = useRef(onSharersChange);
@@ -373,7 +375,7 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
 
   const getToken = useCallback(async () => {
     const r = await issueToken("monitor_room", roomId);
-    return { token: r.token, url: r.url };
+    return r;
   }, [roomId, issueToken]);
 
   // Conexión (una sola vez por sala). Si el coordinador entró a esta sala, NO conectamos
@@ -383,9 +385,14 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
     let cancelled = false;
     // Espera creciente, con techo: si LiveKit está caído no tiene sentido
     // martillarlo desde nueve miniaturas a la vez, pero tampoco rendirse.
-    const esperaMs = Math.min(30_000, 3_000 * 2 ** Math.min(intento, 4));
+    setStatus("connecting");
+    let visual = false;
+    let renovar: number | undefined;
+    let vigilancia: number | undefined;
+    const limpiarVista = () => { window.clearTimeout(renovar); window.clearTimeout(vigilancia); };
     const programarReintento = () => {
       if (cancelled || reintentoRef.current !== null) return;
+      const esperaMs = Math.min(30_000, 3_000 * 2 ** Math.min(fallos.current++, 4));
       reintentoRef.current = window.setTimeout(() => {
         reintentoRef.current = null;
         setIntento((n) => n + 1);
@@ -464,8 +471,9 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
 
     room
       .on(RoomEvent.TrackSubscribed, (t: any, pub: any, participant: any) => {
+        if (cancelled) return;
         if (t?.kind === Track.Kind.Video) addVideo(participant, pub, t);
-        else if (t?.kind === Track.Kind.Audio) addAudio(t);
+        else if (!visual && t?.kind === Track.Kind.Audio) addAudio(t);
         recomputeSharers();
       })
       .on(RoomEvent.TrackUnsubscribed, (t: any) => {
@@ -500,6 +508,7 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
       // como la miniatura parpadeando y la persona entrando y saliendo sola.
       .on(RoomEvent.Disconnected, (razon) => {
         if (cancelled) return;
+        limpiarVista();
         onParticipantsRef.current?.(null);   // sin conexión no hay verdad que ofrecer
         if (esOtraPestana(razon)) { setStatus("duplicada"); return; }
         setStatus("error");
@@ -508,28 +517,57 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
 
     (async () => {
       try {
-        const { token, url } = await getToken();
+        const actual = await getToken();
+        const { token, url } = actual;
+        visual = actual.soloVideo === true;
         if (cancelled) return;
+        setSoloVideo(visual);
         await room.connect(url, token);
         if (cancelled) { room.disconnect(); return; }
         identidadLocalRef.current = room.localParticipant?.identity ?? null;
         setStatus("ready");
-        if (intento !== 0) setIntento(0);   // volvió: se reinicia la espera
+        // Restablecer la espera sin desmontar la conexión recién recuperada.
+        fallos.current = 0;
+        if (visual) {
+          const comprobar = () => {
+            if (cancelled) return;
+            if (!room.remoteParticipants.has("__control")) { setIntento(n => n + 1); return; }
+            vigilancia = window.setTimeout(comprobar, 10_000);
+          };
+          vigilancia = window.setTimeout(comprobar, 12_000);
+          const renovarVista = async () => {
+            try {
+              const siguiente = await getToken();
+              if (cancelled) return;
+              if (!siguiente.soloVideo || siguiente.room !== actual.room) { setIntento(n => n+1); return; }
+              renovar = window.setTimeout(renovarVista, 45_000);
+            } catch (e) {
+              if (cancelled) return;
+              if ((e as {status?:number})?.status === 403) { setIntento(n => n + 1); return; }
+              renovar = window.setTimeout(renovarVista, 10_000);
+            }
+          };
+          renovar = window.setTimeout(renovarVista, 45_000);
+        }
         room.remoteParticipants.forEach((p: any) => {
           p.trackPublications.forEach((pub: any) => {
             if (!pub.track || !pub.isSubscribed) return;
             if (pub.kind === Track.Kind.Video) addVideo(p, pub, pub.track);
-            else if (pub.kind === Track.Kind.Audio) addAudio(pub.track);
+            else if (!visual && pub.kind === Track.Kind.Audio) addAudio(pub.track);
           });
         });
         recomputeSharers();
-      } catch {
-        if (!cancelled) { setStatus("error"); programarReintento(); }
+      } catch (e) {
+        if (cancelled) return;
+        if ((e as {status?: number})?.status === 403) { setStatus("permiso"); return; }
+        setStatus("error");
+        programarReintento();
       }
     })();
 
     return () => {
       cancelled = true;
+      limpiarVista();
       if (reintentoRef.current !== null) { window.clearTimeout(reintentoRef.current); reintentoRef.current = null; }
       onSharersRef.current?.([]);
       onSpeakingRef.current?.([]);
@@ -565,15 +603,18 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
 
   // Los tres broadcasts del coordinador hacia esta sala, con la MISMA mecánica
   // (clon del track base + copiaSirve + reintentos que no se rinden):
-  useClonPublicado({ roomRef, status, activo: broadcastOn, baseTrack: micBaseTrack, source: Track.Source.Microphone, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.mic" });
-  useClonPublicado({ roomRef, status, activo: camOn, baseTrack: camBaseTrack, source: Track.Source.Camera, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.camera" });
-  useClonPublicado({ roomRef, status, activo: screenOn, baseTrack: screenBaseTrack, source: Track.Source.ScreenShare, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.screen" });
+  useClonPublicado({ roomRef, status, activo: !soloVideo && broadcastOn, baseTrack: micBaseTrack, source: Track.Source.Microphone, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.mic" });
+  useClonPublicado({ roomRef, status, activo: !soloVideo && camOn, baseTrack: camBaseTrack, source: Track.Source.Camera, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.camera" });
+  useClonPublicado({ roomRef, status, activo: !soloVideo && screenOn, baseTrack: screenBaseTrack, source: Track.Source.ScreenShare, roomId, roomName, claveFallo: "cowork.monitor.publishFailed.screen" });
 
   return (
     <>
       {/* Audio entrante (invisible). muted corta la reproducción sin desconectar. */}
-      {audioTracks.map((t) => <AudioSink key={t.sid} track={t.track} muted={!hearOn} />)}
+      {!soloVideo && audioTracks.map((t) => <AudioSink key={t.sid} track={t.track} muted={!hearOn} />)}
 
+      {soloVideo && showVideo && status === "ready" && (
+        <span className="absolute right-2 top-2 z-10 rounded bg-black/75 px-2 py-1 text-xs text-white pointer-events-none">{t("cowork.monitor.videoOnly")}</span>
+      )}
       {/* Miniatura de video (solo en modo 'video'). */}
       {showVideo && (
         status === "connecting" ? (
@@ -593,19 +634,19 @@ function CoworkRoomMonitor({ roomId, roomName, issueToken, showVideo, hearOn, br
               {t("cowork.monitor.useHere")}
             </button>
           </div>
-        ) : status === "error" ? (
+        ) : status === "error" || status === "permiso" ? (
           // Mismo trato que "duplicada": decir qué pasó Y dar la salida ahí
           // mismo. El texto en cursiva solo, sin botón, dejaba la sala con
           // cara de rota hasta recargar la página (Aurora, 10/2026).
           <div className="flex flex-col items-center justify-center h-full gap-1 px-2 text-center">
             <VideoOff className="h-4 w-4 text-muted-foreground/50" />
-            <span className="text-[10px] tactil:text-[11px] text-muted-foreground/70">{t("cowork.monitor.previewUnavailable")}</span>
+            <span className="text-[10px] tactil:text-[11px] text-muted-foreground/70">{t(status === "permiso" ? "cowork.monitor.restricted" : "cowork.monitor.previewUnavailable")}</span>
             <button
               type="button"
               onClick={() => setIntento((n) => n + 1)}
               className="text-[10px] underline text-primary hover:text-primary/80"
             >
-              {t("cowork.monitor.retry")}
+              {t(status === "permiso" ? "cowork.monitor.checkAccess" : "cowork.monitor.retry")}
             </button>
           </div>
         ) : partVideos.length === 0 ? (

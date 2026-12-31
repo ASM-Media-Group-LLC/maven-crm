@@ -229,7 +229,7 @@ function DetallesDeUno({ item, duenoDe, nombreDe, unidades, icono, onIrA, tamano
         </button>
       )}
       {/* Link PÚBLICO de subida (solo carpetas): la gente sube aquí sin cuenta. */}
-      {esCarpeta && !item.trashed_at && <LinkDeSubida itemId={item.id} />}
+      {esCarpeta && !item.trashed_at && <LinkDeSubida key={item.id} itemId={item.id} />}
     </div>
   );
 }

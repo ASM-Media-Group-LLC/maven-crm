@@ -74,6 +74,47 @@ beforeEach(() => {
 afterEach(async () => { cleanup(); await vaciar(); vi.clearAllTimers(); vi.useRealTimers(); });
 
 describe("presencia que vuelve con el internet", () => {
+  it("una sola publicación al coincidir vuelta de la ventana, red y página restaurada", async () => {
+    const { result } = await montar();
+    const c = entorno.todos[0];
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await avanzar(35_000);
+    expect(c.track).toHaveBeenLastCalledWith(expect.objectContaining({ status: "away" }));
+    c.track.mockClear();
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await vaciar();
+    expect(c.track).toHaveBeenCalledTimes(1);
+    expect(c.track).toHaveBeenLastCalledWith(expect.objectContaining({ status: "available" }));
+    act(() => { result.current.setMyStatus("busy"); });
+    expect(c.track).toHaveBeenLastCalledWith(expect.objectContaining({ status: "busy" }));
+    act(() => { window.dispatchEvent(new Event("pagehide")); window.dispatchEvent(new Event("pageshow")); });
+    expect(c.untrack).toHaveBeenCalledTimes(1);
+    expect(c.track).toHaveBeenCalledTimes(3);
+  });
+
+  it("si vuelve la red sin aviso, la presencia también se recupera sin pedir otra entrada", async () => {
+    await montar();
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    act(() => { entorno.todos[0].estado("CLOSED"); });
+    await avanzar(45_000);
+    expect(entorno.quitar).not.toHaveBeenCalled();
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    await avanzar(3_000);
+    expect(entorno.todos).toHaveLength(2);
+    act(() => { entorno.todos[1].estado("SUBSCRIBED"); });
+    await avanzar(15_000);
+    expect(entorno.todos[1].track).toHaveBeenCalledTimes(1);
+    expect(entorno.todos).toHaveLength(2);
+  });
+
   it.each(["CLOSED", "CHANNEL_ERROR", "TIMED_OUT"])("recupera %s en el mismo topic y recibe la lista nueva", async (estado) => {
     const { result } = await montar();
     const anterior = entorno.todos[0];

@@ -1,3 +1,4 @@
+import ChangePasswordModal from "@/components/dashboard/ChangePasswordModal";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import PantallaDeCarga from "@/components/PantallaDeCarga";
@@ -5,7 +6,7 @@ import { esCuentaDeCreadora } from "@/lib/portal/cuenta";
 import PuertaDeCobro from "@/components/cobros/PuertaDeCobro";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -21,6 +22,11 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   // protege los datos es la base; esto evita que vea un CRM vacío y roto.)
   if (esCuentaDeCreadora(user)) {
     return <Navigate to="/portal" replace />;
+  }
+
+  // Se revisa la marca del servidor antes de montar el CRM y las llamadas.
+  if (user.app_metadata?.cambio_inicial === true) {
+    return <ChangePasswordModal open onOpenChange={() => {}} salir={signOut} />;
   }
 
   // Bloqueo por pago (vagón 7): solo para quien entró por el edificio. En Kash no hace nada.

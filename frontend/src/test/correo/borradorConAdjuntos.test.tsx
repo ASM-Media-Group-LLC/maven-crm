@@ -13,7 +13,7 @@ import type { Editor } from "@tiptap/core";
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 60_000 });
 
-const servidor = vi.hoisted(() => ({ guardar: vi.fn() }));
+const servidor = vi.hoisted(() => ({ guardar: vi.fn(), enviar: vi.fn() }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -21,7 +21,7 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "yo" } }) }));
 vi.mock("@/hooks/useLanguage", (original) =>
   import("@/test/messenger/espanolEnTests").then((m) => m.idiomaEnEspanol(original)));
 vi.mock("@/hooks/useMailbox", () => ({
-  useSendMail: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSendMail: () => ({ mutateAsync: servidor.enviar, isPending: false }),
   useSaveServerDraft: () => ({ mutate: servidor.guardar }),
   useDeleteServerDraft: () => ({ mutate: vi.fn() }),
   useProgramarCorreo: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -52,6 +52,7 @@ beforeEach(() => {
   localStorage.clear();
   __reiniciarParaTests();
   servidor.guardar.mockReset();
+  servidor.enviar.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -190,3 +191,45 @@ describe("el compositor: cerrar con «Guardar borrador» y volver a abrir", () =
     expect(html).not.toContain("borrador:");
   });
 });
+
+it("Redactar empieza sin el destinatario anterior y permite retomar sin borrar", async () => {
+  const { guardarBorrador, nuevosGuardados } = await import("@/lib/mailDraft");
+  const remitente = "equipo@example.org";
+  const b = { firma: "nuevo", subject: "Pendiente", to: "persona@example.org", cc: "", bcc: "", html: "<p>Anterior</p>", ts: Date.now() };
+  guardarBorrador(remitente, b);
+  guardarBorrador("otra@example.org", b);
+  guardarBorrador(remitente, { ...b, firma: "reply:1" });
+  render(<QueryClientProvider client={new QueryClient()}>
+    <MailComposer abierto onCerrar={() => {}} remitente={remitente} inicial={{ nuevo: true }} />
+  </QueryClientProvider>);
+  await waitFor(() => expect(editorEnPantalla().getText()).toBe(""));
+  expect(screen.queryByDisplayValue(b.subject)).toBeNull();
+  expect(nuevosGuardados(remitente)).toEqual([b]);
+  fireEvent.change(await screen.findByLabelText(/Retomar borrador/), { target: { value: "nuevo" } });
+  await waitFor(() => expect(editorEnPantalla().getText()).toBe("Anterior"));
+  expect(screen.getByDisplayValue(b.subject)).toBeTruthy();
+  servidor.enviar.mockRejectedValueOnce(new Error("No se envió el correo."));
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await screen.findByRole("alert");
+  expect(servidor.enviar).toHaveBeenCalledTimes(1);
+  expect(editorEnPantalla().getText()).toBe("Anterior");
+  expect(nuevosGuardados(remitente)).toEqual([b]);
+});
+
+it.each([{ to: "elegido@example.org" }, { to: "elegido@example.org", serverDraftUid: 9, cuerpoHtml: "" }])(
+  "la ficha y el borrador vacío respetan la dirección elegida %o", async (inicial) => {
+    const { guardarBorrador, leerBorrador } = await import("@/lib/mailDraft");
+    const remitente = "prueba@example.org";
+    const viejo = { firma: "nuevo", subject: "Antiguo", to: "otro@example.org", cc: "", bcc: "oculto@example.org", html: "<p>Privado</p>", ts: Date.now() };
+    guardarBorrador(remitente, viejo);
+    render(<QueryClientProvider client={new QueryClient()}>
+      <MailComposer abierto onCerrar={() => {}} remitente={remitente} inicial={inicial} />
+    </QueryClientProvider>);
+    await waitFor(() => expect(editorEnPantalla().getText()).toBe(""));
+    expect(screen.queryByDisplayValue(viejo.subject)).toBeNull();
+    expect( leerBorrador(remitente, "nuevo")).toEqual(viejo);
+    act(() => { editorEnPantalla().commands.setContent("<p>Actual</p>"); });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(servidor.enviar.mock.lastCall?.[0]).toMatchObject({ to: [inicial.to], bcc: [] }));
+  },
+);

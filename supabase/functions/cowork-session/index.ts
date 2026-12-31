@@ -1,3 +1,4 @@
+import { prepararVista, permisosVisuales } from "./solo-video.ts";
 import { revisarPosicion } from "./permisos-posicion.ts";
 import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -1300,6 +1301,31 @@ serve(async (req) => {
         const tabRaw = typeof body.clientId === "string" ? body.clientId : "";
         const tab = tabRaw.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
         const monitorIdentity = tab ? `${userId}__monitor__${tab}` : `${userId}__monitor`;
+        if (permisoPosicion.soloVideo) {
+          const puerta = Deno.env.get("COWORK_VISOR_URL");
+          const firma = Deno.env.get("COWORK_VISOR_FIRMA");
+          if (!puerta || !firma) return err(req, "Vista en mantenimiento", 503);
+          const { data: asignadas, error: fallo } = await admin.from("cowork_room_assignments")
+            .select("user_id").eq("session_id",sessionId).eq("room_id",roomId).eq("is_active",true);
+          if (fallo || !asignadas || asignadas.length>16) return err(req,"No se pudo comprobar la sala",503);
+          const ids = [...new Set<string>(asignadas.map((x: {user_id: string})=>x.user_id))].sort();
+          const { data: personas, error: errorPerfiles } = ids.length
+            ? await admin.from("profiles").select("id,full_name").in("id",ids).is("deleted_at",null)
+            : { data: [], error: null };
+          if (errorPerfiles || personas?.length !== ids.length) return err(req,"No se pudo comprobar la sala",503);
+          const identificador = JSON.stringify([miAgencia,sessionId,roomId,monitorIdentity,ids]);
+          const huella = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identificador));
+          const id = Array.from(new Uint8Array(huella), b => b.toString(16).padStart(2,"0")).join("");
+          const vista = await prepararVista(id,room.livekit_room_name,userName,monitorIdentity,personas,
+            (uid,nombre,sala,acceso)=>createLKToken(lkKey,lkSecret,uid,nombre,permisosVisuales(sala,acceso),120));
+          const respuesta = await fetch(puerta, {
+            method:"POST", redirect:"error", signal:AbortSignal.timeout(6500),
+            headers: { Authorization: "Bearer " + firma,"Content-Type":"application/json" },
+            body: JSON.stringify(vista.interno),
+          }).catch(()=>null);
+          if (respuesta?.status!==202) return err(req,"No se pudo iniciar la vista",503);
+          return json(req, { ...vista.publico, url:lkUrl });
+        }
         // camera y screen_share: el dashboard ahora puede broadcastear la cámara
         // y la pantalla del coordinador a las salas (clones, igual que el micro).
         const token = await createLKToken(lkKey, lkSecret, monitorIdentity, `📢 ${userName}`, {

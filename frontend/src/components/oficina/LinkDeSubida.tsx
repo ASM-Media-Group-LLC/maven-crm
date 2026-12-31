@@ -114,7 +114,11 @@ export function BotonLinkParaLaModelo({ carpetaId, carpetaNombre }: { carpetaId:
 
   const abrir = (sigue: boolean) => {
     setAbierto(sigue);
-    if (sigue && !url) void pedir();
+    // Al reabrir se valida la vigencia y el permiso de esta carpeta.
+    if (sigue && !cargando) {
+      setUrl(null);
+      void pedir();
+    }
   };
 
   return (

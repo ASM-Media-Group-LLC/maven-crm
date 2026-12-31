@@ -105,7 +105,7 @@ const ResetPassword = () => {
     if (error) {
       toast({ title: t("auth.updateError"), description: error.message, variant: "destructive" });
     } else {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "global" });
       toast({ title: t("auth.passwordUpdated"), description: t("auth.passwordUpdatedDesc") });
       navigate("/login");
     }

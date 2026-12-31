@@ -5,6 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { pluginMarcaDeBuild } from "./frontend/src/lib/marcaDeBuild";
 import { TARJETAS, conTarjeta } from "./frontend/src/lib/tarjetasDeLink";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import { pluginIdiomas } from "./scripts/i18n/vitePluginIdiomas";
 import { esChunkPublico } from "./scripts/pwa/cachePublica";
 
@@ -53,6 +54,16 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    // Las ramas de recuperación deben llevar juntas las funciones ya restauradas.
+    // No exigir la conexión de KASH en builds de otras empresas ni en Docker con marcadores.
+    {
+      name: "verificar-maven-recuperado",
+      apply: "build" as const,
+      writeBundle({ dir }) {
+        if (!dir || process.env.VITE_SUPABASE_URL?.replace(/\/+$/, "") !== "https://clfiofmiayxkekzagryc.supabase.co") return;
+        execFileSync(process.execPath, [path.resolve(__dirname, "scripts/verificar-maven.mjs"), dir], { stdio: "inherit" });
+      },
+    },
     // Un paquete de traducciones por idioma (lib/i18n.ts → cargarIdioma).
     pluginIdiomas(),
     // La hora del build va como <meta> en index.html, NO en el JavaScript: así dos
