@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { rpcBanoConsumido, leerLimitesPausa } from "@/lib/coworkTablas";
 import MiPausa from "./MiPausa";
 import { cuentaPausa, clasesPausa, fraseFinDePausa, REPETIR_FIN_PAUSA_MS, fraseDiaAgotado, LIMITE_DIARIO_AGOTADO_MS } from "@/lib/pausaCowork";
-import { hablar } from "@/lib/voz";
+import { vozLocal } from "@/lib/anunciarVoz";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -428,10 +428,10 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   // Diagnóstico voluntario. Sin red, sin cámara y sin generar un llamado.
   const probarVoz = () => {
     const fallo = () => toast.warning(traducir("cowork.argos.sinVoz"), { id: "prueba-voz" });
-    if (!hablar("Prueba de sonido de Argos. Si oyes este mensaje, la voz local funciona.", {
-      onFin: (fin) => { if (fin !== "fin") fallo(); },
-    })) fallo();
-    else toast.info(traducir("cowork.argos.pruebaEnCurso"), { id: "prueba-voz" });
+    toast.info(traducir("cowork.argos.pruebaEnCurso"), { id: "prueba-voz" });
+    vozLocal("Prueba de sonido de Argos. Si oyes este mensaje, la voz local funciona.", {
+      respaldoLocal: "prueba", alFallar: fallo,
+    });
   };
 
   // Avisar EN VOZ cuando se acaba la pausa.

@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn(async () => ({ data: null, error: null })), from: vi.fn() } }));
 
-import { fraseFueraDeCowork, fraseDeReporte, LLAMADO_DE_REPORTE } from "@/lib/argosNudge";
+import { supabase } from "@/integrations/supabase/client";
+import { reportarme, fraseFueraDeCowork, fraseDeReporte, LLAMADO_DE_REPORTE } from "@/lib/argosNudge";
 
 // GUARDA (Alvaro, 13/11/2026): «si no está en Cowork le tiene que avisar que se meta…
 // la jode, la jode… y le dice que la está reportando». Al 3er llamado sin hacer caso
@@ -50,4 +51,13 @@ describe("Argos insiste y reporta", () => {
     // Los que nunca entraron: solo con horario propio.
     expect(s).toMatch(/and \(p\.hora_entrada is not null or p\.turno_id is not null\)/);
   });
+});
+
+it("solo confirma un reporte cuando la base confirma la entrega", async () => {
+  const rpc = vi.mocked(supabase.rpc);
+  rpc.mockResolvedValueOnce({ data: true, error: null, count: null, status: 200, statusText: "OK" } as Awaited<ReturnType<typeof supabase.rpc>>);
+  expect(await reportarme("sin_pantalla")).toBe(true);
+  rpc.mockRejectedValueOnce(Error("sin conexión"));
+  expect(await reportarme("sin_pantalla")).toBe(false);
+  expect(await reportarme("sin_pantalla")).toBe(false);
 });

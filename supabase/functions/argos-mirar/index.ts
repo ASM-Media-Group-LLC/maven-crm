@@ -45,7 +45,7 @@ import {
 // 2) app de la lista aprobada → trabajo; 3) IA chica (Flash-Lite, resolución
 // baja) sí/no/no sé → «sí» es trabajo; 4) Argos detallado para «no», «no sé» y
 // una revisión al azar (10 %). Cada fila dice quién decidió (juzgada_por).
-// TOPE: monitor_config.argos_tope_dia_usd (USD 1,50/día) nunca se pasa.
+// TOPE: monitor_config.argos_tope_dia_usd (USD 2/día en turnos) nunca se pasa.
 // Interruptor: monitor_config.argos_filtros_activos=false → todo a Argos detallado.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -382,6 +382,12 @@ Deno.serve(async (req: Request) => {
   if (cfg.empresa_por_turno && !CLAVE_PANTALLAS) return json({ ok: false, error: "sin-clave-pantallas" }, 503);
   const cfgFila = cfg as Record<string, unknown> | null;
   const embudo = configEmbudo(cfgFila);
+  // La muestra aleatoria se conserva en instalaciones clásicas. Por turno
+  // no se compra una segunda revisión de copias o herramientas ya conocidas.
+  if (cfg.empresa_por_turno) {
+    if (!embudo.activos) return json({ ok: false, error: "filtros-inactivos" }, 503);
+    embudo.azar = 0;
+  }
   // Con la conexión exclusiva de pantallas nunca analizar sin límite ni aviso.
   if (CLAVE_PANTALLAS && (!embudo.listo || cfg.avisar_captura !== true ||
       !(Number(cfg.argos_tope_dia_usd) > 0 && Number(cfg.argos_tope_dia_usd) <= 2) ||
@@ -393,6 +399,10 @@ Deno.serve(async (req: Request) => {
   // 3) Pantallazos recientes SIN veredicto; el más reciente de cada persona; se
   //    saltan las personas juzgadas hace menos de REJUZGAR_MIN (cuota).
   const ahora = Date.now();
+  // El escritorio entrega los tramos de uso en lotes. Dejar que lleguen
+  // antes de elegir UNA foto por persona. El NAS sigue recibiendo al instante.
+  const esperaApp = cfg.empresa_por_turno ? 120_000 : 0;
+  const hastaISO = new Date(ahora - esperaApp).toISOString();
   const desdeISO = new Date(ahora - VENTANA_MIN * 60_000).toISOString();
   const [{ data: filas, error: qErr }, { data: recientes }] = await Promise.all([
     admin
@@ -401,13 +411,14 @@ Deno.serve(async (req: Request) => {
       .eq("tipo", "pantalla")
       .is("veredicto", null)
       .gte("created_at", desdeISO)
+      .lte("created_at", hastaISO)
       .order("created_at", { ascending: false })
       .limit(400),
     admin
       .from("monitor_capturas")
       .select("user_id")
       .not("veredicto", "is", null)
-      .gte("created_at", new Date(ahora - REJUZGAR_MIN * 60_000).toISOString())
+      .gte("created_at", new Date(ahora - esperaApp - REJUZGAR_MIN * 60_000).toISOString())
       .limit(1000),
   ]);
   if (qErr) { await diag("query_error", { error: qErr.message }); return json({ ok: false, error: "query", detalle: qErr.message }, 500); }
@@ -418,7 +429,16 @@ Deno.serve(async (req: Request) => {
     if (yaJuzgados.has(f.user_id)) continue;
     if (!porPersona.has(f.user_id)) porPersona.set(f.user_id, f);
   }
-  const pendientes = [...porPersona.values()].slice(0, TOPE_PERSONAS);
+  // En modo por turno cambia el orden en cada ronda para no gastar siempre
+  // en las personas cuya captura llega primero. La selección sigue siendo reciente.
+  const candidatos = [...porPersona.values()];
+  if (cfg.empresa_por_turno) {
+    for (let i = candidatos.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidatos[i], candidatos[j]] = [candidatos[j], candidatos[i]];
+    }
+  }
+  const pendientes = candidatos.slice(0, TOPE_PERSONAS);
   await diag("pendientes", { filas: filas?.length ?? 0, personas: porPersona.size, ya_juzgadas: yaJuzgados.size, a_analizar: pendientes.length });
   if (pendientes.length === 0) return json({ ok: true, analizadas: 0 });
 
@@ -430,6 +450,7 @@ Deno.serve(async (req: Request) => {
   ]);
   const tenantDe = new Map<string, string>();
   for (const m of (miembros ?? []) as Array<{ user_id: string; tenant_id: string }>) {
+    if (cfg.empresa_por_turno && m.tenant_id !== cfg.empresa_por_turno) continue;
     if (!tenantDe.has(m.user_id)) tenantDe.set(m.user_id, m.tenant_id);
   }
   const contextoDe = new Map<string, Contexto>();
@@ -457,10 +478,35 @@ Deno.serve(async (req: Request) => {
     if (gErr) await diag("tope_error", { error: gErr.message });
     else gastoHoy = g as Record<string, unknown>;
   }
-  const { presupuesto, precioFoto, precioChica } = presupuestoDe(gastoHoy, embudo.listo ? cfgFila : null);
-  await diag("embudo", { activo: embudo.activos, azar: embudo.azar, filtradas: filtros.size, gasto_hoy: presupuesto.usd, tope: presupuesto.tope, ahorro: presupuesto.ahorro });
+  // El tope base sigue intacto. Solo el servidor puede autorizar y cerrar
+  // una ampliación temporal. Cada reserva vuelve a verificar su vigencia.
+  let limites = cfgFila;
+  if (cfg.empresa_por_turno && gastoHoy) {
+    const { data, error } = await admin.rpc("argos_tope_vigente");
+    if (!error && Number(data) === 4 && Number(cfg.argos_tope_dia_usd) === 2)
+      limites = { ...cfgFila, argos_tope_dia_usd: 4 };
+  }
+  const { presupuesto, precioFoto, precioChica } = presupuestoDe(gastoHoy, embudo.listo ? limites : null);
+  await diag("embudo", { espera_app_s: esperaApp / 1000, franjas_10min: !!cfg.empresa_por_turno, activo: embudo.activos, azar: embudo.azar, filtradas: filtros.size, gasto_hoy: presupuesto.usd, tope: presupuesto.tope, ahorro: presupuesto.ahorro });
   const etapas: Record<string, number> = {};
   const contar = (k: string) => { etapas[k] = (etapas[k] ?? 0) + 1; };
+
+  // El contador de la base cubre también rondas concurrentes y reintentos.
+  // No sumar las reservas locales de esta ronda dos veces.
+  const gastoInicial = presupuesto.usd;
+  let sinCupoFranja = 0;
+  const reservarIA = async (id: string, nivel: "rapida" | "detallada"): Promise<boolean> => {
+    if (!cfg.empresa_por_turno) return true;
+    const { data, error } = await admin.rpc("argos_reservar_revision", {
+      _captura: id, _nivel: nivel, _gastado: gastoInicial,
+    });
+    if (!error && data === "ok") return true;
+    if (data === "franja") sinCupoFranja++;
+    else if (data === "tope") sinJuzgarPorTope++;
+    else if (error || data !== "fuera") errores.push("reserva-ia");
+    contar(error ? "error_reserva" : "reserva_" + String(data));
+    return false;
+  };
 
   // 5) Juzgar las fotos una a una con pausa corta. El primer
   //    proveedor que responde se queda para el resto de la ronda. Un 429/vacío se
@@ -468,17 +514,18 @@ Deno.serve(async (req: Request) => {
   let proveedorVivo: Proveedor | null = null;
   const fallas: Record<string, string> = {};
 
-  const pedirConReintento = async (p: Proveedor, prompt: string, b64: string): Promise<Respuesta> => {
+  const pedirConReintento = async (p: Proveedor, prompt: string, b64: string, id: string): Promise<Respuesta> => {
     const r1 = await PEDIR[p](prompt, b64);
     if (!("error" in r1) || !r1.reintentable) return r1;
     await dormir(REINTENTO_MS);
+    if (!await reservarIA(id, "detallada")) return { error: "sin-reserva" };
     return await PEDIR[p](prompt, b64);
   };
 
-  const juzgar = async (prompt: string, b64: string): Promise<{ v: Veredicto; proveedor: Proveedor } | null> => {
-    const orden = proveedorVivo ? [proveedorVivo] : ORDEN;
+  const juzgar = async (prompt: string, b64: string, id: string): Promise<{ v: Veredicto; proveedor: Proveedor } | null> => {
+    const orden: Proveedor[] = cfg.empresa_por_turno ? ["gemini"] : proveedorVivo ? [proveedorVivo] : ORDEN;
     for (const p of orden) {
-      const r = await pedirConReintento(p, prompt, b64);
+      const r = await pedirConReintento(p, prompt, b64, id);
       if ("error" in r) { fallas[p] = r.error; continue; }
       const v = parsearVeredicto(r.text);
       if (!v) { fallas[p] = `json-invalido: ${r.text.slice(0, 160)}`; continue; }
@@ -527,6 +574,12 @@ Deno.serve(async (req: Request) => {
   let cortar = false;
   const procesar = async (f: (typeof pendientes)[number]): Promise<void> => {
     // Filtros 1 y 2: sin bajar la foto ni llamar a ninguna IA.
+    // Un fallo del filtro o de la pertenencia no se interpreta como
+    // aplicación desconocida. Reintentar en otra ronda sin enviar la imagen.
+    if (cfg.empresa_por_turno && (!filtros.has(f.id) || !tenantDe.has(f.user_id))) {
+      contar("sin_contexto");
+      return;
+    }
     let paso: Paso = pasoInicial(embudo, filtros.get(f.id), Math.random(), presupuesto.ahorro);
     if (paso.tipo === "saltar") { await guardarSalto(f, paso.salto); return; }
     // La primera mirada se reserva ANTES de bajar la foto: si no cabe en el
@@ -552,6 +605,10 @@ Deno.serve(async (req: Request) => {
     // Filtro 3: la IA chica (ya reservada). «Sí» → listo; si no, a Argos detallado.
     let chica: Chica | null = null;
     if (paso.tipo === "ia_chica") {
+      if (!await reservarIA(f.id, "rapida")) {
+        presupuesto.liberar(precioChica);
+        return;
+      }
       chica = await juzgarChica(contextoDeUsuario(f.user_id), b64);
       if (!chica) presupuesto.liberar(precioChica);
       paso = despuesDeChica(embudo, chica, Math.random(), presupuesto.ahorro);
@@ -560,13 +617,20 @@ Deno.serve(async (req: Request) => {
       // Si no cabe, queda lo que dijo la chica; si nadie la miró, sin juzgar.
       if (paso.tipo === "argos" && !presupuesto.reservar(precioFoto)) {
         const salto = saltoSinPresupuesto(paso, chica);
-        if (salto) await guardarSalto(f, salto, { bytes: bytes.length, tope: true });
+        // Una sospecha rápida sin comprobación detallada no genera un señalamiento.
+        if (salto && !(cfg.empresa_por_turno && chica?.respuesta === "no")) await guardarSalto(f, salto, { bytes: bytes.length, tope: true });
         else sinPresupuesto("argos");
         return;
       }
     }
     if (paso.tipo !== "argos") return;
-    const res = await juzgar(promptDe(f.user_id), b64);
+    if (!await reservarIA(f.id, "detallada")) {
+      presupuesto.liberar(precioFoto);
+      const respaldo = saltoSinPresupuesto(paso, chica);
+      if (respaldo && chica?.respuesta !== "no") await guardarSalto(f, respaldo, { cupo: false });
+      return;
+    }
+    const res = await juzgar(promptDe(f.user_id), b64, f.id);
     if (!res) {
       presupuesto.liberar(precioFoto);
       errores.push("sin-proveedor");
@@ -599,6 +663,6 @@ Deno.serve(async (req: Request) => {
     if (!cortar) await Promise.all(Array.from({ length: CONCURRENCIA }, trabajador));
   }
 
-  await diag("fin", { via: esCron ? "cron" : "usuario", analizadas, saltadas, sin_juzgar_tope: sinJuzgarPorTope, embudo: embudo.activos, etapas, gasto_hoy: presupuesto.usd, proveedor: proveedorVivo, fallas, errores: errores.slice(0, 5) });
-  return json({ ok: true, analizadas, saltadas, sin_juzgar_tope: sinJuzgarPorTope, etapas, proveedor: proveedorVivo, fallas });
+  await diag("fin", { via: esCron ? "cron" : "usuario", analizadas, saltadas, sin_juzgar_tope: sinJuzgarPorTope, sin_cupo_franja: sinCupoFranja, embudo: embudo.activos, etapas, gasto_hoy: presupuesto.usd, proveedor: proveedorVivo, fallas, errores: errores.slice(0, 5) });
+  return json({ ok: true, analizadas, saltadas, sin_juzgar_tope: sinJuzgarPorTope, sin_cupo_franja: sinCupoFranja, etapas, proveedor: proveedorVivo, fallas });
 });

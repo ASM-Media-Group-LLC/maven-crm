@@ -732,7 +732,7 @@ export default function DrivePage() {
           <>
           {/* Dentro de una carpeta: el link para que la modelo suba ahí, sin cuenta. */}
           {puedeLinks && carpeta && !enPapelera && (
-            <BotonLinkParaLaModelo carpetaId={carpeta} carpetaNombre={nombreCarpeta} />
+            <BotonLinkParaLaModelo key={carpeta} carpetaId={carpeta} carpetaNombre={nombreCarpeta} />
           )}
           {puedeLinks && (
             <Button variant="outline" asChild className={BOTON_SECUNDARIO}>

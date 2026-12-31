@@ -30,3 +30,22 @@ describe("examinadores del Chatter Evaluator", () => {
     expect(fuente(permisos)).toContain('module === "Chatters" && submodule === "Evaluator"');
   });
 });
+
+const lateral = import.meta.glob("../../components/dashboard/DashboardSidebar.tsx", { query: "?raw", import: "default", eager: true });
+describe("Menú de prácticas de la empresa recuperada", () => {
+  it("requiere la empresa y la conexión correctas", async () => {
+    const { esKashRecuperada } = await import("@/hooks/useEsEmpresaKash");
+    const empresa = "a33442d8-d927-4274-82b0-cd7707312c33";
+    const destino = "https://clfiofmiayxkekzagryc.supabase.co/";
+    expect(esKashRecuperada(empresa, destino)).toBe(true);
+    expect(esKashRecuperada(empresa, "https://otra.supabase.co")).toBe(false);
+    expect(esKashRecuperada("otra", destino)).toBe(false);
+    expect(esKashRecuperada(undefined, destino)).toBe(false);
+  });
+  it("incluye solo la entrada para evaluar y conserva el filtro de permisos", () => {
+    const menu = fuente(lateral);
+    expect(menu).toMatch(/if \(kashRecuperada\) \{\s*mainMenuAll\.push\(\{ title: t\("nav.roleplay"\).*module: "Chatters", submodule: "Evaluator"/);
+    expect(menu).toContain("canAccess(item.module, item.submodule)");
+    expect(menu).toContain("{esEmpresaKash && (operationsMenu.length");
+  });
+});

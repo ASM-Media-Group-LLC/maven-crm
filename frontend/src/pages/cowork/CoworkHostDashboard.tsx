@@ -1823,6 +1823,7 @@ export default function CoworkHostDashboard({ cowork, userId }: Props) {
         out.push({ key: a.user_id + "-argos", icono: EyeOff, tono: "muted",
           texto: quien + t(ms.avisosPausados === "turno" ? "cowork.argos.turno"
             : ms.avisosPausados === "entrada" ? "cowork.argos.entrada"
+            : ms.avisosPausados === "anterior" ? "cowork.argos.anterior"
             : ms.avisosPausados === "horario" ? "cowork.argos.horario"
             : ms.avisosPausados === "llamada" ? "cowork.argos.llamada" : "cowork.argos.verificando") });
       }

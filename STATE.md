@@ -1,6 +1,20 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Roleplay en KASH recuperada se muestra solo con permiso de evaluación. La prueba de buzón anterior se aísla del proyecto recuperado. Ensayo de recuperación, criterios y cierre en supabase/tests/roleplay_recuperar_kash.ts. Confirmar en producción los dos Coworks y las prácticas con John.
+
+> 31 dic · Reunidos Correo propio, vuelta a la sala fija, Argos y Drive. Verificar siempre el paquete completo con scripts/verificar-maven.mjs. Confirmar con el equipo después de recargar.
+
+> 31 dic · Argos comprueba la entrada del turno y los destinatarios, retoma al volver de una pausa y usa audios locales si falla la voz. El NAS reintenta copias sin repetir la IA. Se incorpora la vista de pausas y la carga en paralelo de #467. Verificar altavoces de los equipos, marcas sin salida con RR. HH. y primera entrega semanal.
+
+> 31 dic · [Reglas de Argos](docs/argos-reglas-recuperadas.md) recuperadas para KASH. Comparación y aplicaciones antes de IA, un reporte por episodio, tres evidencias distintas por turno, cobertura técnica y lectura del NAS. Verificados 6/6 avisos diarios y reinicio con tope US$2. Pendientes primer cierre semanal, altavoz y comprobar dos equipos en su siguiente turno.
+
+> 30 dic · Argos abre el informe desde el monitor y muestra el día y la semana en curso por persona. Distingue IA, filtros, señales y casos. El aviso semanal conserva la fecha de cierre. Pendiente validar la primera entrega del lunes.
+
+> 30 dic · Maven recuperado tiene informes de Argos diarios y semanales por organigrama y presupuesto acumulable en franjas de 10 min (aviso US$1, tope US$2 por día de Bogotá). Publicado y ensayado sin avisos de prueba. Pendiente observar la primera entrega programada y el reinicio de medianoche.
+
 > 30 dic · Cowork vuelve a la sala fija al abrir una sesión o reanudarla. Solo el enlace explícito o el código pueden reasignar. Pendiente confirmar el regreso con los participantes de Marketing.
+
+> 31 dic · Drive permite recibir sin compartir en ramas autorizadas por editor. Restaurados drive-aporte y drive-aporte-nas, con cola cada 2 min y comprobación de tamaño. Verificar la primera entrega real en KASH. Ver docs/drive-recepcion-limitada.md.
 
 > 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
 

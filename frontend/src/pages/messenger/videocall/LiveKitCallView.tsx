@@ -832,7 +832,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     const mirar = () => {
       const room = lk.getRoom();
       const pub = room?.localParticipant?.getTrackPublication?.(Track.Source.ScreenShare);
-      const activo = !!pub && !pub.isMuted;
+      const activo = !!pub && !pub.isMuted && pub.track?.mediaStreamTrack?.readyState === "live";
       setCompartiendoReal((antes) => (antes === activo ? antes : activo));
       const t = activo ? ((pub?.track?.mediaStreamTrack as MediaStreamTrack | undefined) ?? null) : null;
       setLocalScreenTrack((antes) => (antes === t ? antes : t));
@@ -1035,7 +1035,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   const argosConCamara = !camaraOpcional || camaraRealOn;
   // Fuera de turno no se toman fotos ni se juzga (Marcar entrada, 19/11/2026).
   const enTurno = useEnTurno();
-  useFaceNudge(supervisorEncuadre && conSalaViva && argosConCamara ? faceWatch : null);
+
   // Monitor de cámara de RRHH: vive JUSTO acá, pegado al supervisor de encuadre,
   // porque comparte su mismo track y estado y su misma vida (sobrevive a la
   // ventanita flotante). Registra las faltas gratis (cámara apagada/tapada, se
@@ -1112,7 +1112,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   }, [pantallaSola]);
   // Argos solo mira lo que el PUESTO pide (19/11/2026): si comparte la pantalla
   // o prende la cámara por su cuenta, eso no se le juzga.
-  useMonitorCamara({
+  const avisosAutorizados = useMonitorCamara({
     track: camaraOpcional ? null : localCameraTrack,
     trackPantalla: pantallaOpcional ? null : localScreenTrack,
     camaraRealOn,
@@ -1120,6 +1120,8 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     activo: !!supervisorEncuadre && conSalaViva && argosConCamara && enTurno,
     roomNombre: roomName,
   });
+  const avisosEnSala = avisosAutorizados && conexionActual === "conectada";
+  useFaceNudge(avisosEnSala && argosConCamara ? faceWatch : null);
   // Argos — escalera de muestreo + grabación al distraerse (Alvaro, 08/11).
   // Solo corre cuando hay PANTALLA compartida (nada que grabar sin eso); el
   // propio hook excluye admins y respeta monitor_config.activo. Reemplaza el
@@ -1158,7 +1160,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
   // En Cowork la pantalla compartida es la mitad del trabajo: sin ella se ve la
   // cara pero no QUÉ está haciendo la persona.
   // Con la pantalla opcional (el grupo de Luis), Argos no la reclama.
-  useScreenShareNudge(localScreenShare, !!supervisorEncuadre && conSalaViva && !pantallaOpcional);
+  useScreenShareNudge(localScreenShare, avisosEnSala && !pantallaOpcional);
   // El Supervisor Hub: señal al dueño + pantalla en negro (hooks/useHubDelSupervisor).
   const { negra: pantallaNegra } = useHubDelSupervisor({
     sessionId: hubDelSupervisor?.sessionId ?? null,
@@ -1215,7 +1217,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
     // pantalla no es un llamado; sin cámara obligatoria, solo cuenta con la
     // cámara prendida.
     compartiendo: pantallaOpcional ? true : localScreenShare,
-    activo: !!supervisorEncuadre && argosConCamara && enTurno,
+    activo: avisosEnSala && argosConCamara && enTurno,
     // Con la sala caída, LiveKit vacía la lista de participantes y la cámara de
     // todo el mundo se ve apagada aunque esté prendida. Sin esto, una caída de
     // veinte minutos le anotaba a cada persona veinte minutos de "cámara
@@ -1599,7 +1601,7 @@ export default function LiveKitCallView({ roomName, displayName, callDisplayName
       )}
       {/* «Monitoreo activo · pantallazo hace X». En su propio componente: el
           pantallazo de cada minuto ya no redibuja la llamada entera. */}
-      {supervisorEncuadre && conSalaViva && <MonitoreoActivo />}
+      {avisosEnSala && <MonitoreoActivo />}
       {/* La cámara no prende o se cayó sola y no volvió (19/11/2026): se dice
           POR QUÉ y se ofrece reintentar. El vigilante sigue probando solo. */}
       {lk.falloDeCamara && !estaEnPausa() && (

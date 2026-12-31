@@ -1,6 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buzonGuardado } from "@/hooks/useMailbox";
 
+// El anticipo del proveedor anterior solo existe fuera del proyecto recuperado.
+// La conexión de quien ejecuta las pruebas no debe decidir este escenario.
+// La bandeja recuperada tiene su propia prueba en correo/conexionRecuperada.
+vi.mock("@/lib/conexionSupabase", async (original) => ({
+  ...await original<typeof import("@/lib/conexionSupabase")>(),
+  SUPABASE_URL: "https://correo-de-prueba.invalid",
+}));
+
 // PANTALLAS AL INSTANTE (19/11/2026). Meta del dueño: Dashboard, Cowork,
 // Messenger, Argos y Correo abren en menos de 1 s en un portátil normal. Estas
 // guardas fijan lo que lo hizo posible, para que nadie lo deshaga sin darse
