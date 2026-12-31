@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Drive permite recibir sin compartir en ramas autorizadas por editor. Restaurados drive-aporte y drive-aporte-nas, con cola cada 2 min y comprobación de tamaño. Verificar la primera entrega real en KASH. Ver docs/drive-recepcion-limitada.md.
+
 > 30 dic · Drive recupera el árbol de Contenido con originales protegidos en el NAS y edición limitada. Cowork separa la vista de cámara y pantalla del audio y distingue permisos de fallos de red. Pendiente validar con los usuarios en sus equipos.
 
 > 30 dic · Reunidos Correo, recuperación de acceso y continuidad de las llamadas. El proyecto recuperado usa su buzón aun sin la opción de compilación. Verificar el paquete con node scripts/verificar-maven.mjs antes de publicar. Queda comprobar en equipos que tenían la versión previa.

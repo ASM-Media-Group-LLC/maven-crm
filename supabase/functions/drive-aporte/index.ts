@@ -76,6 +76,11 @@ async function linkActivo(token: string): Promise<Link | null> {
   const { data } = await admin.from("drive_upload_links").select(COLUMNAS_LINK).eq("token", token).maybeSingle();
   const l = data as Link | null;
   if (!l || !l.activo || vencido(l.vence_at)) return null;
+  if (l.tipo === "invitado" && !l.padre_token) {
+    const { data: vigente, error } = await admin.rpc("drive_recepcion_vigente", { p_token: token });
+    if (error) throw new Rechazo("No se pudo comprobar el acceso. Vuelve a intentar.", 503);
+    if (vigente !== true) return null;
+  }
   if (l.padre_token) {
     const { data: padre } = await admin.from("drive_upload_links").select("activo").eq("token", l.padre_token).maybeSingle();
     if (!padre?.activo) return null;
@@ -202,7 +207,7 @@ async function tandaPermitida(link: Link, token: string, id: unknown) {
   if (!esUuid(id)) throw new Rechazo("Tanda inválida", 400);
   const { data: t } = await admin.from("drive_tandas").select("id, link_token, carpeta_id, nota, avisada_at").eq("id", id).maybeSingle();
   if (!t) throw new Rechazo("No existe o no es de este link", 404);
-  if (t.link_token !== token && !(await dentroDe(t.carpeta_id as string, link.item_id))) throw new Rechazo("No existe o no es de este link", 404);
+  if (t.link_token !== token && (!permisosDe(link.tipo).organizar || !(await dentroDe(t.carpeta_id as string, link.item_id)))) throw new Rechazo("No existe o no es de este link", 404);
   return t as { id: string; link_token: string; carpeta_id: string; nota: string | null; avisada_at: string | null };
 }
 
@@ -251,6 +256,16 @@ function avisarAlEquipo(tanda: string, tipo: "nota" | "comentario", texto: strin
   if (rt?.waitUntil) rt.waitUntil(tarea);
 }
 
+/** Únicamente el servidor llama al trabajador privado. El cron presenta
+ * un pase de una sola ronda, nunca una clave del proyecto. */
+async function trasladarAlNas(): Promise<Response> {
+  const headers = new Headers({ Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" });
+  if (CRON_TOKEN) headers.set("X-Cron-Token", CRON_TOKEN);
+  return await fetch(`${SUPABASE_URL}/functions/v1/drive-aporte-nas`, {
+    method: "POST", headers, body: "{}", redirect: "error",
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "método no permitido" }, 405);
@@ -260,6 +275,17 @@ Deno.serve(async (req) => {
 
   const action = String(body.action ?? "");
   const token = String(body.token ?? "");
+  if (action === "reanudar_nas") {
+    if (!esUuid(body.pase)) return json({ ok: false }, 403);
+    const { data, error } = await admin.rpc("drive_consumir_pase_nas", { p_pase: body.pase });
+    if (error || data !== true) return json({ ok: false }, error ? 503 : 403);
+    try {
+      const r = await trasladarAlNas();
+      const estado = await r.json().catch(() => null);
+      if (!r.ok || !estado?.ok || estado.skip) return json({ ok: false, servicio: r.status, pausa: !!estado?.skip }, 503);
+      return json({ ok: true, pendientes: estado.pendientes, tocados: estado.tocados, errores: estado.errores?.length });
+    } catch { return json({ ok: false }, 503); }
+  }
   if (!token) return json({ error: "sin token" }, 400);
 
   try {
@@ -285,7 +311,7 @@ Deno.serve(async (req) => {
         pedido,
         existe: true, activo: true, tipo: link.tipo, permisos,
         carpeta: di?.nombre ?? null, carpeta_id: permisos.ver ? link.item_id : null,
-        etiqueta: link.nombre ?? null, creadora: await nombreDeLaCreadora(link), del_equipo_id: delEquipo,
+        etiqueta: link.nombre ?? null, creadora: permisos.ver ? await nombreDeLaCreadora(link) : null, del_equipo_id: delEquipo,
       });
     }
 
@@ -319,6 +345,11 @@ Deno.serve(async (req) => {
     if (!link) return json({ error: "El link no es válido o ya fue cerrado." }, 403);
     const permisos = permisosDe(link.tipo);
 
+    // Sin lectura no hay navegación, organización, comentarios ni delegación.
+    if (!permisos.ver && !["iniciar", "confirmar", "nota"].includes(action)) {
+      throw new Rechazo("Este link solo deja subir.", 403);
+    }
+
     // ── Subir ──────────────────────────────────────────────────────────────
     // Pide una URL firmada para subir UN archivo.
     if (action === "iniciar") {
@@ -339,6 +370,7 @@ Deno.serve(async (req) => {
       if (!path.startsWith(token + "/")) return json({ error: "ruta inválida" }, 400);
       const nombre = String(body.nombre_archivo ?? "archivo").slice(0, 300);
       const size = typeof body.size === "number" ? body.size : null;
+      if (!size || !Number.isSafeInteger(size) || size <= 0) throw new Rechazo("Tamaño inválido");
       const quien = (String(body.quien ?? "").trim() || null)?.slice(0, 120) ?? null;
 
       // Ya confirmado (la respuesta anterior se perdió y la página reintenta):
@@ -360,7 +392,7 @@ Deno.serve(async (req) => {
       let dia: string | null = esPedido ? link.item_id : null;
       // COMO DRIVE (30/11/2026): sube a la carpeta abierta; en la raíz del link,
       // a la del día como siempre (el equipo sigue encontrando todo por fecha).
-      if (!esPedido && esUuid(body.carpeta) && body.carpeta !== link.item_id) {
+      if (permisos.ver && !esPedido && esUuid(body.carpeta) && body.carpeta !== link.item_id) {
         dia = (await carpetaPermitida(link, body.carpeta)).id;
       }
       if (!esPedido && !dia) {
@@ -380,32 +412,19 @@ Deno.serve(async (req) => {
         raiz = (suya?.item_id as string | undefined) ?? link.item_id;
       }
 
-      const itemId = crypto.randomUUID();
-      const up = crypto.randomUUID();
-      const storageKey = `${link.tenant_id}/${itemId}`;
-      const { error: eFicha } = await admin.from("drive_items").insert({
-        id: itemId, tenant_id: link.tenant_id, owner_id: link.created_by ?? null, parent_id: dia as string,
-        tipo: "archivo", nombre, mime: mimeDe(nombre), size, storage_key: storageKey, estado: "procesando",
-        tanda_id: tandaId, subido_por_link: token,
+      // La base comprueba los bytes recibidos y guarda ficha y cola juntas.
+      const { data: itemId, error } = await admin.rpc("drive_encolar_aporte", {
+        p_token: token, p_ruta: path, p_bytes: size, p_carpeta: dia, p_raiz: raiz,
+        p_nombre: nombre, p_mime: mimeDe(nombre), p_quien: quien, p_tanda: tandaId,
       });
-      if (eFicha) return json({ error: eFicha.message }, 500);
-
-      // item_id = la carpeta de la creadora (no la del día): con eso se arman
-      // los avisos («llegó contenido de MIMIMOUSE») y los totales por creadora.
-      const { error } = await admin.from("drive_aportes").insert({
-        token, item_id: raiz, tenant_id: link.tenant_id, nombre_archivo: nombre,
-        storage_path: path, size, quien, nas_item_id: itemId, nas_up: up, nas_parte: 0,
-      });
-      if (error) return json({ error: error.message }, 500);
+      if (error?.code === "22023") throw new Rechazo("Archivo incompleto. Vuelve a intentar.", 409);
+      if (error) throw new Rechazo("No se pudo registrar el archivo. Vuelve a intentar.", 503);
+      if (!itemId) return json({ ok: true, repetido: true });
       if (esPedido) await yaSubioAlPedido(token, { itemId, nombre, mime: mimeDe(nombre), size });
 
       // Arranca la migración de una (no esperar al cron). Fire-and-forget.
-      if (CRON_TOKEN) {
-        const tarea = fetch(`${SUPABASE_URL}/functions/v1/drive-aporte-nas`, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${SERVICE_KEY}`, "X-Cron-Token": CRON_TOKEN, "Content-Type": "application/json" },
-          body: "{}",
-        }).then(() => {}, () => {});
+      {
+        const tarea = trasladarAlNas().then((r) => r.body?.cancel()).catch(() => {});
         // deno-lint-ignore no-explicit-any
         const rt = (globalThis as any).EdgeRuntime;
         if (rt?.waitUntil) rt.waitUntil(tarea); else await tarea.catch(() => {});
