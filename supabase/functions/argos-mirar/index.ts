@@ -382,6 +382,12 @@ Deno.serve(async (req: Request) => {
   if (cfg.empresa_por_turno && !CLAVE_PANTALLAS) return json({ ok: false, error: "sin-clave-pantallas" }, 503);
   const cfgFila = cfg as Record<string, unknown> | null;
   const embudo = configEmbudo(cfgFila);
+  // La muestra aleatoria se conserva en instalaciones clásicas. Por turno
+  // no se compra una segunda revisión de copias o herramientas ya conocidas.
+  if (cfg.empresa_por_turno) {
+    if (!embudo.activos) return json({ ok: false, error: "filtros-inactivos" }, 503);
+    embudo.azar = 0;
+  }
   // Con la conexión exclusiva de pantallas nunca analizar sin límite ni aviso.
   if (CLAVE_PANTALLAS && (!embudo.listo || cfg.avisar_captura !== true ||
       !(Number(cfg.argos_tope_dia_usd) > 0 && Number(cfg.argos_tope_dia_usd) <= 2) ||
@@ -393,6 +399,10 @@ Deno.serve(async (req: Request) => {
   // 3) Pantallazos recientes SIN veredicto; el más reciente de cada persona; se
   //    saltan las personas juzgadas hace menos de REJUZGAR_MIN (cuota).
   const ahora = Date.now();
+  // El escritorio entrega los tramos de uso en lotes. Dejar que lleguen
+  // antes de elegir UNA foto por persona. El NAS sigue recibiendo al instante.
+  const esperaApp = cfg.empresa_por_turno ? 120_000 : 0;
+  const hastaISO = new Date(ahora - esperaApp).toISOString();
   const desdeISO = new Date(ahora - VENTANA_MIN * 60_000).toISOString();
   const [{ data: filas, error: qErr }, { data: recientes }] = await Promise.all([
     admin
@@ -401,13 +411,14 @@ Deno.serve(async (req: Request) => {
       .eq("tipo", "pantalla")
       .is("veredicto", null)
       .gte("created_at", desdeISO)
+      .lte("created_at", hastaISO)
       .order("created_at", { ascending: false })
       .limit(400),
     admin
       .from("monitor_capturas")
       .select("user_id")
       .not("veredicto", "is", null)
-      .gte("created_at", new Date(ahora - REJUZGAR_MIN * 60_000).toISOString())
+      .gte("created_at", new Date(ahora - esperaApp - REJUZGAR_MIN * 60_000).toISOString())
       .limit(1000),
   ]);
   if (qErr) { await diag("query_error", { error: qErr.message }); return json({ ok: false, error: "query", detalle: qErr.message }, 500); }
@@ -439,6 +450,7 @@ Deno.serve(async (req: Request) => {
   ]);
   const tenantDe = new Map<string, string>();
   for (const m of (miembros ?? []) as Array<{ user_id: string; tenant_id: string }>) {
+    if (cfg.empresa_por_turno && m.tenant_id !== cfg.empresa_por_turno) continue;
     if (!tenantDe.has(m.user_id)) tenantDe.set(m.user_id, m.tenant_id);
   }
   const contextoDe = new Map<string, Contexto>();
@@ -466,8 +478,16 @@ Deno.serve(async (req: Request) => {
     if (gErr) await diag("tope_error", { error: gErr.message });
     else gastoHoy = g as Record<string, unknown>;
   }
-  const { presupuesto, precioFoto, precioChica } = presupuestoDe(gastoHoy, embudo.listo ? cfgFila : null);
-  await diag("embudo", { franjas_10min: !!cfg.empresa_por_turno, activo: embudo.activos, azar: embudo.azar, filtradas: filtros.size, gasto_hoy: presupuesto.usd, tope: presupuesto.tope, ahorro: presupuesto.ahorro });
+  // El tope base sigue intacto. Solo el servidor puede autorizar y cerrar
+  // una ampliación temporal. Cada reserva vuelve a verificar su vigencia.
+  let limites = cfgFila;
+  if (cfg.empresa_por_turno && gastoHoy) {
+    const { data, error } = await admin.rpc("argos_tope_vigente");
+    if (!error && Number(data) === 4 && Number(cfg.argos_tope_dia_usd) === 2)
+      limites = { ...cfgFila, argos_tope_dia_usd: 4 };
+  }
+  const { presupuesto, precioFoto, precioChica } = presupuestoDe(gastoHoy, embudo.listo ? limites : null);
+  await diag("embudo", { espera_app_s: esperaApp / 1000, franjas_10min: !!cfg.empresa_por_turno, activo: embudo.activos, azar: embudo.azar, filtradas: filtros.size, gasto_hoy: presupuesto.usd, tope: presupuesto.tope, ahorro: presupuesto.ahorro });
   const etapas: Record<string, number> = {};
   const contar = (k: string) => { etapas[k] = (etapas[k] ?? 0) + 1; };
 
@@ -554,6 +574,12 @@ Deno.serve(async (req: Request) => {
   let cortar = false;
   const procesar = async (f: (typeof pendientes)[number]): Promise<void> => {
     // Filtros 1 y 2: sin bajar la foto ni llamar a ninguna IA.
+    // Un fallo del filtro o de la pertenencia no se interpreta como
+    // aplicación desconocida. Reintentar en otra ronda sin enviar la imagen.
+    if (cfg.empresa_por_turno && (!filtros.has(f.id) || !tenantDe.has(f.user_id))) {
+      contar("sin_contexto");
+      return;
+    }
     let paso: Paso = pasoInicial(embudo, filtros.get(f.id), Math.random(), presupuesto.ahorro);
     if (paso.tipo === "saltar") { await guardarSalto(f, paso.salto); return; }
     // La primera mirada se reserva ANTES de bajar la foto: si no cabe en el
