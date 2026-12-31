@@ -53,7 +53,11 @@ function abrirTurno() {
       { estado: "activo", inicio: h("08:15"), fin: h("10:00") },
       { estado: "sin_camara", inicio: h("10:00"), fin: h("10:05") },
     ],
-    pausas: [],
+    pausas: [
+      { kind: "bano", inicio: h("08:26"), fin: h("08:29"), autoCerrada: false },
+      { kind: "bano", inicio: h("09:20"), fin: h("09:26"), autoCerrada: false },
+      { kind: "almuerzo", inicio: h("12:30"), fin: h("12:58"), autoCerrada: false },
+    ],
     avisos: [{ tipo: "camara_apagada", at: h("10:01"), escalado: true, cerrado: true }],
     marcas: [{ inicio: h("08:15"), fin: h("16:00"), cierre: null }],
   }, h("17:00"));
@@ -84,7 +88,9 @@ describe("Turno en el teléfono", () => {
     expect(persona).toHaveTextContent("hr.flex.chip.porRevisar 2");
     expect(persona).toHaveTextContent("hr.turno.franja.aviso1 1");
     expect(screen.getByTestId("fuera-camara")).toHaveTextContent("hr.turno.cam.vez");
-    fireEvent.click(persona);
+    expect(persona).toHaveTextContent("hr.turno.franja.bano hr.turno.idas 2 · hr.turno.pausas.minutos 9 10");
+    expect(persona).toHaveTextContent("hr.turno.franja.comida hr.turno.pausas.minutos 28 30");
+    fireEvent.click(within(persona).getByText("hr.turno.franja.bano"));
     expect(screen.getByText(`/hr/expediente/u1?dia=${dia}`)).toBeInTheDocument();
   });
 

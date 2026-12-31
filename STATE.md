@@ -1,6 +1,6 @@
 # Estado del Proyecto — Maven CRM (v3)
 
-> 31 dic · Argos comprueba la entrada del turno y los destinatarios, retoma al volver de una pausa y usa audios locales si falla la voz. El NAS reintenta copias sin repetir la IA. Verificar altavoces de los equipos, marcas sin salida con RR. HH. y primera entrega semanal.
+> 31 dic · Argos comprueba la entrada del turno y los destinatarios, retoma al volver de una pausa y usa audios locales si falla la voz. El NAS reintenta copias sin repetir la IA. Se incorpora la vista de pausas y la carga en paralelo de #467. Verificar altavoces de los equipos, marcas sin salida con RR. HH. y primera entrega semanal.
 
 > 31 dic · [Reglas de Argos](docs/argos-reglas-recuperadas.md) recuperadas para KASH. Comparación y aplicaciones antes de IA, un reporte por episodio, tres evidencias distintas por turno, cobertura técnica y lectura del NAS. Verificados 6/6 avisos diarios y reinicio con tope US$2. Pendientes primer cierre semanal, altavoz y comprobar dos equipos en su siguiente turno.
 

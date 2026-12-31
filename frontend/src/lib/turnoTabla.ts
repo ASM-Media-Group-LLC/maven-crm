@@ -11,7 +11,7 @@
 //
 // Aquí solo hay cuentas puras (se prueban sin red). Los datos los trae
 // hooks/useTurnoTabla.ts de tablas que ya existen: cowork_tiempo_segmentos,
-// cowork_breaks, argos_nudges, turno_marcas y el horario de cada persona.
+// cowork_breaks, turno_pausas, argos_nudges, turno_marcas y el horario de cada persona.
 
 import { hhmmBogota, opcionQueCuenta, ultimaOpcionDelDia, ventanasDelDia, type OpcionHorario, type TipoHorario } from "@/lib/tipoHorario";
 
@@ -249,6 +249,30 @@ export type Motivo =
 const PESO: Record<Nivel, number> = { ok: 0, ambar: 1, rojo: 2 };
 export const peor = (...n: Nivel[]): Nivel => n.reduce((a, b) => (PESO[b] > PESO[a] ? b : a), "ok" as Nivel);
 
+/** Mismo criterio que pausas_tramos: si la pausa pasa del menú a Cowork sin
+ * interrupción, el tramo compartido cuenta una sola vez. Solo para una persona
+ * y una ventana ya filtradas. Una pausa abierta conserva su estado. */
+function unirPausas(pausas: Pausa[]): Pausa[] {
+  const ultimas = new Map<string, Pausa>();
+  const unidas: Pausa[] = [];
+  for (const p of pausas) {
+    if (p.fin != null && p.fin <= p.inicio) continue;
+    const grupo = p.kind === "break" ? "almuerzo" : p.kind;
+    const anterior = ultimas.get(grupo);
+    if (anterior && p.inicio <= (anterior.fin ?? Infinity)) {
+      if (anterior.fin != null && (p.fin == null || p.fin > anterior.fin)) {
+        anterior.fin = p.fin;
+        anterior.autoCerrada = p.autoCerrada;
+      }
+    } else {
+      const nueva = { ...p };
+      ultimas.set(grupo, nueva);
+      unidas.push(nueva);
+    }
+  }
+  return unidas;
+}
+
 /** Arma la fila de una persona para un día. `ahora` permite probar sin reloj. */
 export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTurno {
   const { horario: h, opcionNombre } = horarioEfectivo(dia, p);
@@ -256,7 +280,7 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
   const { desde: v0, hasta: v1 } = ventanaDatos(dia, h);
   const dentro = (x: number) => x >= v0 && x < v1;
   const segs = p.segmentos.filter((s) => dentro(s.inicio) && s.fin > s.inicio).sort((a, b) => a.inicio - b.inicio);
-  const pausas = p.pausas.filter((x) => dentro(x.inicio)).sort((a, b) => a.inicio - b.inicio);
+  const pausas = unirPausas(p.pausas.filter((x) => dentro(x.inicio)).sort((a, b) => a.inicio - b.inicio));
   const avisos = p.avisos.filter((a) => dentro(a.at)).sort((a, b) => a.at - b.at);
   const marcas = p.marcas.filter((m) => dentro(m.inicio)).sort((a, b) => a.inicio - b.inicio);
 
@@ -300,12 +324,18 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
   else if (tardeMin != null) nivelLlegada = tardeMin >= UMBRALES.tardeRojoMin ? "rojo" : "ambar";
   if (antesMin != null) nivelLlegada = peor(nivelLlegada, antesMin >= UMBRALES.antesRojoMin ? "rojo" : "ambar");
 
+  // Sin turno fijo, una pausa de hoy sigue corriendo mientras sea reciente,
+  // igual que en «Activo ahora». Una salida antigua sin regreso no suma horas.
+  const corriendo = (x: Pausa) => x.fin == null && x.inicio <= ahora &&
+    (turno ? !terminado : ahora < v1 && ahora - x.inicio < 3 * 3_600_000);
+  const finPausa = (x: Pausa) => x.fin ?? (corriendo(x) ? ahora : x.inicio);
+
   // COMIDA: almuerzo + break juntos (el dueño: «son lo mismo»). Las de 0 min no cuentan.
   // Las de menos de un minuto (marcó y desmarcó) no cuentan.
   const comidas = pausas.filter((x) => (x.kind === "almuerzo" || x.kind === "break") && (x.fin == null || x.fin - x.inicio >= 60_000));
-  const comidaMs = comidas.reduce((s, x) => s + ((x.fin ?? (terminado ? x.inicio : ahora)) - x.inicio), 0);
+  const comidaMs = comidas.reduce((s, x) => s + (finPausa(x) - x.inicio), 0);
   const comidaMin = min(comidaMs);
-  const abiertaComida = comidas.find((x) => x.fin == null && !terminado) ?? null;
+  const abiertaComida = comidas.find(corriendo) ?? null;
   const comidaDeMas = Math.max(0, comidaMin - h.comidaMin);
   let nivelComida: Nivel = "ok";
   if (h.comidaMin === 0 && comidas.length) nivelComida = "ambar";
@@ -314,8 +344,8 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
 
   // BAÑO: saldo del día (10 min), no por ida. Las idas de menos de 30 s no cuentan.
   const banos = pausas.filter((x) => x.kind === "bano" && (x.fin == null || x.fin - x.inicio >= 30_000));
-  const banoMin = min(banos.reduce((s, x) => s + ((x.fin ?? (terminado ? x.inicio : ahora)) - x.inicio), 0));
-  const abiertoBano = banos.find((x) => x.fin == null && !terminado) ?? null;
+  const banoMin = min(banos.reduce((s, x) => s + (finPausa(x) - x.inicio), 0));
+  const abiertoBano = banos.find(corriendo) ?? null;
   const banoDeMas = Math.max(0, banoMin - h.banoMin);
   const nivelBano: Nivel = banoDeMas > UMBRALES.banoRojoMin ? "rojo" : banoDeMas > 0 ? "ambar" : "ok";
 
@@ -369,7 +399,7 @@ export function armarFila(dia: string, p: EntradaPersona, ahora: number): FilaTu
   };
   const franja: TramoFranja[] = segs.map((x) => ({ tipo: ESTADO[x.estado] ?? "trabajo", inicio: x.inicio, fin: x.fin }));
   for (const x of pausas) {
-    const fin = x.fin ?? (terminado ? x.inicio : ahora);
+    const fin = finPausa(x);
     if (fin - x.inicio < 30_000) continue;
     franja.push({ tipo: x.kind === "bano" ? "bano" : "comida", inicio: x.inicio, fin });
   }

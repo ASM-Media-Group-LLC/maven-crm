@@ -47,6 +47,17 @@ const TABLAS: Record<string, unknown[]> = {
   tenant_owners: [{ user_id: "yo" }],
   monitor_config: [{ activo: true, intervalo_ia_seg: 120, avisar_supervisor: true, vigilancia_app: false, avisar_captura: true }],
   profiles: GENTE.map((g) => ({ id: g.id, full_name: g.nombre, avatar_url: null, avatar_seed: g.seed || null, deleted_at: null })),
+  cowork_tiempo_segmentos: enVivo.map((g) => ({
+    user_id: g.id, estado: "activo", started_at: hace(120), last_seen_at: hace(0), ended_at: null,
+  })),
+  cowork_breaks: [
+    { user_id: "u1", kind: "bano", started_at: hace(18), ended_at: hace(12), auto_closed: false },
+    { user_id: "u1", kind: "almuerzo", started_at: hace(65), ended_at: hace(37), auto_closed: false },
+  ],
+  turno_pausas: [
+    { user_id: "u1", kind: "bano", inicio: hace(90), fin: hace(87) },
+    { user_id: "u2", kind: "almuerzo", inicio: hace(12), fin: null },
+  ],
   monitor_capturas: enVivo.flatMap((g, i) => [
     { user_id: g.id, tipo: "pantalla", path: `p/${g.id}.jpg`, nas_path: null, en_nas: false, fuera_de_lugar: !!g.fuera, veredicto: g.app || null, created_at: hace(1 + i) },
     { user_id: g.id, tipo: "camara", path: `c/${g.id}.jpg`, nas_path: null, en_nas: false, fuera_de_lugar: null, veredicto: null, created_at: hace(1 + i) },

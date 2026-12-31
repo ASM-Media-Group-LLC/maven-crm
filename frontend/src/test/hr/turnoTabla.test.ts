@@ -52,6 +52,48 @@ describe("tabla del turno", () => {
     expect(f.nivelComida).toBe("rojo"); // 12 min de más
   });
 
+  it("suma el menú y Cowork una sola vez aunque los intervalos se solapen o se toquen", () => {
+    const pausas = [
+      { kind: "bano", inicio: h("18:01"), fin: h("18:03"), autoCerrada: false },
+      { kind: "bano", inicio: h("18:00"), fin: h("18:02"), autoCerrada: false },
+      { kind: "bano", inicio: h("19:00"), fin: h("19:06"), autoCerrada: false },
+      { kind: "almuerzo", inicio: h("20:00"), fin: h("20:05"), autoCerrada: false },
+      { kind: "break", inicio: h("20:05"), fin: h("20:28"), autoCerrada: false },
+    ];
+    const f = armarFila(DIA, persona({ pausas }), FIN_DEL_DIA);
+    expect(f.banos).toBe(2);
+    expect(f.banoMin).toBe(9);
+    expect(f.banoTramos?.[0]).toEqual({ inicio: h("18:00"), fin: h("18:03") });
+    expect(f.comida).toHaveLength(1);
+    expect(f.comidaMin).toBe(28);
+    expect(pausas[1].fin).toBe(h("18:02"));
+  });
+
+  it("mantiene abierta la pausa en curso y separa otra de tipo distinto", () => {
+    const f = armarFila(DIA, persona({ pausas: [
+      { kind: "almuerzo", inicio: h("17:45"), fin: h("18:01"), autoCerrada: false },
+      { kind: "bano", inicio: h("18:00"), fin: h("18:03"), autoCerrada: false },
+      { kind: "bano", inicio: h("18:02"), fin: null, autoCerrada: false },
+    ] }), h("18:04"));
+    expect(f.banos).toBe(1);
+    expect(f.banoMin).toBe(4);
+    expect(f.banoAhora).not.toBeNull();
+    expect(f.comidaMin).toBe(16);
+  });
+
+  it("muestra el tiempo en curso sin turno fijo y no prolonga una pausa histórica sin cierre", () => {
+    const libre = persona({
+      horario: { ...persona().horario, entrada: null, salida: null, confirmado: false },
+      pausas: [{ kind: "almuerzo", inicio: h("17:10"), fin: null, autoCerrada: false }],
+    });
+    const actual = armarFila(DIA, libre, h("17:22"));
+    expect(actual.comidaMin).toBe(12);
+    expect(actual.comidaAhora).toBe(h("17:10"));
+    const historica = armarFila(DIA, libre, FIN_DEL_DIA);
+    expect(historica.comidaMin).toBe(0);
+    expect(historica.comidaAhora).toBeNull();
+  });
+
   it("el baño es un saldo del día: 14 de 10 min es ámbar", () => {
     const f = armarFila(DIA, persona({
       pausas: [
