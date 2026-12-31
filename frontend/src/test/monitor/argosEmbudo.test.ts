@@ -156,7 +156,7 @@ describe("tope del día (USD 1,50): nunca se pasa", () => {
     expect(edge).toMatch(/if \(dl\.error \|\| !dl\.data\) \{\s*presupuesto\.liberar\(reserva\);/);
     expect(edge).toMatch(/if \(!chica\) presupuesto\.liberar\(precioChica\)/);
     expect(edge).toMatch(/paso\.tipo === "argos" && !presupuesto\.reservar\(precioFoto\)\) \{[\s\S]{0,200}saltoSinPresupuesto\(paso, chica\)/);
-    expect(edge).toMatch(/const res = await juzgar\(promptDe\(f\.user_id\), b64\);\s*if \(!res\) \{\s*presupuesto\.liberar\(precioFoto\);/);
+    expect(edge).toMatch(/const res = await juzgar\(promptDe\(f\.user_id\), b64, f\.id\);\s*if \(!res\) \{\s*presupuesto\.liberar\(precioFoto\);/);
     expect(migracion).toMatch(/argos_tope_dia_usd numeric default 1\.50/);
     expect(migracion).toMatch(/argos_revision_azar numeric not null default 0\.10/);
   });
