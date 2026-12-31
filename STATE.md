@@ -1,5 +1,8 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Evaluador activo en Maven de Backstage Continuidad. Verificados tres perfiles ficticios, diez criterios, cuatro destinatarios internos con alcance y cierre automático. Para el anfitrión limitado registrar primero cowork_anfitriones y después cowork_memberships en la misma transacción (dos Coworks, cero adicionales). Falta observar el primer resultado real.
+> Los avisos del monitor se prueban con argos_restaurar_reglas.ts y Messenger con sus propias tablas. El conector automático aún debe autorizar la organización de continuidad. Nunca usar la referencia antigua de .temp.
+
 > 31 dic · Evaluador. Resultado y cierre juntos, aviso interno con enlace al historial y alcance por examinador. scripts/recuperacion/roleplay-resultados-kash.sql requiere la activación privada en la base exclusiva y verificar los cuatro destinatarios. Ensayo en supabase/tests/roleplay_resultados.ts.
 
 > 31 dic · Roleplay en KASH recuperada se muestra solo con permiso de evaluación. La prueba de buzón anterior se aísla del proyecto recuperado. Ensayo de recuperación, criterios y cierre en supabase/tests/roleplay_recuperar_kash.ts. Confirmar en producción los dos Coworks y las prácticas con John.

@@ -60,7 +60,11 @@ try {
   await assert.rejects(exec(resultados), /independiente/);
   await exec("update tenants set active=false where slug='otra'");
   await exec(resultados);
+  const idsReglas = () => db.query("select oid::text,polname from pg_policy where polrelid in ('notifications'::regclass,'chatter_sessions'::regclass) and polname in ('resultados_solo_desde_servidor','practica_borrado_autorizado') order by polname");
+  const originales = (await idsReglas()).rows;
+  assert.equal(originales.length,2);
   await exec(resultados);
+  assert.deepEqual((await idsReglas()).rows,originales, "La recuperación debe conservar las políticas existentes");
   await exec(`
     create policy historial on chatter_sessions for select to authenticated using(public.has_chatter_global_scope(auth.uid()));
     create policy notas on chatter_evaluations for select to authenticated using(public.has_chatter_global_scope(auth.uid()));

@@ -88,12 +88,32 @@ begin
 end $$;
 
 -- Una credencial vieja no puede duplicar el aviso ni elegir los destinatarios.
-drop policy if exists resultados_solo_desde_servidor on public.notifications;
-create policy resultados_solo_desde_servidor on public.notifications as restrictive
-  for insert to authenticated with check (type <> 'chatter_evaluation');
-drop policy if exists practica_borrado_autorizado on public.chatter_sessions;
-create policy practica_borrado_autorizado on public.chatter_sessions as restrictive
-  for delete to authenticated using (public.has_permission((select auth.uid()),'Chatters','Borrar Historial'));
+-- Al repetir la recuperación se conservan las políticas y sus dependencias.
+do $politicas$
+begin
+  if exists (select from pg_policies where schemaname='public' and (
+      (tablename='notifications' and policyname='resultados_solo_desde_servidor'
+        and (permissive<>'RESTRICTIVE' or cmd<>'INSERT')) or
+      (tablename='chatter_sessions' and policyname='practica_borrado_autorizado'
+        and (permissive<>'RESTRICTIVE' or cmd<>'DELETE'))
+  )) then raise exception 'Revisar las políticas previas del evaluador'; end if;
+  if not exists (select from pg_policies where schemaname='public' and tablename='notifications'
+        and policyname='resultados_solo_desde_servidor') then
+    create policy resultados_solo_desde_servidor on public.notifications as restrictive
+      for insert to authenticated with check (type <> 'chatter_evaluation');
+  else
+    alter policy resultados_solo_desde_servidor on public.notifications
+      to authenticated with check (type <> 'chatter_evaluation');
+  end if;
+  if not exists (select from pg_policies where schemaname='public' and tablename='chatter_sessions'
+        and policyname='practica_borrado_autorizado') then
+    create policy practica_borrado_autorizado on public.chatter_sessions as restrictive
+      for delete to authenticated using (public.has_permission((select auth.uid()),'Chatters','Borrar Historial'));
+  else
+    alter policy practica_borrado_autorizado on public.chatter_sessions
+      to authenticated using (public.has_permission((select auth.uid()),'Chatters','Borrar Historial'));
+  end if;
+end $politicas$;
 
 -- No basta ser el autor del veredicto. La práctica también debe estar asignada
 -- al evaluador. Una nota no se puede trasladar a una sesión distinta.
@@ -134,6 +154,5 @@ begin
   return new;
 end $$;
 revoke all on function public.chatter_resultado_guardado() from public,anon,authenticated;
-drop trigger if exists guardar_resultado_interno on public.chatter_evaluations;
-create trigger guardar_resultado_interno after insert or update of session_id,examiner_user_id
+create or replace trigger guardar_resultado_interno after insert or update of session_id,examiner_user_id
   on public.chatter_evaluations for each row execute function public.chatter_resultado_guardado();
