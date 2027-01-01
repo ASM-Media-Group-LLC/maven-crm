@@ -12,14 +12,21 @@
 // Es POR PESTAÑA a propósito (una recarga también lo es), así que no va a
 // localStorage; `llamadaEnMaven.ts` cubre el caso entre pestañas para otra cosa.
 
-const salasConectadas = new Set<string>();
+// Un cierre puede llegar después de que otra instancia ya volvió a la
+// misma sala. Solo se retira la marca de la conexión que terminó.
+const salasConectadas = new Map<string, Set<object | string>>();
 
-export function marcarLlamadaActiva(sala: string): void {
-  salasConectadas.add(sala);
+export function marcarLlamadaActiva(sala: string, instancia?: object): void {
+  const conexionesDeSala = salasConectadas.get(sala) ?? new Set<object | string>();
+  conexionesDeSala.add(instancia ?? sala);
+  salasConectadas.set(sala, conexionesDeSala);
 }
 
-export function quitarLlamadaActiva(sala: string): void {
-  salasConectadas.delete(sala);
+export function quitarLlamadaActiva(sala: string, instancia?: object): void {
+  const conexionesDeSala = salasConectadas.get(sala);
+  if (!conexionesDeSala) return;
+  conexionesDeSala.delete(instancia ?? sala);
+  if (!conexionesDeSala.size) salasConectadas.delete(sala);
 }
 
 /**
@@ -33,7 +40,7 @@ export function quitarLlamadaActiva(sala: string): void {
 let conexiones = 0;
 export function marcarConexionEnCurso(sala: string): () => void {
   const marca = `conectando:${sala}:${++conexiones}`;
-  salasConectadas.add(marca);
+  marcarLlamadaActiva(marca);
   return () => { salasConectadas.delete(marca); };
 }
 
@@ -63,7 +70,7 @@ export function protegerLlamadaDeRecarga(): () => void {
 /** ¿Hay una llamada que una recarga cortaría? */
 export function hayLlamadaActiva(): boolean {
   if (protecciones.size > 0) return true;
-  for (const sala of salasConectadas) if (!esSalaDelHub(sala)) return true;
+  for (const sala of salasConectadas.keys()) if (!esSalaDelHub(sala)) return true;
   return false;
 }
 
