@@ -4,6 +4,9 @@
 > 1 ene · Repuesto meet-guest. Ensayo de 565 tablas con scripts/recuperacion/ensayar-tablas.sh y controles de adjuntos, versiones, envío y grabaciones actualizados.
 > Pendiente validar una llamada de usuarios, permisos históricos, expedientes y restauración integral fuera de producción. No reconstruir turnos ni horarios a partir de los cortes.
 
+> 1 ene · Nuevo procedimiento local en scripts/respaldo para guardar código, estructura y filas cifradas en dos discos con verificación de lectura. No publica datos ni cambia producción.
+> Pendiente automatización, copia de los objetos de Storage y ensayo completo en un entorno aislado. Mantener las llaves privadas fuera de los respaldos.
+
 > 31 dic · Cowork distingue la pérdida de señal de una salida. Solo se puede reanudar la misma sala fija con la misma jornada abierta durante 15 minutos tras el barrido. Ejecutar supabase/tests/cowork_reanudar_tras_corte.ts. Servidor v14 publicado. Falta observar el próximo corte real.
 > El ensayo del menú de Correo espera a que Tiptap cierre el editor antes de retirar la ventana simulada.
 
