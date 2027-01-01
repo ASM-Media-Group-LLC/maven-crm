@@ -1,5 +1,8 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 1 ene · Llamadas probadas con dos clientes, audio y pantalla tras dos cortes. Oficina y grabaciones repuestas, versiones privadas con control de empresa. Ver docs/restauracion-maven-enero.md.
+> Pendiente validar una llamada de usuarios, permisos históricos, expedientes y restauración integral fuera de producción. No reconstruir turnos ni horarios a partir de los cortes.
+
 > 31 dic · Cowork distingue la pérdida de señal de una salida. Solo se puede reanudar la misma sala fija con la misma jornada abierta durante 15 minutos tras el barrido. Ejecutar supabase/tests/cowork_reanudar_tras_corte.ts. Servidor v14 publicado. Falta observar el próximo corte real.
 > El ensayo del menú de Correo espera a que Tiptap cierre el editor antes de retirar la ventana simulada.
 

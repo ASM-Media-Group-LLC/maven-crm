@@ -36,7 +36,7 @@ import {
   type DocumentoParaHistorial, type FilaDeVersion,
 } from "./historial.ts";
 import { EN_BLANCO } from "./plantillas.ts";
-import { firmar, verificar } from "./jwt.ts";
+import { firmar, verificar, firmaDelEditor } from "./jwt.ts";
 import {
   adivinarDelimitador, codigoDePagina, comoSeAbre, configDeEdicion, configDeVista, errorDeConversion, esDelServidor,
   esUuid, filasDeVersion, formatoDeOffice, nombreSinExtension, pedidoDeConversion, queHacerConElAviso, restauradaEl,
@@ -110,6 +110,21 @@ async function subir(llave: string, bytes: Uint8Array, tipo: string): Promise<vo
     headers: { "Content-Type": tipo },
   });
   if (!resp.ok) throw new HttpError(`No se pudo guardar el archivo (R2 ${resp.status})`, 502);
+}
+
+// No dejar una tarjeta que se queda «cargando» si falla el primer guardado.
+// La limpieza solo alcanza la ficha recién creada, todavía sin archivo.
+async function inicializarArchivo(admin: SupabaseClient, id: string, llave: string, bytes: Uint8Array, ext: string) {
+  try {
+    await subir(llave, bytes, MIME[ext]);
+    const { error } = await admin.from("documents")
+      .update({ storage_key: llave, size_bytes: bytes.length })
+      .eq("id", id).is("storage_key", null).select("id").single();
+    if (error) throw new HttpError("No se pudo registrar el archivo en Documentos", 502);
+  } catch (e) {
+    await admin.from("documents").delete().eq("id", id).is("storage_key", null);
+    throw e;
+  }
 }
 
 const MIME: Record<string, string> = {
@@ -286,7 +301,7 @@ async function hayEspacioParaEditar(
 /** Baja una URL entera a memoria, cortando si pasa del tope: un archivo más
  *  grande de lo que dice la ficha no puede tumbar la edge. */
 async function bajarConTope(url: string, tope: number, cabeceras: Record<string, string> = {}): Promise<Uint8Array> {
-  const r = await fetch(url, { headers: cabeceras, signal: AbortSignal.timeout(90_000) });
+  const r = await fetch(url, { headers: cabeceras, redirect: "error", signal: AbortSignal.timeout(90_000) });
   if (!r.ok || !r.body) throw new HttpError(`No se pudo leer el archivo (${r.status})`, 502);
   const partes: Uint8Array[] = [];
   let total = 0;
@@ -321,6 +336,7 @@ async function convertirConOnlyOffice(
   if (secreto) {
     cuerpo.token = await firmar(pedido, secreto);
     cabeceras.Authorization = `Bearer ${await firmar({ payload: pedido }, secreto)}`;
+    cabeceras.AuthorizationJwt = cabeceras.Authorization;
   }
   // Con `async: false` ONLYOFFICE contesta cuando termina o, si tarda, con el
   // porcentaje: se vuelve a preguntar con la MISMA llave hasta que termine.
@@ -368,9 +384,9 @@ Deno.serve(async (req) => {
     if (tokenGuardado) {
       const cuerpo = await req.json().catch(() => ({} as Record<string, unknown>));
 
-      if (secretoOO) {
-        const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "") ||
-          String(cuerpo.token ?? "");
+      if (!secretoOO) return responder({ error: 1 });
+      {
+        const jwt = firmaDelEditor(req.headers, cuerpo.token);
         if (!jwt || !(await verificar(jwt, secretoOO))) {
           // ⚠️ Se responde 200 con error:1 y no un 4xx: ONLYOFFICE reintenta el
           // aviso ante cualquier respuesta que no entienda, y un rechazo mal
@@ -396,8 +412,8 @@ Deno.serve(async (req) => {
       if (estado !== 2 && estado !== 6) return responder({ error: 0 });
 
       const deDonde = String(cuerpo.url ?? "");
-      if (!deDonde) {
-        console.error("[oficina-doc] aviso de guardado sin url");
+      if (!esDelServidor(deDonde, Deno.env.get("ONLYOFFICE_URL") ?? "")) {
+        console.error("[oficina-doc] dirección de guardado inesperada");
         return responder({ error: 1 });
       }
 
@@ -408,38 +424,17 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (!doc) return responder({ error: 1 });
 
-      const bajado = await fetch(deDonde);
-      if (!bajado.ok) {
-        console.error("[oficina-doc] no se pudo bajar de ONLYOFFICE:", bajado.status);
-        return responder({ error: 1 });
-      }
-      const bytes = new Uint8Array(await bajado.arrayBuffer());
+      const bytes = await bajarConTope(deDonde, TOPE_VISTA);
 
       const nuevaVersion = (doc.version as number) + 1;
-      const llave = `documentos/${doc.id}/v${nuevaVersion}.${doc.extension}`;
+      const llave = `documentos/${doc.id}/v${nuevaVersion}-${crypto.randomUUID()}.${doc.extension}`;
       await subir(llave, bytes, MIME[doc.extension as string] ?? "application/octet-stream");
 
-      // La versión ANTERIOR queda registrada antes de mover el puntero: si algo
-      // falla después, el archivo viejo sigue siendo el vigente.
-      if (doc.storage_key) {
-        await admin.from("document_versions").insert({
-          document_id: doc.id,
-          version: doc.version,
-          storage_key: doc.storage_key,
-          saved_by: permiso.user_id,
-        });
-      }
-
-      await admin
-        .from("documents")
-        .update({
-          storage_key: llave,
-          size_bytes: bytes.length,
-          version: nuevaVersion,
-          updated_by: permiso.user_id,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", doc.id);
+      const { error: errorVersion } = await admin.rpc("oficina_publicar_version", {
+        p_documento: doc.id, p_editor: permiso.user_id, p_version: doc.version,
+        p_archivo: llave, p_bytes: bytes.length,
+      });
+      if (errorVersion) return responder({ error: 1 });
 
       console.log(`[oficina-doc] ${doc.id} guardado v${nuevaVersion} (${bytes.length} bytes)`);
       return responder({ error: 0 });
@@ -454,9 +449,9 @@ Deno.serve(async (req) => {
     const permisoDrive = url.searchParams.get("guardar_drive");
     if (permisoDrive) {
       const cuerpo = await req.json().catch(() => ({} as Record<string, unknown>));
-      if (secretoOO) {
-        const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "") ||
-          String(cuerpo.token ?? "");
+      if (!secretoOO) return responder({ error: 1 });
+      {
+        const jwt = firmaDelEditor(req.headers, cuerpo.token);
         if (!jwt || !(await verificar(jwt, secretoOO))) {
           console.error("[oficina-doc] aviso del Drive con firma inválida");
           return responder({ error: 1 });
@@ -553,6 +548,8 @@ Deno.serve(async (req) => {
     const { data: auth } = await comoLaPersona.auth.getUser();
     if (!auth?.user) throw new HttpError("Sesión inválida", 401);
     const user = auth.user;
+    const { data: miembro, error: eMiembro } = await comoLaPersona.rpc("oficina_misma_empresa", { p_persona: user.id });
+    if (eMiembro || !miembro) throw new HttpError("No se pudo validar la empresa de la sesión", eMiembro ? 503 : 403);
 
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const accion = String(body.action ?? "");
@@ -588,11 +585,7 @@ Deno.serve(async (req) => {
       const bin = atob(EN_BLANCO[extension]);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      await subir(llave, bytes, MIME[extension]);
-      await admin
-        .from("documents")
-        .update({ storage_key: llave, size_bytes: bytes.length })
-        .eq("id", id);
+      await inicializarArchivo(admin, id, llave, bytes, extension);
 
       return responder({ id });
     }
@@ -628,8 +621,7 @@ Deno.serve(async (req) => {
       if (error) throw new HttpError(error.message, 400);
       const id = (fila as { id: string }).id;
       const llave = `documentos/${id}/v1.xlsx`;
-      await subir(llave, bytes, MIME.xlsx);
-      await admin.from("documents").update({ storage_key: llave, size_bytes: bytes.length }).eq("id", id);
+      await inicializarArchivo(admin, id, llave, bytes, "xlsx");
       return responder({ id });
     }
 
@@ -656,7 +648,11 @@ Deno.serve(async (req) => {
       // ⚠️ La URL va DENTRO de la config firmada, y ONLYOFFICE la va a pedir
       // desde su servidor. Aceptar cualquiera la convertiría en un cliente
       // HTTP nuestro apuntando a donde diga quien llame. Solo R2.
-      if (!/^https:\/\/[0-9a-f]+\.r2\.cloudflarestorage\.com\//.test(url)) {
+      const adjunto = new URL(url);
+      const ruta = `/${Deno.env.get("R2_BUCKET_CONVERTIDOS") ?? "maven-convertidos"}/`
+        + `originales/${user.id}/${hash}.${extension}`;
+      if (adjunto.origin !== `https://${Deno.env.get("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com` ||
+        adjunto.pathname !== ruta || adjunto.username || adjunto.password) {
         throw new HttpError("La URL del adjunto no es de R2", 400);
       }
 
@@ -670,7 +666,7 @@ Deno.serve(async (req) => {
           // personas es el mismo documento para ONLYOFFICE, que así lo cachea
           // una sola vez. Y como un adjunto no cambia nunca, la llave estable
           // no trae el problema de la caché vieja que sí tienen los nuestros.
-          key: `adj-${hash.slice(0, 32)}`,
+          key: `adj-${user.id}-${hash.slice(0, 32)}`,
           title: nombre,
           fileType: extension,
           url,
@@ -872,7 +868,7 @@ Deno.serve(async (req) => {
     // gobierna el resto de Maven, en vez de reimplementar quién puede ver qué.
     const { data: doc, error: errDoc } = await comoLaPersona
       .from("documents")
-      .select("id, title, extension, version, storage_key, owner_id, visibility, created_at")
+      .select("id, title, extension, version, storage_key, owner_id, visibility, created_at, recuperado_sin_autor")
       .eq("id", id)
       .maybeSingle();
     if (errDoc) throw new HttpError(errDoc.message, 400);
@@ -965,25 +961,14 @@ Deno.serve(async (req) => {
 
       const bytes = await bajar(origen);
       const nuevaVersion = (doc.version as number) + 1;
-      const destino = `documentos/${doc.id}/v${nuevaVersion}.${doc.extension}`;
+      const destino = `documentos/${doc.id}/v${nuevaVersion}-${crypto.randomUUID()}.${doc.extension}`;
       await subir(destino, bytes, MIME[doc.extension as string] ?? "application/octet-stream");
 
-      // El mismo orden que el guardado normal: primero se archiva la vigente y
-      // recién después se mueve el puntero. Si algo falla en el medio, el
-      // documento sigue siendo el que era.
-      await admin.from("document_versions").insert({
-        document_id: doc.id,
-        version: doc.version,
-        storage_key: doc.storage_key,
-        saved_by: user.id,
+      const { error: errorVersion } = await admin.rpc("oficina_publicar_version", {
+        p_documento: doc.id, p_editor: user.id, p_version: doc.version,
+        p_archivo: destino, p_bytes: bytes.length,
       });
-      await admin.from("documents").update({
-        storage_key: destino,
-        size_bytes: bytes.length,
-        version: nuevaVersion,
-        updated_by: user.id,
-        updated_at: new Date().toISOString(),
-      }).eq("id", doc.id);
+      if (errorVersion) throw new HttpError("No se pudo restaurar la versión. Actualiza el historial.", 409);
 
       console.log(`[oficina-doc] ${doc.id} restaurado v${version} como v${nuevaVersion}`);
       return responder({ version: nuevaVersion });
@@ -995,10 +980,11 @@ Deno.serve(async (req) => {
     const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     const vence = new Date(Date.now() + 12 * 3600_000);
     await admin.rpc("limpiar_permisos_de_edicion");
-    await admin.from("document_edit_grants").insert({
+    const { error: ePermiso } = await admin.from("document_edit_grants").insert({
       token, document_id: doc.id, user_id: user.id,
       puede_guardar: puedeEditar, expires_at: vence.toISOString(),
     });
+    if (ePermiso) throw new HttpError("No se pudo iniciar la edición. Vuelve a abrir el archivo.", 502);
 
     const perfil = await comoLaPersona
       .from("profiles").select("full_name").eq("id", user.id).maybeSingle();

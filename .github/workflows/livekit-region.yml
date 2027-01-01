@@ -26,10 +26,11 @@ concurrency:
 
 jobs:
   mover:
+    if: vars.MAVEN_PROJECT_REF == 'clfiofmiayxkekzagryc'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT_REF: lsagslbkliprespbyhts
+      PROJECT_REF: ${{ vars.MAVEN_PROJECT_REF }}
       URL_MIAMI: wss://45-32-172-118.sslip.io
       URL_STLOUIS: wss://lk.asmtech.ai
     steps:

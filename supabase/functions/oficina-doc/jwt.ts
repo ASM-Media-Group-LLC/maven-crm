@@ -27,6 +27,13 @@ export async function firmar(payload: unknown, secreto: string): Promise<string>
   return `${cabecera}.${cuerpo}.${b64url(new Uint8Array(firma))}`;
 }
 
+// En el servidor recuperado se usa AuthorizationJwt para evitar que la
+// pasarela confunda la firma del editor con una sesión de Maven.
+export function firmaDelEditor(headers: Headers, token?: unknown): string {
+  const valor = headers.get("AuthorizationJwt") || headers.get("Authorization");
+  return valor?.replace(/^Bearer\s+/i, "") || (typeof token === "string" ? token : "");
+}
+
 /** El aviso de guardado también viene firmado, y hay que comprobarlo: sin esta
  *  verificación cualquiera que adivine la URL podría reemplazar un documento. */
 export async function verificar(jwt: string, secreto: string): Promise<boolean> {

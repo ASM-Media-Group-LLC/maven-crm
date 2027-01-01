@@ -134,6 +134,8 @@ Deno.test("nombres, errores y topes", () => {
 Deno.test("⚠️ el resultado de la conversión solo se baja del mismo servidor de Oficina", () => {
   assert(esDelServidor("https://oficina.maven-ai.me/cache/files/x/output.docx", "https://oficina.maven-ai.me"), "mismo");
   assert(!esDelServidor("https://169.254.169.254/latest/meta-data", "https://oficina.maven-ai.me"), "otro host");
+  assert(!esDelServidor("http://oficina.maven-ai.me/x", "https://oficina.maven-ai.me"), "sin TLS");
+  assert(!esDelServidor("https://oficina.maven-ai.me:1234/x", "https://oficina.maven-ai.me"), "otro puerto");
   assert(!esDelServidor("no es una url", "https://oficina.maven-ai.me"), "basura");
 });
 

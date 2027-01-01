@@ -415,7 +415,8 @@ export function errorDeConversion(codigo: number): string {
  *  edge no tiene por qué ir a buscar nada a otro lado. */
 export function esDelServidor(url: string, servidor: string): boolean {
   try {
-    return new URL(url).hostname === new URL(servidor).hostname;
+    const destino = new URL(url);
+    return !destino.username && !destino.password && destino.origin === new URL(servidor).origin;
   } catch {
     return false;
   }
