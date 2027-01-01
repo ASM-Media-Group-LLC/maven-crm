@@ -1,5 +1,8 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 1 ene · Si falla el micro se conserva la escucha. Un permiso pendiente ya no frena la reentrada y una sala anterior no puede reintentar la cámara ni desproteger la nueva ante recargas.
+> Pruebas en reconexionAlSalir.test.ts. Falta comprobar el cliente publicado durante un turno real y cotejar los cierres por identidad duplicada.
+
 > 1 ene · Llamadas probadas con dos clientes, audio y pantalla tras dos cortes. Oficina y grabaciones repuestas, versiones privadas con control de empresa. Ver docs/restauracion-maven-enero.md.
 > 1 ene · Repuesto meet-guest. Ensayo de 565 tablas con scripts/recuperacion/ensayar-tablas.sh y controles de adjuntos, versiones, envío y grabaciones actualizados.
 > Pendiente validar una llamada de usuarios, permisos históricos, expedientes y restauración integral fuera de producción. No reconstruir turnos ni horarios a partir de los cortes.

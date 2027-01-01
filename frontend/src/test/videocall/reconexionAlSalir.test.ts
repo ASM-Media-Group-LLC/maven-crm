@@ -357,3 +357,92 @@ describe("prioridad de voz", () => {
     expect(pantalla.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 1_500_000, maxFramerate: 15 });
   });
 });
+
+describe("una falla local no desmonta la sala", () => {
+  it.each(["dm_prueba", "meet_prueba", "cowork_hub_d0aa2110"])(
+    "si el micro falla al entrar en %s se conserva la escucha y se puede volver a activar", async (nombre) => {
+      const sala = salaFalsa(nombre);
+      colarSala(sala);
+      sala.connect.mockImplementation(async () => sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected));
+      sala.localParticipant.setMicrophoneEnabled.mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new DOMException("Micrófono no disponible", "NotAllowedError"));
+      const { result } = renderHook(() => useLiveKit());
+      await act(async () => result.current.connect(nombre, "Prueba", false, {
+        ...OPCIONES, initialMicOn: true, tokenProvider: async () => TOKEN,
+      }));
+      expect(result.current.connectionState).toBe(ConnectionState.Connected);
+      expect(result.current.isMicOn).toBe(false);
+      expect(result.current.error).toBeFalsy();
+      expect(sala.startAudio).toHaveBeenCalled();
+      await act(async () => result.current.toggleMic());
+      expect(sala.localParticipant.setMicrophoneEnabled.mock.calls.length).toBeGreaterThan(2);
+      await avanzar(5000);
+      expect(sala.connect).toHaveBeenCalledTimes(1);
+      expect(sala.disconnect).not.toHaveBeenCalled();
+    },
+  );
+
+  it("una petición pendiente de micrófono no bloquea la vuelta tras un corte", async () => {
+    const micro = pendiente<void>();
+    const vieja = salaFalsa(), nueva = salaFalsa();
+    colarSala(vieja); colarSala(nueva);
+    vieja.localParticipant.setMicrophoneEnabled.mockResolvedValueOnce(undefined).mockReturnValueOnce(micro.promesa);
+    const { result } = renderHook(() => useLiveKit());
+    let entrada!: Promise<void>;
+    await act(async () => {
+      entrada = result.current.connect(vieja.name, "Prueba", false, {
+        ...OPCIONES, initialMicOn: true, tokenProvider: async () => TOKEN,
+      });
+    });
+    expect(vieja.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(2);
+    act(() => vieja.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(2100);
+    expect(nueva.connect).toHaveBeenCalledTimes(1);
+    expect(nueva.localParticipant.setMicrophoneEnabled.mock.calls).toEqual([[false]]);
+    await act(async () => { micro.resolver(); await entrada; });
+    expect(vieja.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(false);
+    expect(nueva.disconnect).not.toHaveBeenCalled();
+    expect(result.current.isMicOn).toBe(false);
+  });
+
+  it("un rechazo de cámara tardío no vuelve a pedirla en la sala anterior", async () => {
+    const camara = pendiente<void>();
+    const vieja = salaFalsa(), nueva = salaFalsa();
+    colarSala(vieja); colarSala(nueva);
+    nueva.connect.mockImplementation(async () => nueva.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected));
+    vieja.localParticipant.setCameraEnabled.mockResolvedValueOnce(undefined).mockReturnValueOnce(camara.promesa);
+    const { result } = renderHook(() => useLiveKit());
+    let entrada!: Promise<void>;
+    await act(async () => {
+      entrada = result.current.connect(vieja.name, "Prueba", false, {
+        ...OPCIONES, initialCamOn: true, tokenProvider: async () => TOKEN,
+      });
+    });
+    expect(vieja.localParticipant.setCameraEnabled).toHaveBeenCalledTimes(2);
+    act(() => vieja.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(2100);
+    expect(nueva.connect).toHaveBeenCalledTimes(1);
+    await act(async () => { camara.rechazar(new Error("No disponible")); });
+    await avanzar(1500);
+    await entrada;
+    expect(vieja.localParticipant.setCameraEnabled.mock.calls.filter((args: unknown[]) => args[0] === true)).toHaveLength(1);
+    expect(nueva.disconnect).not.toHaveBeenCalled();
+    expect(result.current.connectionState).toBe(ConnectionState.Connected);
+  });
+
+  it("una salida tardía del mismo nombre no deja la llamada nueva expuesta a recargas", async () => {
+    const vieja = salaFalsa(), nueva = salaFalsa();
+    colarSala(vieja); colarSala(nueva);
+    const { result } = renderHook(() => useLiveKit());
+    const entrar = () => result.current.connect(vieja.name, "Prueba", false, {
+      ...OPCIONES, tokenProvider: async () => TOKEN,
+    });
+    await act(async () => entrar());
+    act(() => result.current.disconnect());
+    await act(async () => entrar());
+    act(() => vieja.emitir(RoomEvent.Disconnected, DisconnectReason.CLIENT_INITIATED));
+    expect(hayLlamadaActiva()).toBe(true);
+    act(() => result.current.disconnect());
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+});

@@ -1373,7 +1373,11 @@ export function useLiveKit() {
   }, []);
 
   const enableCameraWithRecovery = useCallback(
-    async (room: Room, preferredVideoDeviceId?: string) => {
+    async (room: Room, preferredVideoDeviceId?: string, sigueVigente?: () => boolean) => {
+      // Una respuesta tardía del sistema no puede reiniciar la cámara o
+      // quitarle el fondo a la nueva llamada.
+      const vigente = () => roomRef.current === room && (sigueVigente?.() ?? true);
+      if (!vigente()) return false;
       const useBackgroundSafeProfile = backgroundEffectRef.current !== "none";
       const videoConstraint = getVideoConstraint(preferredVideoDeviceId, useBackgroundSafeProfile);
       ultimoErrorCamaraRef.current = null;
@@ -1381,19 +1385,24 @@ export function useLiveKit() {
       // Attempt 1: preferred device + profile-aware constraints
       try {
         await room.localParticipant.setCameraEnabled(true, videoConstraint, PUBLICACION_DE_CAMARA);
+        if (!vigente()) return false;
         const isReady = await waitForCameraPublication(room, [80, 150, 300]);
+        if (!vigente()) return false;
         if (isReady) {
           refreshParticipants();
           return true;
         }
       } catch (err) {
+        if (!vigente()) return false;
         ultimoErrorCamaraRef.current = err;
         console.warn("[LiveKit] Camera enable attempt 1 failed:", err);
       }
 
       // Attempt 2: hard reset camera + processor, then enable using fallback constraints
       try {
+        if (!vigente()) return false;
         await disposeBackgroundProcessor();
+        if (!vigente()) return false;
         await room.localParticipant.setCameraEnabled(false);
         // De cero de verdad (16/12/2026): con la cámara ya publicada, LiveKit solo
         // la «desmutea» y repite el pedido de antes —misma cámara, misma medida—,
@@ -1404,13 +1413,17 @@ export function useLiveKit() {
           catch { /* se pide igual */ }
         }
         await wait(80);
+        if (!vigente()) return false;
         await room.localParticipant.setCameraEnabled(true, getVideoConstraint(undefined, useBackgroundSafeProfile), PUBLICACION_DE_CAMARA);
+        if (!vigente()) return false;
         const isReady = await waitForCameraPublication(room, [100, 200, 400]);
+        if (!vigente()) return false;
         if (isReady) {
           refreshParticipants();
           return true;
         }
       } catch (err) {
+        if (!vigente()) return false;
         ultimoErrorCamaraRef.current = err;
         console.warn("[LiveKit] Camera enable attempt 2 failed:", err);
       }
@@ -1419,6 +1432,7 @@ export function useLiveKit() {
       // sube en el próximo minuto); el cartel lo decide quien llamó.
       falloCamaraParaSaludRef.current = causaDeFalloDeCamara(ultimoErrorCamaraRef.current);
       try { await room.localParticipant.setCameraEnabled(false); } catch {}
+      if (!vigente()) return false;
       setIsCamOn(false);
       refreshParticipants();
       return false;
@@ -1928,7 +1942,9 @@ export function useLiveKit() {
     ultimaConexionRef.current = { roomName, participantName, isAdmin, options: { ...options, tomarLaSala: false, volviendo: false } };
     telemetriaRef.current = options.telemetria ?? null;
     const intento = ++intentoRef.current;
-    const vigente = () => intento === intentoRef.current;
+    let salaConectada = false;
+    let inicioInterrumpido = false;
+    const vigente = () => !inicioInterrumpido && intento === intentoRef.current;
     // Mientras ENTRA también es una llamada: una recarga ahora (un deploy, o el
     // mínimo de versión de pwa.ts) la cortaría igual. Se suelta en el finally; si
     // conectó, la sala ya quedó marcada con marcarLlamadaActiva.
@@ -1956,9 +1972,10 @@ export function useLiveKit() {
         reservaRef.current = null;
       }
       if (roomRef.current) {
-        quitarLlamadaActiva(roomRef.current.name);
-        roomRef.current.disconnect(true);
+        const anteriorSala = roomRef.current;
         roomRef.current = null;
+        quitarLlamadaActiva(anteriorSala.name, anteriorSala);
+        void anteriorSala.disconnect(true);
       }
       clearSyncInterval();
       clearBackgroundReapplyTimer();
@@ -2440,6 +2457,13 @@ export function useLiveKit() {
         // (después de que el reintento ya empezó) y pisaba el estado de la nueva:
         // dejaba la razón CLIENT_INITIATED y el reloj volvía a "sin cámara".
         if (roomRef.current !== room) return;
+        // Si el permiso de cámara o micro sigue abierto cuando cae una sala
+        // conectada, la reentrada no debe esperar a que se cierre el diálogo.
+        if (salaConectada && connectingRef.current) {
+          inicioInterrumpido = true;
+          connectingRef.current = false;
+          soltarConexionEnCurso();
+        }
         // UN INTENTO DE VOLVER QUE FALLA NO ES UNA SALIDA (16/12/2026). LiveKit lo
         // avisa como CLIENT_INITIATED, igual que si la persona colgara, y el reloj
         // saltaba de «sin conexión» a «sin cámara» en cada intento (40 min así el
@@ -2513,21 +2537,29 @@ export function useLiveKit() {
         console.info("[LiveKit] sala de Cowork del participante: solo el audio de los compañeros");
       }
       // Que la página NO se recargue sola por un deploy mientras esto dure.
-      marcarLlamadaActiva(roomName);
+      salaConectada = true;
+      marcarLlamadaActiva(roomName, room);
       if (!esSalaDelHub(roomName)) audioResumeCleanupRef.current = sostenerVoz(room);
       marcarLlamadaEnCurso(roomName);
       iniciarMuestreo(room);
       if (reentradasRef.current > 0) anotarCorte("reentrada_ok", roomName);
       reentradasRef.current = 0;
-      room.once(RoomEvent.Disconnected, () => quitarLlamadaActiva(roomName));
+      room.once(RoomEvent.Disconnected, () => quitarLlamadaActiva(roomName, room));
       console.info("[LiveKit] Connected to room:", roomName, "as", room.localParticipant.identity);
       console.info("[LiveKit] Remote participants already in room:", room.remoteParticipants.size);
 
       const shouldEnableMic = !silencioMovilRef.current && (options.initialMicOn ?? true);
       const vuelta = options.volviendo ? vueltaRef.current : null;
 
+      // Dar audio aunque el equipo tarde en responder al permiso. Al volver
+      // solo se restituye un micro que de verdad estaba transmitiendo.
+      isMicOnRef.current = false;
+      setIsMicOn(false);
+      kickAudioPlayback(room);
       await room.localParticipant.setMicrophoneEnabled(false);
+      if (!vigente()) return;
       await room.localParticipant.setCameraEnabled(false);
+      if (!vigente()) return;
 
       // LA INTENCIÓN de cancelación de ruido se fija ACÁ, entre o no con el
       // micro encendido. Antes solo se fijaba dentro de `if (shouldEnableMic)`:
@@ -2555,14 +2587,29 @@ export function useLiveKit() {
         const preparado = prepararMicroCallado(room, options.audioDeviceId);
         micPreparadoRef.current = preparado;
         await preparado;
+        if (!vigente()) return;
       }
       if (shouldEnableMic && !silencioMovilRef.current) {
-        await room.localParticipant.setMicrophoneEnabled(true, getDeviceConstraint(options.audioDeviceId));
+        // Un micro ausente, ocupado o denegado no cierra la sala. Se puede
+        // volver a intentar con el botón sin perder la escucha o el vídeo.
+        let disponible = false;
+        try {
+          await room.localParticipant.setMicrophoneEnabled(true, getDeviceConstraint(options.audioDeviceId));
+          disponible = true;
+        } catch (err) {
+          if (!vigente()) return;
+          alFallarMicRef.current(err);
+        }
+        if (!vigente()) {
+          try { await room.localParticipant.setMicrophoneEnabled(false); } catch { /* sala cerrada */ }
+          return;
+        }
         if (silencioMovilRef.current) await room.localParticipant.setMicrophoneEnabled(false);
-        // Apply noise cancellation if saved preference is on
-        if (ncDeseado) {
+        if (!vigente()) return;
+        if (disponible && ncDeseado && !silencioMovilRef.current) {
           try {
             await wait(80);
+            if (!vigente()) return;
             const micPub = Array.from(room.localParticipant.audioTrackPublications.values()).find(
               (p) => p.source === Track.Source.Microphone,
             );
@@ -2581,6 +2628,7 @@ export function useLiveKit() {
           }
         }
       }
+      if (!vigente()) return;
       refrescarEstadoNC();
 
       // Se mira ACÁ y no al empezar: pudo marcar una pausa mientras se entraba.
@@ -2593,7 +2641,11 @@ export function useLiveKit() {
           refreshParticipants();
         }
 
-        const cameraEnabled = await enableCameraWithRecovery(room, options.videoDeviceId);
+        const cameraEnabled = await enableCameraWithRecovery(room, options.videoDeviceId, vigente);
+        if (!vigente()) {
+          try { await room.localParticipant.setCameraEnabled(false); } catch { /* sala cerrada */ }
+          return;
+        }
 
         if (cameraEnabled) {
           if (shouldGateVideoUntilBackground) {
@@ -2624,13 +2676,10 @@ export function useLiveKit() {
           }
         }
       }
+      if (!vigente()) return;
       if (vueltaRef.current === vuelta) vueltaRef.current = null;
-
-      // Aggressively start audio context and ensure all audio elements play
-      kickAudioPlayback(room);
-
-      // Second attempt after a delay (catches late track subscriptions)
-      setTimeout(() => kickAudioPlayback(room), 1500);
+      // Incluir las pistas que llegaron tarde, solo en la sala actual.
+      setTimeout(() => { if (roomRef.current === room && vigente()) kickAudioPlayback(room); }, 1500);
 
       // Si la persona ya tocó el micrófono mientras se entraba, manda su toque.
       if (!interruptorMic.enCamino()) setIsMicOn(room.localParticipant.isMicrophoneEnabled);
@@ -2645,6 +2694,7 @@ export function useLiveKit() {
         vigilarSalidaDelMicroRef.current();
       }, PARTICIPANT_SYNC_INTERVAL_MS);
     } catch (err: any) {
+      if (inicioInterrumpido) return;
       if (options.volviendo) reserva?.pausar();
       else reserva?.soltar();
       // Un intento que ya no es el vigente no escribe el estado del nuevo: su
@@ -2794,8 +2844,12 @@ export function useLiveKit() {
     ncEnabledRef.current = false;
     setEstadoNC("sin_micro");
     intentoRef.current++;
-    roomRef.current?.disconnect(true);
+    const saliendo = roomRef.current;
     roomRef.current = null;
+    if (saliendo) {
+      quitarLlamadaActiva(saliendo.name, saliendo);
+      void saliendo.disconnect(true);
+    }
     // Salir a propósito: el Disconnected de la sala llega después y ya no es la
     // vigente, así que la razón se deja acá. Sin esto, salir o cambiar de sala
     // se leía como una caída.
@@ -3757,7 +3811,7 @@ export function useLiveKit() {
       reservaRef.current?.soltar();
       reservaRef.current = null;
       roomRef.current = null; // los eventos tardíos de esta sala ya no son vigentes
-      if (sala) quitarLlamadaActiva(sala.name);
+      if (sala) quitarLlamadaActiva(sala.name, sala);
       clearSyncInterval();
       clearBackgroundReapplyTimer();
       cleanupAudioResumeListeners();
