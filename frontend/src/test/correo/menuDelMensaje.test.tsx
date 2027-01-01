@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within, configure } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within, configure, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Keila (02/10): el ⋮ de CADA mensaje de una conversación abierta, como el de
@@ -148,6 +148,13 @@ const elegir = async (i: number, opcion: string) => {
   const menu = await screen.findByRole("menu");
   fireEvent.click(within(menu).getByRole("menuitem", { name: opcion }));
 };
+
+// Tiptap aplaza la destrucción del editor 1 ms para tolerar el remontaje
+// de React. Esperar ese turno antes de que Vitest retire la ventana de prueba.
+afterEach(async () => {
+  cleanup();
+  await new Promise<void>((resolver) => setTimeout(resolver, 1));
+});
 
 beforeEach(() => {
   e.bulk.length = 0;
