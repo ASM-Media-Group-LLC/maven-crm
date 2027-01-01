@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, fetchConSesion } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { estadoTrasRechazo, ID_AVISO_SESION } from "@/lib/estadoSesionCowork";
 import { traducir } from "@/lib/i18n";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { idDePestana } from "@/lib/idDePestana";
@@ -158,21 +159,31 @@ export interface ScreenShareRequest {
 // el latido no llegaba y Argos la daba por fuera de Cowork estando adentro. Ahora
 // va por fetchConSesion (renueva y repite una vez) y, si ni así entra, se le dice
 // a la persona que vuelva a entrar en vez de dejarla fallando en silencio.
-const ID_AVISO_SESION = "cowork-sesion-vencida";
-function avisarSesionVencida() {
+async function avisarSesionVencida(anterior?: string) {
+  const lectura = await supabase.auth.getSession().catch(() => null);
+  if (!lectura) return;
+  const estado = estadoTrasRechazo(anterior, lectura);
+  if (estado === "cambio-de-sesion") return;
+  if (estado === "sin-confirmar") {
+    toast.warning(traducir("cowork.sesionVencida.comprobar"), { id: ID_AVISO_SESION, duration: 6500 });
+    return;
+  }
+  // AuthProvider ya dirige al login al perder la sesión. Nunca cerrar sesiones
+  // desde este aviso, ni siquiera la local si la persona ya volvió a entrar.
+  if (window.location.pathname === "/login") return;
   toast.error(traducir("cowork.sesionVencida.titulo"), {
     id: ID_AVISO_SESION,
     description: traducir("cowork.sesionVencida.desc"),
-    duration: Infinity,
-    action: {
-      label: traducir("cowork.sesionVencida.volver"),
-      onClick: () => { void supabase.auth.signOut().finally(() => { window.location.href = "/login"; }); },
-    },
+    duration: 12000,
   });
 }
 
 async function invokeCowork(action: string, payload: Record<string, unknown>) {
   const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    void avisarSesionVencida();
+    throw new Error(traducir("cowork.sesionVencida.comprobar"));
+  }
   const res = await fetchConSesion(
     `${SUPABASE_URL}/functions/v1/cowork-session`,
     {
@@ -191,10 +202,10 @@ async function invokeCowork(action: string, payload: Record<string, unknown>) {
   // servidor, con el status como pista.
   let json = null;
   try { json = await res.json(); } catch { json = null; }
-  if (res.status === 401) avisarSesionVencida();
-  else toast.dismiss(ID_AVISO_SESION);
+  if (res.status === 401) void avisarSesionVencida(session.access_token);
+  else if (res.ok) toast.dismiss(ID_AVISO_SESION);
   if (!res.ok || json === null) {
-    throw new Error(json?.error || `cowork-session: ${res.status}`);
+    throw Object.assign(new Error(json?.error || `cowork-session: ${res.status}`), { status: res.status });
   }
   return json;
 }

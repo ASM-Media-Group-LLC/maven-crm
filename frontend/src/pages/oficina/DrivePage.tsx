@@ -186,7 +186,10 @@ export default function DrivePage() {
   // crearlos (supervisor para arriba, o dueño). Si igual no puede, la RPC lo dice.
   const { isSupervisorOrAbove } = useRoleTier();
   const { esDueno } = useEsDueno();
-  const puedeLinks = isAdmin || isSupervisorOrAbove || esDueno === true;
+  const protegida = (id: string) => esDueno !== true && unidadesConNombre.data?.get(id)?.edicion_limitada === true;
+  const limitada = (i: DriveItem) => protegida(i.unidad_id ?? i.id);
+  const puedeLinks = (isAdmin || isSupervisorOrAbove || esDueno === true)
+    && !protegida(raizDeLaRuta?.id ?? carpeta ?? "");
   const pasos = ruta.data ?? [];
   const nombreCarpeta = carpeta && pasos.length ? pasos[pasos.length - 1].nombre : null;
 
@@ -300,7 +303,7 @@ export default function DrivePage() {
   /** El archivo cuyas versiones se están mirando («Administrar versiones»). */
   const [versionesDe, setVersionesDe] = useState<DriveItem | null>(null);
   // Una unidad compartida no se mueve (como en Google): es el principio de su ruta.
-  const sePuedeMover = (i: DriveItem) => !enPapelera && i.estado === "listo" && !unidades.data?.has(i.id);
+  const sePuedeMover = (i: DriveItem) => !enPapelera && !limitada(i) && i.estado === "listo" && !unidades.data?.has(i.id);
 
   /** El aviso de Google: «movido a X», con Deshacer; y lo que no se pudo, por qué. */
   const avisarMovido = (r: ResultadoMover, de: DriveItem[], destino: string) => {
@@ -460,7 +463,7 @@ export default function DrivePage() {
     : {
       descargar: elegidos.some((i) => i.estado === "listo") ? () => void bajar(elegidos) : undefined,
       mover: elegidos.every(sePuedeMover) ? () => setMoviendo(elegidos) : undefined,
-      papelera: permiteBorrar ? () => papeleraDe(elegidos, true) : undefined,
+      papelera: permiteBorrar && !elegidos.some(limitada) ? () => papeleraDe(elegidos, true) : undefined,
     };
   const ocupadoConVarios = moverDrive.isPending || papeleraVarias.isPending || preparandoZip || borrar.isPending;
 
@@ -497,14 +500,14 @@ export default function DrivePage() {
       <DropdownMenuContent align="end" className="w-52">
         {enPapelera ? (
           <>
-            <DropdownMenuItem disabled={!permiteBorrar} onSelect={() => papeleraDe([i], false, false)}>
+            <DropdownMenuItem disabled={!permiteBorrar || limitada(i)} onSelect={() => papeleraDe([i], false, false)}>
               <RotateCcw className="mr-2 h-4 w-4" />{t("drive.accion.restaurar")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => verDetalles(i)}>
               <Info className="mr-2 h-4 w-4" />{t("drive.detalles.boton")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={!permiteBorrar} onSelect={() => setBorrando(i)} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem disabled={!permiteBorrar || limitada(i)} onSelect={() => setBorrando(i)} className="text-destructive focus:text-destructive">
               <Trash2 className="mr-2 h-4 w-4" />{t("drive.accion.borrar")}
             </DropdownMenuItem>
           </>
@@ -522,7 +525,7 @@ export default function DrivePage() {
                 <Download className="mr-2 h-4 w-4" />{t("drive.accion.descargar")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem disabled={!permiteCompartir} onSelect={() => setCompartiendo(i)}>
+            <DropdownMenuItem disabled={!permiteCompartir || limitada(i)} onSelect={() => setCompartiendo(i)}>
               <Share2 className="mr-2 h-4 w-4" />{t("drive.accion.compartir")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setRenombrando(i)}>
@@ -543,7 +546,7 @@ export default function DrivePage() {
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={!permiteBorrar} onSelect={() => papeleraDe([i], true, false)}>
+            <DropdownMenuItem disabled={!permiteBorrar || limitada(i)} onSelect={() => papeleraDe([i], true, false)}>
               <Trash2 className="mr-2 h-4 w-4" />{t("drive.accion.papelera")}
             </DropdownMenuItem>
           </>
@@ -729,7 +732,7 @@ export default function DrivePage() {
           <>
           {/* Dentro de una carpeta: el link para que la modelo suba ahí, sin cuenta. */}
           {puedeLinks && carpeta && !enPapelera && (
-            <BotonLinkParaLaModelo carpetaId={carpeta} carpetaNombre={nombreCarpeta} />
+            <BotonLinkParaLaModelo key={carpeta} carpetaId={carpeta} carpetaNombre={nombreCarpeta} />
           )}
           {puedeLinks && (
             <Button variant="outline" asChild className={BOTON_SECUNDARIO}>

@@ -10,7 +10,7 @@ import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
 import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
 import { reglasActuales, reglaDeEstado } from "@/lib/coworkReglas";
 import { traducir, type TranslationKey } from "@/lib/i18n";
-import { VOZ_ARGOS, tipoDeEncuadre, registrarNudge, cerrarNudge, LLAMADO_DE_REPORTE, fraseDeReporte, reportarme } from "@/lib/argosNudge";
+import { VOZ_ARGOS, tipoDeEncuadre, registrarNudge, cerrarNudge, LLAMADO_DE_REPORTE, reportarme } from "@/lib/argosNudge";
 
 // Mensaje LEGIBLE que queda en el expediente por cada tipo (distinto de la frase
 // hablada, que rota). Es lo que el dueño ve: "Argos le dijo: …".
@@ -143,6 +143,11 @@ export function esProblemaDeEncuadre(estado: string | null | undefined): boolean
          estado === "too_dark" || estado === "cam_off";
 }
 
+// Solo el servidor sabe si creó al menos una notificación en la empresa.
+function confirmarReporte(entregado: boolean) {
+  if (entregado) toast.info(traducir("cowork.argos.entregado"), { id: "argos-entregado" });
+}
+
 export function useFaceNudge(
   watch: FaceWatch | null,
   enPausaProp?: boolean,
@@ -151,14 +156,29 @@ export function useFaceNudge(
   const { user } = useAuth();
   const ultimoAviso = useRef(0);
   const reinicio = useRef(0);
-  // Llamados de ESTE episodio: al 3ro sin hacer caso, «te estoy reportando».
+  // Llamados de ESTE episodio: al tercero se solicita el reporte.
   const llamados = useRef(0);
   const avisadoCoordinador = useRef(false);
+  const anterior = useRef<ReturnType<typeof tipoDeEncuadre>>(null);
   const alCoordinadorRef = useRef(onPasaAlCoordinador);
   alCoordinadorRef.current = onPasaAlCoordinador;
 
   useEffect(() => {
-    if (!watch) return;
+    const actual = tipoDeEncuadre(watch?.state);
+    if (actual && anterior.current && anterior.current !== actual) {
+      if (user) void cerrarNudge(user.id, anterior.current);
+      llamados.current = 0;
+      ultimoAviso.current = 0;
+      avisadoCoordinador.current = false;
+    }
+    anterior.current = actual;
+    if (!watch) {
+      ultimoAviso.current = 0;
+      llamados.current = 0;
+      reinicio.current = Date.now();
+      avisadoCoordinador.current = false;
+      return;
+    }
     if (!esProblemaDeEncuadre(watch.state)) {
       ultimoAviso.current = 0;
       llamados.current = 0;
@@ -204,9 +224,10 @@ export function useFaceNudge(
         const tipoLlamado = tipoDeEncuadre(watch.state);
         // Con `supervisorSeg` en null la sesión decidió que ningún jefe se entera por
         // esto: se insiste, pero no se reporta.
-        const reporta = !!tipoLlamado && supervisorMs !== null && llamados.current >= LLAMADO_DE_REPORTE;
+        const puedeReportar = !!tipoLlamado && supervisorMs !== null && llamados.current >= LLAMADO_DE_REPORTE;
+        const reporta = puedeReportar && llamados.current === LLAMADO_DE_REPORTE;
         toast.warning(
-          reporta ? traducir("int.face.reportando") : traducir(TITULOS[watch.state] ?? "int.face.noFace"),
+          traducir(TITULOS[watch.state] ?? "int.face.noFace"),
           {
             description: traducir(DESCRIPCIONES[watch.state] ?? "int.face.defaultDesc"),
             duration: 10_000,
@@ -233,18 +254,21 @@ export function useFaceNudge(
         // sigue siendo caro, y la persona ya tuvo avisos hablados para
         // corregirlo sola.
         playMessageNotification(0.5);
-        // Al 3er llamado sin hacer caso: «te estoy reportando», y el reporte sale
-        // de verdad a sus jefes (Alvaro, 13/11/2026).
-        const dicha = reporta && tipoLlamado ? fraseDeReporte(tipoLlamado, llamados.current) : siguienteFrase(watch.state);
-        void anunciar(dicha, { volumen: reporta || conSonido ? 0.9 : 0.7, voiceId: VOZ_ARGOS });
-        if (reporta && tipoLlamado) void reportarme(tipoLlamado);
+        const dicha = siguienteFrase(watch.state);
+        void anunciar(dicha, { volumen: reporta || conSonido ? 0.9 : 0.7, voiceId: VOZ_ARGOS,
+          respaldoLocal: tipoLlamado === "camara_apagada" ? "camara" : "encuadre" });
         ultimoAviso.current = ahora;
         // Registrar en el expediente que Argos le llamó la atención (una fila por
         // episodio; el índice parcial evita duplicar mientras no se corrija).
         const tipo = tipoDeEncuadre(watch.state);
         const motivo = watch.state === "too_dark" ? "Había poca luz en la cámara"
           : watch.state === "too_small" ? "La imagen se veía lejana o cortada" : null;
-        if (tipo && user) void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha);
+        if (tipo && user) {
+          // Registrar antes de avisar. Si falla la red se puede reintentar sin repetir el reporte.
+          void registrarNudge(user.id, tipo, motivo ?? MENSAJE_PERFIL[tipo], null, dicha).then(() => {
+            if (puedeReportar && tipoLlamado) void reportarme(tipoLlamado).then(confirmarReporte);
+          });
+        }
       }
 
       // Con `supervisorSeg` en null la sesión decidió que el coordinador no se
@@ -333,7 +357,7 @@ export function useScreenShareNudge(compartiendo: boolean, activo: boolean) {
   const { user } = useAuth();
   const ultimo = useRef(0);
   const desde = useRef<number | null>(null);
-  // Llamados de ESTE episodio: al 3ro sin hacer caso, «te estoy reportando».
+  // Llamados de ESTE episodio: al tercero se solicita el reporte.
   const llamados = useRef(0);
 
   useEffect(() => {
@@ -361,17 +385,19 @@ export function useScreenShareNudge(compartiendo: boolean, activo: boolean) {
       if (ahora - ultimo.current < regla.repetirSeg * 1000) return;
       ultimo.current = ahora;
       llamados.current += 1;
-      const reporta = regla.supervisorSeg !== null && llamados.current >= LLAMADO_DE_REPORTE;
+      const puedeReportar = regla.supervisorSeg !== null && llamados.current >= LLAMADO_DE_REPORTE;
+      const reporta = puedeReportar && llamados.current === LLAMADO_DE_REPORTE;
       playMessageNotification(0.5);
-      const dichaPantalla = reporta ? fraseDeReporte("sin_pantalla", llamados.current) : FRASES_SIN_PANTALLA[idxSinPantalla++ % FRASES_SIN_PANTALLA.length];
-      void anunciar(dichaPantalla, { voiceId: VOZ_ARGOS, volumen: reporta ? 0.9 : undefined });
-      if (reporta) void reportarme("sin_pantalla");
-      toast.warning(reporta ? traducir("int.face.reportando") : traducir("int.face.noScreen"), {
+      const dichaPantalla = FRASES_SIN_PANTALLA[idxSinPantalla++ % FRASES_SIN_PANTALLA.length];
+      void anunciar(dichaPantalla, { voiceId: VOZ_ARGOS, respaldoLocal: "pantalla", volumen: reporta ? 0.9 : undefined });
+      toast.warning(traducir("int.face.noScreen"), {
         description: traducir("int.face.noScreenDesc"),
         duration: 10_000,
         id: "sin-pantalla",
       });
-      if (user) void registrarNudge(user.id, "sin_pantalla", MENSAJE_PERFIL.sin_pantalla, null, dichaPantalla);
+      if (user) void registrarNudge(user.id, "sin_pantalla", MENSAJE_PERFIL.sin_pantalla, null, dichaPantalla).then(() => {
+        if (puedeReportar) void reportarme("sin_pantalla").then(confirmarReporte);
+      });
     };
 
     tick();

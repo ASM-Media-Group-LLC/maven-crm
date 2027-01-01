@@ -9,9 +9,8 @@
 // navegador calcula el hash del archivo que ya tiene y pregunta primero.
 //
 // ⚠️ LA CACHÉ ES POR CONTENIDO. La llave es el SHA-256 del archivo, así que dos
-// personas con la misma hoja de vida comparten el PDF — que es justo lo que se
-// quiere. Y conocer el hash implica haber tenido los bytes: no se puede pedir
-// el PDF de un archivo ajeno sin haberlo tenido antes.
+// conversiones de la misma persona reutilizan su PDF. La ruta se limita a la
+// cuenta autenticada. Conocer una huella no concede acceso al adjunto ajeno.
 //
 // ⚠️ Convertir es lo ÚNICO caro en CPU de todo el proyecto, y la máquina la
 // comparte con whisper. Por eso hay un tope de dos conversiones a la vez
@@ -117,7 +116,7 @@ function r2() {
   };
 }
 
-const llaveDe = (hash: string) => `convertidos/${hash}.pdf`;
+const llaveDe = (uid: string, hash: string) => `convertidos/${uid}/${hash}.pdf`;
 
 /** El ORIGINAL, tal cual vino, para que ONLYOFFICE lo abra.
  *
@@ -125,7 +124,13 @@ const llaveDe = (hash: string) => `convertidos/${hash}.pdf`;
  *  `fileType`, y además la URL firmada que le pasamos tiene que terminar en
  *  algo que reconozca. Y va en otra carpeta que los PDF: son cosas distintas
  *  con vidas distintas. */
-const llaveOriginal = (hash: string, ext: string) => `originales/${hash}.${ext}`;
+const llaveOriginal = (uid: string, hash: string, ext: string) => `originales/${uid}/${hash}.${ext}`;
+
+async function comprobarHuella(bytes: Uint8Array, hash: string) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource);
+  const real = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("");
+  if (real !== hash) throw new HttpError("El archivo recibido está incompleto", 400);
+}
 
 /** Los que ONLYOFFICE abre DE VERDAD, sin pasar por PDF.
  *
@@ -225,7 +230,9 @@ Deno.serve(async (req) => {
     const hash = String(body.hash ?? "");
     if (!/^[0-9a-f]{64}$/.test(hash)) throw new HttpError("Hash inválido", 400);
 
-    const llave = llaveDe(hash);
+    const { data: miembro, error: eMiembro } = await comoLaPersona.rpc("oficina_misma_empresa", { p_persona: auth.user.id });
+    if (eMiembro || !miembro) throw new HttpError("No se pudo validar la empresa de la sesión", eMiembro ? 503 : 403);
+    const llave = llaveDe(auth.user.id, hash);
 
     if (accion === "check") {
       const listo = await existeEnR2(llave);
@@ -242,7 +249,7 @@ Deno.serve(async (req) => {
       if (!ONLYOFFICE_ABRE.has(ext)) {
         throw new HttpError(`ONLYOFFICE no abre un .${ext || "?"}`, 400);
       }
-      const llaveOrig = llaveOriginal(hash, ext);
+      const llaveOrig = llaveOriginal(auth.user.id, hash);
 
       if (await existeEnR2(llaveOrig)) {
         return responder({ listo: true, url: await urlFirmada(llaveOrig, 3600) });
@@ -260,6 +267,7 @@ Deno.serve(async (req) => {
       // Guardar el original NO consume cupo de conversión: no hay LibreOffice
       // de por medio, es subir bytes. Cobrarle el cupo haría que abrir tres
       // adjuntos seguidos entre en la fila de espera sin motivo.
+      await comprobarHuella(bytesO, hash);
       await subirAR2(llaveOrig, bytesO, MIME_ORIGINAL[ext]);
       return responder({ listo: true, url: await urlFirmada(llaveOrig, 3600) });
     }
@@ -286,6 +294,7 @@ Deno.serve(async (req) => {
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
+    await comprobarHuella(bytes, hash);
     const cupo = await tomarCupo(admin, auth.user.id);
     if (cupo === null) {
       // 429 y no un error: el navegador reintenta solo. Es una fila de espera,

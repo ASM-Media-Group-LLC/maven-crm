@@ -58,8 +58,7 @@ export async function cerrarNudge(uid: string, tipo: TipoNudge): Promise<void> {
 
 // ── Al 3er llamado: «te estoy reportando» (Alvaro, 13/11/2026) ───────────────
 // Dentro de Cowork, si la persona no hace caso a 3 llamados seguidos, Argos se lo
-// dice y el reporte SALE de verdad a sus jefes (argos_reportarme, que lo vuelve a
-// mandar cada 10 min si sigue igual). Las frases son habladas: van en español,
+// dice y el reporte SALE de verdad a sus jefes una vez por episodio. Las frases son habladas: van en español,
 // como las demás de la voz de Argos.
 
 /** Llamado desde el que Argos dice que la reporta (y la reporta). */
@@ -86,13 +85,15 @@ export function fraseDeReporte(tipo: TipoNudge, n: number): string {
   return lista[Math.max(0, n - LLAMADO_DE_REPORTE) % lista.length];
 }
 
-/** Avisa a sus jefes que no hizo caso. El servidor decide si toca (cada 10 min
- *  como mucho) y a quién; si falla, el llamado igual sonó. */
-export async function reportarme(tipo: TipoNudge): Promise<void> {
+/** Avisa a sus jefes que no hizo caso. El servidor evita duplicados por episodio
+ *  y determina los destinatarios; si falla, el llamado igual sonó. */
+export async function reportarme(tipo: TipoNudge): Promise<boolean> {
   try {
-    await (supabase as unknown as { rpc: (f: string, a: Record<string, unknown>) => Promise<unknown> })
-      .rpc("argos_reportarme", { _tipo: tipo });
-  } catch { /* el llamado ya se hizo; el próximo lo vuelve a intentar */ }
+    const { data, error } = await (supabase as unknown as {
+      rpc: (f: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    }).rpc("argos_reportarme", { _tipo: tipo });
+    return !error && data === true;
+  } catch { return false; }
 }
 
 /** Lo que Argos le dice a quien está FUERA de Cowork en su turno, por llamado

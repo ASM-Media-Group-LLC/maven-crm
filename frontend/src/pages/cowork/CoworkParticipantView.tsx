@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { rpcBanoConsumido, leerLimitesPausa } from "@/lib/coworkTablas";
 import MiPausa from "./MiPausa";
 import { cuentaPausa, clasesPausa, fraseFinDePausa, REPETIR_FIN_PAUSA_MS, fraseDiaAgotado, LIMITE_DIARIO_AGOTADO_MS } from "@/lib/pausaCowork";
-import { hablar } from "@/lib/voz";
+import { vozLocal } from "@/lib/anunciarVoz";
 import { anunciar } from "@/lib/anunciarVoz";
 import { playMessageNotification } from "@/lib/notificationSound";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -428,10 +428,10 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
   // Diagnóstico voluntario. Sin red, sin cámara y sin generar un llamado.
   const probarVoz = () => {
     const fallo = () => toast.warning(traducir("cowork.argos.sinVoz"), { id: "prueba-voz" });
-    if (!hablar("Prueba de sonido de Argos. Si oyes este mensaje, la voz local funciona.", {
-      onFin: (fin) => { if (fin !== "fin") fallo(); },
-    })) fallo();
-    else toast.info(traducir("cowork.argos.pruebaEnCurso"), { id: "prueba-voz" });
+    toast.info(traducir("cowork.argos.pruebaEnCurso"), { id: "prueba-voz" });
+    vozLocal("Prueba de sonido de Argos. Si oyes este mensaje, la voz local funciona.", {
+      respaldoLocal: "prueba", alFallar: fallo,
+    });
   };
 
   // Avisar EN VOZ cuando se acaba la pausa.
@@ -987,13 +987,15 @@ export default function CoworkParticipantView({ cowork, userId }: Props) {
     // URL, así que ningún coordinador podía asignar nada y el participante quedaba
     // trabado para siempre (pasaba al volver sin `?room=`, al entrar por el lobby,
     // o al salir de la sala). Ahora la pantalla ofrece las dos salidas reales:
-    // reanudar la última sala, o canjear el código que dio el coordinador.
+    // reanudar la sala asignada, o canjear el código que dio el coordinador.
     const resumeLastRoom = async () => {
       if (!lastRoomId || !cowork.session?.id) return;
       setResuming(true);
       try {
-        await cowork.joinSession(cowork.session.id, "participant", undefined, lastRoomId);
-        cowork.refetch();
+        // Igual que al entrar automáticamente, el servidor resuelve la sala fija actual.
+        const respuesta = await cowork.joinSession(cowork.session.id, "participant");
+        if (respuesta?.necesitaCodigo) { setNecesitaCodigo(true); return; }
+        await cowork.refetch(true);
       } catch (e: any) {
         toast.error(mensajeAmigable(e, t("cowork.participant.resumeError")));
       } finally {

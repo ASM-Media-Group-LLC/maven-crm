@@ -1,5 +1,13 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buzonGuardado } from "@/hooks/useMailbox";
+
+// El anticipo del proveedor anterior solo existe fuera del proyecto recuperado.
+// La conexión de quien ejecuta las pruebas no debe decidir este escenario.
+// La bandeja recuperada tiene su propia prueba en correo/conexionRecuperada.
+vi.mock("@/lib/conexionSupabase", async (original) => ({
+  ...await original<typeof import("@/lib/conexionSupabase")>(),
+  SUPABASE_URL: "https://correo-de-prueba.invalid",
+}));
 
 // PANTALLAS AL INSTANTE (19/11/2026). Meta del dueño: Dashboard, Cowork,
 // Messenger, Argos y Correo abren en menos de 1 s en un portátil normal. Estas
@@ -112,12 +120,21 @@ describe("pantallas al instante", () => {
 describe("el buzón guardado (anticipo del Correo)", () => {
   beforeEach(() => localStorage.clear());
 
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it("el correo propio ignora una casilla anterior guardada incluso si figura activa", () => {
+    vi.stubEnv("VITE_MAVEN_MAIL", "true");
+    localStorage.setItem("maven:buzon:u1", JSON.stringify({ email_address: "a@maven-ai.me", is_active: true, has_error: false, created_at: "x", last_used_at: null }));
+    expect(buzonGuardado("u1")).toBeUndefined();
+  });
+
   it("sin nada guardado no hay anticipo", () => {
     expect(buzonGuardado("u1")).toBeUndefined();
     expect(buzonGuardado(undefined)).toBeUndefined();
   });
 
   it("un buzón activo guardado sirve de anticipo; uno inactivo o roto no", () => {
+    vi.stubEnv("VITE_MAVEN_MAIL", "false");
     localStorage.setItem("maven:buzon:u1", JSON.stringify({ email_address: "a@maven-ai.me", is_active: true, has_error: false, created_at: "x", last_used_at: null }));
     expect(buzonGuardado("u1")?.email_address).toBe("a@maven-ai.me");
     expect(buzonGuardado("u2")).toBeUndefined();

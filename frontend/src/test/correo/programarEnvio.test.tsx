@@ -65,7 +65,7 @@ beforeEach(() => {
   h.toast.success.mockReset();
   h.toast.error.mockReset();
 });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("la carpeta «Programados» en la columna", () => {
   const carpetas = [
@@ -166,6 +166,8 @@ describe("el compositor: la flechita de «Enviar»", () => {
   });
 
   it("«Elegir fecha y hora»: repite lo elegido en palabras y programa ese instante", async () => {
+    // Siempre dentro del límite de 365 días, también al correr en enero.
+    vi.setSystemTime(new Date("2026-12-28T12:00:00Z"));
     abrirCompositor();
     await waitFor(() => editorEnPantalla());
     act(() => { editorEnPantalla().commands.insertContent("<p>Hola</p>"); });
@@ -173,7 +175,7 @@ describe("el compositor: la flechita de «Enviar»", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Elegir fecha y hora/ }));
 
     const fecha = await screen.findByLabelText("Fecha");
-    const anio = new Date().getFullYear() + 1;
+    const anio = 2027;
     fireEvent.change(fecha, { target: { value: `15/01/${anio}` } });
     fireEvent.change(screen.getByLabelText("Hora"), { target: { value: "13:30" } });
     expect(await screen.findByText(/Se envía el .*15 de enero a la 1:30/)).toBeTruthy();

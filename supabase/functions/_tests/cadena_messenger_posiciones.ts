@@ -4,6 +4,10 @@
 // Concesión, denegación y alcance se prueban con el constructor real en
 // posiciones_acciones.mjs, posiciones_messenger_rls.mjs y posiciones_envios_conversaciones.mjs.
 const AJENAS = new Set([
+  // Solo insertan avisos del monitor en notifications. Requieren monitor_config,
+  // turnos y capturas. Ambas se ejecutan en supabase/tests/argos_restaurar_reglas.ts.
+  '20261231044200_argos_restaurar_reglas.sql',
+  '20261231143234_argos_cobertura_y_avisos_confirmados.sql',
   // Jornada y datos laborales: cubiertos en admin_jornada_protegida.mjs.
   '20261123221616_admin_jornada_protegida.sql',
   '20261123231941_jornada_consentimiento_administradores.sql',

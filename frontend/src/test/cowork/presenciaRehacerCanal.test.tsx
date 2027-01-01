@@ -95,6 +95,22 @@ describe("rehacer el canal de presencia sin matar al nuevo", () => {
     expect(Object.keys(result.current.mediaStates)).toEqual(["chatter-2"]);
   });
 
+  it("el reloj retrasado de una ventana suspendida no repone una cámara desactualizada", async () => {
+    const { result } = renderHook(() => useCoworkMediaPresence("s1", "chatter", { persistente: true }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const activa = { micOn: true, camOn: true, screenShareOn: true };
+    act(() => {
+      result.current.trackMediaState(activa);
+      result.current.trackMediaState({ ...activa, camOn: false });
+    });
+    // El reloj de pared avanzó mientras los temporizadores estaban congelados.
+    vi.setSystemTime(Date.now() + 15_000);
+    act(() => { result.current.trackMediaState(activa); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_100); });
+    expect(canales[0].track).toHaveBeenCalledTimes(2);
+    expect(canales[0].track).toHaveBeenLastCalledWith(expect.objectContaining({ camOn: true }));
+  });
+
   it("el participante que publica reaparece solo en el canal nuevo, sin que nadie toque nada", async () => {
     const { result } = renderHook(() => useCoworkMediaPresence("s1", "chatter", { persistente: true }));
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });

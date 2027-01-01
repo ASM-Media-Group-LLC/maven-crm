@@ -46,6 +46,7 @@ const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
 
 type FilaSeg = { user_id: string; estado: string; started_at: string; ended_at: string | null; last_seen_at: string | null };
 type FilaPausa = { user_id: string; kind: string; started_at: string; ended_at: string | null; auto_closed: boolean | null };
+type FilaMenu = { user_id: string; kind: string; inicio: string; fin: string | null };
 type FilaAviso = { user_id: string; tipo: string; mensaje: string | null; avisado_at: string; escalado_at: string | null; cerrado_at: string | null; frases?: string[] | null };
 type FilaMarca = { user_id: string; inicio: string; fin: string | null; cierre: string | null };
 type FilaFuera = { user_id: string; desde: string; hasta: string | null; llamados: number | null; reportado_at: string | null };
@@ -62,13 +63,18 @@ const porPersona = <T extends { user_id: string }>(xs: T[]) => {
 async function leerActividad(gente: string[], dia: string) {
   const desde = iso(Date.parse(`${dia}T00:00:00-05:00`) - 60 * 60_000);
   const hasta = iso(Date.parse(`${sumarDias(dia, 1)}T12:00:00-05:00`));
-  const [segs, pausas, avisos, marcas] = await Promise.all([
+  const [segs, cowork, menu, avisos, marcas, fuera, graves] = await Promise.all([
     todas<FilaSeg>((a, b) =>
       db.from("cowork_tiempo_segmentos").select("user_id, estado, started_at, ended_at, last_seen_at")
         .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
     todas<FilaPausa>((a, b) =>
       db.from("cowork_breaks").select("user_id, kind, started_at, ended_at, auto_closed")
-        .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").range(a, b)),
+        .in("user_id", gente).gte("started_at", desde).lt("started_at", hasta).order("started_at").order("id").range(a, b)),
+    // Las pausas iniciadas desde el menú no crean un cowork_break.
+    // Las dos lecturas respetan por separado la visibilidad del usuario.
+    todas<FilaMenu>((a, b) =>
+      db.from("turno_pausas").select("user_id, kind, inicio, fin")
+        .in("user_id", gente).gte("inicio", desde).lt("inicio", hasta).order("inicio").order("id").range(a, b)),
     // «*»: las frases (27/11/2026) llegan solas cuando la columna exista.
     todas<FilaAviso>((a, b) =>
       db.from("argos_nudges").select("*")
@@ -76,12 +82,7 @@ async function leerActividad(gente: string[], dia: string) {
     todas<FilaMarca>((a, b) =>
       db.from("turno_marcas").select("user_id, inicio, fin, cierre")
         .in("user_id", gente).gte("inicio", desde).lt("inicio", hasta).order("inicio").range(a, b)),
-  ]);
-  // TODAS LAS VECES QUE ARGOS LE HABLÓ (Alvaro, 07/12/2026: «que el robot que habla
-  // documente; ver cuántas veces le llamó la atención»). Además de cámara y
-  // pantalla (argos_nudges): fuera de Cowork en su turno y las graves (10 min sin
-  // actividad, 1 h fuera del trabajo). Si alguna no carga, la tabla sigue igual.
-  const otros = await Promise.all([
+    // Los avisos adicionales no dependen de las marcas y pueden leerse a la vez.
     todas<FilaFuera>((a, b) =>
       db.from("cowork_fuera").select("user_id, desde, hasta, llamados, reportado_at")
         .in("user_id", gente).gte("desde", desde).lt("desde", hasta).gt("llamados", 0).order("desde").range(a, b)).catch(() => [] as FilaFuera[]),
@@ -89,18 +90,34 @@ async function leerActividad(gente: string[], dia: string) {
       db.from("argos_graves").select("user_id, tipo, abierta_at, cerrada_at, escalada_at")
         .in("user_id", gente).gte("abierta_at", desde).lt("abierta_at", hasta).order("abierta_at").range(a, b)).catch(() => [] as FilaGrave[]),
   ]);
+  const pausas = [...cowork, ...menu.map((p): FilaPausa => ({
+    user_id: p.user_id, kind: p.kind, started_at: p.inicio, ended_at: p.fin, auto_closed: null,
+  }))];
   const todosLosAvisos: FilaAviso[] = [
     ...avisos,
-    ...otros[0].map((x): FilaAviso => ({
+    ...fuera.map((x): FilaAviso => ({
       user_id: x.user_id, tipo: "fuera_cowork", mensaje: null, avisado_at: x.desde,
       escalado_at: x.reportado_at, cerrado_at: x.hasta, frases: frasesFueraDeCowork(x.llamados ?? 0),
     })),
-    ...otros[1].map((x): FilaAviso => ({
+    ...graves.map((x): FilaAviso => ({
       user_id: x.user_id, tipo: x.tipo, mensaje: null, avisado_at: x.abierta_at,
       escalado_at: x.escalada_at, cerrado_at: x.cerrada_at, frases: frasesDeGrave(x.tipo, !!x.escalada_at),
     })),
   ];
   return { segsDe: porPersona(segs), pausasDe: porPersona(pausas), avisosDe: porPersona(todosLosAvisos), marcasDe: porPersona(marcas) };
+}
+
+// En cuanto están los perfiles visibles, la actividad ya puede cargarse mientras
+// se resuelven los horarios. Nunca se pide actividad de cuentas eliminadas.
+async function leerEquipo(ids: string[], dia: string) {
+  const perfiles = await db.from("profiles").select("id, full_name, deleted_at").in("id", ids);
+  if (perfiles.error) throw new Error(perfiles.error.message);
+  const nombres = new Map<string, string>();
+  for (const p of (perfiles.data ?? []) as Array<{ id: string; full_name: string | null; deleted_at: string | null }>) {
+    if (!p.deleted_at) nombres.set(p.id, p.full_name ?? "—");
+  }
+  const gente = [...nombres.keys()];
+  return { nombres, gente, actividad: gente.length ? await leerActividad(gente, dia) : null };
 }
 
 export interface DatosTurno {
@@ -128,8 +145,8 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       if (!ids.length) return { dia, filas: [], calculadoAt: Date.now() };
 
       // 2) Nombres, horario de ESE día y tope de comida y baño de cada uno.
-      const [perfiles, horarios, pausasPlan, sinCowork, tipos] = await Promise.all([
-        db.from("profiles").select("id, full_name, deleted_at").in("id", ids),
+      const [equipo, horarios, pausasPlan, sinCowork, tipos] = await Promise.all([
+        leerEquipo(ids, dia),
         cargarHorarios(ids, dia),
         db.rpc("pausas_del_equipo"),
         // SIN COWORK, SIN HORARIO (Alvaro, 27/11/2026): a quien no debe estar en
@@ -142,19 +159,15 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         cargarTiposDeHorario(ids).catch(() => null).then((r) => r ?? cargarTiposDeHorario(ids).catch(() => null)),
       ]);
       const sinHorario = new Set<string>(sinCowork.error ? [] : ((sinCowork.data ?? []) as Array<{ user_id: string }>).map((r) => r.user_id));
-      if (perfiles.error) throw new Error(perfiles.error.message);
-      const nombres = new Map<string, string>();
-      for (const p of (perfiles.data ?? []) as Array<{ id: string; full_name: string | null; deleted_at: string | null }>) {
-        if (!p.deleted_at) nombres.set(p.id, p.full_name ?? "—");
-      }
       // Si el plan de pausas no carga, se usa el de siempre (30 + 10): es un tope, no una lista.
       const plan = new Map<string, { comida_min: number; bano_min: number }>();
       if (!pausasPlan.error) for (const r of (pausasPlan.data ?? []) as Array<{ user_id: string; comida_min: number; bano_min: number }>) plan.set(r.user_id, r);
 
       // 3) Una sola ventana para todos: desde una hora antes del día hasta el
       //    mediodía siguiente (turnos que cruzan la medianoche).
-      const gente = [...nombres.keys()];
-      const { segsDe, pausasDe, avisosDe, marcasDe } = await leerActividad(gente, dia);
+      const { nombres, gente, actividad } = equipo;
+      if (!actividad) return { dia, filas: [], calculadoAt: Date.now() };
+      const { segsDe, pausasDe, avisosDe, marcasDe } = actividad;
       const ahora = Date.now();
 
       const libreDeHorario = (id: string, horarios: Map<string, HorarioResuelto>) => sinHorario.has(id) && !horarios.get(id)?.confirmado;
@@ -265,16 +278,16 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
       const hasta1 = iso(Date.parse(`${sumarDias(dia, 1)}T00:00:00-05:00`));
       // También quien aún no llega (turno empezado): una cuenta sin uso no cuenta.
       const ausentes = filas.filter((f) => f.noVino || (f.llegada == null && f.noLlegaMin != null));
-      const activos = await Promise.all(ausentes.map(async (f) => {
+      const revisarAusentes = Promise.all(ausentes.map(async (f) => {
         const r = await db.from("cowork_tiempo_segmentos").select("id").eq("user_id", f.userId)
           .gte("started_at", desde14).lt("started_at", hasta1).limit(1);
         // Si la consulta falla no se sabe: se deja como «no vino» (no se esconde a nadie).
         return r.error ? true : (r.data ?? []).length > 0;
       }));
-      ausentes.forEach((f, i) => { if (!activos[i]) f.inactivo = true; });
 
       const ids2 = filas.map((f) => f.userId);
-      const [libres, tardes, cierres, gracias, fueraHora, raros, pagos] = await Promise.all([
+      const [activos, libres, tardes, cierres, gracias, fueraHora, raros, pagos] = await Promise.all([
+        revisarAusentes,
         // DÍA LIBRE (27/11/2026): lo marcado por RR. HH. o el supervisor. Si la tabla
         // todavía no existe o falla, nadie sale como libre (se ve igual que antes).
         db.from("argos_dia_libre").select("user_id, motivo").eq("dia", dia).in("user_id", ids2),
@@ -293,6 +306,7 @@ export function useTurnoTabla(dia: string, esHoy: boolean, habilitado = true) {
         // (argos_gracia_calculo). Si la función todavía no está, se ve como antes.
         db.rpc("argos_turno_pagos", { _ids: ids2, _dia: dia }),
       ]);
+      ausentes.forEach((f, i) => { if (!activos[i]) f.inactivo = true; });
       const pagoDe = new Map<string, { registra_horas: boolean; a_pagar_seg: number | null }>();
       if (!pagos.error) for (const r of (pagos.data ?? []) as Array<{ user_id: string; registra_horas: boolean; a_pagar_seg: number | null }>) pagoDe.set(r.user_id, r);
       const porAprobarDe = new Map<string, number>();

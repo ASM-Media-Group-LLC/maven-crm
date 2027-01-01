@@ -346,7 +346,7 @@ async function procesar(admin: Admin, c: Copia, inicio: number): Promise<string 
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!(await tokenDeCronValido(req.headers.get("x-cron-token"), Deno.env.get("CRON_INTERNAL_TOKEN")))) {
+  if (!(await tokenDeCronValido(req.headers.get("x-cron-token"), Deno.env.get("GRABACIONES_DRIVE_TOKEN") ?? Deno.env.get("CRON_INTERNAL_TOKEN")))) {
     return json({ error: "Unauthorized" }, 401);
   }
   if (!NAS || SECRETO.length < 32) return json({ error: "El Drive todavía no está conectado al NAS" }, 503);

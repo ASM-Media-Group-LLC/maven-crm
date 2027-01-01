@@ -24,6 +24,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useFormato } from "@/hooks/useFormato";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
+  useChatterConfig,
   useChatterSessions,
   useChatterProfiles,
   useDeleteChatterSession,
@@ -66,6 +67,7 @@ const HistoryContent = () => {
   const profilesQ = useChatterProfiles();
   const deleteMut = useDeleteChatterSession();
   const bulkDeleteMut = useBulkDeleteChatterSessions();
+  const conCorreo = useChatterConfig().data?.notification_emails?.some((email) => email.trim());
   const resendMut = useResendChatterEmail();
   const [resendingId, setResendingId] = useState<string | null>(null);
 
@@ -377,21 +379,23 @@ const HistoryContent = () => {
                             </div>
                           </div>
                         </Link>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleResend(s.id)}
-                          disabled={resendingId === s.id}
-                          className="h-8 w-8 text-muted-foreground hover:bg-primary/15 hover:text-primary"
-                          title={t("chatters.hist.resendReportEmail")}
-                          aria-label={t("chatters.hist.resendEmail")}
-                        >
-                          {resendingId === s.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Mail className="h-4 w-4" />
-                          )}
-                        </Button>
+                        {conCorreo && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleResend(s.id)}
+                            disabled={resendingId === s.id}
+                            className="h-8 w-8 text-muted-foreground hover:bg-primary/15 hover:text-primary"
+                            title={t("chatters.hist.resendReportEmail")}
+                            aria-label={t("chatters.hist.resendEmail")}
+                          >
+                            {resendingId === s.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Mail className="h-4 w-4" />
+                            )}
+                          </Button>
+                        )}
                         {canDelete && (
                           <Button
                             variant="ghost"

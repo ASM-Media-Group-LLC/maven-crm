@@ -50,6 +50,7 @@ export function hablar(
     volumen?: number;
     velocidad?: number;
     onInicio?: () => void;
+    onInterrupcion?: () => void;
     onFin?: (como: FinDeFrase) => void;
   },
 ): boolean {
@@ -99,7 +100,7 @@ export function hablar(
     u.onend = () => terminar("fin");
     u.onerror = (e) => {
       const motivo = (e as SpeechSynthesisErrorEvent).error;
-      if (motivo === "canceled" || motivo === "interrupted") { terminar("error"); return; }  // normal
+      if (motivo === "canceled" || motivo === "interrupted") { opciones?.onInterrupcion?.(); terminar("error"); return; }  // normal
       console.warn("[Voz] El navegador rechazo hablar:", motivo, "— el aviso escrito sigue estando.");
       terminar("error");
     };

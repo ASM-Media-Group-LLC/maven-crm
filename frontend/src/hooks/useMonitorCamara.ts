@@ -10,7 +10,7 @@ import type { FaceWatch, FaceState } from "@/hooks/useFaceWatch";
 import { TIPO_POR_CARA } from "@/lib/monitorFaltas";
 import { anotarPantallazo, tomarLosDeAfuera } from "@/lib/monitorLocal";
 import { debePreguntarIA, OJO_FINO_PRENDIDO } from "@/lib/ojoDeIA";
-import { estaEnPausa } from "@/lib/coworkPausa";
+import { escucharPausa, estaEnPausa } from "@/lib/coworkPausa";
 import { estaEnMomentoPrivado } from "@/lib/momentoPrivado";
 import { estaEnLlamadaDeMaven } from "@/lib/llamadaEnMaven";
 import { estaEnTurno, motivoSinAvisos } from "@/lib/turnoActivo";
@@ -148,18 +148,19 @@ async function guardarEnBuzon(
   tipo: "camara" | "pantalla",
   roomNombre: string | null,
   caraVisible: boolean | null,
+  vigente: () => boolean,
 ): Promise<boolean> {
   // Pantalla nítida (1600) para leer el texto; cámara chica (640) basta para una cara.
   let huella: string | null = null;
   const b64 = tipo === "pantalla"
     ? await capturarJPEG(track, 1600, 0.8, (h) => { huella = h; })
     : await capturarJPEG(track);
-  if (!b64 || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) return false;
+  if (!b64 || !vigente() || estaEnPausa() || estaEnMomentoPrivado() || estaEnLlamadaDeMaven() || !estaEnTurno()) return false;
   const path = `${userId}/${fechaBogota()}/${tipo}/${Date.now()}.jpg`;
   const sub = await supabase.storage
     .from(BUCKET_CAPTURAS)
     .upload(path, base64AJpeg(b64), { contentType: "image/jpeg", upsert: false });
-  if (sub.error) return false;
+  if (sub.error || !vigente()) return false;
   const { error } = await sinTipar.from("monitor_capturas").insert({
     user_id: userId,
     tipo,
@@ -186,7 +187,7 @@ function caraVisibleDeEstado(state: FaceState): boolean | null {
   return state !== "no_face";
 }
 
-export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, faceWatch, activo, roomNombre }: Params): void {
+export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, faceWatch, activo, roomNombre }: Params): boolean {
   const { user } = useAuth();
   const { t } = useLanguage();
   const { esAdmin, activo: cfgActivo, porTurno, intervaloSeg, avisarCaptura } = useMonitorEstado(activo);
@@ -254,7 +255,8 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
   const trackPantallaRef = useRef(trackPantalla);
   trackPantallaRef.current = trackPantalla;
   const enVueloRef = useRef(false);
-  const guardandoRef = useRef(false);
+  const traducir = useRef(t);
+  traducir.current = t;
 
   // Si hay PANTALLA compartida, la ESCALERA DE CLIP (useArgosEscaleraClip) corre
   // en Cowork y ya se encarga de llamar a monitor-vision con su propio ritmo
@@ -300,27 +302,32 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
     const uid = user.id;
     let cancelado = false;
     let timer: number | undefined;
-    const tick = async () => {
-      const privado = () => cancelado || estaEnPausa() || estaEnMomentoPrivado() ||
+    let guardando = false;
+    let revision = 0;
+    let fallos = 0;
+    let ultimoIntento = 0;
+    const tick = async (vuelta: number) => {
+      const privado = () => cancelado || vuelta !== revision || estaEnPausa() || estaEnMomentoPrivado() ||
         estaEnLlamadaDeMaven() || !estaEnTurno() || (porTurno && !!motivoSinAvisos());
-      if (guardandoRef.current || privado()) return;
-      guardandoRef.current = true;
+      if (privado()) return;
       let guardoAlgo = false;
       try {
         if (porTurno && (!trackPantallaRef.current || !await permitidoAhora() || privado())) return;
         const cam = trackRef.current;
         if (!porTurno && camRef.current && cam && cam.readyState === "live") {
-          guardoAlgo = await guardarEnBuzon(uid, cam, "camara", roomRef.current, caraVisibleDeEstado(faceRef.current.state));
+          guardoAlgo = await guardarEnBuzon(uid, cam, "camara", roomRef.current, caraVisibleDeEstado(faceRef.current.state), () => !privado() && trackRef.current === cam);
         }
         const pan = trackPantallaRef.current;
-        if (pan && pan.readyState === "live" && !privado()) {
-          guardoAlgo = await guardarEnBuzon(uid, pan, "pantalla", roomRef.current, null) || guardoAlgo;
+        if (pan && pan.readyState === "live" && !pan.muted && pan.enabled && !privado()) {
+          guardoAlgo = await guardarEnBuzon(uid, pan, "pantalla", roomRef.current, null,
+            () => !privado() && trackPantallaRef.current === pan && pan.readyState === "live" && !pan.muted && pan.enabled) || guardoAlgo;
         }
       } catch {
         /* una captura que falla no rompe nada: la próxima ronda reintenta */
-      } finally {
-        guardandoRef.current = false;
       }
+      if (privado()) return;
+      if (guardoAlgo) fallos = 0;
+      else if (porTurno && ++fallos === 3) avisarFallo();
       // La llamada muestra «monitoreo activo · hace X» (también en la ventanita
       // flotante y en la ventana del sistema) y, si estaba en otra app, al
       // volver se le cuenta cuántos se tomaron (lib/monitorLocal).
@@ -329,20 +336,49 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
       // corran dos capturadores a la vez).
       if (guardoAlgo && !cancelado && avisarCapturaRef.current !== false && Date.now() - ultimoAvisoCaptura > 30_000) {
         ultimoAvisoCaptura = Date.now();
-        try { toast(t("hr.monitor.pantallazo"), { duration: 2600 }); } catch { /* sin toast no pasa nada */ }
+        try { toast(traducir.current("hr.monitor.pantallazo"), { duration: 2600 }); } catch { /* sin toast no pasa nada */ }
       }
     };
     // Primer pantallazo a los ~8 s; luego cada ~1 min a HORA ALEATORIA (45–75 s).
     // RÁFAGA (19/11/2026): si Argos vio algo raro, una cada 10 s por 2 minutos.
     let rafagaHasta = 0;
     const siguiente = () => (Date.now() < rafagaHasta ? RAFAGA_MS : CAPTURA_MIN_MS + Math.floor(Math.random() * CAPTURA_RANGO_MS));
+    const avisarFallo = () => toast.warning(traducir.current("cowork.argos.revisarPantalla"), { id: "argos-pantalla" });
+    // El permiso, la codificación y la red pueden quedar colgados. Un intento
+    // vencido nunca debe subir una imagen vieja al volver de una pausa.
     const agendar = (ms: number) => {
-      timer = window.setTimeout(async () => {
-        await tick();
-        if (!cancelado) agendar(siguiente());
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const vuelta = ++revision;
+        guardando = true;
+        ultimoIntento = Date.now();
+        const terminar = () => {
+          if (cancelado || vuelta !== revision) return;
+          guardando = false;
+          agendar(siguiente());
+        };
+        timer = window.setTimeout(() => {
+          if (cancelado || vuelta !== revision) return;
+          if (porTurno && ++fallos === 3) avisarFallo();
+          terminar();
+          revision++;
+        }, 25_000);
+        void tick(vuelta).then(terminar, terminar);
       }, ms);
     };
-    agendar(8000);
+    const retomar = () => {
+      if (cancelado || guardando || estaEnPausa()) return;
+      if (Date.now() - ultimoIntento >= CAPTURA_MIN_MS) agendar(1500);
+    };
+    const quitarPausa = escucharPausa(() => {
+      revision++;
+      guardando = false;
+      fallos = 0;
+      window.clearTimeout(timer);
+      if (!estaEnPausa()) agendar(8000);
+    });
+    window.addEventListener("online", retomar);
+    if (!estaEnPausa()) agendar(8000);
     const leerRafaga = async () => {
       try {
         const { data, error } = await (supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown; error: unknown }> }).rpc("mi_rafaga");
@@ -351,7 +387,7 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
         const empieza = hasta > Date.now() && rafagaHasta <= Date.now();
         rafagaHasta = hasta || 0;
         // Empieza una ráfaga: no se espera al próximo minuto, se arranca ya.
-        if (empieza && !guardandoRef.current) {
+        if (empieza && !guardando && !estaEnPausa()) {
           if (timer) window.clearTimeout(timer);
           agendar(1000);
         }
@@ -362,17 +398,23 @@ export function useMonitorCamara({ track, trackPantalla = null, camaraRealOn, fa
     // los toma; el aviso solo se ve dentro de Maven. Al volver, se le dice cuántos.
     const alVolver = () => {
       if (document.visibilityState !== "visible") return;
+      retomar();
       const n = tomarLosDeAfuera();
       if (n > 0 && avisarCapturaRef.current !== false) {
-        try { toast(t("hr.monitor.pantallazosAfuera", { n }), { duration: 6000 }); } catch { /* sin toast no pasa nada */ }
+        try { toast(traducir.current("hr.monitor.pantallazosAfuera", { n }), { duration: 6000 }); } catch { /* sin toast no pasa nada */ }
       }
     };
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       cancelado = true;
+      quitarPausa();
+      window.removeEventListener("online", retomar);
       if (timer) window.clearTimeout(timer);
       window.clearInterval(ivRafaga);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [activoFree, user, t, porTurno]);
+  }, [activoFree, user?.id, porTurno]);
+  // Los avisos comparten la autorización del monitor, incluso en la ventana pequeña.
+  return base && cfgActivo !== null && (!porTurno || activoFree);
+
 }

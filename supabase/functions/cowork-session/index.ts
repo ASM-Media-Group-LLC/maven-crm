@@ -1,3 +1,4 @@
+import { prepararVista, permisosVisuales } from "./solo-video.ts";
 import { revisarPosicion } from "./permisos-posicion.ts";
 import { corsFor } from "../_shared/cors.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -771,15 +772,17 @@ serve(async (req) => {
       // ANFITRIÓN: el supervisor trabaja desde su panel (el Hub), sin sala
       // asignada, y su tiempo ahí cuenta como trabajo (Alvaro, 13/11/2026:
       // Daniel, Breyner, Vanessa y Luis «se la pasan en la parte del supervisor»).
-      const { data: asignacion } = await admin.from("cowork_room_assignments")
+      const { data: asignacion, error: falloSala } = await admin.from("cowork_room_assignments")
         .select("room_id").eq("session_id", sessionId).eq("user_id", userId).eq("is_active", true).maybeSingle();
+      if (falloSala) return err(req, "No se pudo comprobar la sala", 503);
       let esAnfitrion = false;
       if (!asignacion) {
-        const { data: membresia } = await admin.from("cowork_memberships")
+        const { data: membresia, error: falloMiembro } = await admin.from("cowork_memberships")
           .select("role").eq("session_id", sessionId).eq("user_id", userId).maybeSingle();
+        if (falloMiembro) return err(req, "No se pudo comprobar la membresía", 503);
         esAnfitrion = membresia?.role === "host";
         if (!esAnfitrion) {
-          await cerrarSegmentosAbiertos({ userId });
+          await cerrarSegmentosAbiertos({ userId, sessionId });
           return json(req, { ok: true, estado: null, motivo: "sin sala" });
         }
       }
@@ -931,35 +934,26 @@ serve(async (req) => {
         .select("role").eq("session_id", sessionId).eq("user_id", userId).single();
       if (hostCheck?.role !== "host") return err(req, "Only hosts", 403);
 
-      const corte = new Date(Date.now() - 3 * 60_000).toISOString();
-      const { data: activas } = await admin.from("cowork_room_assignments")
-        .select("id, user_id").eq("session_id", sessionId).eq("is_active", true).lt("assigned_at", corte);
-      if (!activas?.length) return json(req, { ok: true, cerradas: 0 });
-
-      const { data: latidos } = await admin.from("cowork_tiempo_segmentos")
-        .select("user_id").in("user_id", activas.map((a: { user_id: string }) => a.user_id)).gt("last_seen_at", corte);
-      const vivos = new Set((latidos ?? []).map((l: { user_id: string }) => l.user_id));
-      const colgadas = (activas as Array<{ id: string; user_id: string }>).filter((a) => !vivos.has(a.user_id));
-      if (!colgadas.length) return json(req, { ok: true, cerradas: 0 });
-
-      await admin.from("cowork_room_assignments").update({ is_active: false }).in("id", colgadas.map((a) => a.id));
-      for (const a of colgadas) await cerrarSegmentosAbiertos({ userId: a.user_id });
-      console.log(`[cowork] barridas ${colgadas.length} asignaciones colgadas en ${sessionId}`);
-      return json(req, { ok: true, cerradas: colgadas.length });
+      const { data: cerradas, error } = await admin.rpc("cowork_recoger_inactivas", {
+        p_sesion: sessionId, p_anfitrion: userId,
+      });
+      if (error || typeof cerradas !== "number") return err(req, "No se pudo comprobar la actividad", 503);
+      if (cerradas) console.log(`[cowork] barridas ${cerradas} asignaciones colgadas`);
+      return json(req, { ok: true, cerradas });
     }
 
     if (action === "leaveRoom") {
       const { sessionId } = body;
       if (!sessionId) return err(req, "sessionId required");
 
-      // Idempotent: just deactivate any active assignment for this user in this session.
-      // No-op if there isn't one.
-      await admin.from("cowork_room_assignments")
-        .update({ is_active: false })
+      // Salir durante el corte también cancela el regreso automático.
+      const { error } = await admin.from("cowork_room_assignments")
+        .update({ is_active: false, sin_senal_desde: null })
         .eq("session_id", sessionId)
         .eq("user_id", userId)
-        .eq("is_active", true);
-      await cerrarSegmentosAbiertos({ userId });
+        .or("is_active.eq.true,sin_senal_desde.not.is.null");
+      if (error) return err(req, "No se pudo cerrar la sala", 503);
+      await cerrarSegmentosAbiertos({ userId, sessionId });
 
       return json(req, { ok: true });
     }
@@ -1238,9 +1232,18 @@ serve(async (req) => {
 
         if (!isHost) {
           // Participant: can only join their assigned room
-          const { data: assignment } = await admin.from("cowork_room_assignments").select("room_id").eq("session_id", sessionId).eq("user_id", userId).eq("is_active", true).single();
-          if (!assignment) return err(req, "No room assignment found");
-          targetRoomId = assignment.room_id;
+          const { data: assignment, error } = await admin.from("cowork_room_assignments").select("room_id").eq("session_id", sessionId).eq("user_id", userId).eq("is_active", true).maybeSingle();
+          if (error) return err(req, "No se pudo comprobar la sala", 503);
+          targetRoomId = assignment?.room_id;
+          if (!targetRoomId) {
+            const vuelta = await admin.rpc("cowork_reanudar_tras_corte", {
+              p_sesion: sessionId, p_usuario: userId,
+            });
+            if (vuelta.error) return err(req, "No se pudo comprobar el regreso a la sala", 503);
+            if (!vuelta.data) return err(req, "No room assignment found");
+            targetRoomId = vuelta.data;
+            console.log("[cowork] sala fija recuperada tras corte");
+          }
         }
 
         if (!targetRoomId) return err(req, "roomId required for hosts joining a room");
@@ -1300,6 +1303,31 @@ serve(async (req) => {
         const tabRaw = typeof body.clientId === "string" ? body.clientId : "";
         const tab = tabRaw.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
         const monitorIdentity = tab ? `${userId}__monitor__${tab}` : `${userId}__monitor`;
+        if (permisoPosicion.soloVideo) {
+          const puerta = Deno.env.get("COWORK_VISOR_URL");
+          const firma = Deno.env.get("COWORK_VISOR_FIRMA");
+          if (!puerta || !firma) return err(req, "Vista en mantenimiento", 503);
+          const { data: asignadas, error: fallo } = await admin.from("cowork_room_assignments")
+            .select("user_id").eq("session_id",sessionId).eq("room_id",roomId).eq("is_active",true);
+          if (fallo || !asignadas || asignadas.length>16) return err(req,"No se pudo comprobar la sala",503);
+          const ids = [...new Set<string>(asignadas.map((x: {user_id: string})=>x.user_id))].sort();
+          const { data: personas, error: errorPerfiles } = ids.length
+            ? await admin.from("profiles").select("id,full_name").in("id",ids).is("deleted_at",null)
+            : { data: [], error: null };
+          if (errorPerfiles || personas?.length !== ids.length) return err(req,"No se pudo comprobar la sala",503);
+          const identificador = JSON.stringify([miAgencia,sessionId,roomId,monitorIdentity,ids]);
+          const huella = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identificador));
+          const id = Array.from(new Uint8Array(huella), b => b.toString(16).padStart(2,"0")).join("");
+          const vista = await prepararVista(id,room.livekit_room_name,userName,monitorIdentity,personas,
+            (uid,nombre,sala,acceso)=>createLKToken(lkKey,lkSecret,uid,nombre,permisosVisuales(sala,acceso),120));
+          const respuesta = await fetch(puerta, {
+            method:"POST", redirect:"error", signal:AbortSignal.timeout(6500),
+            headers: { Authorization: "Bearer " + firma,"Content-Type":"application/json" },
+            body: JSON.stringify(vista.interno),
+          }).catch(()=>null);
+          if (respuesta?.status!==202) return err(req,"No se pudo iniciar la vista",503);
+          return json(req, { ...vista.publico, url:lkUrl });
+        }
         // camera y screen_share: el dashboard ahora puede broadcastear la cámara
         // y la pantalla del coordinador a las salas (clones, igual que el micro).
         const token = await createLKToken(lkKey, lkSecret, monitorIdentity, `📢 ${userName}`, {

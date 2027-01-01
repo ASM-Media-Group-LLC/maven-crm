@@ -17,6 +17,7 @@ export interface FilaDeVersion {
 export interface DocumentoParaHistorial {
   id: string;
   owner_id: string;
+  recuperado_sin_autor?: boolean;
   extension: string;
   /** La versión vigente. */
   version: number;
@@ -76,7 +77,7 @@ export function armarHistorial(
       version: n,
       key: `${doc.id}-v${n}`,
       created: n === 1 ? doc.created_at : (anterior?.created_at ?? doc.created_at),
-      autorId: n === 1 ? doc.owner_id : (anterior?.saved_by ?? null),
+      autorId: n === 1 ? (doc.recuperado_sin_autor ? null : doc.owner_id) : (anterior?.saved_by ?? null),
     });
   }
   return salida;

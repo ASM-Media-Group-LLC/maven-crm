@@ -794,7 +794,7 @@ const ChatterPublicView = () => {
     queryFn: async (): Promise<ChatterConfig | null> => {
       const { data, error } = await sb
         .from("chatter_config")
-        .select("*")
+        .select("id, fan_name, fan_avatar_url, fan_avatar_url_light")
         .eq("id", 1)
         .maybeSingle();
       if (error) throw error;

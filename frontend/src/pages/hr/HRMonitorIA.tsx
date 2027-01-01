@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BarraCargando } from "@/components/ui/BarraCargando";
 import { Link, useSearchParams } from "react-router-dom";
-import { Eye, Loader2, FileSpreadsheet, CalendarClock, ChevronDown, Check, Users, Monitor, RefreshCw } from "lucide-react";
+import { BarChart3, Eye, Loader2, FileSpreadsheet, CalendarClock, ChevronDown, Check, Users, Monitor, RefreshCw } from "lucide-react";
 import { useHorariosEquipo } from "@/hooks/useHorariosEquipo";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -261,6 +261,11 @@ export default function HRMonitorIA() {
   const horariosEq = useHorariosEquipo();
 
   const horarios = (horariosEq.data?.length ?? 0) > 0;
+  const informe = veExpediente && !errorPermisos && !cargandoPermisos && (
+    <Button asChild variant="outline" className="h-9 gap-1.5 rounded-full px-3 text-sm">
+      <Link to="/argos/resumen"><BarChart3 className="h-4 w-4" />{t("hr.informe.abrir")}</Link>
+    </Button>
+  );
   const acciones = (
     <>
       {horarios && (
@@ -291,6 +296,7 @@ export default function HRMonitorIA() {
               <h1 className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight">
                 <Eye aria-hidden className="h-5 w-5 text-muted-foreground" />Argos
               </h1>
+              {informe}
               {indicador}
             </div>
             <nav aria-label={t("hr.movil.secciones")} className="mt-3 flex items-stretch gap-0.5 rounded-2xl bg-foreground/[0.07] p-0.5 dark:bg-black/30">
@@ -332,7 +338,7 @@ export default function HRMonitorIA() {
             <PageHeader title={t("hr.monia.title")} subtitle={t("hr.monia.subtitle")}
               icon={<Eye className="h-5 w-5" />} compacto
               iconClassName="h-auto w-auto rounded-none bg-transparent text-muted-foreground [&_svg]:h-5 [&_svg]:w-5"
-              actions={<div className="flex flex-wrap items-center gap-2">{acciones}{indicador}</div>} />
+              actions={<div className="flex flex-wrap items-center gap-2">{informe}{acciones}{indicador}</div>} />
             {tab && <div className="mt-4"><PestanasPersona items={secciones} valor={tab} onCambio={setTab} /></div>}
           </>
         )}

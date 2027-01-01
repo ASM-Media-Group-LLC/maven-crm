@@ -37,7 +37,7 @@ export function marcarConexionEnCurso(sala: string): () => void {
   return () => { salasConectadas.delete(marca); };
 }
 
-// EL HUB NO FRENA LA ACTUALIZACIÓN (Alvaro, 30/11/2026: «antes eran
+// EL HUB INACTIVO NO FRENA LA ACTUALIZACIÓN (Alvaro, 30/11/2026: «antes eran
 // automáticos… tengo el botón de reload»). El Supervisor Hub queda conectado
 // todo el día (salas `cowork_hub_…`): si contaba como llamada, Maven no se
 // actualizaba nunca y el dueño se quedaba con el cartel. Meet y Cowork sí
@@ -50,8 +50,19 @@ export function esSalaDelHub(sala: string): boolean {
   return nombre.startsWith(PREFIJO_DEL_HUB);
 }
 
-/** ¿Hay una llamada que una recarga cortaría? El Hub no cuenta (ver arriba). */
+// La reconexión puede pasar unos segundos sin una sala registrada. Y en
+// el Hub, la transmisión o una conversación sí requieren proteger la ventana.
+// Cada instancia se libera por separado aunque coincidan dos salas.
+const protecciones = new Set<symbol>();
+export function protegerLlamadaDeRecarga(): () => void {
+  const propia = Symbol();
+  protecciones.add(propia);
+  return () => { protecciones.delete(propia); };
+}
+
+/** ¿Hay una llamada que una recarga cortaría? */
 export function hayLlamadaActiva(): boolean {
+  if (protecciones.size > 0) return true;
   for (const sala of salasConectadas) if (!esSalaDelHub(sala)) return true;
   return false;
 }
@@ -64,4 +75,5 @@ export function salaConectadaAqui(sala: string | null): boolean {
 /** Para tests. */
 export function olvidarLlamadasActivas(): void {
   salasConectadas.clear();
+  protecciones.clear();
 }

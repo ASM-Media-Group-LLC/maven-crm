@@ -6,7 +6,7 @@
 // reemplazan: CoworkPage solo decide cuál mostrar).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { LanguageProvider } from "@/hooks/useLanguage";
 import { enEspanol, pareceEspanol, textosDeAvisos } from "./enIngles";
 
@@ -72,10 +72,16 @@ function coworkFalso(): Record<string, unknown> {
 
 import CoworkPage from "@/pages/cowork/CoworkPage";
 
+function Ruta() {
+  const { search } = useLocation();
+  return <output data-testid="ruta">{search}</output>;
+}
+
 function montar(ruta = "/cowork") {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
       <LanguageProvider>
+        <Ruta />
         <CoworkPage />
       </LanguageProvider>
     </MemoryRouter>,
@@ -91,6 +97,19 @@ describe("Cowork · la entrada en inglés", () => {
     sesion = null;
     membresia = null;
     cowork = null;
+  });
+
+  it("Volver abre la sesión sin convertir una visita anterior en una invitación", async () => {
+    esAdmin = false;
+    cowork = {
+      ...coworkFalso(),
+      listMyActiveSessions: async () => [
+        { id: "s3", role: "participant", name: "Marketing", lastRoomId: "general", members: 5 },
+      ],
+    };
+    montar();
+    fireEvent.click(await screen.findByText("Marketing"));
+    expect(screen.getByTestId("ruta").textContent).toBe("?session=s3");
   });
 
   it("la lista de sesiones (activas y finalizadas) no tiene nada en español", async () => {

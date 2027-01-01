@@ -21,6 +21,7 @@ vi.mock("@/lib/equipoDormido", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    rpc: vi.fn(() => ({ abortSignal: async () => ({ data: true, error: null }) })),
     from: vi.fn(() => ({ insert: async () => ({ error: null }) })),
     functions: { invoke: vi.fn() },
     auth: { getSession: async () => ({ data: { session: { access_token: "test-session" } } }) },
@@ -30,7 +31,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import { ConnectionState, DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { useLiveKit } from "@/hooks/useLiveKit";
-import { olvidarLlamadasActivas } from "@/lib/llamadaActiva";
+import { hayLlamadaActiva, olvidarLlamadasActivas } from "@/lib/llamadaActiva";
 
 const TOKEN = { token: "test", url: "wss://test.invalid" };
 const OPCIONES = { initialMicOn: false, initialCamOn: false };
@@ -77,6 +78,8 @@ const avanzar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAs
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  // Ninguna sala simulada debe hacer solicitudes reales a los servidores.
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 204 }));
   vi.mocked(Room).mockReset().mockImplementation(function () { return salaFalsa() as unknown as Room; });
   olvidarLlamadasActivas();
   localStorage.clear(); sessionStorage.clear();
@@ -94,6 +97,76 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     unmount();
     await act(async () => { token.resolver(TOKEN); await entrando; });
     expect(Room).not.toHaveBeenCalled();
+  });
+
+  it.each(["cowork_d0aa2110_1", "cowork_hub_d0aa2110", "dm_prueba", "meet_prueba"])(
+    "retoma %s si el navegador recupera la red pero pierde el aviso online", async (nombre) => {
+      const primera = salaFalsa(nombre); const vuelta = salaFalsa(nombre);
+      colarSala(primera); colarSala(vuelta);
+      const proveedor = vi.fn(async () => TOKEN);
+      const { result, unmount } = renderHook(() => useLiveKit());
+      await act(async () => { await result.current.connect(nombre, "Prueba", false, { ...OPCIONES, tokenProvider: proveedor }); });
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+      act(() => primera.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+      await avanzar(45_000);
+      expect(proveedor).toHaveBeenCalledTimes(1);
+      Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+      await avanzar(3_000);
+      expect(vuelta.connect).toHaveBeenCalledTimes(1);
+      expect(result.current.isReconnecting).toBe(false);
+      act(() => window.dispatchEvent(new Event("online")));
+      await avanzar(30_000);
+      expect(proveedor).toHaveBeenCalledTimes(2);
+      expect(Room).toHaveBeenCalledTimes(2);
+      unmount();
+    },
+  );
+
+  it("la actualización espera a que termine una conversación en el Hub aunque el supervisor esté silenciado", async () => {
+    const sala = salaFalsa("cowork_hub_abcdef12"); colarSala(sala);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected));
+    expect(hayLlamadaActiva()).toBe(false);
+    act(() => sala.emitir(RoomEvent.ActiveSpeakersChanged, [{ identity: "compañero" }]));
+    expect(hayLlamadaActiva()).toBe(true);
+    act(() => sala.emitir(RoomEvent.ActiveSpeakersChanged, []));
+    expect(hayLlamadaActiva()).toBe(false);
+    unmount();
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+
+  it.each(["microphone", "camera"])("si el Hub transmite %s, espera para actualizar hasta salir de la llamada", async (source) => {
+    const sala = salaFalsa("cowork_hub_abcdef12"); colarSala(sala);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => {
+      sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Connected);
+      if (source === "microphone") sala.localParticipant.isMicrophoneEnabled = true;
+      else sala.localParticipant.videoTrackPublications.set("cam", { source, track: {}, isMuted: false });
+      sala.emitir(RoomEvent.TrackUnmuted, { source }, { isLocal: true });
+    });
+    expect(hayLlamadaActiva()).toBe(true);
+    unmount();
+    expect(hayLlamadaActiva()).toBe(false);
+  });
+
+  it("si la persona sale mientras no hay red, la vuelta de internet no reabre la llamada", async () => {
+    const sala = salaFalsa(); colarSala(sala);
+    const proveedor = vi.fn(async () => TOKEN);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: proveedor }); });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    act(() => sala.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(4_000);
+    expect(hayLlamadaActiva()).toBe(true);
+    act(() => result.current.disconnect());
+    expect(hayLlamadaActiva()).toBe(false);
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    act(() => window.dispatchEvent(new Event("online")));
+    await avanzar(35_000);
+    expect(proveedor).toHaveBeenCalledTimes(1);
+    unmount();
   });
 
   it("salir durante una caída cancela el temporizador y la espera de internet", async () => {
@@ -135,6 +208,30 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     expect(fetchFn).toHaveBeenCalledTimes(3); // no empieza a subir 1 MB después de cancelar
   });
 
+  it.each(["sin internet", "reconectando", "salir"])("detiene también los pings regionales al %s", async (cambio) => {
+    const sala = salaFalsa(); colarSala(sala);
+    const abortar = vi.fn<() => void>();
+    const fetchFn = vi.mocked(fetch).mockImplementation(async (_, init) => new Promise<Response>((_, rechazar) => {
+      init!.signal!.addEventListener("abort", () => {
+        abortar();
+        rechazar(new DOMException("Cancelada", "AbortError"));
+      }, { once: true });
+    }));
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(sala.name, "Prueba", false, { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    await avanzar(15_000);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(String(fetchFn.mock.calls[0][0])).toMatch(/\/ping$/);
+    act(() => {
+      if (cambio === "sin internet") window.dispatchEvent(new Event("offline"));
+      else if (cambio === "reconectando") sala.emitir(RoomEvent.ConnectionStateChanged, ConnectionState.Reconnecting);
+      else unmount();
+    });
+    await avanzar(35_000);
+    expect(abortar).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   it("los eventos tardíos de una sala anterior no cambian la llamada actual", async () => {
     const vieja = salaFalsa(); const nueva = salaFalsa("dm_nueva"); colarSala(vieja); colarSala(nueva);
     const { result } = renderHook(() => useLiveKit());
@@ -145,6 +242,25 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
     expect(result.current.isReconnecting).toBe(false);
     act(() => { nueva.emitir(RoomEvent.Reconnecting); vieja.emitir(RoomEvent.Reconnected); });
     expect(result.current.isReconnecting).toBe(true);
+  });
+
+  it("una caída de Cowork revalida su propia reserva sin forzar un traslado", async () => {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>;
+    const primera = salaFalsa("cowork_a1234567_1");
+    const segunda = salaFalsa(primera.name);
+    colarSala(primera); colarSala(segunda);
+    const { result, unmount } = renderHook(() => useLiveKit());
+    await act(async () => { await result.current.connect(primera.name, "Prueba", false,
+      { ...OPCIONES, tokenProvider: async () => TOKEN }); });
+    act(() => primera.emitir(RoomEvent.Disconnected, DisconnectReason.SIGNAL_CLOSE));
+    await avanzar(2000);
+    const pedidos = rpc.mock.calls.map((args) => args[1]);
+    expect(pedidos.map(p => p.p_accion)).toEqual(["reservar", "reservar"]);
+    expect(pedidos[1].p_intento).toBe(pedidos[0].p_intento);
+    expect(segunda.connect).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(rpc.mock.calls.slice(-1)[0]?.[1].p_accion).toBe("soltar");
   });
 
   it("una caída repetida conserva un solo reintento, sin acelerar el contador", async () => {
@@ -182,7 +298,8 @@ describe("recuperación de llamadas sin conexiones huérfanas", () => {
 });
 
 describe("prioridad de voz", () => {
-  it.each(["call-prueba", "meet_prueba"])("reduce el video en %s tras dos lecturas malas y restablece los topes con red estable", async (nombre) => {
+  it.each(["call-prueba", "meet_prueba", "cowork_abc01234_1", "cowork_hub_abc01234"])("reduce el video en %s tras dos lecturas malas y restablece los topes con red estable", async (nombre) => {
+    const enCowork = nombre.startsWith("cowork_");
     const sala = salaFalsa(nombre);
     colarSala(sala);
     let limite = "none";
@@ -195,13 +312,19 @@ describe("prioridad de voz", () => {
       const track = {
         sender,
         mediaStreamTrack: { getSettings: () => ({ width: 1920, height: 1080 }) },
-        getRTCStatsReport: async () => new Map([["out", { type: "outbound-rtp", qualityLimitationReason: limite }]]),
+        getRTCStatsReport: async () => new Map([["out", { type: "outbound-rtp", qualityLimitationReason: enCowork ? "none" : limite }]]),
       };
       return { track, sender };
     };
+    // En Cowork simulamos pérdida en la voz aun sin límite del codificador
+    // de video. Las otras llamadas reproducen el límite de ancho de banda.
+    const microfono = { getRTCStatsReport: async () => new Map([["in", {
+      type: "remote-inbound-rtp", fractionLost: limite === "bandwidth" ? 0.15 : 0,
+    }]]) };
     const camara = crearPista(3_000_000, 30);
     const pantalla = crearPista(1_500_000, 15);
     sala.localParticipant.getTrackPublication.mockImplementation((fuente) => {
+      if (enCowork && fuente === "microphone") return { track: microfono };
       if (fuente === "camera") return { track: camara.track };
       if (fuente === "screen_share") return { track: pantalla.track };
       return undefined;
@@ -220,15 +343,17 @@ describe("prioridad de voz", () => {
     await avanzar(5_000);
     expect(camara.sender.setParameters).not.toHaveBeenCalled();
     await avanzar(5_000);
-    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 350_000, scaleResolutionDownBy: 3 });
+    const reducido = enCowork ? 250_000 : 350_000;
+    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: reducido, scaleResolutionDownBy: 3 });
     expect(pantalla.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 700_000, maxFramerate: 5 });
     expect(sala.localParticipant.setMicrophoneEnabled).toHaveBeenCalledExactlyOnceWith(false);
 
     limite = "none";
     await avanzar(60_000);
-    expect(camara.sender.getParameters().encodings[0].maxBitrate).toBe(350_000);
+    expect(camara.sender.getParameters().encodings[0].maxBitrate).toBe(reducido);
+    if (enCowork) expect(fetch).not.toHaveBeenCalled();
     await avanzar(5_000);
-    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 3_000_000, scaleResolutionDownBy: 1 });
+    expect(camara.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: enCowork ? 1_000_000 : 3_000_000, scaleResolutionDownBy: 1 });
     expect(pantalla.sender.getParameters().encodings[0]).toMatchObject({ maxBitrate: 1_500_000, maxFramerate: 15 });
   });
 });

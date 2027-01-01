@@ -107,7 +107,13 @@ describe("las acciones del historial no esquivan el control de acceso", () => {
 
   it("restaurar NO pisa el archivo vigente: lo archiva y escribe uno nuevo", () => {
     const trozo = entre("// ── Restaurar ─", "return responder({ version: nuevaVersion })");
-    expect(trozo).toContain('.from("document_versions").insert');
+    expect(trozo).toContain('admin.rpc("oficina_publicar_version"');
+    expect(trozo).toContain("p_version: doc.version");
+    expect(trozo).toContain("if (errorVersion) throw");
+    expect(trozo).toContain("crypto.randomUUID()");
+    const publicar = leer("supabase/migrations/20270101213500_oficina_publicar_version.sql");
+    expect(publicar).toMatch(/for update;[\s\S]*insert into public\.document_versions[\s\S]*d\.storage_key[\s\S]*update public\.documents set storage_key=p_archivo/);
+    expect(publicar).not.toMatch(/\bdelete\b/i);
     expect(trozo).toMatch(/v\$\{nuevaVersion\}/);
     // Nada de borrar de R2 al restaurar.
     expect(trozo).not.toMatch(/DELETE|\.delete\(/);

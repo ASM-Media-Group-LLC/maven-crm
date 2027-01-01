@@ -178,6 +178,9 @@ export const compartido = {
   "shared.otherTab.useHere": { es: "Usar aquí", en: "Use here" },
   // La sala la tomó la app de Maven, o la app la soltó (lib/sesionDuplicada.ts,
   // Alvaro 17/11/2026: «la app manda, el navegador se aparta solo»).
+  "shared.salaTomada.enUso.title": { es: "Tu llamada sigue en otro equipo o ventana", en: "Your call is active on another device or window" },
+  "shared.salaTomada.enUso.detail": { es: "Si la pasas aquí, se cerrará allí.", en: "Moving it here will end it there." },
+  "shared.salaTomada.enUso.useHere": { es: "Usar aquí", en: "Use here" },
   "shared.salaTomada.app.title": { es: "Sigues en la llamada desde la app de Maven", en: "You're still in the call from the Maven app" },
   "shared.salaTomada.app.detail": { es: "Esta pestaña soltó la llamada.", en: "This tab let go of the call." },
   "shared.salaTomada.app.useHere": { es: "Usar esta pestaña", en: "Use this tab" },
@@ -209,6 +212,10 @@ export const compartido = {
     es: "Falló send-notification-email — la evaluación quedó guardada.",
     // Sin comillas invertidas: es la descripción de un aviso y se verían tal cual.
     en: "Couldn't send the email — the evaluation was saved.",
+  },
+  "shared.evaluator.reviewDelivery": {
+    es: "Evaluación guardada. Revisa el cierre y los avisos en el historial.",
+    en: "Evaluation saved. Check the session and notifications in history.",
   },
   "shared.evaluator.reportSent": { es: "Reporte enviado", en: "Report sent" },
   "shared.evaluator.reportSentDesc": {

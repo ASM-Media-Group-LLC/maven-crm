@@ -49,7 +49,9 @@ describe("⚠️ lo que no puede salir mal en la edge", () => {
     const j = ofi.indexOf("return responder({ servidor: servidorOO", i);
     expect(i, "no está la acción").toBeGreaterThan(-1);
     const bloque = ofi.slice(i, j);
-    expect(bloque).toMatch(/r2\\\.cloudflarestorage\\\.com/);
+    expect(bloque).toContain('adjunto.origin !== `https://${Deno.env.get("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`');
+    expect(bloque).toContain('originales/${user.id}/${hash}.${extension}');
+    expect(bloque).toContain("adjunto.pathname !== ruta || adjunto.username || adjunto.password");
     expect(bloque).toMatch(/La URL del adjunto no es de R2/);
   });
 

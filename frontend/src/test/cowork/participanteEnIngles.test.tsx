@@ -75,6 +75,7 @@ const joinByCode = vi.fn();
 const refetch = vi.fn();
 let asignacion: Record<string, unknown> | null = null;
 let pausaAbierta: Record<string, unknown> | null = null;
+const reanudar = vi.fn(async (): Promise<{ necesitaCodigo?: boolean }> => ({}));
 let cowork: Record<string, unknown> | null = null;
 function coworkFalso(): Record<string, unknown> {
   const ok = async () => ({});
@@ -88,7 +89,7 @@ function coworkFalso(): Record<string, unknown> {
     getMyLastRoomId: async () => "r1",
     getPausaAbierta: async () => pausaAbierta,
     issueLiveKitToken: async () => ({ token: "t", url: "wss://x" }),
-    requestHost, setBreak: ok, leaveRoom: ok, joinSession: ok, joinByCode, joinOneOnOne: ok,
+    requestHost, setBreak: ok, leaveRoom: ok, joinSession: reanudar, joinByCode, joinOneOnOne: ok,
     joinMeetGrupal: ok, salirDeMeetGrupal: ok, resolveHostRequest: ok, refetch,
   };
 }
@@ -123,6 +124,7 @@ describe("Cowork · la vista del participante en inglés", () => {
     // Un break de 35 minutos contra un tope de 30: pasado.
     pausaAbierta = { startedAt: AHORA - 35 * 60_000, kind: "break", limiteMinutos: 30 };
     requestHost.mockClear();
+    reanudar.mockReset();
     joinByCode.mockReset();
     refetch.mockClear();
   });
@@ -151,6 +153,17 @@ describe("Cowork · la vista del participante en inglés", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Ask for supervisor/ })); });
     expect(requestHost).toHaveBeenCalledWith("r1", "Necesito ayuda");
     expect(textosDeAvisos(avisos)).toContain("Request sent to the supervisor");
+  });
+
+  it("Volver a mi sala respeta una reasignación y pide código si ya no hay sala fija", async () => {
+    asignacion = null;
+    pausaAbierta = null;
+    montar();
+    const volver = await screen.findByText("Back to my room");
+    reanudar.mockResolvedValueOnce({ necesitaCodigo: true });
+    await act(async () => { fireEvent.click(volver); });
+    expect(reanudar).toHaveBeenLastCalledWith("s1", "participant");
+    expect(screen.queryByText("Back to my room")).toBeNull();
   });
 
   it("sin sala: las dos salidas (volver o entrar con código) en inglés", async () => {

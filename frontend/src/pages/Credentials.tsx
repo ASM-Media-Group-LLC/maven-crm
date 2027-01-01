@@ -84,7 +84,7 @@ const Credentials = () => {
 
     // Sign out first if already logged in
     if (user) {
-      await supabase.auth.signOut();
+      await signOut();
       // Small delay for state to clear
       await new Promise((r) => setTimeout(r, 300));
     }
