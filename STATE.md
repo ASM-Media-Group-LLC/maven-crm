@@ -1,7 +1,10 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 31 dic · Cowork distingue la pérdida de señal de una salida. Solo se puede reanudar la misma sala fija con la misma jornada abierta durante 15 minutos tras el barrido. Ejecutar supabase/tests/cowork_reanudar_tras_corte.ts. Servidor v14 publicado. Falta observar el próximo corte real.
+> El ensayo del menú de Correo espera a que Tiptap cierre el editor antes de retirar la ventana simulada.
+
 > 31 dic · Evaluador activo en Maven de Backstage Continuidad. Verificados tres perfiles ficticios, diez criterios, cuatro destinatarios internos con alcance y cierre automático. Para el anfitrión limitado registrar primero cowork_anfitriones y después cowork_memberships en la misma transacción (dos Coworks, cero adicionales). Falta observar el primer resultado real.
-> Los avisos del monitor se prueban con argos_restaurar_reglas.ts y Messenger con sus propias tablas. El conector automático aún debe autorizar la organización de continuidad. Nunca usar la referencia antigua de .temp.
+> Los avisos del monitor se prueban con argos_restaurar_reglas.ts y Messenger con sus propias tablas. El conector automático ya verifica Maven en Backstage Continuidad. Nunca usar la referencia antigua de .temp.
 
 > 31 dic · Evaluador. Resultado y cierre juntos, aviso interno con enlace al historial y alcance por examinador. scripts/recuperacion/roleplay-resultados-kash.sql requiere la activación privada en la base exclusiva y verificar los cuatro destinatarios. Ensayo en supabase/tests/roleplay_resultados.ts.
 
