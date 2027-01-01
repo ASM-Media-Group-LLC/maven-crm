@@ -29,4 +29,3 @@ begin
 end $$;
 revoke all on function public.oficina_publicar_version(uuid,uuid,integer,text,bigint) from public,anon,authenticated;
 grant execute on function public.oficina_publicar_version(uuid,uuid,integer,text,bigint) to service_role;
-

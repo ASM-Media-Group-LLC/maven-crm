@@ -122,7 +122,7 @@ describe("guarda: el circuito de la copia al Drive sigue entero", () => {
     expect(edge).toMatch(/grabaciones_al_drive_tomar/);
   });
   it("la edge solo la despierta el cron y está en config.toml", () => {
-    expect(edge).toMatch(/tokenDeCronValido\(req\.headers\.get\("x-cron-token"\), Deno\.env\.get\("CRON_INTERNAL_TOKEN"\)\)/);
+    expect(edge).toMatch(/tokenDeCronValido\(req\.headers\.get\("x-cron-token"\), Deno\.env\.get\("GRABACIONES_DRIVE_TOKEN"\) \?\? Deno\.env\.get\("CRON_INTERNAL_TOKEN"\)\)/);
     expect(config).toMatch(/\[functions\.grabaciones-al-drive\]/);
   });
   it("se da por lista solo con el recibo firmado del NAS o el archivo entero allí", () => {

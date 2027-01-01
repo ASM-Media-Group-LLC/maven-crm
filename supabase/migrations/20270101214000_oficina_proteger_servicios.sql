@@ -4,4 +4,3 @@ revoke execute on function public.internal_secret(text),public.expire_meeting_re
   from public,anon,authenticated;
 grant execute on function public.internal_secret(text),public.expire_meeting_recordings()
   to service_role;
-
