@@ -165,7 +165,11 @@ describe("el compositor: la flechita de «Enviar»", () => {
     expect(items[0].textContent).toMatch(/\d/);
   });
 
-  it("«Elegir fecha y hora»: repite lo elegido en palabras y programa ese instante", async () => {
+  it("«Elegir fecha y hora»: repite lo elegido en palabras y programa ese instante", async ({ onTestFinished }) => {
+    // Un 15 de enero del año siguiente puede quedar fuera de los 365 días permitidos.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    vi.setSystemTime(new Date("2026-11-15T17:00:00Z"));
     abrirCompositor();
     await waitFor(() => editorEnPantalla());
     act(() => { editorEnPantalla().commands.insertContent("<p>Hola</p>"); });

@@ -472,3 +472,7 @@ verify_jwt = true
 
 [functions.messenger-vista-link]
 verify_jwt = true
+
+# Autenticación propia con una llave de lectura mensual, validada por Maven.
+[functions.backstage-horas]
+verify_jwt = false
