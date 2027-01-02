@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 2 ene · Backstage recibe entrada y salida de turno de chatters por la misma conexión de lectura. Los turnos abiertos antiguos quedan para revisión, sin sumar horas duplicadas.
+
 > 2 ene · backstage-horas consulta por mes los tiempos diarios de chatters para revisión. Llave de lectura separada. No aplica descuentos ni modifica la planilla. La cobertura previa al 29 dic sigue pendiente.
 
 > 30 dic · Argos por turno usa sala, horario, entrada, aceptación y pausas. Solo pantallas al NAS separado y Gemini. Cámara y encuadre locales, sin clips ni sanciones. El despliegue de funciones requiere configurar MAVEN_PROJECT_REF y credencial de la organización recuperada.
