@@ -13,15 +13,23 @@ export async function atender(req: Request) {
     const huella = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
     const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/backstage_horas_chatters', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
       headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ _huella: huella, _mes: mes + '-01' }),
     });
-    if (!r.ok) return salida(503);
+    if (!r.ok) {
+      const fallo = await r.json().catch(() => null);
+      const codigo = String(fallo?.code ?? '');
+      console.error('backstage-horas rpc', r.status, /^[A-Z0-9]{4,10}$/.test(codigo) ? codigo : 'sin codigo');
+      return salida(503);
+    }
     const data = await r.json();
     if (data?.status !== 200) return salida([400,403,409,429].includes(data?.status) ? data.status : 503);
     if (data.mes !== mes || !Array.isArray(data.personas)) return salida(503);
     return salida(200, data);
-  } catch { return salida(503); }
+  } catch (error) {
+    console.error('backstage-horas lectura', error instanceof Error ? error.name : 'error');
+    return salida(503);
+  }
 }
 if (import.meta.main) Deno.serve(atender);
