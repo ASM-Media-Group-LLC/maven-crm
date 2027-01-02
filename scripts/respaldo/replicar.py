@@ -89,7 +89,10 @@ def send(path, disk, volumes, project, stamp, digest, host="mini5"):
         raise ValueError("Sello local o archivo incorrecto")
     # El trabajador usa GnuPG binario con clave pública. No admitir llaves ni texto.
     with path.open("rb") as f:
-        if f.read(1) not in (b"\x84",b"\x85",b"\x86",b"\xc1"):
+        first=f.read(1)
+        custody=(project=="emergencia" and stamp=="custodia-v1" and
+                 path.name=="llaves-recuperacion-v1.tar.gpg" and first in (b"\x8c",b"\xc3"))
+        if not custody and first not in (b"\x84",b"\x85",b"\x86",b"\xc1"):
             raise ValueError("No se reconoce un mensaje cifrado para el custodio")
     args = ["/opt/homebrew/bin/python3","-c",RECEPTOR,disk,volumes[disk],project,
             stamp,path.name,str(path.stat().st_size),digest]

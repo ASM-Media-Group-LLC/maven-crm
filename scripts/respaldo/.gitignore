@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.gpg
+*.pub
+*.key
+*.pem
+*.tar
+*.dump
+*.sha256
+*.log
+*.plist
+*.json
+ajustes.ts
+firmar
+openpgp.min.mjs

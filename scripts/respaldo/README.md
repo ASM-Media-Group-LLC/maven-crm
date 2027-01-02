@@ -1,5 +1,7 @@
 # Copias privadas en dos discos de la empresa
 
+Para el servicio automático, la recuperación de archivos y la custodia de emergencia, ver [Continuidad](CONTINUIDAD.md). Esta página describe la primera copia manual.
+
 Estas herramientas de operación se ejecutan desde la Mac del custodio. No se incluyen en el frontend. El repositorio contiene exclusivamente código y consultas. La configuración, las llaves, los inventarios y las copias deben quedar fuera de Git. La conexión a PostgreSQL y los permisos se gestionan aparte. Nada aquí crea usuarios ni modifica la base.
 
 ## Qué se puede recuperar
