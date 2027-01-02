@@ -33,3 +33,27 @@ export async function depurar(f: Captura, borrarBuzon: (ruta: string) => Promise
   if (f.nas_path && !await borrarNas(f.nas_path)) return false;
   return true;
 }
+
+// Una subida puede terminar antes de que el cliente alcance a registrar su ficha.
+// Solo se aplica al buzón de pantallas nuevas, sin fabricar datos ni tocar el NAS.
+export type Suelta = { id: string; ruta: string; version: string; creada: string };
+type Actual = { id: string; version: string; createdAt: string; updatedAt: string };
+const PRIMER_DIA = Date.parse("2026-12-30T00:00:00-05:00");
+const RUTA = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\/(\d{4}-\d{2}-\d{2})\/pantalla\/(\d{13})\.jpg$/;
+
+export async function caducarSuelta(
+  f: Suelta, desde: number, ahora: number,
+  consultar: (ruta: string) => Promise<Actual | null>,
+  borrar: (ruta: string) => Promise<boolean>,
+): Promise<"omitida" | "retirada" | "pendiente"> {
+  const inicio = Math.max(desde, PRIMER_DIA);
+  const vence = ahora - 30 * 86400_000;
+  const ruta = RUTA.exec(f.ruta);
+  const fecha = Date.parse(f.creada);
+  if (!ruta || ruta[0] !== f.ruta || !f.id || !f.version || ruta[1] < "2026-12-30" ||
+      !(fecha >= inicio && fecha < vence && +ruta[2] >= PRIMER_DIA && +ruta[2] < vence)) return "omitida";
+  const actual = await consultar(f.ruta);
+  if (!actual || actual.id !== f.id || actual.version !== f.version ||
+      Date.parse(actual.createdAt) !== fecha || !(Date.parse(actual.updatedAt) < vence)) return "pendiente";
+  return await borrar(f.ruta) ? "retirada" : "pendiente";
+}

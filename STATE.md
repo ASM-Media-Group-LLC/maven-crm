@@ -1,5 +1,7 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 1 ene · Argos revisa también pantallas nuevas sin ficha al vencer los 30 días. Solo el servicio consulta las candidatas y coteja su versión. No se modifican las capturas históricas ni se crean fichas.
+
 > 1 ene · scripts/respaldo/CONTINUIDAD.md documenta la tarea de seis horas en el mini, lectura firmada por proyecto, objetos incrementales, caducidad de capturas y custodia cifrada.
 > Revisar Estado.txt en cada disco. Falta custodia física de la hoja por el dueño, copia externa y ensayo integral de vuelta al servicio.
 
