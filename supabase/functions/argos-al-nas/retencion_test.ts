@@ -1,4 +1,4 @@
-import { confirmarCopia, depurar, rutaNas } from "./retencion.ts";
+import { caducarSuelta, confirmarCopia, depurar, rutaNas } from "./retencion.ts";
 const f = { id: "imagen", user_id: "persona", path: "persona/dia/pantalla/123.jpg", en_nas: false, nas_path: "" };
 f.nas_path = rutaNas(f);
 const si = () => Promise.resolve(true);
@@ -31,4 +31,27 @@ Deno.test("verifica el recibo, la ruta, el tamaño y el contenido", async () => 
     const ok = await confirmarCopia(bytes, f.nas_path, Response.json({recibo:"ejemplo"}), () => Promise.resolve(rec), nunca);
     comprobar(ok === (rec === correcto));
   }
+});
+
+Deno.test("solo caducan pantallas nuevas sin ficha tras 30 días completos", async () => {
+  const inicio = Date.parse("2026-12-30T00:00:00-05:00");
+  const t = inicio + 86400_000;
+  const ahora = t + 30 * 86400_000 + 1;
+  const fecha = new Date(t).toISOString();
+  const ruta = `00000000-0000-4000-8000-000000000001/2026-12-31/pantalla/${t}.jpg`;
+  const obj = { id:"id", version:"v1", ruta, creada:fecha };
+  const info = { id:"id", version:"v1", createdAt:fecha, updatedAt:fecha };
+  for (const valor of [
+    { ruta:ruta.replace("pantalla", "camara") }, { ruta:"../"+ruta }, { ruta:ruta+"\n" },
+    { ruta:ruta.replace("2026-12-31","2026-12-28") }, { ruta:ruta.replace(String(t),String(inicio-1)) },
+    { creada: new Date(inicio-1).toISOString() }, { creada:"inválida" }, { version:"" },
+  ]) comprobar(await caducarSuelta({ ...obj, ...valor }, inicio, ahora, nunca, nunca) === "omitida");
+  comprobar(await caducarSuelta(obj,inicio,ahora-2,nunca,nunca) === "omitida");
+  comprobar(await caducarSuelta(obj,t+1,ahora,nunca,nunca) === "omitida");
+  for (const version of [null, {...info,id:"otro"}, {...info,version:"otra"},
+    {...info,createdAt:"inválida"}, {...info,updatedAt:new Date(ahora).toISOString()}]) {
+    comprobar(await caducarSuelta(obj,inicio,ahora,async()=>version,nunca) === "pendiente");
+  }
+  comprobar(await caducarSuelta(obj,inicio,ahora,async()=>info,no) === "pendiente");
+  comprobar(await caducarSuelta(obj,inicio,ahora,async()=>info,async(path)=>path===ruta) === "retirada");
 });

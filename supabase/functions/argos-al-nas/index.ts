@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-import { confirmarCopia, depurar, rutaNas, rutaPropia, type Captura } from "./retencion.ts";
+import { caducarSuelta, type Suelta, confirmarCopia, depurar, rutaNas, rutaPropia, type Captura } from "./retencion.ts";
 
 // argos-al-nas — el ciclo de vida de los pantallazos: buzón (Supabase) → NAS →
 // borrado (Álvaro, 02/11). Cron cada minuto, en 3 fases:
@@ -206,6 +206,22 @@ Deno.serve(async (req: Request) => {
     if (error) errores.push("retirar del índice"); else purgadas = retirar.length;
   }
 
-  await diag("fin", { movidas, pedidas: aCopiar.length, liberadas, purgadas, errores: errores.slice(0, 5) });
+  // Solo rutas que la base ha comprobado como vencidas y sin referencias.
+  // El servicio de respaldo del mini continúa siendo de solo lectura.
+  let sueltas = 0;
+  try {
+    const { data: pendientes, error } = await admin.rpc("argos_pantallas_sueltas_vencidas");
+    if (error || !Array.isArray(pendientes)) throw new Error();
+    for (const f of pendientes as Suelta[]) {
+      const estado = await caducarSuelta(f, Date.parse(inicio), ahoraMs, async (ruta) => {
+        const { data, error } = await admin.storage.from("monitor-capturas").info(ruta);
+        if (error || !data) return null;
+        return { id: data.id, version: data.version, createdAt: data.createdAt ?? "", updatedAt: data.updatedAt ?? "" };
+      }, borrarBuzon);
+      if (estado === "retirada") sueltas++;
+      if (estado === "pendiente") errores.push("revisar versión de captura sin ficha");
+    }
+  } catch { errores.push("comprobación de pantallas sin ficha"); }
+  await diag("fin", { sueltas, movidas, pedidas: aCopiar.length, liberadas, purgadas, errores: errores.slice(0, 5) });
   return json({ ok: errores.length === 0, movidas, liberadas, purgadas, errores: errores.slice(0, 5) });
 });
