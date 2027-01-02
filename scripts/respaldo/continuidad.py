@@ -72,6 +72,21 @@ def once():
     stale=time.time()-expiry.get('control',0)>1200 or expiry.get('discos')!=2
     status=dict(inicio=datetime.now().astimezone().isoformat(timespec='seconds'),
                 discos=len(disks),estado='En curso',proyectos={p:{'pendiente':[]} for p in projects})
+    # Un reinicio corto puede reanudar los archivos del mismo corte ya cerrado.
+    state=CTL/'estado.json'
+    if state.exists():
+        old=json.loads(state.read_text())
+        started=datetime.fromisoformat(old['inicio']).timestamp()
+        if (old.get('estado')=='En curso' and len(disks)==old.get('discos')==2 and
+                0<=time.time()-started<1800 and set(projects)==set(old['proyectos'])):
+            for name,entry in old['proyectos'].items():
+                base=entry.get('base',{})
+                stamp=base.get('corte','')
+                if re.fullmatch('[0-9]{8}-[0-9]{6}Z',stamp) and all(
+                        (disk/name/('base-'+stamp)/'fin.gpg.sha256').is_file() and
+                        (disk/name/('base-'+stamp)/'fin.gpg').is_file() for disk in disks.values()):
+                    status['proyectos'][name]['base']=base
+                    status['inicio']=old['inicio']
     report(status,disks)
     if stale and 'maven' in projects:
         status['proyectos']['maven']['pendiente'].append('Revisar control de vencimientos')
@@ -86,7 +101,7 @@ def once():
             status['proyectos'][slug]['pendiente'].append('Revisar la firma en el llavero del equipo')
     for task in ('base','archivos','capturas'):
         for slug,project in projects.items():
-            if slug in invalid: continue
+            if slug in invalid or (task=='base' and 'base' in status['proyectos'][slug]): continue
             if task=='capturas' and slug!='maven':continue
             s=status['proyectos'][slug]
             try:

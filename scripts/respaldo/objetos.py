@@ -1,6 +1,7 @@
 """Copias de objetos privados. Los enlaces solo se usan en memoria y caducan."""
 import datetime as dt
 import threading
+import bloques
 from respaldar import (require,private,encode,atomic,dirs,control,digest,hashfile,publish,Cipher,DAY,
                         CTL,ThreadPoolExecutor,http,os,json,re,time,Path,urllib)
 from urllib.parse import quote,urlsplit,unquote
@@ -17,9 +18,12 @@ def retention(slug,row):
         return int(at.timestamp()+0.999999)+30*DAY
     return None
 
+def identity(slug,row):
+    return digest(encode([slug,row['bucket_id'],row['name'],row['id'],row['version'],row['updated_at'],row['bytes'],row['etag']]))
+
 def paths_for(slug,row,targets):
     expiry=retention(slug,row)
-    ident=digest(encode([slug,row['bucket_id'],row['name'],row['id'],row['version'],row['updated_at'],row['bytes'],row['etag']]))
+    ident=identity(slug,row)
     day=dt.datetime.fromtimestamp(expiry,tz=dt.timezone.utc).strftime('%Y%m%d') if expiry else ''
     label=(TAG+day) if expiry else 'objetos-v1-'+ident[:2]
     name=(str(expiry)+'-' if expiry else '')+ident+'.gpg'
@@ -106,10 +110,28 @@ def describe_error(e):
         return str(e)
     return type(e).__name__
 
+def inventory(targets,slug,captures):
+    # Los pares con huella se cotejan al publicar. La revisión profunda está en cotejar.py.
+    names=[]
+    for disk in targets.values():
+        pairs=set()
+        for folder in (disk/slug).glob('argos30-*' if captures else 'objetos-v1-*'):
+            if not re.fullmatch('argos30-[0-9]{8}|objetos-v1-[0-9a-f]{2}',folder.name):continue
+            require(not folder.is_symlink() and folder.is_dir())
+            with os.scandir(folder) as it:
+                files={e.name for e in it if e.is_file(follow_symlinks=False)}
+            pairs.update((folder.name,name.split('-')[-1]) for name in files
+                         if name.endswith('.gpg') and name+'.sha256' in files)
+        names.append(pairs)
+    return set.intersection(*names)
+
 def objects(slug,project,targets,cipher,captures):
     info=list_objects(project)
     rows=sorted((r for r in info.values() if bool(retention(slug,r))==captures),
                 key=lambda r:(r['bucket_id'],r['id']))
+    stored=inventory(targets,slug,captures)
+    roots=bloques.paths(targets) if captures else []
+    recorded=bloques.index(roots) if captures else {}
     ok=0
     total=0
     missing=[]
@@ -120,9 +142,22 @@ def objects(slug,project,targets,cipher,captures):
         if deadline and time.time()>=deadline:
             expired+=1
             continue
-        paths,name=paths_for(slug,row,targets)
         try:
-            if previous(paths,name):
+            key=identity(slug,row)
+            label='argos30-'+bloques.date_key(deadline) if deadline else 'objetos-v1-'+key[:2]
+            exists=(label,key+'.gpg') in stored
+            if deadline and key in recorded:
+                exp,h,hits=recorded[key]
+                require(exp==deadline)
+                if len(hits)!=len(roots):
+                    data=bloques.get(hits[0],key,exp,h)
+                    bloques.save([d for d in roots if d not in hits],[(key,exp,h,data)])
+                exists=True
+            if not exists:
+                if not captures:
+                    paths,name=paths_for(slug,row,targets)
+                    exists=bool(previous(paths,name))
+            if exists:
                 ok+=1
                 total+=int(row['bytes'])
             else: missing.append(row)
@@ -144,15 +179,23 @@ def objects(slug,project,targets,cipher,captures):
                 continue
             futures=[pool.submit(fetch,(project,r,byid[r['id']])) for r in batch]
             pending=[]
+            records=[]
             for row,future in zip(batch,futures):
                 try:
                     data=future.result()
-                    paths,name=paths_for(slug,row,targets)
                     encrypted=cipher.seal(data)
-                    pending.append((writers.submit(publish,paths,name,encrypted),int(row['bytes'])))
+                    if captures:
+                        records.append((identity(slug,row),retention(slug,row),digest(encrypted),encrypted,int(row['bytes'])))
+                    else:
+                        paths,name=paths_for(slug,row,targets)
+                        pending.append((writers.submit(publish,paths,name,encrypted),int(row['bytes'])))
                 except Exception as e:
                     failures.append(describe_error(e))
                     if len(failures)<=2: print(slug,'objeto pendiente',failures[-1],flush=True)
+            if records:
+                bloques.save(roots,[r[:4] for r in records])
+                ok+=len(records)
+                total+=sum(r[-1] for r in records)
             for item,size in pending:
                 try:
                     item.result()

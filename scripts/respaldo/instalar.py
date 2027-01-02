@@ -20,7 +20,7 @@ def install():
     if not (RUNTIME/'firmar').is_file():
         sp.run(['xcrun','swiftc','-suppress-warnings','-module-cache-path',str(RUNTIME/'modulos'),
                 '-o',str(RUNTIME/'firmar'), 'firmar.swift'], check=True)
-    for name in ('continuidad.py','respaldar.py','objetos.py','cifrar.mjs','vencimiento.py'):
+    for name in ('continuidad.py','respaldar.py','objetos.py','bloques.py','cifrar.mjs','vencimiento.py'):
         if Path(name).is_file():
             shutil.copyfile(name,RUNTIME/(name+'.nuevo'))
             os.replace(RUNTIME/(name+'.nuevo'),RUNTIME/name)

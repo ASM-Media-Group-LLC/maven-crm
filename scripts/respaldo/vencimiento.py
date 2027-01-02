@@ -36,6 +36,7 @@ if __name__=='__main__':
     os.umask(0o077)
     now=int(time.time())
     targets=volumes()
-    removed=expire(targets,now)
+    import bloques
+    removed=expire(targets,now)+bloques.remove_expired(bloques.paths(targets),now)
     atomic(CTL/'caducidad.json',encode(dict(control=now,discos=len(targets),archivos_vencidos=removed)),True)
     if len(targets)!=2:raise SystemExit(1)

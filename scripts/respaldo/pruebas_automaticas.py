@@ -45,6 +45,34 @@ class Controles(unittest.TestCase):
         self.assertFalse((folder/expired).exists())
         self.assertTrue((folder/future).exists())
         self.assertTrue((folder/'otro.gpg').exists())
+    def test_lotes(self):
+        import bloques
+        d=retention('maven',self.row)
+        h=bloques.digest(self.data)
+        rows=[(str(i)*64,d+i,h,self.data) for i in range(3)]
+        bloques.save(self.paths,rows)
+        bloques.save(self.paths,rows)
+        self.assertEqual(bloques.read_all(self.paths),3)
+        self.assertEqual(len(bloques.index(self.paths)),3)
+        self.assertEqual(bloques.remove_expired(self.paths,d),2)
+        self.assertEqual(bloques.read_all(self.paths),2)
+        self.assertEqual(bloques.get(self.paths[0],'1'*64,d+1,h),self.data)
+    def test_lote_modificado(self):
+        import bloques
+        d=retention('maven',self.row)
+        h=bloques.digest(self.data)
+        with self.assertRaises(ValueError):
+            bloques.save(self.paths,[('1'*64,d,h,self.data+b'a')])
+    def test_dos_copias_anteriores(self):
+        import objetos
+        s='maven'
+        key='b'*64
+        folder='argos30-20270130'
+        for parent in self.paths:
+            target=parent/s/folder
+            target.mkdir(parents=True)
+            publish([target],'1801290000-'+key+'.gpg',self.data)
+        self.assertEqual(objetos.inventory(dict(enumerate(self.paths)),s,True),{(folder,key+'.gpg')})
     def test_no_sobrescribe(self):
         publish(self.paths,'x.gpg',self.data)
         with self.assertRaises(ValueError):publish(self.paths,'x.gpg',self.data+b'a')
