@@ -73,6 +73,21 @@ class Controles(unittest.TestCase):
             target.mkdir(parents=True)
             publish([target],'1801290000-'+key+'.gpg',self.data)
         self.assertEqual(objetos.inventory(dict(enumerate(self.paths)),s,True),{(folder,key+'.gpg')})
+    def test_reanudar_capturas(self):
+        import objetos,bloques
+        entries={str(i):dict(self.row,id=str(i),name='x',version='v',updated_at='z',bytes=5,etag='d') for i in range(726)}
+        class C:
+            def seal(self,b): return bytes([193])+b*20
+        def links(p,action,ids): return [{'id':i} for i in ids]
+        with patch('objetos.list_objects',return_value=entries),patch('objetos.inventory',return_value=set()),patch(
+                'objetos.control',side_effect=links),patch('objetos.time.time',return_value=1798858893),patch(
+                'objetos.fetch',return_value=b'prueba') as transfer,patch('objetos.bloques.paths',return_value=self.paths):
+            for k in range(2):
+                res=objetos.objects('maven','simulado',{},C(),True)
+                self.assertEqual(res['copiados'],len(entries))
+                self.assertEqual(res['pendientes'],0)
+                self.assertEqual(transfer.call_count,len(entries))
+                self.assertEqual(bloques.read_all(self.paths),len(entries))
     def test_no_sobrescribe(self):
         publish(self.paths,'x.gpg',self.data)
         with self.assertRaises(ValueError):publish(self.paths,'x.gpg',self.data+b'a')

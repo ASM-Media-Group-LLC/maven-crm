@@ -165,6 +165,18 @@ def objects(slug,project,targets,cipher,captures):
             failures.append(describe_error(exc))
     print('Pendientes al iniciar',slug,len(missing),'capturas' if captures else 'archivos',flush=True)
     last=0
+    # Escribir juntos los objetos del mismo día de vencimiento. Acotar la memoria
+    # sin cambiar el vencimiento de cada captura ni el tamaño de solicitud.
+    if captures:
+        missing.sort(key=lambda r:(retention(slug,r),r['id']))
+    records=[]
+    buffered=0
+    def commit_pending():
+        if not records:return (0,0)
+        bloques.save(roots,[r[:4] for r in records])
+        n,b=len(records),sum(r[-1] for r in records)
+        records.clear()
+        return n,b
     with ThreadPoolExecutor(max_workers=8) as pool, ThreadPoolExecutor(max_workers=8) as writers:
         for batch in portions(missing):
             if len(failures)>=120:
@@ -179,12 +191,17 @@ def objects(slug,project,targets,cipher,captures):
                 continue
             futures=[pool.submit(fetch,(project,r,byid[r['id']])) for r in batch]
             pending=[]
-            records=[]
             for row,future in zip(batch,futures):
                 try:
                     data=future.result()
                     encrypted=cipher.seal(data)
                     if captures:
+                        if records and (buffered+len(encrypted)>40000000 or len(records)>=360):
+                            n,b=commit_pending()
+                            ok+=n
+                            total+=b
+                            buffered=0
+                        buffered+=len(encrypted)
                         records.append((identity(slug,row),retention(slug,row),digest(encrypted),encrypted,int(row['bytes'])))
                     else:
                         paths,name=paths_for(slug,row,targets)
@@ -192,10 +209,6 @@ def objects(slug,project,targets,cipher,captures):
                 except Exception as e:
                     failures.append(describe_error(e))
                     if len(failures)<=2: print(slug,'objeto pendiente',failures[-1],flush=True)
-            if records:
-                bloques.save(roots,[r[:4] for r in records])
-                ok+=len(records)
-                total+=sum(r[-1] for r in records)
             for item,size in pending:
                 try:
                     item.result()
@@ -207,5 +220,10 @@ def objects(slug,project,targets,cipher,captures):
                 print(slug,'objetos cotejados',ok,'de',len(rows),'errores',len(failures),flush=True)
                 last=time.time()
             del futures
+    if records:
+        n,b=commit_pending()
+        ok+=n
+        total+=b
+    require(ok+expired+len(failures)==len(rows),'Faltan objetos')
     print('Resultado objetos',slug,ok,len(rows),'errores',len(failures),flush=True)
     return dict(esperados=len(rows),copiados=ok,bytes=total,vencidos=expired,pendientes=len(failures))
