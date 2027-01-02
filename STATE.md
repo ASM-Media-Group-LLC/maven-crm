@@ -1,5 +1,8 @@
 # Estado del Proyecto — Maven CRM (v3)
 
+> 1 ene · scripts/respaldo/CONTINUIDAD.md documenta la tarea de seis horas en el mini, lectura firmada por proyecto, objetos incrementales, caducidad de capturas y custodia cifrada.
+> Revisar Estado.txt en cada disco. Falta custodia física de la hoja por el dueño, copia externa y ensayo integral de vuelta al servicio.
+
 > 1 ene · Llamadas probadas con dos clientes, audio y pantalla tras dos cortes. Oficina y grabaciones repuestas, versiones privadas con control de empresa. Ver docs/restauracion-maven-enero.md.
 > 1 ene · Repuesto meet-guest. Ensayo de 565 tablas con scripts/recuperacion/ensayar-tablas.sh y controles de adjuntos, versiones, envío y grabaciones actualizados.
 > Pendiente validar una llamada de usuarios, permisos históricos, expedientes y restauración integral fuera de producción. No reconstruir turnos ni horarios a partir de los cortes.
