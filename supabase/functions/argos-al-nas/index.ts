@@ -216,7 +216,7 @@ Deno.serve(async (req: Request) => {
       const estado = await caducarSuelta(f, Date.parse(inicio), ahoraMs, async (ruta) => {
         const { data, error } = await admin.storage.from("monitor-capturas").info(ruta);
         if (error || !data) return null;
-        return data;
+        return { id: data.id, version: data.version, createdAt: data.createdAt ?? "", updatedAt: data.updatedAt ?? "" };
       }, borrarBuzon);
       if (estado === "retirada") sueltas++;
       if (estado === "pendiente") errores.push("revisar versión de captura sin ficha");
